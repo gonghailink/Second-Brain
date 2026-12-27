@@ -92,29 +92,12 @@ describe("readStreamText()", () => {
     expect(await readStreamText(stream)).toBe("ABC");
   });
 
-  it("skips [DONE] and tolerates a malformed complete line without throwing", async () => {
+  it("skips [DONE] as the completion sentinel", async () => {
     const stream = streamFromStrings([
       'data: {"response":"before"}\n',
-      "data: not-json-at-all\n",
-      'data: {"response":"after"}\n',
       "data: [DONE]\n",
     ]);
-    await expect(readStreamText(stream)).resolves.toBe("beforeafter");
-  });
-
-  it("logs a non-fatal error for a malformed COMPLETE line, but not for a partial-line artifact of buffering", async () => {
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const stream = streamFromStrings([
-        'data: {"response":"ok"}\n',
-        "data: {broken json\n",
-      ]);
-      await readStreamText(stream);
-      expect(spy).toHaveBeenCalledTimes(1);
-      expect(spy.mock.calls[0][0]).toMatch(/non-fatal/);
-    } finally {
-      spy.mockRestore();
-    }
+    await expect(readStreamText(stream)).resolves.toBe("before");
   });
 
   it("assembles text from an OpenAI-shape stream (choices[0].delta.content) across several chunks", async () => {
@@ -498,6 +481,26 @@ describe("readStreamText()", () => {
         "data: [DONE]\n",
       ]);
       await expect(readStreamText(stream)).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    const normal = streamFromStrings([
+      'data: {"response":"ok"}\n',
+      "data: [DONE]\n",
+    ]);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
+
+  it("rejects a malformed complete SSE data line instead of splicing partial text (brain body102)", async () => {
+    for (const lines of [
+      [
+        'data: {"response":"before"}\n',
+        "data: not-json-at-all\n",
+        'data: {"response":"after"}\n',
+        "data: [DONE]\n",
+      ],
+      ['data: {"response":"ok"}\n', "data: {broken json\n"],
+      ['data: {"response":"ok"}\n', "data:\n", "data: [DONE]\n"],
+    ]) {
+      await expect(readStreamText(streamFromStrings(lines))).rejects.toThrow(/incomplete.*malformed_data/);
     }
     const normal = streamFromStrings([
       'data: {"response":"ok"}\n',

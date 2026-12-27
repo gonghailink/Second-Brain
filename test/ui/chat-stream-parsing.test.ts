@@ -57,18 +57,24 @@ describe("consumeChatSseLine()", () => {
     expect(out).toBe("hello");
   });
 
-  it("ignores [DONE] and non-data lines", () => {
+  it("ignores [DONE] and SSE framing lines", () => {
     const ctx = load();
     const onText = vi.fn();
     ctx.consumeChatSseLine("data: [DONE]", onText);
     ctx.consumeChatSseLine(": comment", onText);
     ctx.consumeChatSseLine("", onText);
+    ctx.consumeChatSseLine("id: 1", onText);
+    ctx.consumeChatSseLine("retry: 1000", onText);
+    ctx.consumeChatSseLine("event: message", onText);
     expect(onText).not.toHaveBeenCalled();
   });
 
-  it("swallows a malformed complete line without throwing", () => {
+  it("throws on malformed, non-object and non-message event frames (brain body96/100/102 mirror)", () => {
     const ctx = load();
-    expect(() => ctx.consumeChatSseLine("data: not-json", () => {})).not.toThrow();
+    expect(() => ctx.consumeChatSseLine("data: not-json", () => {})).toThrow(/malformed SSE/);
+    expect(() => ctx.consumeChatSseLine('data: "poison"', () => {})).toThrow(/malformed SSE/);
+    expect(() => ctx.consumeChatSseLine("event: error", () => {})).toThrow(/invalid SSE/);
+    expect(() => ctx.consumeChatSseLine("thinking: poison", () => {})).toThrow(/invalid SSE/);
   });
 
   it("keeps literal [DONE] text inside a JSON payload (response shape)", () => {

@@ -43,23 +43,34 @@ function extractChatChunkText(d) {
 }
 
 function consumeChatSseLine(line, onText) {
-  if (!line.startsWith('data:')) return
+  // Mirror of src/lib/ai.ts body96/100/102: blank lines, comments, id/retry
+  // fields and the default message event are framing; any other event or
+  // field, a non-object chunk, or a complete data line that is not JSON
+  // means the rendered text may be missing its middle or terminal error,
+  // so throw into sendRecall's error path instead of splicing partial
+  // text into a seemingly finished answer.
+  if (!line.startsWith('data:')) {
+    const field = line.replace(/\r$/, '')
+    if (field === '' || field.startsWith(':')) return
+    const colon = field.indexOf(':')
+    const name = colon === -1 ? field : field.slice(0, colon)
+    const value = colon === -1 ? '' : field.slice(colon + 1).replace(/^ /, '')
+    if ((name === 'event' && (value === '' || value === 'message')) || name === 'id' || name === 'retry') return
+    throw new Error('sendRecall: invalid SSE event frame')
+  }
   // SSE permits exactly one optional space after the field colon.
   const payload = line.slice(line.startsWith('data: ') ? 6 : 5)
   // Sentinel = the WHOLE payload, never a substring; trimEnd tolerates CRLF.
   if (payload.trimEnd() === '[DONE]') return
+  let d
   try {
-    const d = JSON.parse(payload)
-    const text = extractChatChunkText(d)
-    if (text) onText(text)
-  } catch (e) {
-    // A parse failure here is on a COMPLETE line (buffering already held
-    // back any partial one), so it's a genuine anomaly rather than a
-    // chunk-boundary artifact — worth logging, but it must not interrupt
-    // the stream: dropping one malformed SSE line beats losing everything
-    // read so far.
-    console.error('sendRecall: malformed SSE line (non-fatal):', e)
+    d = JSON.parse(payload)
+  } catch {
+    throw new Error('sendRecall: malformed SSE data line')
   }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('sendRecall: malformed SSE data line')
+  const text = extractChatChunkText(d)
+  if (text) onText(text)
 }
 
 /**
@@ -190,7 +201,9 @@ async function sendRecall(retryQuery) {
       })
 
       const reader = res.body.getReader()
-      const decoder = new TextDecoder()
+      // Mirror body99: invalid/truncated UTF-8 must not render as U+FFFD
+      // substituted into a seemingly finished answer.
+      const decoder = new TextDecoder('utf-8', { fatal: true })
       let fullText = ''
       let buffer = ''
       const onText = (chunk) => {
@@ -210,6 +223,9 @@ async function sendRecall(retryQuery) {
         // final line that may have arrived with no trailing newline.
         buffer += decoder.decode()
         if (buffer) consumeChatSseLine(buffer, onText)
+      } catch (e) {
+        await reader.cancel().catch(() => {})
+        throw e
       } finally {
         reader.releaseLock()
       }

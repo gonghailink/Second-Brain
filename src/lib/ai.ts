@@ -608,13 +608,18 @@ function consumeSseLine(line: string, onText: (chunk: string) => void, state: { 
     // (body8); the Workers stream must not hand callers a partial answer
     // as if complete (they JSON.parse / digest it as finished text).
     return reason;
-  } catch (e) {
-    // A parse failure here is on a COMPLETE line (buffering already held back
-    // any partial one), so it's a genuine anomaly rather than a chunk-boundary
-    // artifact — worth a log, but it must not interrupt the stream: dropping
-    // one malformed SSE line is far better than losing everything read so far.
-    console.error("readStreamText: malformed SSE line (non-fatal):", e);
-    return null;
+  } catch {
+    // Brain blueprint body102: body96/99/100 fail closed on a non-message
+    // event frame, invalid UTF-8 and a non-object chunk, but a complete
+    // data line whose payload is not JSON at all was still logged and
+    // dropped — text before and after it was spliced together and
+    // digested as the finished answer, though the malformed line may
+    // have carried the missing middle or the terminal error. Buffering
+    // has already held back any partial line, so this is a genuine
+    // upstream anomaly, not a chunk-boundary artifact; fail closed like
+    // the other stream-integrity gates. The shipped Workers stream
+    // sends JSON data lines and [DONE] only.
+    return "malformed_data";
   }
 }
 
@@ -834,7 +839,9 @@ export async function readStreamText(stream: ReadableStream, timeoutMs: number =
     // incomplete line — either way it isn't a complete line yet, so it stays
     // buffered for the next read rather than being parsed now.
     buffer = lines.pop() ?? "";
-    for (const line of lines) incomplete = consumeSseLine(line, chunk => { text += chunk; }, streamState) ?? incomplete;
+    // First incomplete reason wins: a later malformed/poisoned line must
+    // not overwrite the terminal error that already doomed the answer.
+    for (const line of lines) incomplete ??= consumeSseLine(line, chunk => { text += chunk; }, streamState);
   }
   // Flush any bytes the decoder was holding back for a not-yet-complete
   // multi-byte character. Body99: a stream ending mid-character is
@@ -851,7 +858,7 @@ export async function readStreamText(stream: ReadableStream, timeoutMs: number =
   }
   // The stream may end without a trailing newline after its last line —
   // process whatever is left in the buffer rather than dropping it.
-  if (buffer) incomplete = consumeSseLine(buffer, chunk => { text += chunk; }, streamState) ?? incomplete;
+  if (buffer) incomplete ??= consumeSseLine(buffer, chunk => { text += chunk; }, streamState);
   if (incomplete === "invalid_model") throw new Error("readStreamText: AI stream model does not match the requested model");
   if (incomplete === "length") throw new Error("readStreamText: AI stream was truncated (finish_reason length)");
   if (incomplete) throw new Error(`readStreamText: AI stream ended incomplete (finish_reason ${incomplete})`);

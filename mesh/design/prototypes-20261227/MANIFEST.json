@@ -728,5 +728,55 @@
   "path": "mesh/design/prototypes-20261227/scripts/d1_noon_gate.py",
   "bytes": 4020,
   "sha256": "95eb8197756c8945a606a856c872ee4875ef120d6018a9f369a8f8e1231fc49e"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/batch8-manifest-20261227.md",
+  "bytes": 3298,
+  "sha256": "23fa8d29db3135301cf4134b30071a0d26ccbbb68e61c895017712d1a539e5f5"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/star-freeze-20261227.md",
+  "bytes": 3841,
+  "sha256": "6d2a296513728dd757a13534b275ad52b4c3429585ad7f805defba513f2014fb"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/morning19-20261227.md",
+  "bytes": 3532,
+  "sha256": "a5874b758c1a08f35f9547083de882ad765d30dcf7f4d411408209d1e49f1ae1"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/knock2-prep-20261227.md",
+  "bytes": 5012,
+  "sha256": "91b85706e9019b174e7ea86c9ac093a43f429124e69b47eb7c210f541db9167b"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/accept-track-20261227.md",
+  "bytes": 16343,
+  "sha256": "3d2221565a44682bc5109f4e5058c4ba06bd729722f41a5f5672671029c5c589"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/dual-1002-prep-20261227.md",
+  "bytes": 5344,
+  "sha256": "8ff17132cf796286396b1217ea9e812a6fc5bd44d2c26c56f3c0312f4fc63047"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/ruling-track-20261227.md",
+  "bytes": 5519,
+  "sha256": "c66ea8c3c0bf5f2c515319f784e87989d3b8114eced2420ad8ea5e05aa8aed0c"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/cockpit-patch-20261227.md",
+  "bytes": 4444,
+  "sha256": "07d209e4bc46b8a020eb0ea3d0345bea7e7ef280a6cd2bfe71d12f10e6e06c86"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/weekly-review-20261227.md",
+  "bytes": 5002,
+  "sha256": "89befd40421e7c115cf33c3d2c20ba1ab85adc9e15531cee19e499e048dd04d6"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/embedding-0930-20261227.md",
+  "bytes": 2378,
+  "sha256": "8295f614f798b20f75d4cd7e9d761149c264181ac989a78e543e2abfd8b64818"
  }
 ]

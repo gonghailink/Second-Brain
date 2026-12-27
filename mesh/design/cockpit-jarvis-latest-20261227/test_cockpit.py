@@ -265,8 +265,7 @@ const imm=m.addReminder('immediate');assert.ok(m.dueReminders('garbage').some(x=
 assert.ok(!m.dueReminders('garbage').some(x=>x.at));
 assert.strictEqual(m.setAggregateConsent(true,'1999-99-99'),null);
 assert.strictEqual(m.privacyPanel().aggregateConsent,false);
-const nn=m.notify('k'.repeat(100),'y'.repeat(5000));
-assert.strictEqual(nn.kind.length,24);assert.strictEqual(nn.text.length,500);
+assert.strictEqual(m.notify('k'.repeat(100),'y'.repeat(5000)),null);
 
 assert.strictEqual(m.workbenchBoard().capacity,null);
 assert.strictEqual(m.workbenchBoard().adaptive,true);
@@ -874,6 +873,29 @@ assert.strictEqual(m.POINTS.find(p=>p.id==='junshi').title,'军师');
 assert.deepStrictEqual(m.POINTS.find(p=>p.id==='junshi').links,['guanshi']);
 assert.strictEqual(m.nextStar('junk'),null);assert.strictEqual(m.state.selectedStar,'junshi');
 assert.ok(m.nextStar(1).id);assert.ok(m.nextStar(-1).id);
+// reminder/notify gate: coerced/control/overlong rejected, live objects never handed out
+assert.strictEqual(m.addReminder({toString:()=>'evil reminder'}),null);
+assert.strictEqual(m.addReminder(12345),null);
+assert.strictEqual(m.addReminder('bad\\u0000text'),null);
+assert.strictEqual(m.addReminder('x'.repeat(5000)),null);
+const rg60=m.addReminder('gate reminder 60');assert.ok(rg60.id>=1);
+rg60.read=true;rg60.text='forged';
+assert.ok(m.dueReminders().some(x=>x.id===rg60.id&&x.text==='gate reminder 60'));
+const due60=m.dueReminders().find(x=>x.id===rg60.id);due60.read=true;
+assert.ok(m.dueReminders().some(x=>x.id===rg60.id));
+assert.strictEqual(m.notify({toString:()=>'p0'},{toString:()=>'forged alert'}),null);
+assert.strictEqual(m.notify('info',12345),null);
+assert.strictEqual(m.notify('info','bad\\u0000text'),null);
+const ng60=m.notify('info','gate notify 60');const unread60=m.unreadCount();
+ng60.read=true;assert.strictEqual(m.unreadCount(),unread60);
+assert.deepStrictEqual(m.commandPalette({toString:()=>'privacy'}),[]);
+assert.deepStrictEqual(m.commandPalette(123),[]);
+assert.deepStrictEqual(m.commandPalette('x'.repeat(5000)),[]);
+assert.deepStrictEqual(m.commandPalette('privacy'),['privacy']);
+assert.strictEqual(m.groupSearch('office',{toString:()=>'图纸'}).ok,false);
+assert.strictEqual(m.groupSearch('office','图\\u0000纸').ok,false);
+assert.strictEqual(m.groupSearch('office','图'.repeat(5000)).ok,false);
+assert.strictEqual(m.groupSearch('office','图纸').ok,true);
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -960,6 +982,7 @@ ck('group_message_alias_gate','group_message_alias_gate' in js and 'groupMessage
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
 ck('unified_event_alias_gate','unified_event_alias_gate' in js and 'unifiedEventCopy(ev)' in js and "String(type||'')" not in js)
 ck('star_point_alias_gate','star_point_alias_gate' in js and 'pointCopy(p)' in js and 'filterPoints(query){const q=String' not in js)
+ck('reminder_notify_gate','reminder_notify_gate' in js and 'cleanPersonText(text,120)' in js and 'cleanPersonText(text,500)' in js and "trim().slice(0,120)" not in js and "String(kind||'info')" not in js and "String(query||'')" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

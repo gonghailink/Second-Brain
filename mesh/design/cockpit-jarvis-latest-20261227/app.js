@@ -316,14 +316,14 @@ function validTimeEvidence(v){if(typeof v!=='string')return false;const t=v.trim
  return validDayKey(t.slice(0,10))&&Number.isFinite(Date.parse(t));}
 const EVIDENCE_FUTURE_SKEW_MS=5*60*1000;
 function evidenceTimeGate(v){return validTimeEvidence(v)&&Date.parse(String(v).trim())<=Date.now()+EVIDENCE_FUTURE_SKEW_MS;}
-function addReminder(text,at){const t=String(text||'').trim().slice(0,120);if(!t)return null;
+function addReminder(text,at){const t=cleanPersonText(text,120);if(!t)return null; // reminder_notify_gate: real strings only, no coercion/control/silent-truncate, never handed out live
  if(at!==undefined&&at!==null&&at!==''&&!validTimeEvidence(at))return null;
  state.reminderNextId=state.reminderNextId||state.reminders.reduce((a,r)=>Math.max(a,r.id||0),0)+1;
  const r={id:state.reminderNextId++,text:t,at:at?String(at).trim():null,read:false};
- state.reminders.push(r);if(state.reminders.length>200)state.reminders.splice(0,state.reminders.length-200);return r;}
+ state.reminders.push(r);if(state.reminders.length>200)state.reminders.splice(0,state.reminders.length-200);return Object.assign({},r);}
 function dueReminders(nowIso){const now=nowIso===undefined||nowIso===null||nowIso===''?Date.now():Date.parse(nowIso);
  return state.reminders.filter(r=>{if(r.read)return false;if(!r.at)return true;
-  if(!validTimeEvidence(r.at)||!Number.isFinite(now))return false;return Date.parse(r.at)<=now;});}
+  if(!validTimeEvidence(r.at)||!Number.isFinite(now))return false;return Date.parse(r.at)<=now;}).map(r=>Object.assign({},r));}
 function markReminderRead(id){const r=state.reminders.find(x=>x.id===id);if(!r)return false;r.read=true;return true;}
 function matrixDailyReminder(day){const d=String(day||'').trim().slice(0,10);if(!validDayKey(d))return null;
  if(state.lastMatrixReminderDay===d)return null;state.lastMatrixReminderDay=d;persist();
@@ -415,17 +415,17 @@ function exportOwnData(){return {owner:state.owner||'主人',points:(typeof POIN
  format:'json-preview',includesRawOfOthers:false};}
 function deleteOwnDataPreview(){return {previewOnly:true,deleted:false,scope:'own-data-only',
  requiresConfirm:true,irreversibleAfterConfirm:true};}
-function notify(kind,text){const t=String(text||'').trim().slice(0,500);if(!t)return null;
- const k=String(kind||'info').trim().slice(0,24)||'info';
+function notify(kind,text){const t=cleanPersonText(text,500);if(!t)return null;
+ const k=(kind===undefined||kind===null||kind==='')?'info':cleanPersonText(kind,24);if(!k)return null;
  state.notifyNextId=state.notifyNextId||state.notifications.reduce((a,n)=>Math.max(a,n.id||0),0)+1;
  const n={id:state.notifyNextId++,kind:k,text:t,read:false};
- state.notifications.push(n);if(state.notifications.length>200)state.notifications.splice(0,state.notifications.length-200);return n;}
+ state.notifications.push(n);if(state.notifications.length>200)state.notifications.splice(0,state.notifications.length-200);return Object.assign({},n);}
 function unreadCount(){return state.notifications.filter(n=>!n.read).length;}
 function markAllRead(){state.notifications.forEach(n=>n.read=true);return unreadCount();}
 const COMMANDS=[{id:'store',label:'Open Store membership'},{id:'charts',label:'Open Charts'},
  {id:'team',label:'Open Team groups'},{id:'privacy',label:'Open Privacy sovereignty'},
  {id:'settings',label:'Open General settings'},{id:'help',label:'Keyboard help'}];
-function commandPalette(query){const q=String(query||'').trim().toLowerCase();
+function commandPalette(query){if(query===undefined||query===null)query='';if(typeof query!=='string')return[];const q=query.trim().toLowerCase();if(q.length>100||/[\u0000-\u001f\u007f]/.test(q))return[];
  return COMMANDS.filter(c=>!q||c.id.includes(q)||c.label.toLowerCase().includes(q)).map(c=>c.id);}
 function renderPrivacy(){const b=document.getElementById('privacyBox');if(!b)return;
  const p=privacyPanel();b.textContent='Data sovereignty: '+p.sovereignty+' · aggregate consent '
@@ -1068,7 +1068,7 @@ function byoKeySessionNote(){return{sessionOnly:true,persisted:false,layer:'user
  sentToBus:false,set:state.byoKey.set,masked:state.byoKey.masked||'',kind:state.byoKey.kind||null,model:state.byoKey.model||null,
  note:'钥匙仅本会话存用户层，刷新即丢，永不进总线'};}
 function groupSearch(groupId,query){const g=internalGroupOf(groupId);if(!g)return null;
- const q=String(query||'').trim().toLowerCase();if(!q)return{ok:false,error:'empty_query'};
+ if(typeof query!=='string')return{ok:false,error:'query_bad'};const q=query.trim().toLowerCase();if(!q)return{ok:false,error:'empty_query'};if(q.length>100||/[\u0000-\u001f\u007f]/.test(q))return{ok:false,error:'query_bad'};
  const hits=g.messages.filter(m=>String(m.text||'').toLowerCase().includes(q))
   .map(m=>({from:m.from,text:m.text,level:m.level||'daily',pinned:!!m.pinned}));
  return{ok:true,groupId,query:q,hits,count:hits.length,groupsSeparate:true,

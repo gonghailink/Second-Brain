@@ -489,3 +489,29 @@ describe("member contract refund-after-cancel gate (body44)", () => {
     expect(cancel.next.subscriptions.get("u1")?.graceUntilDay).toBe(118);
   });
 });
+
+describe("member contract rejoin-after-refund gate (body45)", () => {
+  const refunded = () => {
+    const high = applyMemberWebhook(cfg, empty,
+      { id: "r45a", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 400 }, true, 100).next;
+    const grace = applyMemberWebhook(cfg, high,
+      { id: "r45b", type: "cancel", userId: "u1" }, true, 110).next;
+    return applyMemberWebhook(cfg, grace,
+      { id: "r45c", type: "refund", userId: "u1", tier: "high", amountCents: 7000 }, true, 111).next;
+  };
+  it("refunded member may rejoin at a lower tier for a shorter period, money already back", () => {
+    const rejoin = applyMemberWebhook(cfg, refunded(),
+      { id: "r45d", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 142 }, true, 112);
+    expect(rejoin.ok).toBe(true);
+    expect(rejoin.next.subscriptions.get("u1")).toEqual({ tier: "entry", status: "active", paidThroughDay: 142 });
+    expect(memberEntitlement(cfg, rejoin.next, "u1", "data1", false, 130)).toBe(true);
+    expect(memberEntitlement(cfg, rejoin.next, "u1", "api", false, 130)).toBe(false);
+  });
+  it("rejoin after refund cannot jump beyond one year from today using the refunded paid-through day", () => {
+    const jump = applyMemberWebhook(cfg, refunded(),
+      { id: "r45e", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 500 }, true, 112);
+    expect(jump.ok).toBe(false);
+    expect(jump.next.subscriptions.get("u1")?.status).toBe("grace");
+    expect(jump.next.subscriptions.get("u1")?.graceUntilDay).toBe(118);
+  });
+});

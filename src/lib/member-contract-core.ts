@@ -290,19 +290,26 @@ export function applyMemberWebhook(
     // later cheaper/shorter payment must never shorten the
     // paid-through day already on record.
     const cur = subs.get(event.userId);
+    // Refund-shortened grace (graceUntilDay before the paid-through
+    // day) means the money is already back: the refunded period
+    // must neither block rejoining at a lower tier/shorter period
+    // nor lend its paid-through day as a horizon base for a jump.
+    const refundedGrace = !!cur && cur.status === "grace" &&
+      validDay(cur.paidThroughDay) && validDay(cur.graceUntilDay) &&
+      (cur.graceUntilDay as number) < (cur.paidThroughDay as number);
     // One payment buys at most the longest period (year): a
     // far-future paid-through day would mint near-eternal
     // entitlement from a single period price. Stacked renewal
     // may extend one year beyond the day already on record,
     // never jump further in one event.
-    const horizonBase = Math.max(
+    const horizonBase = refundedGrace ? todayDay : Math.max(
       todayDay,
       cur && validDay(cur.paidThroughDay) ? cur.paidThroughDay : todayDay,
     );
     if (
       !validDay(event.paidThroughDay) || event.paidThroughDay < todayDay ||
       event.paidThroughDay > horizonBase + 366 ||
-      (cur && validDay(cur.paidThroughDay) &&
+      (!refundedGrace && cur && validDay(cur.paidThroughDay) &&
         event.paidThroughDay < cur.paidThroughDay)
     ) {
       return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
@@ -314,6 +321,7 @@ export function applyMemberWebhook(
     // Upgrade (superset switches) and any tier change after the
     // paid period ends remain allowed.
     if (
+      !refundedGrace &&
       cur && (cur.status === "active" || cur.status === "grace") &&
       cur.tier !== entry.tier &&
       validDay(cur.paidThroughDay) && cur.paidThroughDay >= todayDay

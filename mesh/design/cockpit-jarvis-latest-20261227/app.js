@@ -741,6 +741,8 @@ function setErpTier(tier,by){if(!ERP_TIERS.includes(tier))return{ok:false,error:
  return{ok:true,tier,by:by||null};}
 function createWorkorder(groupId,title,operator,tier){if(!['office','dev'].includes(groupId))return null;
  const t=String(title||'').trim();if(!t||!operator)return null;
+ if(!state.internalGroups[groupId].members.includes(operator))return{ok:false,error:'not_member'};
+ if(tier==='auto'&&operator!=='helmsman')return{ok:false,error:'helmsman_only_full_auto'};
  const tr=ERP_TIERS.includes(tier)?tier:state.erpWorkorders.defaultTier;
  const id='WO'+(++state.erpWorkorders.seq);
  const o={id,groupId,title:t,operator,tier:tr,status:tr==='auto'?'running':'awaiting_approval',
@@ -749,7 +751,8 @@ function createWorkorder(groupId,title,operator,tier){if(!['office','dev'].inclu
 function approveWorkorder(id,by){const o=state.erpWorkorders.orders[id];if(!o)return null;
  if(o.tier==='auto')return{ok:false,error:'auto_no_approval_needed'};
  if(o.status!=='awaiting_approval')return{ok:false,error:'not_awaiting'};
- o.status='running';o.approvedBy=by||'helmsman';return{ok:true,id,status:o.status};}
+ if(by!=='helmsman')return{ok:false,error:'helmsman_only_approval'};
+ o.status='running';o.approvedBy=by;return{ok:true,id,status:o.status};}
 function claimErpWorkorder(id,operator){const o=state.erpWorkorders.orders[id];if(!o)return null;
  if(o.operator&&o.operator!==operator)return{ok:false,reason:'unique_operator',operator:o.operator};
  o.operator=operator;return{ok:true,id,operator};}

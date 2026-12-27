@@ -361,6 +361,10 @@ assert.strictEqual(m.createWorkorder('public','x','liudi'),null);
 const wo=m.createWorkorder('office','撤退总线会员','liudi');
 assert.strictEqual(wo.status,'awaiting_approval');assert.strictEqual(wo.publicVisible,false);
 assert.strictEqual(m.completeWorkorder(wo.id,'evidence.md').error,'not_running');
+assert.strictEqual(m.createWorkorder('office','绕全自动','liudi','auto').error,'helmsman_only_full_auto');
+assert.strictEqual(m.createWorkorder('office','外人单','mallory').error,'not_member');
+assert.strictEqual(m.approveWorkorder(wo.id).error,'helmsman_only_approval');
+assert.strictEqual(m.approveWorkorder(wo.id,'mallory').error,'helmsman_only_approval');
 assert.strictEqual(m.approveWorkorder(wo.id,'helmsman').ok,true);
 assert.strictEqual(m.claimErpWorkorder(wo.id,'deeprhys').reason,'unique_operator');
 assert.strictEqual(m.completeWorkorder(wo.id,'').error,'artifact_required');
@@ -576,6 +580,7 @@ ck('dualproto_model_honest','dualprotoModels' in js and 'model_protocol_mismatch
 ck('media_honest_source','media_source_required' in js and 'waiting for media source' in js)
 ck('erp_honest_source','erp_source_required' in js and 'waiting for ERP source' in js and "workorder:'semi-auto'" not in js)
 ck('workbench_adaptive','adaptive:true' in js and 'waiting_for_real_work' in js and 'board_full' not in js and 'capacity:7' not in js)
+ck('erp_workorder_authz','helmsman_only_approval' in js and "by||'helmsman'" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

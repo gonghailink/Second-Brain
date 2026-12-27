@@ -371,7 +371,14 @@ function cleanExternalBase(value: unknown, label: string): string {
   // slash ("%2f") can be decoded back into a separator upstream.
   // No shipped base (https://gw.333200.xyz/v1) contains any of
   // these; refuse before any call, on both faces.
-  if (base.length > MAX_EXTERNAL_BASE_CHARS || NON_ASCII.test(base) || CONTROL_CHARS.test(base) || /\s/.test(base) || base.includes("\\") || /(^|\/|%2f|%5c)(\.|%2e){1,2}(\/|$)/i.test(base) || /%2f|%5c/i.test(base)) throw new Error(`${label} must be a valid https URL`);
+  // Brain blueprint body39: body33 refused encoded separators/dot
+  // segments, but any other percent-encoding still passed — "%76%31"
+  // (v1), "%3f"/"%23"/"%3b" (query/fragment/param delimiters) or a
+  // double-encoded "%252f" is decoded by some upstream layer into a
+  // route nobody literally configured, Bearer <redacted> included. The
+  // shipped base contains no "%" at all; refuse any percent-encoding
+  // before any call, on both faces.
+  if (base.length > MAX_EXTERNAL_BASE_CHARS || NON_ASCII.test(base) || CONTROL_CHARS.test(base) || /\s/.test(base) || base.includes("\\") || /(^|\/)(\.){1,2}(\/|$)/.test(base) || base.includes("%")) throw new Error(`${label} must be a valid https URL`);
   let parsed: URL;
   try { parsed = new URL(base); } catch { throw new Error(`${label} must be a valid https URL`); }
   // Brain blueprint body38: body36 gated the host, but any port on

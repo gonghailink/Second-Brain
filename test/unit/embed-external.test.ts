@@ -391,4 +391,13 @@ describe("embedMany() external provider (fork patch #3)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     await embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: "https://gw.example.test:443/v1" });
   });
+  it("brain body39: percent-encoded base path rejects before any embedding call", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
+    for (const base of ["https://gw.example.test/%76%31", "https://gw.example.test/v1%23admin", "https://gw.example.test/v1%40x"]) {
+      await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_API_BASE: base })).rejects.toThrow(/valid https/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    await embedMany(["a"], env, EXTERNAL);
+  });
 });

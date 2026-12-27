@@ -419,4 +419,13 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(await chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: "https://gw.example.test:443/v1" }, OPTS)).toBe("ok");
   });
+  it("brain body39: percent-encoded base path never reaches upstream", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "k"  });
+    for (const base of ["https://gw.example.test/%76%31", "https://gw.example.test/v1%3fadmin", "https://gw.example.test/v1%20x", "https://gw.example.test/v1%252fadmin", "https://gw.example.test/v1%3bfoo"]) {
+      await expect(chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: base }, OPTS)).rejects.toThrow(/valid https/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+  });
 });

@@ -489,4 +489,20 @@ describe("readStreamText()", () => {
     )]);
     await expect(readStreamText(truncated)).rejects.toThrow(/not valid UTF-8/);
   });
+
+  it("rejects non-object SSE chunks beside partial text (brain body100)", async () => {
+    for (const payload of ['"poison"', "42", "true", "null"]) {
+      const stream = streamFromStrings([
+        'data: {"response":"partial"}\n',
+        `data: ${payload}\n`,
+        "data: [DONE]\n",
+      ]);
+      await expect(readStreamText(stream)).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    const normal = streamFromStrings([
+      'data: {"response":"ok"}\n',
+      "data: [DONE]\n",
+    ]);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
 });

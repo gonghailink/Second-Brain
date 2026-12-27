@@ -571,6 +571,15 @@ function consumeSseLine(line: string, onText: (chunk: string) => void, state: { 
   if (hasDuplicateKeys(payload)) return "duplicate_keys";
   try {
     const d = JSON.parse(payload);
+    // Brain blueprint body100: body67/72 shape-gated the holder and
+    // the choice, but the chunk itself was never shape-checked — a
+    // data payload parsing to a string/number/bool/null ("poison" /
+    // 42 / true / null) beside partial text was skipped by every
+    // gate and silently dropped while the partial text passed as
+    // the finished answer, a second channel in chunk clothing.
+    // A present chunk must be a plain object (arrays already fail
+    // the extra-field gate); the shipped Workers/OpenAI shapes are.
+    if (!d || typeof d !== "object" || Array.isArray(d)) return "invalid_channel";
     const text = extractChunkText(d);
     let reason = incompleteReason(d, state.expectedModel);
     // Brain blueprint body74: body62/64 gated each chunk's model and

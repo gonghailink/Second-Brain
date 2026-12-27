@@ -136,4 +136,12 @@ describe("embedMany() external provider (fork patch #3)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(vectors).toEqual([[1, 0]]);
   });
+
+  it("fails closed on non-finite or zero Workers AI vectors", async () => {
+    const env = makeTestEnv(undefined, {});
+    env.AI.run = vi.fn().mockResolvedValue({ data: [[Number.NaN, 0]] });
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "@cf/baai/bge-m3" })).rejects.toThrow(/finite non-zero/);
+    env.AI.run = vi.fn().mockResolvedValue({ data: [[0, 0]] });
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "@cf/baai/bge-m3" })).rejects.toThrow(/finite non-zero/);
+  });
 });

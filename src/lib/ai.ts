@@ -284,6 +284,14 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
     const result = (await env.AI.run(config.EMBEDDING_MODEL as any, input as any)) as any;
     const data = result?.data as number[][] | undefined;
     if (!Array.isArray(data) || data.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${data?.length ?? 0}`);
+    // Brain blueprint body2: same fail-closed contract as external path.
+    // A non-finite, empty or all-zero Workers AI vector would silently
+    // poison cosine recall; reject whole batch, never pair partial.
+    for (const row of data) {
+      if (!Array.isArray(row) || row.length === 0 || !row.every(v => typeof v === "number" && Number.isFinite(v)) || row.every(v => v === 0)) {
+        throw new Error("embedMany: Workers AI embeddings response has no finite non-zero vector");
+      }
+    }
     out.push(...data);
   }
   return out;
@@ -331,13 +339,13 @@ async function embedExternalBatch(batch: readonly string[], env: Env, config: Re
   return ordered.map(row => truncateRenormalize(row.embedding as number[], config.EMBEDDING_DIM));
 }
 
-/** The first `dim` components of `vector`, scaled back to unit length. A
- * zero-energy prefix is returned as-is rather than dividing by zero. */
+/** The first `dim` components of `vector`, scaled back to unit length.
+ * A zero-energy prefix fails closed: a zero vector poisons cosine recall. */
 function truncateRenormalize(vector: readonly number[], dim: number): number[] {
   const sliced = vector.slice(0, dim);
   let sum = 0;
   for (const v of sliced) sum += v * v;
   const norm = Math.sqrt(sum);
-  if (norm === 0) return sliced;
+  if (norm === 0) throw new Error("embedMany: external embedding prefix has zero energy");
   return sliced.map(v => v / norm);
 }

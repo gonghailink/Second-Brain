@@ -95,6 +95,12 @@ export async function planMemberCenterFace(
     current_tier: tier,
     current_tier_zh,
     tier_expires_at: summary?.expires_at ?? summary?.paid_term?.expires_at ?? null,
+    // Grace truth for accounts column (会员图纸宽限列): expose
+    // ledger-derived grace end, never recompute here; no source
+    // stays honest null.
+    grace_until: summary?.paid_term?.grace_ends_at ?? null,
+    paid_term_state: summary?.paid_term?.state ?? null,
+    grace_days_remaining: summary?.paid_term?.grace_days_remaining ?? null,
     switches,
     switch_on_count: on,
     switch_off_count: switches.length - on,

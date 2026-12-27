@@ -75,6 +75,18 @@ describe("member center overview face", () => {
     expect(none.upgrade.available).toBe(false);
     expect(none.upgrade.reason).toBe("tier_unknown");
   });
+  it("grace truth exposed for accounts column", async () => {
+    const r: any = await planMemberCenterFace(dbOf(ledger()) as any,
+      { userId: "u1", role: "member" }, undefined, {}, NOW);
+    expect(r.tier_expires_at).toBe("2027-12-02T00:00:00Z");
+    expect(r.grace_until).toBe("2027-12-09T00:00:00.000Z");
+    expect(r.paid_term_state).toBe("active");
+    expect(r.grace_days_remaining).toBeNull();
+    const none: any = await planMemberCenterFace(dbOf([]) as any,
+      { userId: "u9", role: "member" }, undefined, {}, NOW);
+    expect(none.grace_until).toBeNull();
+    expect(none.paid_term_state).toBeNull();
+  });
   it("frontend posts member_center, renders backend fields, refuses malformed", async () => {
     let body: any;
     const payload = {

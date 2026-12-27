@@ -44,6 +44,7 @@ import {
 import { handleInternalGroupsRoute, INTERNAL_GROUPS_MESSAGES_PATH } from "../lib/internal-groups-route-core";
 import { listGwGroupMessages } from "../lib/internal-groups-gw-core";
 import { handleWeatherRoute, WEATHER_PATH } from "../lib/weather-route-core";
+import { handleInternalOrgansRoute, INTERNAL_ORGANS_PREFIX } from "../lib/internal-organs-route-core";
 import { createMetWeatherOrgan } from "../lib/weather-organ-core";
 import {
   handleTierConfigAdminRoute,
@@ -531,6 +532,14 @@ export async function handleCockpitRoutes(
           fetchWeather: weatherOrgan.fetchWeather,
         });
         if (weatherRes) return weatherRes;
+        return jsonError(404, "not_found");
+      }
+      if (url.pathname.toLowerCase().startsWith(INTERNAL_ORGANS_PREFIX)) {
+        // Audit/backup/developer internal organs via gw bus
+        // (internal direct). No true source wired yet: route
+        // answers 503 honest, never fabricated rows.
+        const organsRes = await handleInternalOrgansRoute(request, url, decision.session, {});
+        if (organsRes) return organsRes;
         return jsonError(404, "not_found");
       }
       if (url.pathname.toLowerCase().startsWith("/cockpit/api/membership/")) {

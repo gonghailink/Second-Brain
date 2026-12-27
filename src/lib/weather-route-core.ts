@@ -18,7 +18,14 @@ export interface WeatherReading {
 export interface WeatherRouteDeps {
   fetchWeather?: (city: string) => Promise<WeatherReading>;
   limiter?: { check(key: string): boolean };
+  nowMs?: () => number;
 }
+
+// A reading is only "current weather" while it is fresh: older than
+// this (or implausibly future-dated / unparseable) the route answers
+// 503 honest placeholder instead of dressing stale data as live.
+export const WEATHER_MAX_AGE_MS = 3 * 60 * 60_000;
+export const WEATHER_MAX_FUTURE_MS = 60 * 60_000;
 
 const buckets = new Map<string, number[]>();
 const defaultLimiter = {
@@ -57,7 +64,9 @@ export async function handleWeatherRoute(
   }
   try {
     const r = await deps.fetchWeather(city);
-    if (!r || typeof r.tempC !== "number" || !Number.isFinite(r.tempC) || r.tempC < -90 || r.tempC > 60 || !r.source || !r.observedAt) {
+    const observedMs = r?.observedAt ? Date.parse(r.observedAt) : NaN;
+    const ageMs = (deps.nowMs ?? Date.now)() - observedMs;
+    if (!r || typeof r.tempC !== "number" || !Number.isFinite(r.tempC) || r.tempC < -90 || r.tempC > 60 || !r.source || !Number.isFinite(observedMs) || ageMs > WEATHER_MAX_AGE_MS || ageMs < -WEATHER_MAX_FUTURE_MS) {
       return json(503, { ok: false, error: "weather_backend_unavailable", tempC: null });
     }
     return json(200, { ok: true, city, tempC: r.tempC, temp_c: r.tempC, source: r.source, observed_at: r.observedAt, attribution: r.attribution ?? null });

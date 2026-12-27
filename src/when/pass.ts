@@ -52,6 +52,7 @@ import type { Env } from "../env";
 import { DEFAULTS, resolveConfig, type Config } from "../config";
 import { WHEN_PASS_MAX_TOKENS } from "../constants";
 import { chatComplete } from "../lib/ai";
+import { sliceWholeChars } from "../text/chunk";
 import { initializeDatabase } from "../db/init";
 import { zonedMidnightMs } from "./timezone";
 import { openLoopSql } from "../memory/loops";
@@ -244,7 +245,10 @@ export async function judgeCommitment(
   env: Env,
   config: Readonly<Config> = DEFAULTS,
 ): Promise<CommitmentOutcome> {
-  const excerpt = content.slice(0, ENTRY_EXCERPT_CHARS);
+  // Brain blueprint body111: same 800-char excerpt cut as insight
+  // reason — raw slice could split an astral character and body106
+  // would refuse the prompt, failing this entry every night.
+  const excerpt = sliceWholeChars(content, ENTRY_EXCERPT_CHARS);
   const today = new Date(referenceDate).toISOString().slice(0, 10);
 
   const prompt = `You are reading one memory from a person's second brain, written on or before ${today}.

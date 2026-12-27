@@ -18,6 +18,7 @@ import type { Env } from "../env";
 import { DEFAULTS, type Config } from "../config";
 import { INSIGHT_PASS_MAX_TOKENS } from "../constants";
 import { chatComplete } from "../lib/ai";
+import { sliceWholeChars } from "../text/chunk";
 
 export type InsightShape = "contradiction" | "throughline" | "connection";
 
@@ -316,8 +317,13 @@ export async function reasonOverPair(
   env: Env,
   config: Readonly<Config> = DEFAULTS,
 ): Promise<ReasonOutcome> {
-  const first = a.content.slice(0, ENTRY_EXCERPT_CHARS);
-  const second = b.content.slice(0, ENTRY_EXCERPT_CHARS);
+  // Brain blueprint body111: the 800-char excerpts were raw slice — an
+  // astral character straddling the cut left a lone high surrogate in
+  // the prompt, which body106's chatComplete gate refuses outright,
+  // failing the whole pair (and wedging the when pass on the same
+  // entry nightly) over one emoji at the boundary.
+  const first = sliceWholeChars(a.content, ENTRY_EXCERPT_CHARS);
+  const second = sliceWholeChars(b.content, ENTRY_EXCERPT_CHARS);
 
   const prompt = `You are reading two memories from one person's second brain. They were written at different times and are similar in subject.
 

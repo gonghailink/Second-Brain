@@ -108,6 +108,14 @@ describe("chunkText", () => {
     expect(sliceWholeChars("a".repeat(500), 400)).toBe("a".repeat(400));
   });
 
+  it("brain body111: 800-char excerpt budget cut never splits a pair", () => {
+    // Insight reason / when pass excerpt budget 800.
+    const cut = sliceWholeChars("a".repeat(799) + "\u{1F600}" + "b".repeat(50), 800);
+    expect(cut).toBe("a".repeat(799));
+    const inside = sliceWholeChars("a".repeat(798) + "\u{1F600}" + "b".repeat(50), 800);
+    expect(inside).toBe("a".repeat(798) + "\u{1F600}");
+  });
+
   it("produces non-overlapping chunks when overlapChars is 0", () => {
     const text = "ab".repeat(100); // 200 chars, no sentence breaks
     const chunks = chunkText(text, 80, 0);

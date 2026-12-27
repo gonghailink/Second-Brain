@@ -686,14 +686,23 @@ if(typeof module!=='undefined')Object.assign(module.exports,{ERP_TIERS,setErpTie
 // v20: five lights + unified event layer + meeting/dev mode tied to internal two groups (blueprint)
 const FIVE_LIGHTS=['chat','comms','office','ledger','health'];
 const MODE_GROUP={meeting:'office',development:'dev'};
-state.fiveLights={chat:'green',comms:'green',office:'amber',ledger:'amber',health:'green'};
+state.fiveLights={};FIVE_LIGHTS.forEach(id=>state.fiveLights[id]={color:'unknown',source:null,observed_at:null}); // honest: no true light source yet, never fake green
 state.unifiedEvents=[];state.cockpitMode='meeting';
-function setLight(id,color){if(!FIVE_LIGHTS.includes(id))return{ok:false,error:'unknown_light'};
- if(!['green','amber','red','off'].includes(color))return{ok:false,error:'unknown_color'};
- state.fiveLights[id]=color;return{ok:true,id,color};}
-function fiveLightsBoard(){const ls=FIVE_LIGHTS.map(id=>({id,color:state.fiveLights[id]}));
+const LIGHT_COLORS=['green','amber','red','off','unknown'];
+const LIGHT_STALE_MS=300000;
+function setLight(id,color,opts){if(!FIVE_LIGHTS.includes(id))return{ok:false,error:'unknown_light'};
+ if(!LIGHT_COLORS.includes(color))return{ok:false,error:'unknown_color'};
+ if(color==='unknown'){state.fiveLights[id]={color:'unknown',source:null,observed_at:null};return{ok:true,id,color};}
+ const o=opts||{};const source=String(o.source||'').trim();const observed=String(o.observed_at||'').trim();
+ if(!source||!observed||Number.isNaN(Date.parse(observed)))return{ok:false,error:'light_source_required',id};
+ state.fiveLights[id]={color,source,observed_at:observed};return{ok:true,id,color,source,observed_at:observed};}
+function fiveLightsBoard(nowIso){const now=nowIso?Date.parse(nowIso):Date.now();
+ const ls=FIVE_LIGHTS.map(id=>{const l=state.fiveLights[id]||{color:'unknown',source:null,observed_at:null};
+  const age=l.observed_at?now-Date.parse(l.observed_at):null;
+  const stale=l.color!=='unknown'&&(age===null||Number.isNaN(age)||age<0||age>LIGHT_STALE_MS);
+  return{id,color:stale?'unknown':l.color,source:l.source,observed_at:l.observed_at,stale};});
  return{lights:ls,faces:['聊天','通讯','办公','账本'],allGreen:ls.every(l=>l.color==='green'),
-  anyRed:ls.some(l=>l.color==='red'),charged:false,sellable:0};}
+  anyRed:ls.some(l=>l.color==='red'),anyUnknown:ls.some(l=>l.color==='unknown'),charged:false,sellable:0};}
 function emitUnifiedEvent(type,payload){const t=String(type||'').trim();if(!t)return{ok:false,error:'empty_type'};
  const ev={seq:state.unifiedEvents.length+1,type:t,payload:payload||{},via:'gw_bus',
   perEventDbWrite:false,realtimeTier:'polling_2min_not_realtime'};

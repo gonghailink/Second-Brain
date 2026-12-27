@@ -301,8 +301,16 @@ assert.strictEqual(m.completeWorkorder(wo.id,'bus-evac19/REPORT.md').status,'don
 assert.strictEqual(m.erpWorkorderBoard().done,1);
 assert.ok(m.commandPalette('erpworkorders').includes('erpworkorders'));
 assert.strictEqual(m.fiveLightsBoard().lights.length,5);
+assert.ok(m.fiveLightsBoard().lights.every(l=>l.color==='unknown'&&l.source===null));
+assert.strictEqual(m.fiveLightsBoard().allGreen,false);
 assert.strictEqual(m.setLight('nope','green').ok,false);
-assert.strictEqual(m.setLight('office','green').ok,true);
+assert.strictEqual(m.setLight('office','green').error,'light_source_required');
+assert.strictEqual(m.setLight('office','green',{source:'gw_bus',observed_at:'not-a-time'}).error,'light_source_required');
+assert.strictEqual(m.setLight('office','green',{source:'gw_bus',observed_at:'2026-12-27T14:50:00+08:00'}).ok,true);
+assert.strictEqual(m.fiveLightsBoard('2026-12-27T14:51:00+08:00').lights.find(l=>l.id==='office').color,'green');
+const staleLight=m.fiveLightsBoard('2026-12-27T14:56:00+08:00').lights.find(l=>l.id==='office');
+assert.strictEqual(staleLight.color,'unknown');assert.strictEqual(staleLight.stale,true);
+assert.strictEqual(m.setLight('office','unknown').ok,true);
 assert.strictEqual(m.emitUnifiedEvent('').ok,false);
 const ev=m.emitUnifiedEvent('workorder_done',{id:'WO1'});assert.strictEqual(ev.event.perEventDbWrite,false);
 assert.strictEqual(m.setCockpitMode('development').activeGroup,'dev');
@@ -494,6 +502,7 @@ ck('group_quiet_logic','setGroupQuiet' in js and 'shouldNotifyGroup' in js and '
 ck('group_announce_ui','groupAnnounceFace' in html and '内部两群公告' in html and '决策板' in html)
 ck('group_announce_logic','postGroupAnnouncement' in js and 'ackGroupAnnouncement' in js and 'helmsmanRelay:false' in js)
 ck('group_decision_logic','recordGroupDecision' in js and 'pending_brain_write' in js and 'groupDecisionBoard' in js)
+ck('five_lights_honest_source',"color:'unknown'" in js and 'light_source_required' in js and "chat:'green'" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

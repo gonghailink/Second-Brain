@@ -305,7 +305,18 @@ export function applyMemberWebhook(
     // tier/shorter period nor lend a horizon base for a jump
     // beyond one year from today in a single payment.
     const endedRow = !!cur && cur.status === "ended";
-    const deadRecord = refundedGrace || endedRow;
+    // A polluted grace row the entitlement face already refuses
+    // (no grace day, or a grace horizon past the configured
+    // grace) is likewise dead: its stale paid-through day must
+    // neither block rejoining at a lower tier/shorter period
+    // nor lend a horizon base for a jump. Well-formed cancel
+    // grace and late-failure grace stay protected below.
+    const pollutedGrace = !!cur && cur.status === "grace" &&
+      validDay(cur.paidThroughDay) &&
+      (!validDay(cur.graceUntilDay) ||
+        (cur.graceUntilDay as number) >
+          Math.max(todayDay, cur.paidThroughDay as number) + graceCap(cfg));
+    const deadRecord = refundedGrace || endedRow || pollutedGrace;
     // One payment buys at most the longest period (year): a
     // far-future paid-through day would mint near-eternal
     // entitlement from a single period price. Stacked renewal
@@ -330,7 +341,7 @@ export function applyMemberWebhook(
     // Upgrade (superset switches) and any tier change after the
     // paid period ends remain allowed.
     if (
-      !refundedGrace &&
+      !deadRecord &&
       cur && (cur.status === "active" || cur.status === "grace") &&
       cur.tier !== entry.tier &&
       validDay(cur.paidThroughDay) && cur.paidThroughDay >= todayDay

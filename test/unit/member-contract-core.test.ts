@@ -725,3 +725,37 @@ describe("member contract refund webhook polluted grace gate (body53)", () => {
     expect(memberEntitlement(cfg, lateRefund.next, "u1", "data1", false, 207)).toBe(true);
   });
 });
+
+describe("member contract polluted grace rejoin gate (body54)", () => {
+  const ledgerOf = (sub: unknown): MemberLedger => ({
+    seenEventIds: new Set(),
+    subscriptions: new Map([["u1", sub as never]]),
+  });
+  it("polluted grace row stale paid-through day never blocks shorter lower-tier rejoin", () => {
+    for (const sub of [
+      { tier: "high", status: "grace", paidThroughDay: 400, graceUntilDay: 500 },
+      { tier: "high", status: "grace", paidThroughDay: 400 },
+    ]) {
+      expect(memberEntitlement(cfg, ledgerOf(sub), "u1", "api", false, 112)).toBe(false);
+      const r = applyMemberWebhook(cfg, ledgerOf(sub),
+        { id: `r54a-${JSON.stringify(sub).length}`, type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 142 }, true, 112);
+      expect(r.ok).toBe(true);
+      expect(r.next.subscriptions.get("u1")).toEqual({ tier: "entry", status: "active", paidThroughDay: 142 });
+    }
+  });
+  it("rejoin over polluted grace cannot jump beyond one year from today, legit grace still protects paid period", () => {
+    const polluted = ledgerOf({ tier: "high", status: "grace", paidThroughDay: 400, graceUntilDay: 500 });
+    const jump = applyMemberWebhook(cfg, polluted,
+      { id: "r54b", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 700 }, true, 112);
+    expect(jump.ok).toBe(false);
+    expect(jump.next.subscriptions.get("u1")?.status).toBe("grace");
+    const year = applyMemberWebhook(cfg, polluted,
+      { id: "r54c", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 478 }, true, 112);
+    expect(year.ok).toBe(true);
+    const cancelGrace = applyMemberWebhook(cfg, paid,
+      { id: "r54d", type: "cancel", userId: "u1" }, true, 110).next;
+    const shorten = applyMemberWebhook(cfg, cancelGrace,
+      { id: "r54e", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 120 }, true, 112);
+    expect(shorten.ok).toBe(false);
+  });
+});

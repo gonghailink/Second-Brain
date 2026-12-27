@@ -9,6 +9,46 @@ export type MemberAccountRow = {
   expires_at?: unknown; grace_until?: unknown; switches?: unknown;
   tier_switches?: unknown;
 };
+// Tier-filter scan over ALL members in chunks: a fixed scan
+// cap would make members past the cap unreachable by tier
+// filter while has_more stayed true forever (empty pages).
+// Keep fetching chunks until offset+limit+1 matches are found
+// (one extra proves has_more) or the source is exhausted.
+export async function scanTierMatches<T>(
+  fetchChunk: (scanOffset: number, chunkSize: number) => Promise<T[]>,
+  tierOf: (user: T) => Promise<string | null | undefined>,
+  tierFilter: string,
+  offset: number,
+  limit: number,
+  chunkSize: number = 500,
+): Promise<{ users: T[]; has_more: boolean; scanned: number }> {
+  const off = Number.isFinite(offset) ? Math.max(0, Math.floor(offset)) : 0;
+  const lim = Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 50;
+  const chunk = Number.isFinite(chunkSize)
+    ? Math.min(1000, Math.max(1, Math.floor(chunkSize))) : 500;
+  const need = off + lim + 1;
+  const matched: T[] = [];
+  let scanOffset = 0;
+  let scanned = 0;
+  while (matched.length < need) {
+    const rows = await fetchChunk(scanOffset, chunk);
+    if (!Array.isArray(rows) || rows.length === 0) break;
+    for (const user of rows.slice(0, chunk)) {
+      scanned += 1;
+      if (await tierOf(user) === tierFilter) {
+        matched.push(user);
+        if (matched.length >= need) break;
+      }
+    }
+    if (rows.length < chunk) break;
+    scanOffset += chunk;
+  }
+  return {
+    users: matched.slice(off, off + lim),
+    has_more: matched.length > off + lim,
+    scanned,
+  };
+}
 export function planMemberAccountsFace(
   session: { userId: string; role: string },
   rows: MemberAccountRow[] = [],

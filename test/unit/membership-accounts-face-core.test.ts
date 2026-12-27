@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planMemberAccountsFace } from "../../src/lib/membership-accounts-face-core";
+import { planMemberAccountsFace, scanTierMatches } from "../../src/lib/membership-accounts-face-core";
 const admin = { userId: "root", role: "admin" };
 const member = { userId: "u1", role: "member" };
 const rows = [
@@ -73,5 +73,30 @@ describe("member accounts column", () => {
     const badTf = planMemberAccountsFace(admin, rows,
       Date.parse("2026-12-27T00:00:00Z"), { tier_filter: "gold" } as any);
     expect(badTf.tier_filter).toBeNull();
+  });
+});
+
+describe("tier filter chunked scan", () => {
+  const all = Array.from({ length: 2500 }, (_, i) => ({ user_id: "u" + i }));
+  const fetchChunk = async (off: number, size: number) => all.slice(off, off + size);
+  it("matches past the old 2000 cap stay reachable, has_more ends", async () => {
+    // Only members past index 2000 are medium: old cap found none.
+    const tierOf = async (u: any) => Number(u.user_id.slice(1)) >= 2400 ? "medium" : "free";
+    const page1 = await scanTierMatches(fetchChunk, tierOf, "medium", 0, 50, 500);
+    expect(page1.users.length).toBe(50);
+    expect(page1.users[0].user_id).toBe("u2400");
+    expect(page1.has_more).toBe(true);
+    const page2 = await scanTierMatches(fetchChunk, tierOf, "medium", 50, 50, 500);
+    expect(page2.users.length).toBe(50);
+    expect(page2.has_more).toBe(false);
+    const past = await scanTierMatches(fetchChunk, tierOf, "medium", 100, 50, 500);
+    expect(past.users).toEqual([]); expect(past.has_more).toBe(false);
+  });
+  it("stops scanning once one extra match proves has_more", async () => {
+    let fetches = 0;
+    const counting = async (off: number, size: number) => { fetches += 1; return all.slice(off, off + size); };
+    const r = await scanTierMatches(counting, async () => "free", "free", 0, 50, 500);
+    expect(r.users.length).toBe(50); expect(r.has_more).toBe(true);
+    expect(fetches).toBe(1); expect(r.scanned).toBe(51);
   });
 });

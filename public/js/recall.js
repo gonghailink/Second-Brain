@@ -27,9 +27,19 @@ function handleRecallKey(e) {
  * prompt to check the other.
  */
 function extractChatChunkText(d) {
-  if (d && d.response) return d.response
+  // Mirror of src/lib/ai.ts extractChunkText (brain body8/16): a non-string
+  // response is never coerced into the answer, and OpenAI content parts
+  // ([{type:'text',text:'...'}]) join as text; other parts never do.
+  if (d && typeof d.response === 'string' && d.response) return d.response
   const content = d && d.choices && d.choices[0] && d.choices[0].delta && d.choices[0].delta.content
-  return typeof content === 'string' ? content : ''
+  if (typeof content === 'string') return content
+  if (!Array.isArray(content)) return ''
+  let out = ''
+  for (const part of content) {
+    if (typeof part === 'string') out += part
+    else if (part && (part.type === 'text' || part.type === 'output_text') && typeof part.text === 'string') out += part.text
+  }
+  return out
 }
 
 function consumeChatSseLine(line, onText) {

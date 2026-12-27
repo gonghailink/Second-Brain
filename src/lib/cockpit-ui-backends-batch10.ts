@@ -117,7 +117,7 @@ import {
   DEV_BASIC_KINDS, DEV_KIND_ZH, planDevAssistant,
 } from "./membership-dev-assistant-core";
 import { planMemberCenterFace } from "./membership-member-center-face-core";
-import { planMemberAccountsFace } from "./membership-accounts-face-core";
+import { planMemberAccountsFace, scanTierMatches } from "./membership-accounts-face-core";
 import { decideGraceAction } from "./membership-grace-readonly-core";
 import { planRefundReclaim, refundCoveredByOtherOrder } from "./membership-refund-reclaim-core";
 import type { AccountRecordEvent } from "./membership-account-record-core";
@@ -1927,7 +1927,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         // Tier filter runs server-side over ALL members too: tier
         // is derived per member from the ledger, so filtering
         // only the loaded page would miss everyone past page 1
-        // and claim none exist. Scan (bounded) deriving tier
+        // and claim none exist. Scan in chunks deriving tier
         // cheaply, then verdicts only for the matched page.
         const tierFilter = ["free", "entry", "medium", "advanced"].includes(args[3] as string)
           ? args[3] as string : null;
@@ -1936,22 +1936,28 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         let users: { user_id: string; name: string | null }[];
         let hasMore: boolean;
         if (tierFilter) {
-          const SCAN_CAP = 2000;
-          const scanned = (await db.prepare(query
-            ? `SELECT id AS user_id, name FROM users
-               WHERE id LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\'
-               ORDER BY created_at ASC, id ASC LIMIT ?`
-            : `SELECT id AS user_id, name FROM users ORDER BY created_at ASC, id ASC LIMIT ?`,
-          ).bind(...(query ? [like, like, SCAN_CAP + 1] : [SCAN_CAP + 1]))
-            .all<{ user_id: string; name: string | null }>()).results ?? [];
-          const matched = [];
-          for (const u of scanned.slice(0, SCAN_CAP)) {
-            const c: any = await planMemberCenterFace(
-              db, session, u.user_id, [], Date.now(), tierSwitchConfig);
-            if (c.current_tier === tierFilter) matched.push(u);
-          }
-          hasMore = matched.length > offset + limit || scanned.length > SCAN_CAP;
-          users = matched.slice(offset, offset + limit);
+          // Chunked scan with no total cap: members past any
+          // fixed cap must stay reachable by tier filter, and
+          // has_more must end when matches end (no empty pages).
+          const scan = await scanTierMatches<{ user_id: string; name: string | null }>(
+            async (scanOffset, chunkSize) => (await db.prepare(query
+              ? `SELECT id AS user_id, name FROM users
+                 WHERE id LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\'
+                 ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`
+              : `SELECT id AS user_id, name FROM users
+                 ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`,
+            ).bind(...(query
+              ? [like, like, chunkSize, scanOffset]
+              : [chunkSize, scanOffset]))
+              .all<{ user_id: string; name: string | null }>()).results ?? [],
+            async (u) => {
+              const c: any = await planMemberCenterFace(
+                db, session, u.user_id, {} as any, Date.now(), tierSwitchConfig);
+              return c.current_tier ?? null;
+            },
+            tierFilter, offset, limit);
+          hasMore = scan.has_more;
+          users = scan.users;
         } else {
           const fetched = (await db.prepare(query
             ? `SELECT id AS user_id, name FROM users

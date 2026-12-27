@@ -15,7 +15,8 @@ const state={lang:'en',owner:'主人',mode:'meeting',previewTier:null,
  membership:{sameOrigin:'same-origin',charging:'off',exposedUrls:[],tiers:TIERS},
  brain:{centre:'living-brain',neverSwapped:true,starsAreKnowledgePoints:true,decorativeRings:false,privateByDefault:true},
  skin:{glass:60,light:60,rotation:true},selectedStar:null,chat:[],starQuery:'',pinned:[],
- chart:'line',chartSource:'mother',byoKey:{set:false,masked:'',kind:null,model:null,layer:'user',sentToBus:false},
+ chart:'line',chartSource:'mother',chartPref:{type:'line',source:'mother',remembered:'local'},
+ byoKey:{set:false,masked:'',kind:null,model:null,layer:'user',sentToBus:false},
  talkTarget:'brain',groups:[{id:'office',members:['owner','DeepRhys','liudi'],visible:true},{id:'dev',members:['owner','DeepRhys','liudi'],visible:true}]};
 const POINTS=[
  {id:'bawei',title:'八维',links:['junshi','guanshi']},
@@ -73,10 +74,10 @@ function exportChat(){return state.chat.map(m=>m.role+': '+m.text).join('\n');}
 function helpText(){return cockpitT('help');}
 
 const CHART_TYPES=[{id:'line',zh:'折线'},{id:'bar',zh:'柱状'},{id:'donut',zh:'环图'},{id:'scatter',zh:'散点'},{id:'heatmap',zh:'热力'},{id:'candlestick',zh:'K线'},{id:'bawei-radar',zh:'八维雷达'},{id:'sankey',zh:'桑基'},{id:'map-heat',zh:'地图热区'},{id:'network',zh:'关系网络'},{id:'calendar-heat',zh:'日历热力'},{id:'funnel',zh:'漏斗'}];
-function selectChart(id){const c=CHART_TYPES.find(x=>x.id===id);if(!c)return null;state.chart=c.id;
+function selectChart(id){const c=CHART_TYPES.find(x=>x.id===id);if(!c)return null;state.chart=c.id;state.chartPref={type:c.id,source:state.chartSource,remembered:'local'};
  if(typeof document!=='undefined')document.querySelectorAll('.chartBtn').forEach(el=>el.classList.toggle('selected',el.dataset.id===c.id));
  persist();return {chart:c.id,source:state.chartSource};}
-function setChartSource(src){state.chartSource=(src==='user')?'user':'mother';persist();return state.chartSource;}
+function setChartSource(src){if(!['mother','user'].includes(src))return null;state.chartSource=src;state.chartPref={type:state.chart,source:src,remembered:'local'};persist();return state.chartSource;}
 function dualprotoModels(config){const c=config||(typeof globalThis!=='undefined'?globalThis.DUALPROTO_MODELS:null)||{};
  const pick=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()):[];
  return {claude:pick(c.claude),'openai-compatible':pick(c['openai-compatible'])};}
@@ -101,10 +102,10 @@ function renderCharts(){if(typeof document==='undefined')return;const box=docume
  box.appendChild(src);
  CHART_TYPES.forEach(c=>{const b=document.createElement('button');b.className='chartBtn'+(state.chart===c.id?' selected':'');b.dataset.id=c.id;b.textContent=state.lang==='zh'?c.zh:c.id;b.onclick=()=>selectChart(c.id);box.appendChild(b);});}
 function persist(storage){try{const s=storage||(typeof localStorage!=='undefined'?localStorage:null);if(!s)return false;
- s.setItem('nexus-cockpit',JSON.stringify({lang:state.lang,skin:state.skin,pinned:state.pinned,mode:state.mode,chart:state.chart,chartSource:state.chartSource,owner:state.owner,lastMatrixReminderDay:state.lastMatrixReminderDay||null}));return true;}catch(e){return false;}}
+ s.setItem('nexus-cockpit',JSON.stringify({lang:state.lang,skin:state.skin,pinned:state.pinned,mode:state.mode,chart:state.chart,chartSource:state.chartSource,chartPref:{type:state.chart,source:state.chartSource},owner:state.owner,lastMatrixReminderDay:state.lastMatrixReminderDay||null}));return true;}catch(e){return false;}}
 function restore(storage){try{const s=storage||(typeof localStorage!=='undefined'?localStorage:null);if(!s)return false;
  const raw=s.getItem('nexus-cockpit');if(!raw)return false;const v=JSON.parse(raw);
- if(COCKPIT_LANGS.includes(v.lang))state.lang=v.lang;if(v.skin)Object.assign(state.skin,v.skin);if(Array.isArray(v.pinned))state.pinned=v.pinned.filter(id=>POINTS.find(p=>p.id===id));if(v.mode)state.mode=v.mode==='development'?'development':'meeting';if(CHART_TYPES.find(c=>c.id===v.chart))state.chart=v.chart;if(v.chartSource)state.chartSource=v.chartSource==='user'?'user':'mother';if(typeof v.lastMatrixReminderDay==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v.lastMatrixReminderDay))state.lastMatrixReminderDay=v.lastMatrixReminderDay;if(typeof v.owner==='string'&&v.owner.trim()){state.owner=v.owner.slice(0,24);if(state.personal)state.personal.owner=state.owner;}return true;}catch(e){return false;}}
+ if(COCKPIT_LANGS.includes(v.lang))state.lang=v.lang;if(v.skin)Object.assign(state.skin,v.skin);if(Array.isArray(v.pinned))state.pinned=v.pinned.filter(id=>POINTS.find(p=>p.id===id));if(v.mode)state.mode=v.mode==='development'?'development':'meeting';if(CHART_TYPES.find(c=>c.id===v.chart))state.chart=v.chart;if(['mother','user'].includes(v.chartSource))state.chartSource=v.chartSource;if(v.chartPref&&CHART_TYPES.find(c=>c.id===v.chartPref.type)&&['mother','user'].includes(v.chartPref.source)){state.chart=v.chartPref.type;state.chartSource=v.chartPref.source;}state.chartPref={type:state.chart,source:state.chartSource,remembered:'local'};if(typeof v.lastMatrixReminderDay==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v.lastMatrixReminderDay))state.lastMatrixReminderDay=v.lastMatrixReminderDay;if(typeof v.owner==='string'&&v.owner.trim()){state.owner=v.owner.slice(0,24);if(state.personal)state.personal.owner=state.owner;}return true;}catch(e){return false;}}
 function applyLang(lang){state.lang=COCKPIT_LANGS.includes(lang)?lang:'en';if(typeof initI18n==='function')initI18n(state.lang);const t=cockpitDict();
  if(typeof document==='undefined')return t;
  document.documentElement.lang=state.lang==='zh'?'zh-CN':state.lang;const lb=document.getElementById('langBtn');const NAMES={en:'English',zh:'中文',ja:'日本語',ko:'한국어',de:'Deutsch',fr:'Français',es:'Español',it:'Italiano',pt:'Português',nl:'Nederlands',sv:'Svenska',pl:'Polski'};if(lb)lb.textContent='🌐 '+(NAMES[state.lang]||state.lang);document.querySelectorAll('#langMenu [data-lang]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.lang===state.lang)));
@@ -319,7 +320,7 @@ state.teamGroups={office:{id:'office',members:['helmsman','deeprhys','liudi'],me
  dev:{id:'dev',members:['helmsman','deeprhys','liudi'],messages:[]}};
 state.aiMembers={deeprhys:{role:'commander',scope:'direction',memory:[]},
  liudi:{role:'vice-commander',scope:'operations',memory:[]}};
-state.chartPref={type:null,source:null,remembered:'server-preview'};
+state.chartPref=state.chartPref||{type:state.chart,source:state.chartSource,remembered:'local'};
 function postGroup(groupId,from,text){const g=state.teamGroups[groupId];const t=String(text||'').trim();
  if(!g||!t||!g.members.includes(from))return null;
  const m={from,text:t,helmsmanVisible:true,at:new Date().toISOString()};g.messages.push(m);return m;}
@@ -335,7 +336,7 @@ function setChartPref(type,source){const id=typeof type==='string'?type.trim():(
  if(!CHART_TYPES.some(c=>c.id===id))return null;
  const src=(source===undefined||source===null||source==='')?(state.chartPref.source||state.chartSource||'mother'):source;
  if(!['mother','user'].includes(src))return null;
- state.chartPref={type:id,source:src,remembered:'server-preview'};
+ state.chartPref={type:id,source:src,remembered:'local'};
  state.chart=id;state.chartSource=src;persist();
  return Object.assign({},state.chartPref);}
 function chartTags(freshness){const f=['fresh','stale','unknown'].includes(freshness)?freshness:'unknown';

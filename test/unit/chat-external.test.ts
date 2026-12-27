@@ -209,4 +209,19 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     const result = await classifyEntry("We decided to ship the migration today.", env, EXTERNAL);
     expect(result).toEqual({ importance: 5, canonical: true, kind: "episodic" });
   });
+  it("returns OpenAI content-parts message text, refusal parts never join (brain body16)", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" } as any);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ finish_reason: "stop", message: { role: "assistant", content: [
+        { type: "text", text: "{\"importance\": " },
+        { type: "refusal", refusal: "no" },
+        { type: "output_text", text: "5}" },
+      ] } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("{\"importance\": 5}");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ finish_reason: "stop", message: { role: "assistant", content: [{ type: "refusal", refusal: "no" }] } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/no message content/);
+  });
 });

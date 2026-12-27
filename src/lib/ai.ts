@@ -31,12 +31,28 @@ export function graceMs(env: Env): number {
  * function (extractChatChunkText) and the buffering below it. Keep the two
  * in sync: a change here is a prompt to check there, and vice versa.
  */
+// Brain blueprint body16: OpenAI-compatible upstreams may carry the answer
+// as content parts ([{type:"text",text:"..."}]) instead of a plain string,
+// on both the streamed delta and the buffered message. Dropping that shape
+// misread a real answer as blank (fail-closed "no message content") and
+// burned the call. Only text parts join the answer; refusal/tool parts and
+// non-string text never do, so a parts array with no text stays blank.
+function contentText(content: any): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  let out = "";
+  for (const part of content) {
+    if (typeof part === "string") out += part;
+    else if ((part?.type === "text" || part?.type === "output_text") && typeof part.text === "string") out += part.text;
+  }
+  return out;
+}
+
 function extractChunkText(d: any): string {
   // Brain blueprint body8: upstream chunk fields are untrusted shapes; a
   // non-string response (number/object) must not be coerced into the answer.
   if (typeof d?.response === "string" && d.response) return d.response;
-  const content = d?.choices?.[0]?.delta?.content;
-  return typeof content === "string" ? content : "";
+  return contentText(d?.choices?.[0]?.delta?.content);
 }
 
 // Brain blueprint body13: "length" is not the only incomplete ending.
@@ -302,12 +318,12 @@ async function chatExternal(
   if (incomplete === "length") throw new Error("chatComplete: external chat response was truncated (finish_reason length)");
   if (incomplete) throw new Error(`chatComplete: external chat response ended incomplete (finish_reason ${incomplete})`);
   const choice = payload?.choices?.[0];
-  const content = choice?.message?.content;
+  const content = contentText(choice?.message?.content);
   // Brain blueprint body8: a blank answer is no answer (callers JSON.parse
   // or digest it as finished text), and finish_reason "length" means the
   // text was truncated mid-answer — fail closed instead of returning a
   // partial result as if complete.
-  if (typeof content !== "string" || content.trim() === "") throw new Error("chatComplete: external chat response has no message content");
+  if (content.trim() === "") throw new Error("chatComplete: external chat response has no message content");
   return content;
 }
 

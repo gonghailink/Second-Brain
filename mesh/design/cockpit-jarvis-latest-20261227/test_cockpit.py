@@ -49,6 +49,7 @@ ck('team_ui','teamBtn' in html and 'teamBox' in html and 'postGroup' in js)
 ck('ai_roles_memory','assignRole' in js and 'memoriesSeparate' in js)
 ck('chart_pref_tags','setChartPref' in js and 'chartTags' in js and 'baweiColour' in js)
 ck('chart_pref_id',"CHART_TYPES.some(c=>c.id===id)" in js)
+ck('chart_pref_persisted',"chartPref:{type:state.chart,source:state.chartSource}" in js and 'server-preview' not in js)
 ck('panel_boxes_all',all(s in js for s in ('meBox','sourcesBox','erpBox','mediaBox','remindBox','marketBox')))
 ck('privacy_ui','privacyBtn' in html and 'privacyBox' in html and 'privacyPanel' in js)
 ck('sovereignty_default_off','aggregateConsent:false' in js and 'rawVisibleToAdmin:false' in js)
@@ -93,7 +94,7 @@ assert.strictEqual(m.CHART_TYPES.length,12);
 assert.deepStrictEqual(m.selectChart('bawei-radar'),{chart:'bawei-radar',source:'mother'});
 assert.strictEqual(m.selectChart('nope'),null);
 assert.strictEqual(m.setChartSource('user'),'user');
-assert.strictEqual(m.setChartSource('junk'),'mother');
+assert.strictEqual(m.setChartSource('junk'),null);assert.strictEqual(m.state.chartSource,'user');assert.strictEqual(m.state.chartPref.source,'user');
 const k=m.setByoKey('sk-ant-testkey1234');
 assert.strictEqual(k.kind,'claude');assert.strictEqual(k.sentToBus,false);assert.strictEqual(k.layer,'user');
 assert.ok(!JSON.stringify(m.state).includes('testkey1234'));
@@ -115,7 +116,7 @@ assert.ok(sup.admin.length>sup.user.length);
 m.selectChart('sankey');m.setChartSource('user');
 const s2={v:null,getItem(){return this.v},setItem(k2,v){this.v=v}};
 m.persist(s2);m.state.chart='line';m.state.chartSource='mother';m.restore(s2);
-assert.strictEqual(m.state.chart,'sankey');assert.strictEqual(m.state.chartSource,'user');
+assert.strictEqual(m.state.chart,'sankey');assert.strictEqual(m.state.chartSource,'user');assert.deepStrictEqual(m.state.chartPref,{type:'sankey',source:'user',remembered:'local'});const s3={v:JSON.stringify({chartPref:{type:'funnel',source:'mother'}}),getItem(){return this.v},setItem(k3,v){this.v=v}};assert.strictEqual(m.restore(s3),true);assert.strictEqual(m.state.chart,'funnel');assert.strictEqual(m.state.chartPref.type,'funnel');const s4={v:JSON.stringify({chart:'bar',chartSource:'user',chartPref:{type:'junk',source:'junk'}}),getItem(){return this.v},setItem(k4,v){this.v=v}};assert.strictEqual(m.restore(s4),true);assert.strictEqual(m.state.chart,'bar');assert.strictEqual(m.state.chartSource,'user');assert.strictEqual(m.state.chartPref.type,'bar');
 assert.strictEqual(m.setOwnerName('主人'),'主人');assert.strictEqual(m.setOwnerName('  '),null);
 assert.strictEqual(m.personalCentre().storage,'4M');
 assert.strictEqual(m.setPersonalTier('advanced').error,'membership_verdict_required');
@@ -195,7 +196,7 @@ assert.strictEqual(m.assignRole('ghost','x'),null);
 assert.strictEqual(m.rememberFor('deeprhys','direction note'),true);
 assert.deepStrictEqual(m.memoryOf('liudi'),[]);
 assert.strictEqual(m.memoriesSeparate(),true);
-assert.strictEqual(m.setChartPref(m.CHART_TYPES[0],'mother').remembered,'server-preview');
+assert.strictEqual(m.setChartPref(m.CHART_TYPES[0],'mother').remembered,'local');
 assert.strictEqual(m.setChartPref('bar','user').type,'bar');
 assert.strictEqual(m.state.chart,'bar');assert.strictEqual(m.state.chartSource,'user');
 assert.strictEqual(m.setChartPref('line','junk-source'),null);

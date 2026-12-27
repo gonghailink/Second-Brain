@@ -243,4 +243,15 @@ describe("readStreamText()", () => {
     ]);
     await expect(readStreamText(numeric)).rejects.toThrow(/incomplete.*invalid_finish_reason/);
   });
+  it("joins OpenAI content-parts delta text and ignores non-text parts (brain body16)", async () => {
+    const stream = streamFromStrings([
+      'data: {"choices":[{"delta":{"content":[{"type":"text","text":"Hello "},{"type":"refusal","refusal":"no"},{"type":"output_text","text":"world"},{"type":"text","text":42}]},"finish_reason":null}]}\n',
+      'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n',
+    ]);
+    expect(await readStreamText(stream)).toBe("Hello world");
+    const noText = streamFromStrings([
+      'data: {"choices":[{"delta":{"content":[{"type":"refusal","refusal":"no"}]},"finish_reason":"stop"}]}\n',
+    ]);
+    expect(await readStreamText(noText)).toBe("");
+  });
 });

@@ -599,6 +599,9 @@ export async function handleCockpitRoutes(
         return handleGwTicket(request, cenv, decision.session);
       }
       if (url.pathname.toLowerCase() === INTERNAL_GROUPS_MESSAGES_PATH) {
+        if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
+          return jsonError(429, "rate_limited");
+        }
         const groupsRes = await handleInternalGroupsRoute(request, url, decision.session, {
           // True source: gw bus mesh ledger (internal functions dock
           // to gw). Absent token / gw fault -> route 503 fail-closed.
@@ -611,6 +614,9 @@ export async function handleCockpitRoutes(
         return jsonError(404, "not_found");
       }
       if (url.pathname.toLowerCase() === WEATHER_PATH) {
+        if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
+          return jsonError(429, "rate_limited");
+        }
         // Weather organ via gw bus: MET Norway primary (free incl.
         // commercial, CC BY 4.0). Real User-Agent must be configured
         // (WEATHER_USER_AGENT: app+version+contact); absent -> organ
@@ -627,6 +633,9 @@ export async function handleCockpitRoutes(
         return jsonError(404, "not_found");
       }
       if (url.pathname.toLowerCase().startsWith(INTERNAL_ORGANS_PREFIX)) {
+        if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
+          return jsonError(429, "rate_limited");
+        }
         // Audit/backup/developer internal organs via gw bus
         // (internal direct). Audit reads the gw mesh ledger
         // true source; backup/developer not wired yet throw

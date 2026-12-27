@@ -39,14 +39,27 @@ function extractChunkText(d: any): string {
   return typeof content === "string" ? content : "";
 }
 
-function consumeSseLine(line: string, onText: (chunk: string) => void): boolean {
-  if (!line.startsWith("data:")) return false;
+// Brain blueprint body13: "length" is not the only incomplete ending.
+// content_filter / tool_calls / function_call / error finish reasons and a
+// mid-stream error payload all mean the text so far is NOT a finished
+// answer; only "stop" (or no reason yet) may pass as complete.
+const INCOMPLETE_FINISH_REASONS = new Set(["length", "content_filter", "tool_calls", "function_call", "error"]);
+function incompleteReason(d: any): string | null {
+  if (d?.error) return "error";
+  for (const reason of [d?.finish_reason, d?.choices?.[0]?.finish_reason]) {
+    if (typeof reason === "string" && INCOMPLETE_FINISH_REASONS.has(reason)) return reason;
+  }
+  return null;
+}
+
+function consumeSseLine(line: string, onText: (chunk: string) => void): string | null {
+  if (!line.startsWith("data:")) return null;
   // SSE permits exactly one optional space after the field colon.
   const payload = line.slice(line.startsWith("data: ") ? 6 : 5);
   // The completion sentinel is the WHOLE payload, never a substring of one —
   // an answer may legitimately contain the text "[DONE]". trimEnd() tolerates
   // the trailing \r a CRLF stream leaves after splitting on \n.
-  if (payload.trimEnd() === "[DONE]") return false;
+  if (payload.trimEnd() === "[DONE]") return null;
   try {
     const d = JSON.parse(payload);
     const text = extractChunkText(d);
@@ -55,14 +68,14 @@ function consumeSseLine(line: string, onText: (chunk: string) => void): boolean 
     // the answer mid-text. The external path already fails closed on it
     // (body8); the Workers stream must not hand callers a partial answer
     // as if complete (they JSON.parse / digest it as finished text).
-    return d?.finish_reason === "length" || d?.choices?.[0]?.finish_reason === "length";
+    return incompleteReason(d);
   } catch (e) {
     // A parse failure here is on a COMPLETE line (buffering already held back
     // any partial one), so it's a genuine anomaly rather than a chunk-boundary
     // artifact — worth a log, but it must not interrupt the stream: dropping
     // one malformed SSE line is far better than losing everything read so far.
     console.error("readStreamText: malformed SSE line (non-fatal):", e);
-    return false;
+    return null;
   }
 }
 
@@ -80,7 +93,7 @@ export async function readStreamText(stream: ReadableStream): Promise<string> {
   let text = "";
   let buffer = "";
   let total = 0;
-  let truncated = false;
+  let incomplete: string | null = null;
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -97,7 +110,7 @@ export async function readStreamText(stream: ReadableStream): Promise<string> {
     // incomplete line — either way it isn't a complete line yet, so it stays
     // buffered for the next read rather than being parsed now.
     buffer = lines.pop() ?? "";
-    for (const line of lines) truncated = consumeSseLine(line, chunk => { text += chunk; }) || truncated;
+    for (const line of lines) incomplete = consumeSseLine(line, chunk => { text += chunk; }) ?? incomplete;
   }
   // Flush any bytes the decoder was holding back for a not-yet-complete
   // multi-byte character.
@@ -105,8 +118,9 @@ export async function readStreamText(stream: ReadableStream): Promise<string> {
   reader.releaseLock();
   // The stream may end without a trailing newline after its last line —
   // process whatever is left in the buffer rather than dropping it.
-  if (buffer) truncated = consumeSseLine(buffer, chunk => { text += chunk; }) || truncated;
-  if (truncated) throw new Error("readStreamText: AI stream was truncated (finish_reason length)");
+  if (buffer) incomplete = consumeSseLine(buffer, chunk => { text += chunk; }) ?? incomplete;
+  if (incomplete === "length") throw new Error("readStreamText: AI stream was truncated (finish_reason length)");
+  if (incomplete) throw new Error(`readStreamText: AI stream ended incomplete (finish_reason ${incomplete})`);
   return text;
 }
 
@@ -272,14 +286,20 @@ async function chatExternal(
     throw new Error(`chatComplete: external chat endpoint returned HTTP ${response.status}`);
   }
   const payload = await readJsonCapped(response, MAX_EXTERNAL_CHAT_RESPONSE_BYTES, "chatComplete: external chat");
+  // Brain blueprint body13: a 200 carrying an error payload, or a finish
+  // reason other than stop, is not a finished answer (see stream path).
+  if (payload?.error) throw new Error("chatComplete: external chat response ended incomplete (finish_reason error)");
   const choice = payload?.choices?.[0];
+  if (choice?.finish_reason === "length") throw new Error("chatComplete: external chat response was truncated (finish_reason length)");
+  if (typeof choice?.finish_reason === "string" && INCOMPLETE_FINISH_REASONS.has(choice.finish_reason)) {
+    throw new Error(`chatComplete: external chat response ended incomplete (finish_reason ${choice.finish_reason})`);
+  }
   const content = choice?.message?.content;
   // Brain blueprint body8: a blank answer is no answer (callers JSON.parse
   // or digest it as finished text), and finish_reason "length" means the
   // text was truncated mid-answer — fail closed instead of returning a
   // partial result as if complete.
   if (typeof content !== "string" || content.trim() === "") throw new Error("chatComplete: external chat response has no message content");
-  if (choice?.finish_reason === "length") throw new Error("chatComplete: external chat response was truncated (finish_reason length)");
   return content;
 }
 

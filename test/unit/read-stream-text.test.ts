@@ -223,4 +223,16 @@ describe("readStreamText()", () => {
     ]);
     await expect(readStreamText(topLevel)).rejects.toThrow(/truncated/);
   });
+
+  it("rejects mid-stream error and content_filter endings instead of returning partial text", async () => {
+    const errored = streamFromStrings([
+      'data: {"response":"partial"}\n',
+      'data: {"error":{"message":"upstream died"}}\n',
+    ]);
+    await expect(readStreamText(errored)).rejects.toThrow(/incomplete.*error/);
+    const filtered = streamFromStrings([
+      'data: {"choices":[{"delta":{"content":"partial"},"finish_reason":"content_filter"}]}\n',
+    ]);
+    await expect(readStreamText(filtered)).rejects.toThrow(/incomplete.*content_filter/);
+  });
 });

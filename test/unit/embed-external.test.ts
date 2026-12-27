@@ -227,4 +227,15 @@ describe("embedMany() external provider (fork patch #3)", () => {
     expect(vector).toEqual([1, 0]);
     expect(fetchMock.mock.calls[0][0]).toBe("https://gw.example.test/v1/embeddings");
   });
+
+  it("refuses a bare string or empty texts before any embedding call (body23)", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [1, 0, 0] }]);
+    const env = makeTestEnv(undefined, {});
+    env.AI.run = vi.fn();
+    await expect(embedMany("abc" as never, env, EXTERNAL)).rejects.toThrow(/non-empty array/);
+    await expect(embedMany([], env, EXTERNAL)).rejects.toThrow(/non-empty array/);
+    await expect(embedMany(null as never, env, EXTERNAL)).rejects.toThrow(/non-empty array/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);
+  });
 });

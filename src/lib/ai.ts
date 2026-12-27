@@ -452,6 +452,14 @@ export function embedBatchSize(model: string): number {
 export const MAX_EMBEDDING_DIM = 4096;
 
 export async function embedMany(texts: readonly string[], env: Env, config: Readonly<Config> = DEFAULTS, kind: EmbedKind = "passage"): Promise<number[][]> {
+  // Brain blueprint body23: body4 checked each text, but not the container
+  // itself — a bare string is iterable, so embedMany("abc") silently
+  // embedded one vector per character and paired them with the wrong
+  // texts, and an empty array silently returned [] for a caller to
+  // destructure into an undefined vector. Every shipped caller passes a
+  // non-empty array (chunks, or the one/two-text wrappers); anything else
+  // fails closed before any call.
+  if (!Array.isArray(texts) || texts.length === 0) throw new Error("embedMany: texts must be a non-empty array");
   // Brain blueprint body4: a blank text has no meaning to embed; pairing it
   // with a vector would poison recall and burn quota. Reject before any call.
   for (const text of texts) {

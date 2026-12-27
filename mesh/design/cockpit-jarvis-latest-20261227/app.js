@@ -192,16 +192,23 @@ if(typeof document!=='undefined'){
 
 // v7 personal centre / user data sources / ERP internal
 const STORAGE={free:'4M',entry:'300M',medium:'1G',advanced:'10G'};
-state.personal={owner:state.owner,tier:'free',storage:STORAGE.free,plan:'free'};
+state.personal={owner:state.owner,tier:'free',storage:STORAGE.free,plan:'free',tierSource:null,tierObservedAt:null};
 state.dataSources=[]; // user-added, view/analyse only, keys user-layer
 state.erp={internalOnly:true,visibleTo:['office','dev'],workorder:'semi-auto'};
 function setOwnerName(name){const n=String(name||'').trim().slice(0,24);if(!n)return null;
  state.owner=n;state.personal.owner=n;
  if(typeof document!=='undefined')document.getElementById('owner').textContent=n;return n;}
 function personalCentre(){return {owner:state.personal.owner,tier:state.personal.tier,
- storage:STORAGE[state.personal.tier]||STORAGE.free,charging:'off',
+ storage:STORAGE[state.personal.tier]||STORAGE.free,charging:'off',sellable:0,
+ tierSource:state.personal.tierSource||null,tierObservedAt:state.personal.tierObservedAt||null,
  keys:{byoKeySet:state.byoKey.set,layer:'user'},accounts:'same-origin'};}
-function setPersonalTier(id){if(!STORAGE[id])return null;state.personal.tier=id;
+function setPersonalTier(id,verdict){if(!STORAGE[id])return null;
+ if(id!=='free'){const v=verdict||{};
+  if(v.source!=='membership'||v.tier!==id||!v.observed_at||isNaN(Date.parse(v.observed_at)))
+   return {error:'membership_verdict_required',tier:state.personal.tier,charging:'off',sellable:0};
+  state.personal.tierSource='membership';state.personal.tierObservedAt=v.observed_at;
+ }else{state.personal.tierSource=null;state.personal.tierObservedAt=null;}
+ state.personal.tier=id;state.personal.plan=id;
  state.personal.storage=STORAGE[id];return personalCentre();}
 function addDataSource(name,kind,key){const n=String(name||'').trim().slice(0,40);if(!n)return null;
  const k=['stablecoin','crypto','other'].includes(kind)?kind:'other';

@@ -100,7 +100,14 @@ m.persist(s2);m.state.chart='line';m.state.chartSource='mother';m.restore(s2);
 assert.strictEqual(m.state.chart,'sankey');assert.strictEqual(m.state.chartSource,'user');
 assert.strictEqual(m.setOwnerName('主人'),'主人');assert.strictEqual(m.setOwnerName('  '),null);
 assert.strictEqual(m.personalCentre().storage,'4M');
-assert.strictEqual(m.setPersonalTier('advanced').storage,'10G');
+assert.strictEqual(m.setPersonalTier('advanced').error,'membership_verdict_required');
+assert.strictEqual(m.personalCentre().tier,'free');
+assert.strictEqual(m.setPersonalTier('advanced',{source:'membership',tier:'entry',observed_at:'2026-12-27T14:57:00+08:00'}).error,'membership_verdict_required');
+assert.strictEqual(m.setPersonalTier('advanced',{source:'membership',tier:'advanced',observed_at:'bad'}).error,'membership_verdict_required');
+const pc=m.setPersonalTier('advanced',{source:'membership',tier:'advanced',observed_at:'2026-12-27T14:57:00+08:00'});
+assert.strictEqual(pc.storage,'10G');assert.strictEqual(pc.tierSource,'membership');assert.strictEqual(pc.sellable,0);
+assert.strictEqual(m.setPersonalTier('free').tier,'free');
+assert.strictEqual(m.personalCentre().tierSource,null);
 assert.strictEqual(m.setPersonalTier('junk'),null);
 const ds=m.addDataSource('USDT','stablecoin','secretkey9999');
 assert.strictEqual(ds.viewOnly,true);assert.strictEqual(ds.trading,false);
@@ -504,6 +511,7 @@ ck('group_announce_logic','postGroupAnnouncement' in js and 'ackGroupAnnouncemen
 ck('group_decision_logic','recordGroupDecision' in js and 'pending_brain_write' in js and 'groupDecisionBoard' in js)
 ck('five_lights_honest_source',"color:'unknown'" in js and 'light_source_required' in js and "chat:'green'" not in js)
 ck('membership_price_honest','tierPriceLabel' in js and "'$'+t.price" not in js and 'await loadCatalogue();renderMembership();' in js and 'catalogue_unavailable' in js)
+ck('personal_tier_honest_verdict','membership_verdict_required' in js and 'tierSource' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

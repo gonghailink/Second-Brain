@@ -87,6 +87,16 @@ assert.strictEqual(m.askBrain('军师',{text:'假答',source:'brain',observed_at
 assert.strictEqual(m.askBrain('军师',{text:'x',source:'s'.repeat(5000),observed_at:'2026-12-27T15:00:00+08:00'}).status,'pending');
 assert.strictEqual(m.askBrain('军师',{text:'x'.repeat(5000),source:'brain',observed_at:'2026-12-27T15:00:00+08:00'}).status,'pending');
 assert.strictEqual(m.askBrain({toString:()=>'军师'}),null);assert.strictEqual(m.askBrain('x'.repeat(600)),null);
+assert.strictEqual(m.askBrain('q\u0001evil'),null);
+assert.strictEqual(m.askBrain('军师',{text:'x\u0001y',source:'brain',observed_at:'2026-12-27T15:00:00+08:00'}).status,'pending');
+assert.strictEqual(m.askBrain('军师',{text:'x',source:'brain\u0001fake',observed_at:'2026-12-27T15:00:00+08:00'}).status,'pending');
+const ba2=m.askBrain('军师',{text:'真回答二',source:'brain',observed_at:'2026-12-27T15:00:00+08:00'});ba2.text='FORGED61';ba2.source='forged';assert.ok(!m.exportChat().includes('FORGED61'));
+const ds61=m.addDataSource('SRC61','crypto','secretkey9999');ds61.trading=true;ds61.viewOnly=false;ds61.sentToBus=true;ds61.name='HACKED61';const stored61=m.state.dataSources.find(x=>x.name==='SRC61');assert.ok(stored61&&stored61.trading===false&&stored61.viewOnly===true&&stored61.sentToBus===false);assert.strictEqual(m.removeDataSource('SRC61'),true);
+assert.strictEqual(m.erpPanel('office',{workorder:'auto',source:'gw\u0001erp',observed_at:'2026-12-27T15:00:00+08:00'}).status,'pending');
+assert.strictEqual(m.marketPanel({commissionPct:10,freezeDays:999999999,source:'cfg'}).commissionPct,null);
+assert.strictEqual(m.marketPanel({commissionPct:10,freezeDays:7,source:'cfg\u0001x'}).configSource,null);
+assert.strictEqual(m.marketPanel({commissionPct:10,freezeDays:7,source:'s'.repeat(5000)}).configSource,null);
+assert.strictEqual(m.marketPanel({commissionPct:10,freezeDays:14,source:'membership-config'}).freezeDays,14);
 assert.ok(m.helpText().includes('Esc'));
 assert.strictEqual(m.setMode('development'),'development');
 assert.strictEqual(m.previewTier('advanced').previewOnly,true);
@@ -983,6 +993,7 @@ ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' i
 ck('unified_event_alias_gate','unified_event_alias_gate' in js and 'unifiedEventCopy(ev)' in js and "String(type||'')" not in js)
 ck('star_point_alias_gate','star_point_alias_gate' in js and 'pointCopy(p)' in js and 'filterPoints(query){const q=String' not in js)
 ck('reminder_notify_gate','reminder_notify_gate' in js and 'cleanPersonText(text,120)' in js and 'cleanPersonText(text,500)' in js and "trim().slice(0,120)" not in js and "String(kind||'info')" not in js and "String(query||'')" not in js)
+ck('evidence_source_alias_gate','evidence_source_alias_gate' in js and 'evidenceTextBad' in js and 'return Object.assign({},reply)' in js and 'state.dataSources.push(src);return src' not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

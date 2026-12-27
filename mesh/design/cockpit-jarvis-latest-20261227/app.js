@@ -53,16 +53,17 @@ function filterPoints(query){if(query===undefined||query===null)query='';
 function relationshipLinks(){const out=[];const idx={};POINTS.forEach((p,i)=>idx[p.id]=i);
  POINTS.forEach(p=>(p.links||[]).forEach(t=>{if(idx[t]!==undefined)out.push({from:p.id,to:t,fromPos:starPos(idx[p.id],POINTS.length),toPos:starPos(idx[t],POINTS.length)});}));
  return out;}
-function askBrain(text,answer){const q=typeof text==='string'?text.trim():'';if(!q||q.length>500)return null;
+function evidenceTextBad(t){return /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(t);} // evidence_source_alias_gate: source text never control-forged, stored replies/sources never handed out live
+function askBrain(text,answer){const q=typeof text==='string'?text.trim():'';if(!q||q.length>500||evidenceTextBad(q))return null;
  const hit=filterPoints(q)[0]||POINTS.find(p=>p.id===state.selectedStar)||null;
- const a=(answer&&typeof answer==='object')?answer:null;
+ const a=(answer&&typeof answer==='object'&&!Array.isArray(answer))?answer:null;
  const src=a&&typeof a.source==='string'?a.source.trim():'';
  const at=a&&typeof a.observed_at==='string'?a.observed_at.trim():'';
  const body=a&&typeof a.text==='string'?a.text.trim():'';
- const ok=!!(src&&src.length<=200&&body&&body.length<=4000&&evidenceTimeGate(at));
+ const ok=!!(src&&src.length<=200&&!/[\u0000-\u001f\u007f]/.test(src)&&body&&body.length<=4000&&!evidenceTextBad(body)&&evidenceTimeGate(at));
  const reply=ok?{role:'brain',private:true,status:'answered',text:body,source:src,observed_at:at,star:hit?hit.id:null}
   :{role:'brain',private:true,status:'pending',error:'brain_answer_source_required',text:'waiting for brain source',source:null,observed_at:null,star:hit?hit.id:null};
- state.chat.push({role:'owner',text:q},reply);if(state.chat.length>200)state.chat.splice(0,state.chat.length-200);return reply;}
+ state.chat.push({role:'owner',text:q},reply);if(state.chat.length>200)state.chat.splice(0,state.chat.length-200);return Object.assign({},reply);}
 
 function neighbours(id){if(typeof id!=='string')return[];const p=POINTS.find(x=>x.id===id);if(!p)return[];
  const out=new Set(p.links||[]);POINTS.forEach(x=>{if((x.links||[]).includes(id))out.add(x.id);});
@@ -267,12 +268,12 @@ function addDataSource(name,kind,key){const n=cleanPersonText(name,40);if(!n)ret
   return {error:'source_key_invalid',name:n,kind:kind,keySet:false,keyMasked:'',layer:'user',sentToBus:false,viewOnly:true,trading:false};
  const src={name:n,kind:kind,layer:'user',sentToBus:false,viewOnly:true,trading:false,
   keySet:!!raw,keyMasked:raw?'••••':''};
- state.dataSources.push(src);return src;}
+ state.dataSources.push(src);return Object.assign({},src);}
 function removeDataSource(name){const i=state.dataSources.findIndex(s=>s.name===name);
  if(i<0)return false;state.dataSources.splice(i,1);return true;}
 function erpPanel(groupId,snapshot){if(!state.erp.visibleTo.includes(groupId))return null;
- const tiers=['auto','semi-auto','manual'];const v=snapshot||{};
- if(tiers.includes(v.workorder)&&typeof v.source==='string'&&v.source.trim()&&v.source.trim().length<=200&&evidenceTimeGate(v.observed_at)){
+ const tiers=['auto','semi-auto','manual'];const v=(snapshot&&typeof snapshot==='object'&&!Array.isArray(snapshot))?snapshot:{};
+ if(tiers.includes(v.workorder)&&typeof v.source==='string'&&v.source.trim()&&v.source.trim().length<=200&&!/[\u0000-\u001f\u007f]/.test(v.source.trim())&&evidenceTimeGate(v.observed_at)){
   state.erp.workorder=v.workorder;state.erp.source=v.source.trim();state.erp.observedAt=String(v.observed_at).trim();}
  const wired=tiers.includes(state.erp.workorder)&&!!state.erp.source&&!!state.erp.observedAt;
  return {internalOnly:true,group:groupId,status:wired?'wired':'pending',
@@ -336,9 +337,10 @@ function setGeneral(patch){if(!patch||typeof patch!=='object')return generalSett
  if(patch.mode)setMode(patch.mode);
  if(patch.owner)setOwnerName(patch.owner);
  return generalSettings();}
-function marketPanel(config){const c=config||(typeof globalThis!=='undefined'?globalThis.MARKET_CONFIG:null)||{};
+function marketPanel(config){const raw=config===undefined?(typeof globalThis!=='undefined'?globalThis.MARKET_CONFIG:null):config;
+ const c=(raw&&typeof raw==='object'&&!Array.isArray(raw))?raw:{};
  const ok=typeof c.commissionPct==='number'&&isFinite(c.commissionPct)&&c.commissionPct>=0&&c.commissionPct<=100
-  &&Number.isInteger(c.freezeDays)&&c.freezeDays>=0&&typeof c.source==='string'&&c.source.trim();
+  &&Number.isInteger(c.freezeDays)&&c.freezeDays>=0&&c.freezeDays<=3660&&typeof c.source==='string'&&c.source.trim()&&c.source.trim().length<=200&&!/[\u0000-\u001f\u007f]/.test(c.source.trim());
  return {open:false,commissionPct:ok?c.commissionPct:null,freezeDays:ok?c.freezeDays:null,
   configSource:ok?c.source.trim():null,distinctFromStore:true,charging:'off',sellable:0,
   note:ok?'Developer market preview; Store = membership':'Market config pending; Store = membership'};}

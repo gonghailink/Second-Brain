@@ -27,6 +27,7 @@ import type { Env } from "../env";
 import { initializeDatabase } from "../db/init";
 import { VECTORIZE_GET_BY_IDS_BATCH, D1_MAX_BOUND_PARAMS } from "../constants";
 import { isInsightEligible, isAssistantAuthored } from "./eligibility";
+import { hasLoneSurrogate } from "../text/chunk";
 import { NOT_HELD_SQL, notHeldSqlFor } from "../quarantine/tags";
 import { MIN_GAP_MS, MIN_SIMILARITY, normalisePair, scoreCandidate, type ScorableEntry } from "./score";
 
@@ -102,7 +103,22 @@ interface AccrualCursor {
  * hand-written copy.
  */
 export const parseTags = (raw: string): string[] => {
-  try { return JSON.parse(raw ?? "[]"); } catch { return []; }
+  // Brain blueprint body125: this shared parser reads stored tags AND
+  // vector_ids columns. It used to JSON.parse unbounded and cast the
+  // result — a stored '"x"' came back as the string "x", whose
+  // .length/[0] faked a vector id for callers; numbers/objects broke
+  // array callers outright, and non-string or lone-surrogate elements
+  // (JSON "\ud800") passed through to brief/insight faces, where the
+  // first UTF-8 encode rewrites them to U+FFFD. Rebuild to producer
+  // shape: bounded raw (tags cap at 64x128 chars, vector_ids are ids —
+  // 256KiB is far past either), array only, bounded clean strings.
+  if (typeof raw !== "string" || raw.length > 256 * 1024) return [];
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return []; }
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .filter((t): t is string => typeof t === "string" && t.length <= 512 && !hasLoneSurrogate(t))
+    .slice(0, 1024);
 };
 
 /**

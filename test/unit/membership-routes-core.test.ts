@@ -319,3 +319,49 @@ describe("membership narrow routes", () => {
     expect(resolverCalls).toBe(3);
   });
 });
+
+describe("membership tasks honest gate", () => {
+  const url = new URL("https://brain.333200.xyz/cockpit/api/membership/tasks");
+  const taskDeps = (listTasks: any): MembershipRouteDeps => ({
+    ...deps,
+    canUse: async () => ({ allowed: true, price: null }),
+    listTasks,
+  });
+  it("locked switch leaks no titles", async () => {
+    const res = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/tasks"), url, session,
+      { ...deps, listTasks: async () => [{ id: "t1", title: "x", status: "pending" }] });
+    const body = (await res!.json()) as any;
+    expect(body.locked).toBe(true); expect(body.tasks).toEqual([]);
+  });
+  it("clean rows pass, extra fields stripped", async () => {
+    const res = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/tasks"), url, session,
+      taskDeps(async () => [{ id: " t1 ", title: " 任务一 ", status: "pending", owner_id: "usr-2" }]));
+    expect(res?.status).toBe(200);
+    const body = (await res!.json()) as any;
+    expect(body.tasks).toEqual([{ id: "t1", title: "任务一", status: "pending" }]);
+  });
+  it("duplicate or malformed rows fail closed 503", async () => {
+    for (const rows of [
+      [{ id: "t1", title: "a", status: "pending" }, { id: "t1", title: "b", status: "pending" }],
+      [{ id: " ", title: "a", status: "pending" }],
+      [{ id: "t1", title: "", status: "pending" }],
+      [{ id: "t1", title: "a", status: 3 }],
+      "not-array",
+    ]) {
+      const res = await handleMembershipSessionRoute(
+        req("/cockpit/api/membership/tasks"), url, session, taskDeps(async () => rows));
+      expect(res?.status).toBe(503);
+    }
+  });
+  it("frontend refuses locked payload carrying titles", async () => {
+    const { createRequire } = await import("node:module");
+    const api = createRequire(import.meta.url)("../../public/js/membership-task-center.js");
+    expect(api.validTasks({ ok: true, locked: true, tasks: [] })).toBe(true);
+    expect(api.validTasks({ ok: true, locked: true, tasks: [{ id: "t1", title: "x", status: "pending" }] })).toBe(false);
+    expect(api.validTasks({ ok: false, locked: false, tasks: [] })).toBe(false);
+    expect(api.validTasks({ ok: true, locked: false, tasks: [{ id: "t1", title: "x", status: "pending" }, { id: "t1", title: "y", status: "pending" }] })).toBe(false);
+    expect(api.validTasks({ ok: true, locked: false, tasks: [{ id: "t1", title: "x", status: "pending" }] })).toBe(true);
+  });
+});

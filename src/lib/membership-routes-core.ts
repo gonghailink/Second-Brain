@@ -90,6 +90,29 @@ export interface MembershipRouteDeps {
   tasksLimiter?: { check(key: string): boolean };
 }
 
+// Task rows come from an injected source: never pass them
+// through raw. Extra fields (owner ids, internals) are
+// stripped, and a malformed or duplicate row fails the
+// whole face closed (503) instead of rendering fake tasks.
+function sanitizeTasks(raw: unknown): { id: string; title: string; status: string }[] | null {
+  if (!Array.isArray(raw) || raw.length > 200) return null;
+  const seen = new Set<string>();
+  const out: { id: string; title: string; status: string }[] = [];
+  for (const row of raw) {
+    if (!row || typeof row !== "object") return null;
+    const r = row as Record<string, unknown>;
+    const id = typeof r.id === "string" ? r.id.trim() : "";
+    const title = typeof r.title === "string" ? r.title.trim() : "";
+    const status = typeof r.status === "string" ? r.status.trim() : "";
+    if (!id || id.length > 128 || seen.has(id)) return null;
+    if (!title || title.length > 200) return null;
+    if (!status || status.length > 64) return null;
+    seen.add(id);
+    out.push({ id, title, status });
+  }
+  return out;
+}
+
 const defaultIntentLimiter = new MembershipRateLimiter(10);
 const defaultStatusLimiter = new MembershipRateLimiter(60);
 const defaultTasksLimiter = new MembershipRateLimiter(60);
@@ -284,11 +307,16 @@ export async function handleMembershipSessionRoute(
     if (!allowed) return json(200, { ok: true, locked: true, tasks: [] });
     let tasks: readonly { id: string; title: string; status: string }[] = [];
     if (deps.listTasks) {
+      let raw: unknown;
       try {
-        tasks = await deps.listTasks(effective);
+        raw = await deps.listTasks(effective);
       } catch {
         return json(503, { ok: false, error: "membership_backend_unavailable" });
       }
+      const clean = sanitizeTasks(raw);
+      if (clean === null)
+        return json(503, { ok: false, error: "membership_backend_unavailable" });
+      tasks = clean;
     }
     return json(200, { ok: true, locked: false, tasks });
   }

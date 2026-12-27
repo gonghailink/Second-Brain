@@ -152,8 +152,18 @@ function invalidIdentity(d: any): boolean {
   // padded-name mirror, on the identity claim). A present id or
   // fingerprint must be one non-blank token with no whitespace or
   // control characters; absent/null passes.
+  // Brain blueprint body78: body64/76/77 gated the identity
+  // claims' types, blankness and clock, but a non-ASCII claim
+  // still passed — id with a zero-width or fullwidth lookalike,
+  // system_fingerprint carrying a bidi override or accented
+  // character, beside a clean answer or vector batch was
+  // digested as complete on all four faces, an identity
+  // declaration no log or index can name literally (the
+  // body32/34 non-ASCII mirror, on the identity claim). A
+  // present id or fingerprint must be plain ASCII; absent/null
+  // passes.
   const blankClaim = (v: unknown) =>
-    typeof v !== "string" || v.trim() === "" || /\s/.test(v) || CONTROL_CHARS.test(v);
+    typeof v !== "string" || v.trim() === "" || /\s/.test(v) || CONTROL_CHARS.test(v) || NON_ASCII.test(v);
   if (d.id !== undefined && d.id !== null && blankClaim(d.id)) return true;
   // Brain blueprint body77: body64/76 gated the identity claims'
   // types and blankness, but created was never read against the

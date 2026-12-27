@@ -10,6 +10,7 @@ import {
   type VersionChain, type VersionReason, type VersionRow,
 } from "./versions";
 import { readEntryTimeline } from "./history";
+import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 /** BE-7/BE-11 (T-0101.1.1, T-0101.3.1): contract 4.1's unified history for one entry — the
  * dashboard's `GET /entry` and chat's `history` both read through this, so the two surfaces cannot
@@ -17,9 +18,13 @@ import { readEntryTimeline } from "./history";
 
 const PREVIEW_MAX_CHARS = 160;
 
-/** First `max` characters of `text`, whitespace collapsed to single spaces, trimmed. */
-function previewOf(text: string, max: number): string {
-  return text.trim().replace(/\s+/g, " ").slice(0, max);
+/** First `max` characters of `text`, whitespace collapsed to single spaces, trimmed.
+ * Brain blueprint body119: the cut was a raw slice — an astral character
+ * straddling it left a lone high surrogate in before_preview (UTF-8 encode
+ * rewrites it to U+FFFD), and stored lone surrogates passed raw. Strip
+ * stored half-characters, then cut whole characters only. */
+export function previewOf(text: string, max: number): string {
+  return sliceWholeChars(stripLoneSurrogates(text.trim().replace(/\s+/g, " ")), max);
 }
 
 function parseJsonObject(raw: string): Record<string, unknown> {

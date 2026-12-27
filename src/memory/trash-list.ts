@@ -6,6 +6,7 @@ import type { Config } from "../config";
 import { Params } from "./params";
 import type { TrashReason } from "./trash";
 import { isHeld } from "../quarantine/tags";
+import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 export interface TrashListItem {
   id: string;
@@ -98,9 +99,11 @@ function trashRestoreClauseFor(identity: Identity, workspaceId: string): { claus
   return { clause: "t.actor_id = ?", bindings: [identity.userId] };
 }
 
-/** 160 characters, whitespace collapsed, per contract 4.3. */
-function collapsePreview(text: string): string {
-  return text.replace(/\s+/g, " ").trim().slice(0, 160);
+/** 160 characters, whitespace collapsed, per contract 4.3.
+ * Brain blueprint body119: same raw-slice split as history previewOf —
+ * strip stored half-characters, then cut whole characters only. */
+export function collapsePreview(text: string): string {
+  return sliceWholeChars(stripLoneSurrogates(text.replace(/\s+/g, " ").trim()), 160);
 }
 
 /** The trashed row's own tags, from `json_extract(row_json, '$.tags')` -- a JSON array as text,

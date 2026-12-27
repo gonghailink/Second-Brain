@@ -3,6 +3,7 @@ import { DEFAULTS, resolveConfig, type Config } from "../config";
 import { inferEdgesOnWrite } from "../graph/edges";
 import { getStatus, withStatus, type MemoryStatus } from "../memory/status";
 import { extractHashtags } from "../text/hashtags";
+import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 import { classifyThenInfer, scheduleClassifyAndTag } from "./classify";
 import { checkDuplicateAndContradiction } from "./duplicate";
 import { auditEvent, type AuditChannel, type ChangeContext } from "../lib/audit";
@@ -27,6 +28,14 @@ import { buildCommitmentTags, validateT7Capture, type T7CaptureInput, type T7Rep
 import { scoreWrite, type QuarantineChannel, type ScoreResult } from "../quarantine/score";
 import { heldTagsFor, holdDecision, holdStatements, type HeldInfo } from "../quarantine/hold";
 import { countMcpWritesInWindow } from "../quarantine/burst";
+
+/** Brain blueprint body119: the 60-char conflict preview was a raw slice —
+ * an astral character straddling it left a lone high surrogate in the
+ * supersede receipt (UTF-8 encode rewrites it to U+FFFD), and stored lone
+ * surrogates passed raw. Strip stored half-characters, cut whole only. */
+export function conflictPreviewOf(content: unknown): string {
+  return sliceWholeChars(stripLoneSurrogates(String(content ?? "")), 60);
+}
 
 export function buildEntryFilterQuery(params: {
   n: number;
@@ -690,7 +699,7 @@ export async function captureEntry(
       inferEdgesOnWrite(id, neighbors.filter(n => n.id !== conflictId), env, { suppressId, newKind: kind }));
     return withT7({
       status: "contradiction", id, resolvedConflict: conflictId, reason: contradiction.reason,
-      supersede: { closedId, at, direction: closesOlder ? "older" : "newer", conflictPreview: String(snap.content ?? "").slice(0, 60) },
+      supersede: { closedId, at, direction: closesOlder ? "older" : "newer", conflictPreview: conflictPreviewOf(snap.content) },
     });
   }
   scheduleIndex(finalTags);

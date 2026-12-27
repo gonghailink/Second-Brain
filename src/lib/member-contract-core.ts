@@ -57,10 +57,25 @@ export type ContractRefusal =
  *  "e1\u200b" reads as the seen event yet dedups as a new one,
  *  and "u1\u200b" mints a shadow subscription. */
 const INVISIBLE_RE = /[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/;
+/** Identity is in canonical Unicode form or refused (body98):
+ *  body61 shut invisible format characters, yet a decomposed
+ *  ("u\u03011"), compatibility ("\uff55\uff11" fullwidth,
+ *  "e\ufb01" ligature) or lone-surrogate spelling still
+ *  ordered, activated, entitled, renewed and refunded — it
+ *  reads as / folds to an existing identity in downstream
+ *  normalising stores yet dedups and looks up as a different
+ *  string here, the same shadow-subscription / replay-bypass
+ *  variant in another disguise. No normalising into validity:
+ *  the caller sends the exact canonical id or fails closed.
+ *  Genuine canonical ids (composed Unicode included) pass. */
+const LONE_SURROGATE_RE =
+  /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+const canonicalText = (v: string): boolean =>
+  v === v.normalize("NFKC") && !LONE_SURROGATE_RE.test(v);
 const cleanId = (v: unknown): v is string =>
   typeof v === "string" && v.length > 0 && v.length <= 128 &&
   v === v.trim() && !/[\u0000-\u001f\u007f]/.test(v) &&
-  !INVISIBLE_RE.test(v);
+  !INVISIBLE_RE.test(v) && canonicalText(v);
 /** Switch names are canonical snake_case or refused: a padded or
  *  respelled reserved name (" call ", "Call") must never slip past
  *  the hardOff/neverSold lists and be trimmed open downstream. */
@@ -229,7 +244,7 @@ const PERIODS: ReadonlySet<string> = new Set(["month", "quarter", "half", "year"
 const cleanMandate = (v: unknown): v is string =>
   typeof v === "string" && v.length > 0 && v.length <= 512 &&
   v === v.trim() && !/[\s\u0000-\u001f\u007f]/.test(v) &&
-  !INVISIBLE_RE.test(v);
+  !INVISIBLE_RE.test(v) && canonicalText(v);
 
 /** Catalogue entries are injected config: never trust them raw.
  *  Fractional/negative cents, a blank currency, non-string switches,

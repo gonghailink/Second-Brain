@@ -7,6 +7,8 @@
 // Fail-closed: sellable=0 / charging=false until helmsman first
 // charge + legal gate; every face refuses to move money before that.
 
+import { RESERVED_SWITCHES } from "./membership-tier-switch-core";
+
 export const MEMBER_CONTRACT_VERSION = 1 as const;
 
 export type MemberTierId = string;
@@ -114,6 +116,11 @@ function catalogEntry(
     if (typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency))
       return null;
     if (!validSwitchList(row.switches)) return null;
+    // A tier carrying a reserved switch is malformed config, not a
+    // sellable bundle: reserved names are an intrinsic floor (single
+    // source RESERVED_SWITCHES), never dependent on the injected
+    // hardOff/neverSold lists being filled in correctly.
+    if (row.switches.some((sw) => RESERVED_SWITCHES.has(sw))) return null;
     found = row;
   }
   return found ?? "unknown";
@@ -135,7 +142,7 @@ export interface MemberOrderIntent {
   organ: "hyperswitch.router";
   amountCents: number;
   currency: string;
-  metadata: { userId: string; tier: MemberTierId; period: MemberPeriod };
+  metadata: { userId: string; tier: MemberTierId; period: MemberPeriod; idempotencyKey: string };
   /** Card data never enters cockpit/bus/D1; vault token only. */
   card: "token_only";
   granted: false;
@@ -180,7 +187,10 @@ export function createMemberOrder(
     organ: "hyperswitch.router",
     amountCents: entry.priceCents,
     currency: entry.currency,
-    metadata: { userId: req.userId, tier: req.tier, period: req.period },
+    // The idempotency key travels with the intent: validating it and
+    // then dropping it leaves the payment organ unable to dedupe a
+    // retried submission, so the same order could charge twice.
+    metadata: { userId: req.userId, tier: req.tier, period: req.period, idempotencyKey: req.idempotencyKey },
     card: "token_only",
     granted: false,
     sellable: cfg.sellable,
@@ -282,7 +292,7 @@ export interface MemberRenewRequest {
   idempotencyKey: string;
 }
 export type MemberRenewResult =
-  | { ok: true; organ: "hyperswitch.mandate"; mode: "off_session_mit"; amountCents: number; currency: string; card: "token_only" }
+  | { ok: true; organ: "hyperswitch.mandate"; mode: "off_session_mit"; amountCents: number; currency: string; card: "token_only"; idempotencyKey: string }
   | { ok: false; reason: ContractRefusal };
 
 export function createMemberRenewal(
@@ -318,6 +328,7 @@ export function createMemberRenewal(
     amountCents: entry.priceCents,
     currency: entry.currency,
     card: "token_only",
+    idempotencyKey: req.idempotencyKey,
   };
 }
 
@@ -377,7 +388,14 @@ export function memberEntitlement(
     !cleanId(userId) || !validSwitch(switchName) || !validDay(todayDay) ||
     !validLedger(ledger)
   ) return false;
-  if (cfg.hardOff.includes(switchName) || cfg.neverSold.includes(switchName)) {
+  // Reserved floor first: matrix/call/strategist_api/matrix_social/
+  // matrix_group_chat stay closed for everyone incl. admin even if
+  // the injected hardOff/neverSold lists arrive empty or regressed;
+  // config lists only ever add names on top of the floor.
+  if (
+    RESERVED_SWITCHES.has(switchName) ||
+    cfg.hardOff.includes(switchName) || cfg.neverSold.includes(switchName)
+  ) {
     return false;
   }
   // Only exact boolean true is admin; a truthy polluted flag grants

@@ -221,3 +221,30 @@ describe("member contract canonical identity gate (body34)", () => {
     expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
   });
 });
+
+describe("member contract reserved floor + idempotency echo gate (body35)", () => {
+  it("reserved switches stay closed even when config lists are empty", () => {
+    const bare = { ...cfg, hardOff: [], neverSold: [] };
+    for (const sw of ["matrix", "call", "strategist_api", "matrix_social", "matrix_group_chat"]) {
+      expect(memberEntitlement(bare, paid, "u1", sw, true, 100)).toBe(false);
+      expect(memberEntitlement(bare, paid, "u1", sw, false, 100)).toBe(false);
+    }
+    // a tier carrying a reserved switch is malformed on every face
+    const polluted = { ...open, hardOff: [], neverSold: [], catalog: [
+      { tier: "entry", priceCents: 1500, currency: "USD", switches: ["data1", "call"] },
+    ] };
+    expect(memberEntitlement(polluted, paid, "u1", "data1", false, 100)).toBe(false);
+    expect(createMemberOrder(polluted, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k" }).ok).toBe(false);
+    expect(createMemberRenewal(polluted, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k" }).ok).toBe(false);
+    // honest config still works
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+  });
+  it("order and renewal intents carry the exact idempotency key downstream", () => {
+    const o = createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "ord-123" });
+    expect(o.ok && o.metadata.idempotencyKey).toBe("ord-123");
+    const o2 = createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "ord-123" });
+    expect(o2).toEqual(o);
+    const r = createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "ren-9" });
+    expect(r.ok && r.idempotencyKey).toBe("ren-9");
+  });
+});

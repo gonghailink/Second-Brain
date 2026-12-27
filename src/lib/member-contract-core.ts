@@ -120,10 +120,21 @@ function catalogEntry(
     return null;
   if (!cleanId(tier)) return "unknown";
   let found: MemberCatalogEntry | null = null;
+  const seenTiers = new Set<string>();
   for (const row of cfg.catalog) {
     if (!row || typeof row !== "object") return null;
-    if (row.tier !== tier) continue;
-    if (found) return null; // duplicate tier: ambiguous price
+    // The catalogue is one injected config, judged whole
+    // (body88): a malformed sibling row (negative price, bad
+    // currency, empty/reserved switches, a shadow tier name,
+    // a priced "free", a duplicate tier anywhere) is malformed
+    // config on every face, not just when that tier is named —
+    // a null sibling already failed every face, yet a
+    // negative-price sibling let the genuine tier order,
+    // activate and entitle on a catalogue no face would have
+    // accepted whole. An unpriced (null) sibling stays
+    // well-formed and blocks only itself (body78/79).
+    if (seenTiers.has(row.tier)) return null; // duplicate tier
+    seenTiers.add(row.tier);
     // Tier names are canonical lowercase like switch names: a
     // case variant ("Entry", priced "Free") is a shadow tier
     // distinct from the catalogue tier to every lookup, and a
@@ -169,7 +180,7 @@ function catalogEntry(
       return null;
     if (row.switches.some((sw) =>
       cfg.hardOff.includes(sw) || cfg.neverSold.includes(sw))) return null;
-    found = row;
+    if (row.tier === tier) found = row;
   }
   return found ?? "unknown";
 }

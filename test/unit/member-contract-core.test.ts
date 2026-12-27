@@ -1712,3 +1712,42 @@ describe("member contract webhook carry tier/amount gate (body87)", () => {
     expect(ok.ok).toBe(true); expect(ok.tier).toBe("entry"); expect(ok.amountCents).toBe(1500);
   });
 });
+
+describe("member contract whole-catalogue malformed gate (body88)", () => {
+  it("a malformed sibling row fails every face closed, unpriced sibling still only blocks itself", () => {
+    const genuine = { tier: "entry", priceCents: 1500, currency: "USD", switches: ["basic", "data1"] };
+    const siblings = [
+      { tier: "high", priceCents: -7000, currency: "USD", switches: ["basic", "api"] },
+      { tier: "high", priceCents: 7000, currency: "usd", switches: ["basic", "api"] },
+      { tier: "high", priceCents: 7000, currency: "USD", switches: [] as string[] },
+      { tier: "high", priceCents: 7000, currency: "USD", switches: ["basic", "call"] },
+      { tier: "High", priceCents: 7000, currency: "USD", switches: ["basic", "api"] },
+      { tier: "free", priceCents: 1500, currency: "USD", switches: ["basic"] },
+    ];
+    for (const [i, sibling] of siblings.entries()) {
+      const bad = { ...open, catalog: [genuine, sibling] };
+      expect(createMemberOrder(bad, { userId: "u1", tier: "entry", period: "month", idempotencyKey: `k88-${i}` }).ok).toBe(false);
+      const r = applyMemberWebhook(bad, empty,
+        { id: `w88-${i}`, type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+      expect(r.ok).toBe(false);
+      expect(r.next.subscriptions.size).toBe(0);
+      expect(memberEntitlement(bad, paid, "u1", "data1", false, 100)).toBe(false);
+      expect(createMemberRenewal(bad, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: `k88r-${i}` }, 110).ok).toBe(false);
+      expect(applyMemberRefund(bad, paid, { userId: "u1", eventId: `r88-${i}`, amountCents: 1500 }, 110).ok).toBe(false);
+    }
+    // duplicate sibling tier: ambiguous price anywhere is malformed config
+    const dup = { ...open, catalog: [genuine,
+      { tier: "high", priceCents: 7000, currency: "USD", switches: ["basic", "api"] },
+      { tier: "high", priceCents: 7100, currency: "USD", switches: ["basic", "api"] }] };
+    expect(createMemberOrder(dup, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k88dup" }).ok).toBe(false);
+    expect(memberEntitlement(dup, paid, "u1", "data1", false, 100)).toBe(false);
+    // an unpriced sibling is well-formed config (body78/79): it blocks
+    // only itself, genuine tiers still order, activate and entitle
+    const unpriced = { ...open, catalog: [genuine,
+      { tier: "high", priceCents: null, currency: "USD", switches: ["basic", "api"] }] };
+    expect(createMemberOrder(unpriced, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k88ok" }).ok).toBe(true);
+    expect(createMemberOrder(unpriced, { userId: "u1", tier: "high", period: "month", idempotencyKey: "k88no" }).ok).toBe(false);
+    expect(memberEntitlement(unpriced, paid, "u1", "data1", false, 100)).toBe(true);
+    expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k88g" }).ok).toBe(true);
+  });
+});

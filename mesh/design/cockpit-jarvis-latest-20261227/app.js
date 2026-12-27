@@ -1125,6 +1125,7 @@ function replyGroupMessage(groupId,index,by,text,opts){
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  const t=typeof text==='string'?text.trim():'';if(!t)return{ok:false,error:'empty_text'};
  if(t.length>2000)return{ok:false,error:'text_too_long'};
+ if(groupTextBad(t))return{ok:false,error:'text_bad'};
  const o=opts||{};
  const mentioned=(parent.mentions||parseMentions(parent.text)).includes(by);
  const gate=canSpeakInternal(groupId,by,{_parentMentioned:mentioned,_replyOnly:true,
@@ -1239,6 +1240,7 @@ state.groupQuiet=state.groupQuiet||{};
 state.dutyLog=state.dutyLog||[];
 state.dutyHolder=state.dutyHolder||'deeprhys';
 function groupTimeGate(v){return typeof v==='number'&&Number.isFinite(v)&&v>0&&v<=Date.now()+EVIDENCE_FUTURE_SKEW_MS;}
+function groupTextBad(t){return /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(t);} // group_board_alias_gate: boards return copies, control text rejected
 function setGroupQuiet(groupId,by,untilMs,nowMs){
  const g=internalGroupOf(groupId);if(!g)return null;
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
@@ -1282,6 +1284,7 @@ function handoverDuty(from,to,note,nowMs){
  if(state.dutyHolder!==from)return{ok:false,error:'not_holder',holder:state.dutyHolder};
  const t=typeof note==='string'?note.trim():'';if(!t)return{ok:false,error:'empty_note'};
  if(t.length>500)return{ok:false,error:'note_too_long'};
+ if(groupTextBad(t))return{ok:false,error:'note_bad'};
  const at=nowMs;if(!groupTimeGate(at))return{ok:false,error:'bad_time'};
  if(state.dutyLog.length>=500)return{ok:false,error:'duty_log_full'};
  const lastDuty=state.dutyLog[state.dutyLog.length-1];
@@ -1291,7 +1294,7 @@ function handoverDuty(from,to,note,nowMs){
  return{ok:true,from,to,holder:to,at,unackedP0:entry.unackedP0,
   groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};}
 function dutyBoard(){
- return{ok:true,holder:state.dutyHolder,log:state.dutyLog.slice(),
+ return{ok:true,holder:state.dutyHolder,log:state.dutyLog.map(x=>Object.assign({},x,{groups:x.groups.slice()})),
   count:state.dutyLog.length,groups:['office','dev'],
   groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false,
   call:'off_reserved',charged:false,sellable:0,deployed:false};}
@@ -1311,6 +1314,7 @@ function postGroupAnnouncement(groupId,by,text,nowMs){
  if(!['helmsman','deeprhys'].includes(by))return{ok:false,error:'announce_chair_only'};
  const t=typeof text==='string'?text.trim():'';if(!t)return{ok:false,error:'empty_text'};
  if(t.length>2000)return{ok:false,error:'text_too_long'};
+ if(groupTextBad(t))return{ok:false,error:'text_bad'};
  const at=nowMs;if(!groupTimeGate(at))return{ok:false,error:'bad_time'};
  if(state.groupAnnounce[groupId].length>=500)return{ok:false,error:'announce_log_full'};
  if(state.groupAnnounce[groupId].some(a=>a.by===by&&a.text===t))return{ok:false,error:'duplicate_announcement'};
@@ -1339,6 +1343,7 @@ function recordGroupDecision(groupId,by,text,nowMs){
  if(!g.members.includes(by))return{ok:false,error:'not_member'};
  const t=typeof text==='string'?text.trim():'';if(!t)return{ok:false,error:'empty_text'};
  if(t.length>2000)return{ok:false,error:'text_too_long'};
+ if(groupTextBad(t))return{ok:false,error:'text_bad'};
  const at=nowMs;if(!groupTimeGate(at))return{ok:false,error:'bad_time'};
  if(state.groupDecisions.length>=500)return{ok:false,error:'decision_log_full'};
  if(state.groupDecisions.some(d=>d.groupId===groupId&&d.text===t&&!d.written))return{ok:false,error:'duplicate_pending_decision'};
@@ -1348,7 +1353,7 @@ function recordGroupDecision(groupId,by,text,nowMs){
   status:entry.status,written:false,groupsSeparate:true,mixed:false,
   internalOnly:true,publicVisible:false,helmsmanRelay:false};}
 function groupDecisionBoard(){
- return{ok:true,items:state.groupDecisions.slice(),count:state.groupDecisions.length,
+ return{ok:true,items:state.groupDecisions.map(x=>Object.assign({},x)),count:state.groupDecisions.length,
   pendingBrainWrite:state.groupDecisions.filter(d=>!d.written).length,
   groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,
   helmsmanRelay:false,call:'off_reserved',charged:false,sellable:0,deployed:false};}

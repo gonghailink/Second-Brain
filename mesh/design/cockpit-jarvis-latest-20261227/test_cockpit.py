@@ -798,6 +798,24 @@ assert.strictEqual(m.claimErpWorkorder('constructor','liudi'),null);
 assert.strictEqual(m.completeWorkorder('__proto__','x.md','helmsman'),null);
 assert.strictEqual(m.completeWorkorder(woGate.id,' real/artifact.md ','helmsman').status,'done');
 assert.strictEqual(m.erpWorkorderBoard().done,woDoneBefore+1);
+const decGate=m.recordGroupDecision('dev','liudi','alias-gate-decision',9000000);
+assert.strictEqual(decGate.ok,true);
+const decBoard=m.groupDecisionBoard();const pendBefore=decBoard.pendingBrainWrite;
+decBoard.items[decBoard.items.length-1].written=true;
+decBoard.items[decBoard.items.length-1].status='written';
+assert.strictEqual(m.groupDecisionBoard().pendingBrainWrite,pendBefore);
+assert.strictEqual(m.groupDecisionBoard().items[m.groupDecisionBoard().count-1].written,false);
+const dutyGate=m.dutyBoard();const lastDuty=dutyGate.log[dutyGate.log.length-1];
+const dutyNoteBefore=lastDuty?lastDuty.note:null;
+if(lastDuty){lastDuty.note='forged';lastDuty.to='helmsman';lastDuty.groups.push('public');}
+assert.strictEqual(m.dutyBoard().log[m.dutyBoard().log.length-1].note,dutyNoteBefore);
+assert.deepStrictEqual(m.dutyBoard().log[m.dutyBoard().log.length-1].groups,['office','dev']);
+assert.strictEqual(m.postGroupAnnouncement('office','helmsman','bad\\u0000announce',9001000).error,'text_bad');
+assert.strictEqual(m.recordGroupDecision('office','liudi','bad\\u001bdecision',9002000).error,'text_bad');
+const holderNow=m.dutyBoard().holder;
+assert.strictEqual(m.handoverDuty(holderNow,holderNow==='liudi'?'deeprhys':'liudi','bad\\u0007note',9003000).error,'note_bad');
+assert.strictEqual(m.dutyBoard().holder,holderNow);
+assert.strictEqual(m.postGroupAnnouncement('office','helmsman','multi\\nline ok',9004000).ok,true);
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -879,6 +897,7 @@ ck('ai_role_memory_gate','ai_role_memory_gate' in js and 'aiMemberOf' in js and 
 ck('workbench_task_gate','workbench_task_gate' in js and 'task_log_full' in js and 'title_bad' in js and 'hasOwnProperty.call(map,id)' in js)
 ck('erp_workorder_gate','erp_workorder_gate' in js and 'erpWorkorderOf' in js and 'cleanPersonText(title,200)' in js and 'cleanPersonText(evidence,500)' in js)
 ck('prototype_group_gate','prototype_group_gate' in js and 'internalGroupOf' in js and js.count('internalGroups[')==1 and 'in MODE_GROUP' not in js)
+ck('group_board_alias_gate','group_board_alias_gate' in js and 'groupTextBad' in js and 'state.groupDecisions.slice()' not in js and 'state.dutyLog.slice()' not in js)
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)

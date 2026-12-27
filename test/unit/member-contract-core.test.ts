@@ -1988,3 +1988,61 @@ describe("member contract accessor carrier gate (body94)", () => {
     expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r94ok", amountCents: 1500 }, 110).ok).toBe(true);
   });
 });
+
+describe("member contract collection carrier gate (body95)", () => {
+  it("getter/hidden/symbol/extra-carried catalog/switches/lists and shadow Set/Map fail every face, plain collections still work", () => {
+    const shadowArray = <T,>(items: T[], mode: string): T[] => {
+      const a = [...items] as T[] & Record<string | symbol, unknown>;
+      if (mode === "getter") Object.defineProperty(a, "0", { enumerable: true, get: () => items[0] });
+      else if (mode === "hidden") Object.defineProperty(a, "shadow", { enumerable: false, value: true });
+      else if (mode === "symbol") a[Symbol("shadow")] = true;
+      else a.shadow = true;
+      return a;
+    };
+    for (const mode of ["getter", "hidden", "symbol", "extra"]) {
+      const badCatalog = { ...open, catalog: shadowArray(open.catalog, mode) };
+      expect(createMemberOrder(badCatalog, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k95a" }).ok).toBe(false);
+      expect(memberEntitlement(badCatalog, paid, "u1", "data1", false, 100)).toBe(false);
+      expect(memberEntitlement(badCatalog, paid, "u1", "data1", true, 100)).toBe(false);
+      const wr = applyMemberWebhook(badCatalog, empty,
+        { id: "w95cfg", type: "payment_succeeded", userId: "u2", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+      expect(wr.ok).toBe(false);
+      expect(wr.next.subscriptions.size).toBe(0);
+      expect(createMemberRenewal(badCatalog, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k95r" }, 110).ok).toBe(false);
+      expect(applyMemberRefund(badCatalog, paid, { userId: "u1", eventId: "r95cfg", amountCents: 1500 }, 110).ok).toBe(false);
+    }
+    const badSwitches = { ...open, catalog: open.catalog.map((r) =>
+      r.tier === "entry" ? { ...r, switches: shadowArray(r.switches, "getter") } : r) };
+    expect(createMemberOrder(badSwitches, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k95b" }).ok).toBe(false);
+    expect(memberEntitlement(badSwitches, paid, "u1", "data1", false, 100)).toBe(false);
+    expect(memberEntitlement(badSwitches, paid, "u1", "data1", true, 100)).toBe(false);
+    const badList = { ...open, hardOff: shadowArray(open.hardOff, "symbol") };
+    expect(createMemberOrder(badList, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k95c" }).ok).toBe(false);
+    expect(memberEntitlement(badList, paid, "u1", "data1", true, 100)).toBe(false);
+    class ShadowSet extends Set<string> {}
+    class ShadowMap extends Map<string, { tier: string; status: "active"; paidThroughDay: number }> {}
+    const extraSet = new Set<string>() as Set<string> & Record<string, unknown>;
+    extraSet.shadow = true;
+    const extraMap = new Map(paid.subscriptions) as typeof paid.subscriptions & Record<string, unknown>;
+    extraMap.shadow = true;
+    for (const badLedger of [
+      { seenEventIds: extraSet, subscriptions: paid.subscriptions },
+      { seenEventIds: new ShadowSet(), subscriptions: paid.subscriptions },
+      { seenEventIds: new Set<string>(), subscriptions: extraMap },
+      { seenEventIds: new Set<string>(), subscriptions: new ShadowMap(paid.subscriptions) },
+    ] as MemberLedger[]) {
+      expect(memberEntitlement(cfg, badLedger, "u1", "data1", false, 100)).toBe(false);
+      expect(createMemberRenewal(open, badLedger, { userId: "u1", mandateToken: "tok", idempotencyKey: "k95d" }, 110).ok).toBe(false);
+      expect(applyMemberRefund(cfg, badLedger, { userId: "u1", eventId: "r95led", amountCents: 1500 }, 110).ok).toBe(false);
+      const wr = applyMemberWebhook(cfg, badLedger,
+        { id: "w95led", type: "payment_succeeded", userId: "u2", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+      expect(wr.ok).toBe(false);
+    }
+    // genuine plain collections still work on every face
+    expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k95ok" }).ok).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", true, 100)).toBe(true);
+    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k95okr" }, 110).ok).toBe(true);
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r95ok", amountCents: 1500 }, 110).ok).toBe(true);
+  });
+});

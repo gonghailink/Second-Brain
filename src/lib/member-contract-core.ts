@@ -68,7 +68,7 @@ const SWITCH_RE = /^[a-z][a-z0-9_]{0,63}$/;
 const validSwitch = (v: unknown): v is string =>
   typeof v === "string" && SWITCH_RE.test(v);
 const validSwitchList = (v: unknown): v is readonly string[] =>
-  Array.isArray(v) && v.length <= 128 && v.every(validSwitch) &&
+  plainArray(v) && v.length <= 128 && v.every(validSwitch) &&
   new Set(v).size === v.length;
 /** Records are plain objects or refused (body93): body92 shut
  *  array-carried state, yet a Date/Map/Set with the judged
@@ -100,6 +100,40 @@ const plainRecord = (v: unknown): v is Record<string, unknown> => {
   }
   return true;
 };
+/** Collections are plain or refused (body95): body94 shut
+ *  getter/hidden/symbol fields on plain records, yet the
+ *  collections inside them still carried shadow state — a
+ *  catalog/switches/hardOff array with a getter element, a
+ *  hidden or symbol slot or an extra named property, and a
+ *  seen-ids Set / subscriptions Map subclassed or carrying
+ *  extra properties, ordered, activated, entitled (admin
+ *  included), renewed and refunded. A getter element can
+ *  answer one row to the gate and another to the face that
+ *  records it, and shadow slots drop out of serialisation,
+ *  so the state judged here is not the state recorded
+ *  downstream. Arrays must be plain dense data arrays;
+ *  ledger Set/Map must be the exact built-ins with no own
+ *  properties. Genuine collections are untouched. */
+const plainArray = (v: unknown): v is readonly unknown[] => {
+  if (!Array.isArray(v) || Object.getPrototypeOf(v) !== Array.prototype)
+    return false;
+  for (const key of Reflect.ownKeys(v)) {
+    if (key === "length") continue;
+    if (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key) ||
+      Number(key) >= v.length) return false;
+    const desc = Object.getOwnPropertyDescriptor(v, key);
+    if (!desc || !desc.enumerable || !("value" in desc)) return false;
+  }
+  for (let i = 0; i < v.length; i++)
+    if (!Object.prototype.hasOwnProperty.call(v, i)) return false;
+  return true;
+};
+const plainSet = (v: unknown): v is ReadonlySet<unknown> =>
+  v instanceof Set && Object.getPrototypeOf(v) === Set.prototype &&
+  Reflect.ownKeys(v).length === 0;
+const plainMap = (v: unknown): v is ReadonlyMap<unknown, unknown> =>
+  v instanceof Map && Object.getPrototypeOf(v) === Map.prototype &&
+  Reflect.ownKeys(v).length === 0;
 /** Ledger shape is injected state: a null/malformed ledger (seen
  *  ids not a Set, subscriptions not a Map, a null subscription row)
  *  fails closed on every face, never an unhandled throw surfacing
@@ -111,7 +145,7 @@ function validLedger(ledger: unknown): ledger is MemberLedger {
   // an array subscription row below already failed closed.
   if (!plainRecord(ledger)) return false;
   const l = ledger as Record<string, unknown>;
-  if (!(l.seenEventIds instanceof Set) || !(l.subscriptions instanceof Map))
+  if (!plainSet(l.seenEventIds) || !plainMap(l.subscriptions))
     return false;
   for (const id of l.seenEventIds) if (!cleanId(id)) return false;
   for (const [userId, sub] of l.subscriptions) {
@@ -156,7 +190,7 @@ function catalogEntry(
   // judged the same on every face.
   if (
     !plainRecord(cfg) ||
-    !Array.isArray(cfg.catalog) || cfg.catalog.length > 256
+    !plainArray(cfg.catalog) || cfg.catalog.length > 256
   ) return null;
   if (!cleanId(tier)) return "unknown";
   let found: MemberCatalogEntry | null = null;
@@ -295,7 +329,7 @@ function catalogEntry(
  *  and refund reach graceUntil first, so they check here. */
 const validConfigShape = (cfg: unknown): cfg is MemberContractConfig =>
   plainRecord(cfg) &&
-  Array.isArray((cfg as MemberContractConfig).catalog) &&
+  plainArray((cfg as MemberContractConfig).catalog) &&
   (cfg as MemberContractConfig).catalog.length <= 256;
 /** Bad grace config fails closed to no extension, never NaN/forever. */
 const graceCap = (cfg: MemberContractConfig): number =>
@@ -1125,6 +1159,10 @@ export function memberEntitlement(
   ) {
     return false;
   }
+  // The catalogue is judged whole before the admin superset
+  // (body88/95): a malformed catalogue (shadow collection
+  // carrier included) entitles nobody, admin included.
+  if (catalogEntry(cfg, "free") === null) return false;
   // Only exact boolean true is admin; a truthy polluted flag grants
   // nothing beyond the subscription itself.
   if (isAdmin === true) return true;

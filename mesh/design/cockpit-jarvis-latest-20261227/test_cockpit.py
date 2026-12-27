@@ -834,6 +834,20 @@ const sedIdx=m.groupMessages('office').length-1;
 const sedGate=m.sedimentConclusion('office',sedIdx);
 assert.strictEqual(sedGate.ok,true);sedGate.written=true;sedGate.status='written';sedGate.text='forged';
 assert.strictEqual(m.sedimentConclusion('office',sedIdx).error,'duplicate_pending_sediment');
+const evCountBefore=m.cockpitModeBoard().events;
+assert.strictEqual(m.emitUnifiedEvent({toString:()=>'forged_type'},{}).error,'type_bad');
+assert.strictEqual(m.emitUnifiedEvent(123,{}).error,'type_bad');
+assert.strictEqual(m.emitUnifiedEvent(true,{}).error,'type_bad');
+assert.strictEqual(m.emitUnifiedEvent('bad\\u0000type',{}).error,'type_bad');
+assert.strictEqual(m.emitUnifiedEvent('bad\\u001btype',{}).error,'type_bad');
+assert.strictEqual(m.cockpitModeBoard().events,evCountBefore);
+const evGate=m.emitUnifiedEvent('alias_gate_event',{n:1,nested:{x:'orig'}});
+assert.strictEqual(evGate.ok,true);const evSeq=evGate.event.seq;
+evGate.event.type='mode_switch';evGate.event.seq=0;evGate.event.payload.n=999;evGate.event.payload.nested.x='forged';
+const evStored=m.state.unifiedEvents[m.state.unifiedEvents.length-1];
+assert.strictEqual(evStored.type,'alias_gate_event');assert.strictEqual(evStored.seq,evSeq);
+assert.strictEqual(evStored.payload.n,1);assert.strictEqual(evStored.payload.nested.x,'orig');
+assert.strictEqual(m.emitUnifiedEvent('normal_event',{ok:1}).ok,true);
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -918,6 +932,7 @@ ck('prototype_group_gate','prototype_group_gate' in js and 'internalGroupOf' in 
 ck('group_board_alias_gate','group_board_alias_gate' in js and 'groupTextBad' in js and 'state.groupDecisions.slice()' not in js and 'state.dutyLog.slice()' not in js)
 ck('group_message_alias_gate','group_message_alias_gate' in js and 'groupMessageCopy(m)' in js and 'g.messages.slice()' not in js)
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
+ck('unified_event_alias_gate','unified_event_alias_gate' in js and 'unifiedEventCopy(ev)' in js and "String(type||'')" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

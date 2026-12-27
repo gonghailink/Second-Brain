@@ -933,9 +933,12 @@ function fiveLightsBoard(nowIso){const now=nowIso?Date.parse(nowIso):Date.now();
   return{id,color:stale?'unknown':l.color,source:l.source,observed_at:l.observed_at,stale};});
  return{lights:ls,faces:['聊天','通讯','办公','账本'],allGreen:ls.every(l=>l.color==='green'),
   anyRed:ls.some(l=>l.color==='red'),anyUnknown:ls.some(l=>l.color==='unknown'),charged:false,sellable:0};}
-function emitUnifiedEvent(type,payload){const t=String(type||'').trim();
+function unifiedEventCopy(ev){return Object.assign({},ev,{payload:JSON.parse(JSON.stringify(ev.payload))});} // unified_event_alias_gate: stored events never handed out live, type never coerced
+function emitUnifiedEvent(type,payload){if(typeof type!=='string')return{ok:false,error:'type_bad'};
+ const t=type.trim();
  if(!t)return{ok:false,error:'empty_type'};
  if(t.length>64)return{ok:false,error:'type_too_long'};
+ if(groupTextBad(t))return{ok:false,error:'type_bad'};
  let clean;
  try{const raw=JSON.stringify(payload===undefined?{}:payload,(k,v)=>{
    if(typeof v==='function'||typeof v==='symbol'||typeof v==='bigint'||v===undefined
@@ -948,7 +951,7 @@ function emitUnifiedEvent(type,payload){const t=String(type||'').trim();
   perEventDbWrite:false,realtimeTier:'polling_2min_not_realtime'};
  state.unifiedEvents.push(ev);
  if(state.unifiedEvents.length>500)state.unifiedEvents.splice(0,state.unifiedEvents.length-500);
- return{ok:true,event:ev};}
+ return{ok:true,event:unifiedEventCopy(ev)};}
 function setCockpitMode(mode){if(!(typeof mode==='string'&&Object.prototype.hasOwnProperty.call(MODE_GROUP,mode)))return{ok:false,error:'unknown_mode',modes:Object.keys(MODE_GROUP)};
  state.cockpitMode=mode;const g=MODE_GROUP[mode];
  emitUnifiedEvent('mode_switch',{mode,group:g});

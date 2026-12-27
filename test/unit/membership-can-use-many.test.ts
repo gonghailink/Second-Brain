@@ -66,8 +66,9 @@ describe("membership can_use batch read", () => {
     ]) as Record<string, any>;
     expect(queries()).toBe(1);
     expect(out.chart_basic.allowed).toBe(true);
-    expect(out.matrix_social.allowed).toBe(true);
-    expect(out.matrix_social.quota).toBe(7);
+    // Reserved gate: a grant never opens matrix_social.
+    expect(out.matrix_social.allowed).toBe(false);
+    expect(out.matrix_social.reason).toBe("off_reserved");
     // Latest data_sale row is the revoke, not the older grant.
     expect(out.data_sale.allowed).toBe(false);
     expect(out.byo_key_ai.allowed).toBe(false);
@@ -77,7 +78,8 @@ describe("membership can_use batch read", () => {
   it("admin and basic/unknown-only sets pay no query", async () => {
     const { env, queries } = fakeEnv();
     const a = await membershipCanUseMany(env, admin, [...MEMBERSHIP_ADVANCED_FEATURES]) as Record<string, any>;
-    expect(a.matrix_social.allowed).toBe(true);
+    expect(a.matrix_social.allowed).toBe(false);
+    expect(a.matrix_social.reason).toBe("off_reserved");
     const m = await membershipCanUseMany(env, member, ["chart_basic", "nope"]) as Record<string, any>;
     expect(m.chart_basic.allowed).toBe(true);
     expect(m.nope.allowed).toBe(false);

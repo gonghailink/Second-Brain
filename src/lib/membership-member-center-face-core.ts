@@ -14,6 +14,7 @@
 // invented tier, no upgrade entry.
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { planPackageFourTier } from "./package-four-tier-core";
+import { MEMBERSHIP_BASIC_FEATURES } from "./feature-registry-core";
 
 type MemberCenterDb = {
   prepare(sql: string): {
@@ -57,12 +58,19 @@ export async function planMemberCenterFace(
   const isAdmin = session.role === "admin" && accountId === session.userId;
 
   // Only boolean verdicts render; a malformed verdict is
-  // dropped, never shown as on.
+  // dropped, never shown as on. Basic/advanced classifies by
+  // the feature registry single source: production verdicts
+  // carry tier "basic_free"/"advanced_entitlement"/"tier_switch"
+  // (or none for reserved/admin), so matching v.tier === "basic"
+  // mislabelled every basic switch advanced and broke ordering.
+  const basicFeatures = new Set(MEMBERSHIP_BASIC_FEATURES);
   const switches = Object.entries(verdicts)
     .filter(([, v]) => v && typeof v.allowed === "boolean")
     .map(([feature, v]) => ({
       feature,
-      tier: v.tier === "basic" ? "basic" : "advanced",
+      tier: basicFeatures.has(feature) || v.tier === "basic" ||
+          v.tier === "basic_free"
+        ? "basic" : "advanced",
       on: v.allowed === true,
       state_zh: v.allowed === true ? "已开通" : "未开通",
       reason: typeof v.reason === "string" ? v.reason : null,

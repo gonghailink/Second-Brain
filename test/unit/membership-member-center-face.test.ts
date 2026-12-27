@@ -25,9 +25,9 @@ const dbOf = (rows: any[]) => ({
   }),
 });
 const verdicts = {
-  chart_basic: { allowed: true, tier: "basic", reason: "basic_free" },
-  iot_connect: { allowed: true, tier: "advanced", reason: "entitlement_grant" },
-  matrix_social: { allowed: false, tier: "advanced", reason: "switch_off" },
+  chart_basic: { allowed: true, tier: "basic_free" },
+  iot_connect: { allowed: true, tier: "advanced_entitlement", quota: null },
+  matrix_social: { allowed: false, reason: "off_reserved" },
   bogus: { allowed: "yes", tier: "advanced", reason: "x" },
 };
 
@@ -40,9 +40,11 @@ describe("member center overview face", () => {
     expect(r.purchasable).toBe(false);
     expect(r.current_tier).toBe("medium");
     expect(r.current_tier_zh).toBe("中级档");
-    expect(r.switches.map((s: any) => [s.feature, s.on])).toEqual([
-      ["chart_basic", true], ["iot_connect", true], ["matrix_social", false],
-    ]); // non-boolean verdict dropped, never shown on
+    expect(r.switches.map((s: any) => [s.feature, s.tier, s.on])).toEqual([
+      ["chart_basic", "basic", true],
+      ["iot_connect", "advanced", true],
+      ["matrix_social", "advanced", false],
+    ]); // production verdict shapes; non-boolean dropped, never on
     expect(r.switch_on_count).toBe(2);
     expect(r.switch_off_count).toBe(1);
     expect(r.upgrade).toMatchObject({

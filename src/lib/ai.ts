@@ -1418,7 +1418,15 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   let workersDim: number | undefined;
   // Brain blueprint body60: shared across external batches so a raw
   // dimension change between batches is caught, not just within one.
-  const externalTarget = { model: embeddingModel, base: embeddingApiBase, dim, rawDim: undefined as number | undefined, identity: {} as Record<string, unknown> };
+  // Brain blueprint body91: the external key was re-read from env for
+  // every batch, so a getter/rotating env could send batch 1 under one
+  // credential and batch 2 under another (different account/quota, and
+  // a mid-call revocation failing a half-embedded note). Resolve the
+  // key once here — missing key also fails before any batch runs —
+  // and every batch of this call uses that one credential.
+  const externalKeyOnce = external ? externalKey(env.EMBEDDING_API_KEY) : undefined;
+  if (external && !externalKeyOnce) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
+  const externalTarget = { model: embeddingModel, base: embeddingApiBase, dim, key: externalKeyOnce, rawDim: undefined as number | undefined, identity: {} as Record<string, unknown> };
   const workersIdentity: Record<string, unknown> = {};
   for (let i = 0; i < unique.length; i += size) {
     const batch = unique.slice(i, i + size);
@@ -1536,8 +1544,8 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
  * (cosine) at unit length. Same contract as the Workers AI path above: a
  * count mismatch throws rather than pairing a vector with the wrong text.
  */
-async function embedExternalBatch(batch: readonly string[], env: Env, target: { model: string; base: string; dim: number; rawDim?: number; identity?: Record<string, unknown> }, kind: EmbedKind): Promise<number[][]> {
-  const key = externalKey(env.EMBEDDING_API_KEY);
+async function embedExternalBatch(batch: readonly string[], env: Env, target: { model: string; base: string; dim: number; key?: string; rawDim?: number; identity?: Record<string, unknown> }, kind: EmbedKind): Promise<number[][]> {
+  const key = target.key ?? externalKey(env.EMBEDDING_API_KEY);
   if (!key) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
   const response = await fetchExternal(`${target.base.replace(/\/+$/, "")}/embeddings`, {
     method: "POST",

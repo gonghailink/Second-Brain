@@ -949,4 +949,19 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     expect(upstream[0][0]).toBe(1);
     expect(vectors[1]).toEqual([0, 1]);
   });
+
+  it("body91: external key is resolved once for every batch of one call", async () => {
+    const fn = stubEmbeddingsFetch((input: string[]) => input.map((_, i) => ({ index: i, embedding: [1, 0, 0] })));
+    let reads = 0;
+    const env = makeTestEnv(undefined, {});
+    Object.defineProperty(env, "EMBEDDING_API_KEY", {
+      get: () => (++reads === 1 ? "key-one" : "key-two"),
+    });
+    const texts = Array.from({ length: 26 }, (_, i) => `t${i}`);
+    const vectors = await embedMany(texts, env, EXTERNAL);
+    expect(vectors).toHaveLength(26);
+    expect(fn).toHaveBeenCalledTimes(2);
+    const auths = fn.mock.calls.map((c: any) => c[1]?.headers?.Authorization);
+    expect(auths).toEqual(["Bearer key-one", "Bearer key-one"]);
+  });
 });

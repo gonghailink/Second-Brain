@@ -71,7 +71,7 @@
         if(nq&&e.target===q){nq.focus();try{nq.setSelectionRange(pos,pos);}catch(_){}}
         if(e.target===t||e.target===st){
           var tseq=++searchSeq;
-          callAccounts(window.fetch.bind(window),0,qv,tv).then(function(next){
+          callAccounts(window.fetch.bind(window),0,qv,tv,sv).then(function(next){
             if(tseq!==searchSeq) return;
             r=next;host.innerHTML=renderAccounts(r,qv,tv,sv);
           }).catch(function(){});
@@ -82,7 +82,7 @@
         // alone would miss everyone past the loaded page.
         clearTimeout(searchTimer); var seq=++searchSeq;
         searchTimer=setTimeout(function(){
-          callAccounts(window.fetch.bind(window),0,qv,tv).then(function(next){
+          callAccounts(window.fetch.bind(window),0,qv,tv,sv).then(function(next){
             if(seq!==searchSeq) return;
             r=next;host.innerHTML=renderAccounts(r,qv,tv,sv);
             var sq=host.querySelector("[data-member-search]");

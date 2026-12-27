@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { planMemberAccountsFace, scanTierMatches, scanMatches, memberAccountStatus } from "../../src/lib/membership-accounts-face-core";
 const admin = { userId: "root", role: "admin" };
 const member = { userId: "u1", role: "member" };
@@ -129,5 +130,17 @@ describe("status filter over all members", () => {
     expect(page1.has_more).toBe(false);
     const past = await scanMatches(fetchChunk, isGrace, 50, 50, 500);
     expect(past.users).toEqual([]); expect(past.has_more).toBe(false);
+  });
+});
+
+describe("status filter frontend wiring", () => {
+  it("filter/search call sites pass status to server", () => {
+    const src = readFileSync("public/js/membership-accounts.js", "utf8");
+    // Regression: tier/status change and debounced search used
+    // to call callAccounts(fetch,0,qv,tv) without sv, so the
+    // server never received the status filter and grace/expired
+    // members past page 1 stayed unreachable.
+    expect(src).not.toContain("callAccounts(window.fetch.bind(window),0,qv,tv)");
+    expect(src.match(/callAccounts\(window\.fetch\.bind\(window\),0,qv,tv,sv\)/g)).toHaveLength(2);
   });
 });

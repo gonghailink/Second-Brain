@@ -241,6 +241,14 @@ async function readJsonCapped(response: Response, maxBytes: number, label: strin
   return JSON.parse(new TextDecoder().decode(merged));
 }
 
+// Brain blueprint body12: external calls had no timeout — a hung gw/NVIDIA
+// upstream stalled brain write/recall indefinitely in the isolate. Chat is
+// a reasoning model floored at 4000 tokens, so it gets the longer budget;
+// an embeddings batch is one small request. AbortSignal.timeout is native
+// in Workers and Node, no timer bookkeeping to leak.
+export const EXTERNAL_CHAT_TIMEOUT_MS = 120000;
+export const EXTERNAL_EMBEDDING_TIMEOUT_MS = 60000;
+
 async function chatExternal(
   env: Env,
   config: Readonly<Config>,
@@ -250,6 +258,7 @@ async function chatExternal(
   if (!key) throw new Error("chatComplete: the external chat provider is configured but neither the CHAT_API_KEY nor the EMBEDDING_API_KEY secret is set");
   const response = await fetch(`${config.CHAT_API_BASE.replace(/\/+$/, "")}/chat/completions`, {
     method: "POST",
+    signal: AbortSignal.timeout(EXTERNAL_CHAT_TIMEOUT_MS),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: opts.externalModel,
@@ -385,6 +394,7 @@ async function embedExternalBatch(batch: readonly string[], env: Env, config: Re
   if (!key) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
   const response = await fetch(`${config.EMBEDDING_API_BASE.replace(/\/+$/, "")}/embeddings`, {
     method: "POST",
+    signal: AbortSignal.timeout(EXTERNAL_EMBEDDING_TIMEOUT_MS),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model: config.EMBEDDING_MODEL, input: batch, input_type: kind, encoding_format: "float" }),
   });

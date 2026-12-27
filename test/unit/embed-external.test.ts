@@ -69,6 +69,7 @@ describe("embedMany() external provider (fork patch #3)", () => {
     const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     await embed("hello", env, EXTERNAL);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://gw.example.test/v1/embeddings");
     expect(init.method).toBe("POST");

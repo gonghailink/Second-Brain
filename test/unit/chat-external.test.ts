@@ -49,6 +49,7 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     await chatComplete(env, EXTERNAL, OPTS);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://gw.example.test/v1/chat/completions");
     expect(init.method).toBe("POST");

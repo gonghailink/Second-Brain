@@ -418,4 +418,13 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
     expect(fetchMock).not.toHaveBeenCalled();
     await embedMany(["a"], env, EXTERNAL);
   });
+  it("brain body42: separator embedding model rejects before any call", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99] }]);
+const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    for (const EMBEDDING_MODEL of ["nvidia/model?admin", "nvidia//model", "nvidia/../model"]) {
+      await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL })).rejects.toThrow(/EMBEDDING_MODEL/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    await embedMany(["a"], env, EXTERNAL);
+  });
 });

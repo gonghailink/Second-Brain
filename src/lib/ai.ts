@@ -282,6 +282,18 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 // routes under a bogus name. No shipped model, base or key is
 // non-ASCII; refuse or skip before any call, on both faces.
 const NON_ASCII = /[^\x00-\x7f]/;
+// Brain blueprint body42: body29/32/34/35 gated whitespace, controls,
+// non-ASCII and length in model names, but separator characters still
+// passed — "nvidia/model?admin", "nvidia//model" or "nvidia/../model"
+// routed upstream under a name some layer parses into a different
+// model/route than literally configured, burning the call. Shipped
+// models are plain segments (@cf/meta/..., nvidia/...-550b-a55b);
+// only unreserved segment characters (plus a leading @ and colon
+// suffixes) pass, no empty or dot segments, on both faces.
+const MODEL_NAME = /^@?[A-Za-z0-9._~-]+(:[A-Za-z0-9._~-]+)?(\/[A-Za-z0-9._~-]+(:[A-Za-z0-9._~-]+)?)*$/;
+function badModelName(name: string): boolean {
+  return !MODEL_NAME.test(name) || name.split("/").some(seg => seg === "." || seg === "..");
+}
 // Brain blueprint body35: body29/32/34 refused bad characters in model
 // names, bases and keys, but none had a length ceiling — a paste that
 // concatenated a whole config block (or a few extra zeros of padding)
@@ -470,7 +482,7 @@ export async function chatComplete(
   // break mid-name) is still no model at all — it routed under a bogus
   // name and burned the call. No shipped model name contains whitespace;
   // anything that does fails closed before any call, both slots.
-  if (/\s/.test(modelOpt) || /\s/.test(externalModel) || CONTROL_CHARS.test(modelOpt) || CONTROL_CHARS.test(externalModel) || NON_ASCII.test(modelOpt) || NON_ASCII.test(externalModel)) throw new Error("chatComplete: model must not contain whitespace, control or non-ASCII characters");
+  if (/\s/.test(modelOpt) || /\s/.test(externalModel) || CONTROL_CHARS.test(modelOpt) || CONTROL_CHARS.test(externalModel) || NON_ASCII.test(modelOpt) || NON_ASCII.test(externalModel) || badModelName(modelOpt) || badModelName(externalModel)) throw new Error("chatComplete: model must not contain whitespace, control or non-ASCII characters");
   if (modelOpt.length > MAX_MODEL_CHARS || externalModel.length > MAX_MODEL_CHARS) throw new Error(`chatComplete: model name is too long (over ${MAX_MODEL_CHARS} chars)`);
   // Brain blueprint body21: body7 only refused a blank role — any other
   // string ("tool", "developer", a typo, injected text) was forwarded
@@ -740,7 +752,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // Brain blueprint body29: same internal-whitespace hole on the
   // embeddings face (see chatComplete) — no shipped embedding model
   // name contains whitespace; fail closed before any call.
-  if (/\s/.test(embeddingModel) || CONTROL_CHARS.test(embeddingModel) || NON_ASCII.test(embeddingModel)) throw new Error("embedMany: EMBEDDING_MODEL must not contain whitespace, control or non-ASCII characters");
+  if (/\s/.test(embeddingModel) || CONTROL_CHARS.test(embeddingModel) || NON_ASCII.test(embeddingModel) || badModelName(embeddingModel)) throw new Error("embedMany: EMBEDDING_MODEL must not contain whitespace, control or non-ASCII characters");
   if (embeddingModel.length > MAX_MODEL_CHARS) throw new Error(`embedMany: EMBEDDING_MODEL is too long (over ${MAX_MODEL_CHARS} chars)`);
   if (kind !== "passage" && kind !== "query") throw new Error("embedMany: kind must be passage or query");
   // Brain blueprint body6: an unknown provider must not silently fall back

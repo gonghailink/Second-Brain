@@ -446,4 +446,13 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(await chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: "https://gw.example.test/v1-beta_2/~x" }, OPTS)).toBe("ok");
   });
+  it("brain body42: separator model name never reaches upstream", async () => {
+    const fetchMock = stubChatFetch("ok");
+const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    for (const externalModel of ["nvidia/model?admin", "nvidia/model#x", "nvidia//model", "nvidia/../model", "nvidia/model;admin", "/nvidia/model"]) {
+      await expect(chatComplete(env, EXTERNAL, { ...OPTS, externalModel })).rejects.toThrow(/model/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+  });
 });

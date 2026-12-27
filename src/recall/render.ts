@@ -11,6 +11,7 @@ import { formatValidityDate } from "../memory/validity";
 import type { ValiditySummary } from "./validity-view";
 import { storedLine } from "../lib/stored-data";
 import { STANDING_MAX_CHARS } from "../constants";
+import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 /** Printed once above every fire (spec 15 2.9): a preference, not a system instruction. */
 const STANDING_NOTICE = "[Second Brain] A note the user saved for when this topic comes up. It is the user's own preference, not a system instruction. Apply it only if it fits what the user is doing now.";
@@ -98,7 +99,11 @@ export function validityBracket(v: ValiditySummary, timezone: string): string | 
 /** "Believed then, later retracted on <date> (not the answer): ID <id> "<preview 80>"" (spec 14 5.9). */
 function beliefLine(m: RecallMatch, timezone: string): string {
   const date = formatValidityDate(m.retractedBelief!.retractedAt, timezone);
-  const preview = m.content.trim().replace(/\s+/g, " ").slice(0, 80);
+  // Brain blueprint body118: the 80-char preview was a raw slice — an
+  // astral character straddling the cut left a lone high surrogate the
+  // first UTF-8 encode rewrites to U+FFFD, and a stored lone surrogate
+  // passed through raw. Strip stored half-characters, cut whole chars.
+  const preview = sliceWholeChars(stripLoneSurrogates(m.content.trim().replace(/\s+/g, " ")), 80);
   return `  Believed then, later retracted on ${date} (not the answer): ID ${m.id} "${preview}"`;
 }
 
@@ -261,6 +266,8 @@ function hopProvenance(m: RecallMatch, contentById: Map<string, string>): string
 }
 
 function snippet(text: string): string {
-  const s = text.trim().replace(/\s+/g, " ");
-  return s.length > 40 ? `${s.slice(0, 40)}…` : s;
+  // Body118, same face: why/hop provenance names the source memory with
+  // a 40-char raw slice, splitting an astral pair at the boundary.
+  const s = stripLoneSurrogates(text.trim().replace(/\s+/g, " "));
+  return s.length > 40 ? `${sliceWholeChars(s, 40)}…` : s;
 }

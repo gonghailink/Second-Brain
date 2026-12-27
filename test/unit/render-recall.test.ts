@@ -128,4 +128,36 @@ describe("renderRecallText", () => {
       expect(out).not.toContain("[truncated");
     });
   });
+
+  describe("body118 render previews never split or pass lone surrogates", () => {
+    const lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+    it("belief preview drops a straddling astral char whole and strips stored half-chars", () => {
+      const belief = m({
+        id: "old-1",
+        content: `${"a".repeat(79)}\u{1F600}tail`,
+        retractedBelief: { retractedAt: 1700000000000, attachedTo: null },
+      });
+      const out = renderRecallText([m(), belief], "", { asOf: { at: 1700000000000, notRecordedBefore: null } });
+      expect(out).toContain(`"${"a".repeat(79)}"`);
+      expect(out).not.toMatch(lone);
+      const stored = m({
+        id: "old-2",
+        content: "kept \uD800gone \u{1F600} kept",
+        retractedBelief: { retractedAt: 1700000000000, attachedTo: null },
+      });
+      const out2 = renderRecallText([m(), stored], "", { asOf: { at: 1700000000000, notRecordedBefore: null } });
+      expect(out2).toContain('"kept gone \u{1F600} kept"');
+      expect(out2).not.toMatch(lone);
+    });
+
+    it("hop provenance snippet drops a straddling astral char whole, keeps an in-bounds pair", () => {
+      const seed = m({ id: "seed", content: `${"b".repeat(39)}\u{1F600}tail` });
+      const hopMatch = m({ id: "hopA", hop: 1, viaProvenance: "inferred", viaFrom: "seed" });
+      const out = renderRecallText([seed, hopMatch], "");
+      expect(out).toContain(`from "${"b".repeat(39)}…"`);
+      expect(out).not.toMatch(lone);
+      const seed2 = m({ id: "seed", content: `hi \u{1F600} there` });
+      expect(renderRecallText([seed2, hopMatch], "")).toContain('from "hi \u{1F600} there"');
+    });
+  });
 });

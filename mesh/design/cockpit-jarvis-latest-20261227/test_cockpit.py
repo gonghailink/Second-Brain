@@ -364,6 +364,10 @@ assert.strictEqual(guan13.verdict,'待补');assert.strictEqual(guan13.wiredToBus
 assert.strictEqual(m.guanshiAsk('  '),null);
 assert.strictEqual(m.guanshiAsk({toString:()=>'八维'},'nation'),null);
 assert.strictEqual(m.guanshiAsk('x'.repeat(201),'nation'),null);
+const jaCtrl=m.junshiAssess('nation',[{value:1,source:'a\u0007evil'},{value:2,source:'b'},{value:3,source:'c'}]);
+assert.strictEqual(jaCtrl.taggedCount,2);assert.strictEqual(jaCtrl.triangulationReady,false);
+assert.strictEqual(m.guanshiAsk('八维\u0007','nation'),null);
+assert.strictEqual(m.setStatusSnapshot({source:'bus\u0007fake',observed_at:new Date().toISOString(),parts:{membership:{done:0,total:15},junshi:{done:0,total:31},semantic:{done:23,total:68},backup:{done:0,total:4}},aladdinSources:89,backupProofsDone:0,backupProofsTotal:4,embeddingDegraded:true}).ok,false);
 assert.strictEqual(m.runCommand('junshi').panel,'junshiBox');
 assert.ok(m.commandPalette('junshi').includes('junshi'));
 const tn0=m.trueNumbers();assert.strictEqual(tn0.label,'—');
@@ -1078,6 +1082,7 @@ ck('blueprint_alias_gate','blueprint_alias_gate' in js and 'Object.freeze(BLUEPR
 ck('remaining_constant_alias_gate','remaining_constant_alias_gate' in js and 'LANG_GATEWAY=Object.freeze' in js and 'TRUE_NUMBERS=Object.freeze' in js and 'RAIL_CHARTS=Object.freeze' in js and 'LANGS12=Object.freeze' in js and 'PRESENCE=Object.freeze' in js)
 ck('core_constant_alias_gate','core_constant_alias_gate' in js and 'COCKPIT_LANGS=Object.freeze' in js and 'Object.freeze(POINTS)' in js and 'STORAGE=Object.freeze' in js)
 ck('weather_source_text_gate','weather_source_text_gate' in js and 'cleanPersonText(payload.source,200)' in js and 'payload.source.trim()' not in js)
+ck('junshi_source_text_gate','junshi_source_text_gate' in js and 'cleanPersonText(e.source,200)' in js and 'cleanPersonText(snap.source,200)' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

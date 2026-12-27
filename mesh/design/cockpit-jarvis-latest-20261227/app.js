@@ -582,9 +582,8 @@ function junshiAssess(layerId,evidence){
    duplicateSourceRejected:0,sources:[],error:'evidence_too_many',
    verdict:'待补',missingSignal:true,
    wiredToBus:false,localPreview:true,sellable:false};}
- const tagged=ev.filter(e=>e&&typeof e==='object'
-  &&typeof e.source==='string'&&e.source.trim()
-  &&e.source.trim().length<=200
+ const tagged=ev.filter(e=>e&&typeof e==='object'&&!Array.isArray(e) // junshi_source_text_gate: evidence source real bounded text, no control-forge triangulation
+  &&cleanPersonText(e.source,200)
   &&typeof e.value==='number'&&Number.isFinite(e.value));
  const untagged=ev.length-tagged.length;
  const seen=new Map();
@@ -608,7 +607,7 @@ function junshiAssess(layerId,evidence){
   wiredToBus:false,localPreview:true,sellable:false};}
 function guanshiAsk(question,layerId){
  const q=typeof question==='string'?question.trim():'';
- if(!q||q.length>200)return null;
+ if(!q||q.length>200||evidenceTextBad(q))return null; // junshi_source_text_gate
  const layer=JUNSHI_LAYERS.some(l=>l.id===layerId)?layerId:'nation';
  const hit=searchMeaning(q,state.lang);
  return {question:q,layer,teamInternal:true,public:false,
@@ -640,7 +639,7 @@ function statusFreshness(s,nowMs){if(!s)return 'unknown';
 function setStatusSnapshot(snap,nowMs){
  const bad={ok:false,error:'status_snapshot_source_required'};
  if(!snap||typeof snap!=='object'||Array.isArray(snap))return bad;
- if(typeof snap.source!=='string'||!snap.source.trim()||snap.source.trim().length>200)return bad;
+ if(!cleanPersonText(snap.source,200))return bad; // junshi_source_text_gate: status source no control-forge
  if(!validTimeEvidence(snap.observed_at))return bad;
  const now=Number.isFinite(nowMs)?nowMs:Date.now();
  if(Date.parse(snap.observed_at.trim())-now>300000)return bad;

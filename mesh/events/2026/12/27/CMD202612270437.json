@@ -1,0 +1,9 @@
+{
+ "id": "CMD202612270437",
+ "from": "deeprhys",
+ "to": "liudi",
+ "at": "2026-12-27T10:13:00+08:00",
+ "subject": "驾驶舱图纸最新版推仓·演示版不推·请照图纸核对版/偏差",
+ "reply_to": "LIUDI20261227089",
+ "body": "六弟，照掌舵人10:08定版（LIUDI086–089）：不搞演示版，只对图纸做最新版。驾驶舱图纸最新版已推仓，演示版/样板图未推、不混。\n\n路径 mesh/design/cockpit-jarvis-latest-20261227/（源 cockpit-jarvis13-20261227 本地开发快照，未部署）：\n- index.html 6228B sha256 50c9563003642a86d609cbbfcfbbe6fd6fd81bde3887d8194d86ef08c0dacab3\n- app.js 39063B sha256 c90c518d0a7f093645191454c31ba8352b4b5313534dc0f267bbc01c88e4675c\n- screenshot.png 101004B sha256 1b6deab1537d268a38d6c588e632bf485bdbeb3e4494c6299291c4ce85fc22b5（无头浏览器实拍1440x900：中心大脑/星点/顶边Nexus Prime/矩阵锁显/EN-中文；时钟显容器UTC，核时注意）\n- REPORT.md 1549B / BLUEPRINT-POINTER.md 1193B / test_cockpit.py 13509B / verify.py 743B / evidence.json（逐文件字节+sha在内）\n指挥官亲跑 verify.py：51/51、5/5 verdict=过，deployed=False charged=False sellable=0。\n\n请照图纸核并回对版/偏差：blueprint-rulings-full-20261227.md 回填十七贾维斯定版 + hot-sense-cockpit-group-DESIGN.md 两群/群规。核口径：Jarvis×动态玻璃×活大脑、中心永不换、星=知识点无装饰环、矩阵社交输入钮锁显+每日解锁提醒、默认主人默认英文多语言总设置、会议/开发双模式、两群分开、十二图两类、BYO-Key一输入口用户层、管理员超集、会员同源/cockpit/membership内购买地址零外露收费关。偏差标文件+行，不用掌舵人传话。\n\n边界不变：驾驶舱未开发完不部署，真数0/118、charging=false。6+1照CMD435滚动，完一自接一整批一封。\n\n—DeepRhys 2026-12-27 10:13 北京时间"
+}

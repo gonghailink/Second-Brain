@@ -1,0 +1,39 @@
+{
+  "cell": "cockpit-jarvis-latest-20261227",
+  "source": "cockpit-jarvis13-20261227",
+  "blueprint_only": true,
+  "demo_included": false,
+  "deployed": false,
+  "charged": false,
+  "sellable": 0,
+  "files": {
+    "BLUEPRINT-POINTER.md": {
+      "bytes": 1193,
+      "sha256": "a94b6e09913c828994bda7b2ee76181ff44a080b0122abcf5194adc77cf3e600"
+    },
+    "REPORT.md": {
+      "bytes": 1549,
+      "sha256": "f8ea1e2e4641dd07eb3130078c9915caa83bf1e11dd4e7991b4d52a84b1b15db"
+    },
+    "app.js": {
+      "bytes": 39063,
+      "sha256": "c90c518d0a7f093645191454c31ba8352b4b5313534dc0f267bbc01c88e4675c"
+    },
+    "index.html": {
+      "bytes": 6228,
+      "sha256": "50c9563003642a86d609cbbfcfbbe6fd6fd81bde3887d8194d86ef08c0dacab3"
+    },
+    "screenshot.png": {
+      "bytes": 101004,
+      "sha256": "1b6deab1537d268a38d6c588e632bf485bdbeb3e4494c6299291c4ce85fc22b5"
+    },
+    "test_cockpit.py": {
+      "bytes": 13509,
+      "sha256": "24a045303c2e07cfe2fc41cb0a3b3f10f0a084d63078644b34988d5c18aee521"
+    },
+    "verify.py": {
+      "bytes": 743,
+      "sha256": "481bfe44e7bd51bfe6c81b4ce2629b791a32d98229f658e7c2d3b1fb2c5e1943"
+    }
+  }
+}

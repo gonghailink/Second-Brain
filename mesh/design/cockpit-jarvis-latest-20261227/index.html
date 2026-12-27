@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nexus Prime — Cockpit</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#05070d;color:#e8ecf4;overflow:hidden}
+#top{min-height:52px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:6px 18px;background:rgba(255,255,255,.06);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.12)}
+#brain{position:absolute;inset:64px 0 150px}
+#links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:150px;height:150px;border-radius:50%;display:grid;place-items:center;font-size:54px;background:radial-gradient(circle,#3b82f655,#0000 70%);box-shadow:0 0 80px #3b82f666;animation:pulse 4s infinite}
+@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.06)}}
+@media(prefers-reduced-motion:reduce){#core{animation:none}}
+.star{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:#93c5fd;box-shadow:0 0 14px #93c5fd;cursor:pointer;border:0;padding:0}
+.star[hidden]{display:none}
+.star:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.star.selected{background:#fff;box-shadow:0 0 22px #fff}
+#panel{position:absolute;right:18px;top:76px;width:min(340px,90vw);max-height:calc(100vh - 240px);overflow:auto;padding:16px;border-radius:18px;background:rgba(255,255,255,.08);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.14);z-index:3}
+#panel[hidden]{display:none}
+#chatlog{position:absolute;left:18px;bottom:150px;width:min(420px,90vw);max-height:38vh;overflow:auto;display:flex;flex-direction:column;gap:8px;z-index:2}
+.msg{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.08);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12)}
+.msg.me{align-self:flex-end;background:rgba(59,130,246,.25)}
+#dock{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;width:min(820px,94vw);display:flex;flex-direction:column;gap:8px;z-index:3}
+#searchbar,#inputbar{display:flex;gap:8px;padding:10px;border-radius:18px;background:rgba(255,255,255,.08);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.14)}
+input{flex:1;min-width:0;background:transparent;border:0;color:inherit;font-size:16px;outline:0}
+button{border:0;border-radius:12px;padding:10px 14px;cursor:pointer}
+.locked{opacity:.75}label{display:flex;justify-content:space-between;gap:10px;margin:8px 0}
+.tier{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+@media(max-width:640px){#core{width:104px;height:104px;font-size:40px}#chatlog{bottom:168px;max-height:28vh}}
+.chartBtn{margin:4px 4px 0 0}.chartBtn.selected{background:#3b82f6;color:#fff}#keyInput{width:100%;padding:10px;margin:8px 0;border:1px solid rgba(255,255,255,.2);border-radius:12px}.nb{margin:4px 4px 0 0}.star.pinned{background:#fbbf24;box-shadow:0 0 18px #fbbf24}.grp{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)} .tier button{padding:6px 10px} #modeBtn.locked{opacity:.75}</style></head><body>
+<header id="top"><b>🧠 Nexus Prime</b><span id="clock"></span><span id="date"></span><span id="weather">--°</span><span style="flex:1"></span><span id="owner">主人</span><button id="mediaBtn">Media</button><button id="remindBtn">Reminders</button><button id="marketBtn">Market</button><button id="meBtn">Me</button><button id="sourcesBtn">Sources</button><button id="erpBtn">ERP</button><button id="chartsBtn">Charts</button><button id="keyBtn">Key</button><button id="groupsBtn">Groups</button><button id="teamBtn">Team</button><button id="workBtn">Workbench</button><button id="meaningBtn">Meaning</button><button id="junshiBtn">军师</button><button id="privacyBtn">Privacy</button><button id="notifyBtn">Notify</button><button id="helpBtn" title="Keyboard help">?</button><button id="modeBtn" title="Meeting / Development mode">Meeting</button><button id="settingsBtn">Settings</button><button id="lang">EN / 中文</button></header>
+<main id="brain" aria-label="Living brain knowledge star map"><svg id="links" aria-hidden="true"></svg><div id="core" title="Living brain — centre never swapped">🧠</div></main>
+<section id="chatlog" aria-live="polite" aria-label="Conversation"></section>
+<aside id="panel" hidden aria-live="polite"><h2 id="panelTitle"></h2><p id="panelBody"></p>
+<div id="settingsBox" hidden>
+<label><span data-i18n="glass">Glass</span><input id="setGlass" type="range" min="0" max="100" value="60"></label>
+<label><span data-i18n="light">Light</span><input id="setLight" type="range" min="0" max="100" value="60"></label>
+<label><span data-i18n="rotation">Rotation</span><input id="setRotation" type="checkbox" checked></label>
+</div>
+<div id="mediaBox" hidden></div><div id="remindBox" hidden></div><div id="marketBox" hidden></div><div id="meBox" hidden></div><div id="sourcesBox" hidden></div><div id="erpBox" hidden></div><div id="membershipBox" hidden></div><div id="groupsBox" hidden></div><div id="teamBox" hidden></div><div id="workBox" hidden></div><div id="meaningBox" hidden></div><div id="junshiBox" hidden></div><div id="privacyBox" hidden></div><div id="notifyBox" hidden></div><div id="helpBox" hidden></div><div id="chartBox" hidden></div><div id="keyBox" hidden><input id="keyInput" type="password" autocomplete="off" placeholder="Claude / OpenAI-compatible key"><button id="keySave">Save</button><button id="keyClear">Clear key</button></div><div id="neighbours"></div>
+<button id="panelClose">Close</button></aside>
+<div id="dock">
+<div id="searchbar"><input id="starSearch" type="search" placeholder="Search knowledge points…" aria-label="Search knowledge points"><span id="starCount"></span></div>
+<div id="inputbar"><button id="matrix" class="locked" title="Matrix social — locked, unlock in Store">👥 🔒</button><input id="q" placeholder="Ask your brain first… (private by default)"><button id="voice" title="Voice">🎙</button><button id="store">Store</button><button id="send">Send</button></div>
+</div>
+<script src="app.js"></script></body></html>

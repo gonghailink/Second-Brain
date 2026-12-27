@@ -178,8 +178,16 @@ function invalidIdentity(d: any): boolean {
   // faces, an identity declaration that breaks every log line,
   // index key and URL it is pinned into. A present id or
   // fingerprint must be plain [A-Za-z0-9._:-]; absent/null passes.
+  // Brain blueprint body82: body81 tightened the identity claims
+  // to plain [A-Za-z0-9._:-], but a punctuation-only claim still
+  // passed — id "..." / "---", system_fingerprint "___" / ":::"
+  // beside a clean answer or vector batch was digested as
+  // complete on all four faces, an identity declaration that
+  // names nothing while wearing the allowed charset. A present
+  // id or fingerprint must carry at least one alphanumeric;
+  // absent/null passes.
   const blankClaim = (v: unknown) =>
-    typeof v !== "string" || v.length > 256 || !/^[A-Za-z0-9._:-]+$/.test(v);
+    typeof v !== "string" || v.length > 256 || !/^[A-Za-z0-9._:-]*[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(v);
   if (d.id !== undefined && d.id !== null && blankClaim(d.id)) return true;
   // Brain blueprint body77: body64/76 gated the identity claims'
   // types and blankness, but created was never read against the

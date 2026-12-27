@@ -827,6 +827,25 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/identity/);
   });
 
+  it("brain body82: punctuation-only identity claim fails closed on both chat faces", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
+    for (const claim of [{ id: "..." }, { id: "---" }, { id: "___" }, { system_fingerprint: ":::" }, { system_fingerprint: "._:-" }, { system_fingerprint: "-_-" }]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        ...claim, choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/identity/);
+    }
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      id: "chatcmpl-123", system_fingerprint: "fp_123", choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    const workers = makeTestEnv();
+    workers.AI.run = vi.fn().mockImplementation(async () => new Response(
+      `data: ${JSON.stringify({ id: "...", response: "ok", finish_reason: "stop" })}\n\ndata: [DONE]\n\n`,
+    ).body) as any;
+    await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/identity/);
+  });
+
   it("brain body65: usage detail sub-claims contradicting themselves fail closed on both chat faces", async () => {
     const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
     for (const usage of [

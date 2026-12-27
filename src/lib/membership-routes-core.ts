@@ -607,6 +607,21 @@ export async function handleMembershipSessionRoute(
     // Period validated by the firewall whitelist; default month
     // keeps old cockpit clients working unchanged.
     const period = (body.period ?? "month") as MemberPeriod;
+    // Idempotency key segments must be unambiguous: a raw userId
+    // containing ":" (cleanId allows it) makes the colon-joined
+    // key parse back to the wrong user/package downstream and
+    // can collide across accounts at the payment organ. Encode
+    // the user segment (plain ids unchanged, ":" -> %3A, "%" ->
+    // %25, injective); an encoded key beyond the organ limit
+    // fails closed instead of minting an unreconcilable intent.
+    const idempotencyKey =
+      `intent:${encodeURIComponent(effective.userId)}:${packageId}:${period}`;
+    if (idempotencyKey.length > 200) {
+      return json(503, {
+        ok: false, error: "membership_backend_unavailable", granted: false,
+        sellable: 0, charging: false,
+      });
+    }
     // Contract face judges the order: route catalogue price alone
     // must never mint an intent the member contract would refuse
     // (sellable=0 / charging=false / reserved or hard-off switch
@@ -627,7 +642,7 @@ export async function handleMembershipSessionRoute(
         userId: effective.userId,
         tier: packageId,
         period,
-        idempotencyKey: `intent:${effective.userId}:${packageId}:${period}`,
+        idempotencyKey,
       });
       if (!contractOrder.ok) {
         const status = contractOrder.reason === "unknown_tier" ? 404 : 503;
@@ -644,7 +659,7 @@ export async function handleMembershipSessionRoute(
         userId: effective.userId,
         tier: packageId,
         period,
-        idempotencyKey: `intent:${effective.userId}:${packageId}:${period}`,
+        idempotencyKey,
       });
       if (!payWire.ok) {
         return json(503, {
@@ -736,7 +751,7 @@ export async function handleMembershipSessionRoute(
     return json(201, {
       ok: true,
       intent_id: cleanIntentId,
-      idempotency_key: `intent:${effective.userId}:${packageId}:${period}`,
+      idempotency_key: idempotencyKey,
       expires_at: new Date(nowMs + ttlMs).toISOString(),
       package_id: entry.packageId,
       period,

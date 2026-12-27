@@ -126,4 +126,33 @@ describe("membership intent pay-organ shadow wire", () => {
       sellable: 0, charging: false,
     });
   });
+  it("colon userId cannot collide or misparse in idempotency key", async () => {
+    const callAs = (userId: string) => handleMembershipSessionRoute(
+      new Request("https://x/cockpit/api/membership/intent", {
+        method: "POST", body: JSON.stringify({ package_id: "entry" }),
+      }),
+      new URL("https://x/cockpit/api/membership/intent"),
+      { ...session, userId },
+      deps(1, true),
+    );
+    const a = await (await callAs("u1:entry"))?.json() as { idempotency_key: string };
+    const b = await (await callAs("u1%3Aentry"))?.json() as { idempotency_key: string };
+    expect(a.idempotency_key).toBe("intent:u1%3Aentry:entry:month");
+    expect(b.idempotency_key).toBe("intent:u1%253Aentry:entry:month");
+    expect(a.idempotency_key).not.toBe(b.idempotency_key);
+  });
+  it("oversized encoded idempotency key fails closed, sellable stays 0", async () => {
+    const r = await handleMembershipSessionRoute(
+      new Request("https://x/cockpit/api/membership/intent", {
+        method: "POST", body: JSON.stringify({ package_id: "entry" }),
+      }),
+      new URL("https://x/cockpit/api/membership/intent"),
+      { ...session, userId: ":".repeat(80) },
+      deps(1, true),
+    );
+    expect(r?.status).toBe(503);
+    expect(await r?.json()).toMatchObject({
+      ok: false, granted: false, sellable: 0, charging: false,
+    });
+  });
 });

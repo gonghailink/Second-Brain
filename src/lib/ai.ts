@@ -150,6 +150,26 @@ function invalidIdentity(d: any): boolean {
   return false;
 }
 
+// Brain blueprint body75: body74 pinned a chat stream's identity
+// claims across chunks, but a multi-batch embedMany never reconciled
+// identity ACROSS batches — batch two claiming a different id /
+// created / system_fingerprint than batch one was paired with its
+// texts and written to the index, two upstream responses spliced
+// into one vector set (the body60 raw-dimension mirror, on the
+// identity claim). The first present value of each claim pins the
+// whole embedMany call on both faces; a later present value that
+// differs fails closed. Absent/null claims stay tolerated.
+function pinIdentity(pinned: Record<string, unknown>, d: any): boolean {
+  if (!d || typeof d !== "object") return false;
+  for (const k of ["id", "created", "system_fingerprint"]) {
+    const v = d[k];
+    if (v === undefined || v === null) continue;
+    if (k in pinned && pinned[k] !== v) return true;
+    pinned[k] = v;
+  }
+  return false;
+}
+
 function incompleteReason(d: any, expectedModel?: string): string | null {
   if (d?.error) return "error";
   // Brain blueprint body62: body61 gated the model claim on both
@@ -1198,7 +1218,8 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   let workersDim: number | undefined;
   // Brain blueprint body60: shared across external batches so a raw
   // dimension change between batches is caught, not just within one.
-  const externalTarget = { model: embeddingModel, base: embeddingApiBase, dim, rawDim: undefined as number | undefined };
+  const externalTarget = { model: embeddingModel, base: embeddingApiBase, dim, rawDim: undefined as number | undefined, identity: {} as Record<string, unknown> };
+  const workersIdentity: Record<string, unknown> = {};
   for (let i = 0; i < snapshot.length; i += size) {
     const batch = snapshot.slice(i, i + size);
     if (external) {
@@ -1261,7 +1282,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
       throw new Error("embedMany: Workers AI embeddings response usage is inconsistent");
     }
     // Brain blueprint body64: same identity-claim gate as chat.
-    if (invalidIdentity(result)) {
+    if (invalidIdentity(result) || pinIdentity(workersIdentity, result)) {
       throw new Error("embedMany: Workers AI embeddings response identity is inconsistent");
     }
     const data = result?.data as number[][] | undefined;
@@ -1308,7 +1329,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
  * (cosine) at unit length. Same contract as the Workers AI path above: a
  * count mismatch throws rather than pairing a vector with the wrong text.
  */
-async function embedExternalBatch(batch: readonly string[], env: Env, target: { model: string; base: string; dim: number; rawDim?: number }, kind: EmbedKind): Promise<number[][]> {
+async function embedExternalBatch(batch: readonly string[], env: Env, target: { model: string; base: string; dim: number; rawDim?: number; identity?: Record<string, unknown> }, kind: EmbedKind): Promise<number[][]> {
   const key = externalKey(env.EMBEDDING_API_KEY);
   if (!key) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
   const response = await fetch(`${target.base.replace(/\/+$/, "")}/embeddings`, {
@@ -1361,7 +1382,8 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
     throw new Error("embedMany: external embeddings response usage is inconsistent");
   }
   // Brain blueprint body64: same identity-claim gate as chat.
-  if (invalidIdentity(payload)) {
+  target.identity ??= {};
+  if (invalidIdentity(payload) || pinIdentity(target.identity, payload)) {
     throw new Error("embedMany: external embeddings response identity is inconsistent");
   }
   const rows = payload?.data as { index?: number; embedding?: number[]; object?: string; error?: unknown }[] | undefined;

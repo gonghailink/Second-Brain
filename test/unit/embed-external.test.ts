@@ -738,4 +738,44 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
       await expect(embedMany(["a"], env, cfg)).resolves.toEqual([[3, 4]]);
     }
   });
+
+  it("brain body75: spliced embedding batches with changing identity fail closed", async () => {
+    const texts = Array.from({ length: 26 }, (_, i) => `t${i}`);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    for (const second of [
+      { id: "emb-2", created: 100, system_fingerprint: "fp-1" },
+      { id: "emb-1", created: 200, system_fingerprint: "fp-1" },
+      { id: "emb-1", created: 100, system_fingerprint: "fp-2" },
+    ]) {
+      let call = 0;
+      vi.stubGlobal("fetch", vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+        const input = JSON.parse(String(init?.body ?? "{}")).input as string[];
+        const identity = call++ === 0 ? { id: "emb-1", created: 100, system_fingerprint: "fp-1" } : second;
+        return new Response(JSON.stringify({
+          object: "list", ...identity,
+          data: input.map((_, i) => ({ index: i, embedding: [3, 4, 99] })),
+        }), { status: 200, headers: { "Content-Type": "application/json" } });
+      }));
+      await expect(embedMany(texts, env, EXTERNAL)).rejects.toThrow(/identity/);
+    }
+    // Same identity across batches, and absent identity, pass.
+    let call = 0;
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      const input = JSON.parse(String(init?.body ?? "{}")).input as string[];
+      const identity = call++ === 0 ? { id: "emb-1", created: 100, system_fingerprint: "fp-1" } : { id: "emb-1", created: 100 };
+      return new Response(JSON.stringify({
+        object: "list", ...identity,
+        data: input.map((_, i) => ({ index: i, embedding: [3, 4, 99] })),
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }));
+    await expect(embedMany(texts, env, EXTERNAL)).resolves.toHaveLength(26);
+    // Workers face mirrors it.
+    const cfg = { ...DEFAULTS, EMBEDDING_DIM: 2, EMBEDDING_MODEL: "@cf/baai/bge-m3" };
+    let wcall = 0;
+    const wenv = makeTestEnv(undefined, { AI: { run: vi.fn().mockImplementation(async (_m: string, input: any) => ({
+      id: wcall++ === 0 ? "emb-1" : "emb-2",
+      data: (input.text as string[]).map(() => [3, 4]),
+    })) } as unknown as Ai });
+    await expect(embedMany(texts, wenv, cfg)).rejects.toThrow(/identity/);
+  });
 });

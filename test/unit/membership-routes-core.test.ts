@@ -647,3 +647,36 @@ describe("membership catalogue face honesty", () => {
     for (const v of variants) expect((await call(v))?.status).toBe(503);
   });
 });
+
+describe("membership intent mint honesty", () => {
+  const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
+  const call = (over: Record<string, unknown>) => handleMembershipSessionRoute(
+    post("/cockpit/api/membership/intent", { package_id: "pkg_priced" }), url, session,
+    { ...deps, enabledChannels: ["stripe"],
+      intentLimiter: new MembershipRateLimiter(100), ...over } as any);
+  it("bad intent id mint fails closed, never 201 blank identity", async () => {
+    for (const newIntentId of [
+      () => "", () => "   ", () => 42, () => null, () => "has space",
+      () => "x".repeat(129), () => { throw new Error("mint down"); }, "not-a-function",
+    ]) {
+      const res = await call({ newIntentId });
+      expect(res?.status).toBe(503);
+      expect(((await res!.json()) as any).granted).toBe(false);
+    }
+    const honest = await call({ newIntentId: () => " intent-abc_1.2:3 " });
+    expect(honest?.status).toBe(201);
+    expect(((await honest!.json()) as any).intent_id).toBe("intent-abc_1.2:3");
+  });
+  it("polluted channel list never crashes status or intent", async () => {
+    const statusUrl = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
+    const st = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), statusUrl, session,
+      { ...deps, enabledChannels: [123, null, "stripe", { name: "usdt" }] } as any);
+    expect(st?.status).toBe(200);
+    expect(((await st!.json()) as any).channels).toEqual(["stripe"]);
+    for (const enabledChannels of [[123, null], "stripe", Array(10000).fill("stripe")]) {
+      const res = await call({ enabledChannels });
+      expect(res?.status).toBe(503);
+    }
+  });
+});

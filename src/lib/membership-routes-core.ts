@@ -277,11 +277,17 @@ export const KNOWN_PAYMENT_CHANNELS: ReadonlySet<string> = new Set([
 ]);
 
 export function sanitizeEnabledChannels(
-  channels: readonly string[],
+  channels: unknown,
 ): string[] {
+  // The env hot-plug list is operator-typed and injected: a
+  // non-array, an oversized list, or non-string rows must fail
+  // closed (no channel), never crash the status/intent face
+  // with a raw.trim TypeError surfacing as an opaque 500.
+  if (!Array.isArray(channels) || channels.length > 64) return [];
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of channels) {
+    if (typeof raw !== "string") continue;
     const name = raw.trim().toLowerCase();
     if (!KNOWN_PAYMENT_CHANNELS.has(name) || seen.has(name)) continue;
     seen.add(name);
@@ -557,9 +563,27 @@ export async function handleMembershipSessionRoute(
     if (channels.length === 0) {
       return json(503, { ok: false, error: "payment_channel_closed" });
     }
+    // The intent id is the checkout identity the cockpit and the
+    // payment layer reconcile on: a mint returning blank, a
+    // non-string, whitespace/control-laden or oversized id, or
+    // throwing, must fail closed — never a 201 carrying an
+    // unreconcilable identity, never an unhandled 500.
+    let intentId: unknown;
+    try {
+      intentId = (deps.newIntentId ?? (() => crypto.randomUUID()))();
+    } catch {
+      intentId = null;
+    }
+    const cleanIntentId =
+      typeof intentId === "string" ? intentId.trim() : "";
+    if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(cleanIntentId)) {
+      return json(503, {
+        ok: false, error: "membership_backend_unavailable", granted: false,
+      });
+    }
     return json(201, {
       ok: true,
-      intent_id: (deps.newIntentId ?? (() => crypto.randomUUID()))(),
+      intent_id: cleanIntentId,
       package_id: entry.packageId,
       features: entry.features,
       channel: channels[0],

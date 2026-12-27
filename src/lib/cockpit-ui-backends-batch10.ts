@@ -116,6 +116,7 @@ import {
   DEV_BASIC_KINDS, DEV_KIND_ZH, planDevAssistant,
 } from "./membership-dev-assistant-core";
 import { planMemberCenterFace } from "./membership-member-center-face-core";
+import { planMemberAccountsFace } from "./membership-accounts-face-core";
 import { decideGraceAction } from "./membership-grace-readonly-core";
 import { planRefundReclaim, refundCoveredByOtherOrder } from "./membership-refund-reclaim-core";
 import type { AccountRecordEvent } from "./membership-account-record-core";
@@ -1799,6 +1800,36 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           ...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES,
         ]);
         return planMemberCenterFace(db, session, target, verdicts);
+      },
+
+      // Member accounts column (会员信息账号栏目): admin/internal
+      // list of every member with tier/switch activation, so
+      // opened vs not-opened is visible at a glance. Rows from
+      // member-center single source per user; core never
+      // re-derives entitlement. Non-admin leaks no list.
+      member_accounts: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        if (session.role !== "admin") return planMemberAccountsFace(session, []);
+        const limit = clamp(args[0], 50, 200);
+        const users = (await db.prepare(
+          `SELECT id AS user_id FROM users ORDER BY created_at ASC LIMIT ?`,
+        ).bind(limit).all<{ user_id: string }>()).results ?? [];
+        const rows = [];
+        for (const u of users) {
+          const subject = { ...session, userId: u.user_id, role: "member" as const };
+          const verdicts = await membershipCanUseMany(env, subject, [
+            ...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES,
+          ]);
+          const center: any = await planMemberCenterFace(db, session, u.user_id, verdicts);
+          rows.push({
+            account_id: u.user_id,
+            tier: center.current_tier ?? null,
+            tier_zh: center.current_tier_zh ?? "档位未知",
+            expires_at: center.tier_expires_at ?? null,
+            switches: center.switches ?? [],
+          });
+        }
+        return planMemberAccountsFace(session, rows);
       },
 
       // Skill center face （技能中心）: own AI skills list /

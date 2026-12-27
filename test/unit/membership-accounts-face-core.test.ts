@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { planMemberAccountsFace } from "../../src/lib/membership-accounts-face-core";
+const admin = { userId: "root", role: "admin" };
+const member = { userId: "u1", role: "member" };
+const rows = [
+  { account_id: "u2", tier: "entry", tier_zh: "入门", expires_at: "2027-01-01T00:00:00Z",
+    switches: [{ feature: "data_center", on: true }, { feature: "matrix_social", on: false }] },
+  { account_id: "u1", tier: "free", tier_zh: "免费", expires_at: null,
+    switches: [{ feature: "data_center", on: false }] },
+  { account_id: "u3", tier: "mid", tier_zh: "中级", expires_at: "2026-01-01T00:00:00Z",
+    switches: [{ feature: "data_center", on: true }] },
+];
+describe("member accounts column", () => {
+  it("non-admin leaks no list", () => {
+    const r: any = planMemberAccountsFace(member, rows);
+    expect(r.ok).toBe(false); expect(r.accounts).toEqual([]);
+  });
+  it("admin sees opened/not/expired per member", () => {
+    const r: any = planMemberAccountsFace(admin, rows, Date.parse("2026-12-27T00:00:00Z"));
+    expect(r.ok).toBe(true); expect(r.total).toBe(3); expect(r.active_count).toBe(1);
+    expect(r.accounts.map((a: any) => a.status_zh)).toEqual(["未开通", "已开通", "已到期"]);
+    expect(r.accounts[1].switch_on_count).toBe(1);
+    expect(r.sellable).toBe(0); expect(r.charging).toBe(false); expect(r.price).toBeNull();
+  });
+});

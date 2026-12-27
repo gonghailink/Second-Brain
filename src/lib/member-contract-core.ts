@@ -338,13 +338,23 @@ export function applyMemberWebhook(
     // paid ahead: the switches bought through paidThroughDay stay
     // until that day passes, in grace after cancel/failure too —
     // grace preserves the paid period, it is not a downgrade door.
-    // Upgrade (superset switches) and any tier change after the
-    // paid period ends remain allowed.
+    // For a grace row the protected horizon is its grace day,
+    // not the paid-through day alone: cancel/failure grace
+    // entitles through graceUntilDay, so a narrower payment
+    // inside that window (paid period already past, grace not
+    // yet run out) must not reclaim switches days early either.
+    // An active row keeps the body40/41 rule (downgrade after
+    // the paid period still works), upgrade (superset switches)
+    // and any tier change after the grace window ends remain
+    // allowed, and dead records stay exempt above.
+    const downgradeProtected = !!cur && validDay(cur.paidThroughDay) &&
+      (cur.status === "active"
+        ? (cur.paidThroughDay as number) >= todayDay
+        : cur.status === "grace" && validDay(cur.graceUntilDay) &&
+          (cur.graceUntilDay as number) >= todayDay);
     if (
-      !deadRecord &&
-      cur && (cur.status === "active" || cur.status === "grace") &&
-      cur.tier !== entry.tier &&
-      validDay(cur.paidThroughDay) && cur.paidThroughDay >= todayDay
+      !deadRecord && downgradeProtected &&
+      cur && cur.tier !== entry.tier
     ) {
       const curEntry = catalogEntry(cfg, cur.tier);
       if (

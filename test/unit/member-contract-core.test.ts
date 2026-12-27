@@ -898,3 +898,36 @@ describe("member contract cancel-on-grace gate (body58)", () => {
     expect(memberEntitlement(cfg, cancelAfterRefund, "u1", "data1", false, 118)).toBe(false);
   });
 });
+
+describe("member contract grace-window downgrade gate (body59)", () => {
+  const ledgerOf = (sub: MemberLedger["subscriptions"] extends ReadonlyMap<string, infer V> ? V : never): MemberLedger =>
+    ({ seenEventIds: new Set(), subscriptions: new Map([["u1", sub]]) });
+  it("narrower payment inside the grace window never downgrades early", () => {
+    // Paid through 130, cancel grace to 137: entitlement runs to
+    // the grace day, so a cheaper payment at 135 must not
+    // reclaim the high-tier switches two days early.
+    for (const [i, sub] of [
+      { tier: "high", status: "grace" as const, graceUntilDay: 137, paidThroughDay: 130 },
+    ].entries()) {
+      const before = ledgerOf(sub);
+      expect(memberEntitlement(cfg, before, "u1", "api", false, 135)).toBe(true);
+      const down = applyMemberWebhook(cfg, before,
+        { id: `w59a${i}`, type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 165 }, true, 135);
+      expect(down.ok).toBe(false);
+      expect(down.next.subscriptions.get("u1")).toEqual(sub);
+      expect(memberEntitlement(cfg, down.next, "u1", "api", false, 137)).toBe(true);
+    }
+  });
+  it("downgrade after the grace window and upgrade inside it still work", () => {
+    const grace = ledgerOf({ tier: "high", status: "grace", graceUntilDay: 137, paidThroughDay: 130 });
+    const downLate = applyMemberWebhook(cfg, grace,
+      { id: "w59b", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 168 }, true, 138);
+    expect(downLate.ok).toBe(true);
+    expect(downLate.next.subscriptions.get("u1")?.tier).toBe("entry");
+    const entryGrace = ledgerOf({ tier: "entry", status: "grace", graceUntilDay: 137, paidThroughDay: 130 });
+    const up = applyMemberWebhook(cfg, entryGrace,
+      { id: "w59c", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 165 }, true, 135);
+    expect(up.ok).toBe(true);
+    expect(up.next.subscriptions.get("u1")?.tier).toBe("high");
+  });
+});

@@ -41,7 +41,15 @@ export type ContractRefusal =
   | "unknown_event"
   | "no_mandate"
   | "no_active_subscription"
-  | "amount_mismatch";
+  | "amount_mismatch"
+  | "bad_event";
+
+const cleanId = (v: unknown): v is string =>
+  typeof v === "string" && v.trim().length > 0 && v.trim().length <= 128;
+/** Bad grace config fails closed to no extension, never NaN/forever. */
+const graceUntil = (cfg: MemberContractConfig, todayDay: number): number =>
+  todayDay +
+  (Number.isInteger(cfg.graceDays) && cfg.graceDays >= 0 ? cfg.graceDays : 0);
 
 // ---- Face 1: order (cockpit-only purchase, address never exposed) ----
 export interface MemberOrderRequest {
@@ -140,6 +148,9 @@ export function applyMemberWebhook(
   if (!signatureValid) {
     return { ok: false, reason: "bad_signature", dedup: false, ledgerFirst: false, next: ledger };
   }
+  if (!cleanId(event.id) || !cleanId(event.userId)) {
+    return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: false, next: ledger };
+  }
   if (ledger.seenEventIds.has(event.id)) {
     return { ok: true, reason: "duplicate_event", dedup: true, ledgerFirst: false, next: ledger };
   }
@@ -152,8 +163,9 @@ export function applyMemberWebhook(
       return { ok: false, reason: "unknown_tier", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
     }
     if (
-      event.amountCents !== undefined &&
-      entry.priceCents !== null &&
+      entry.priceCents === null ||
+      !Number.isInteger(entry.priceCents) ||
+      entry.priceCents < 0 ||
       event.amountCents !== entry.priceCents
     ) {
       return { ok: false, reason: "amount_mismatch", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
@@ -161,12 +173,13 @@ export function applyMemberWebhook(
     subs.set(event.userId, { tier: entry.tier, status: "active" });
   } else if (event.type === "refund" || event.type === "cancel" || event.type === "payment_failed") {
     const cur = subs.get(event.userId);
-    if (cur) {
+    if (cur && cur.status === "active") {
       // Overdue organ: grace first, downgrade after, never delete data.
+      // Grace/ended subs are never re-extended or resurrected here.
       subs.set(event.userId, {
         tier: cur.tier,
         status: "grace",
-        graceUntilDay: todayDay + cfg.graceDays,
+        graceUntilDay: graceUntil(cfg, todayDay),
       });
     }
   } else {
@@ -223,10 +236,18 @@ export function applyMemberRefund(
   req: MemberRefundRequest,
   todayDay: number,
 ): MemberRefundResult {
+  if (!cleanId(req.eventId) || !cleanId(req.userId)) {
+    return { ok: false, reason: "bad_event" };
+  }
   const sub = ledger.subscriptions.get(req.userId);
-  if (!sub) return { ok: false, reason: "no_active_subscription" };
+  if (!sub || sub.status !== "active") {
+    return { ok: false, reason: "no_active_subscription" };
+  }
   if (ledger.seenEventIds.has(req.eventId)) return { ok: false, reason: "duplicate_event" };
-  return { ok: true, status: "grace", graceUntilDay: todayDay + cfg.graceDays, deleteData: false };
+  if (!Number.isInteger(req.amountCents) || req.amountCents <= 0) {
+    return { ok: false, reason: "amount_mismatch" };
+  }
+  return { ok: true, status: "grace", graceUntilDay: graceUntil(cfg, todayDay), deleteData: false };
 }
 
 // ---- Entitlement conclusion the bus reads (bus never judges itself) ----
@@ -245,7 +266,12 @@ export function memberEntitlement(
   const sub = ledger.subscriptions.get(userId);
   if (!sub) return false;
   if (sub.status === "ended") return false;
-  if (sub.status === "grace" && (sub.graceUntilDay ?? 0) < todayDay) return false;
+  if (
+    sub.status === "grace" &&
+    (!Number.isFinite(sub.graceUntilDay) || (sub.graceUntilDay as number) < todayDay)
+  ) {
+    return false;
+  }
   const entry = cfg.catalog.find((e) => e.tier === sub.tier);
   return entry ? entry.switches.includes(switchName) : false;
 }

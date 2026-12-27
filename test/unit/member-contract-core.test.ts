@@ -82,6 +82,51 @@ describe("member four-face contract", () => {
     expect(memberEntitlement(cfg, g, "u1", "data1", false, 117)).toBe(true);
     expect(memberEntitlement(cfg, g, "u1", "data1", false, 118)).toBe(false);
   });
+  it("webhook payment without exact amount never activates", () => {
+    for (const ev of [
+      { id: "n1", type: "payment_succeeded" as const, userId: "u2", tier: "entry" },
+      { id: "n2", type: "payment_succeeded" as const, userId: "u2", tier: "entry", amountCents: 1500.5 },
+    ]) {
+      const r = applyMemberWebhook(cfg, empty, ev, true, 100);
+      expect(r.ok).toBe(false);
+      expect(r.next.subscriptions.size).toBe(0);
+    }
+    const unpriced: MemberContractConfig = {
+      ...cfg,
+      catalog: [{ tier: "entry", priceCents: null, currency: "USD", switches: ["data1"] }],
+    };
+    expect(applyMemberWebhook(unpriced, empty, { id: "n3", type: "payment_succeeded", userId: "u2", tier: "entry", amountCents: 0 }, true, 100).ok).toBe(false);
+  });
+  it("webhook blank event/user id refused, ledger untouched", () => {
+    for (const ev of [
+      { id: " ", type: "payment_succeeded" as const, userId: "u2", tier: "entry", amountCents: 1500 },
+      { id: "n4", type: "payment_succeeded" as const, userId: "", tier: "entry", amountCents: 1500 },
+    ]) {
+      const r = applyMemberWebhook(cfg, empty, ev, true, 100);
+      expect(r).toMatchObject({ ok: false, reason: "bad_event", ledgerFirst: false });
+      expect(r.next).toBe(empty);
+    }
+  });
+  it("grace never re-extended, ended never resurrected", () => {
+    const grace: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "grace" as const, graceUntilDay: 107 }]]) };
+    const r = applyMemberWebhook(cfg, grace, { id: "n5", type: "cancel", userId: "u1" }, true, 200);
+    expect(r.next.subscriptions.get("u1")?.graceUntilDay).toBe(107);
+    expect(applyMemberRefund(cfg, grace, { userId: "u1", eventId: "rn1", amountCents: 1500 }, 200).ok).toBe(false);
+    const ended: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "ended" as const }]]) };
+    expect(applyMemberRefund(cfg, ended, { userId: "u1", eventId: "rn2", amountCents: 1500 }, 200)).toEqual({ ok: false, reason: "no_active_subscription" });
+    expect(applyMemberWebhook(cfg, ended, { id: "n6", type: "refund", userId: "u1" }, true, 200).next.subscriptions.get("u1")?.status).toBe("ended");
+  });
+  it("refund bad amount or blank event refused", () => {
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "rn3", amountCents: -1 }, 110)).toEqual({ ok: false, reason: "amount_mismatch" });
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: " ", amountCents: 1500 }, 110)).toEqual({ ok: false, reason: "bad_event" });
+  });
+  it("NaN grace day never entitles forever", () => {
+    const bad: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "grace" as const, graceUntilDay: NaN }]]) };
+    expect(memberEntitlement(cfg, bad, "u1", "data1", false, 99999)).toBe(false);
+    const badCfg = { ...cfg, graceDays: NaN };
+    const g = applyMemberWebhook(badCfg, paid, { id: "n7", type: "refund", userId: "u1" }, true, 110).next;
+    expect(g.subscriptions.get("u1")?.graceUntilDay).toBe(110);
+  });
   it("hard-off and never-sold closed even for admin", () => {
     expect(memberEntitlement(cfg, paid, "u1", "matrix_social", true, 100)).toBe(false);
     expect(memberEntitlement(cfg, paid, "u1", "call", true, 100)).toBe(false);

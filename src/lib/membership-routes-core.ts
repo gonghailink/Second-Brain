@@ -499,6 +499,10 @@ export async function handleMembershipSessionRoute(
       features: cleanFeatures,
       channels: sanitizeEnabledChannels(deps.enabledChannels),
       price: null,
+      // Same hard face as catalogue/intent: status must never be
+      // readable as sellable/charging while first charge is gated.
+      sellable: 0,
+      charging: false,
     });
   }
 
@@ -520,7 +524,7 @@ export async function handleMembershipSessionRoute(
     if (cleanVerdict === null)
       return json(503, { ok: false, error: "membership_backend_unavailable" });
     if (!cleanVerdict.task_center.allowed)
-      return json(200, { ok: true, locked: true, tasks: [] });
+      return json(200, { ok: true, locked: true, tasks: [], sellable: 0, charging: false });
     let tasks: readonly { id: string; title: string; status: string }[] = [];
     if (deps.listTasks) {
       let raw: unknown;
@@ -534,7 +538,7 @@ export async function handleMembershipSessionRoute(
         return json(503, { ok: false, error: "membership_backend_unavailable" });
       tasks = clean;
     }
-    return json(200, { ok: true, locked: false, tasks });
+    return json(200, { ok: true, locked: false, tasks, sellable: 0, charging: false });
   }
 
   if (isIntent) {

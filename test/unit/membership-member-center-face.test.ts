@@ -130,4 +130,26 @@ describe("member center overview face", () => {
       { userId: "u9", role: "member" }, undefined, {}, NOW, cfg);
     expect(unknown.tier_switches).toBeNull();
   });
+
+  it("reserved switches hard closed, whitespace variants deduped", async () => {
+    const r: any = await planMemberCenterFace(dbOf(ledger()) as any,
+      { userId: "u1", role: "member" }, undefined, {
+        chart_basic: { allowed: true, tier: "basic_free" },
+        matrix_social: { allowed: true },
+        " matrix_group_chat ": { allowed: true },
+        call: { allowed: true },
+        strategist_api: { allowed: true },
+        " chart_basic ": { allowed: false },
+      }, NOW, { version: 1, tiers: { medium: ["iot_connect", " matrix_social ", "iot_connect", "call"] } });
+    // Regression: member center trusted injected verdicts, so
+    // reserved switches rendered 已开通 and inflated on-count
+    // while can_use/accounts column stay hard closed.
+    expect(r.switch_on_count).toBe(1);
+    expect(r.switches.filter((x: any) => x.reserved)
+      .every((x: any) => x.on === false && x.state_zh === "预留关闭")).toBe(true);
+    expect(r.switches.map((x: any) => x.feature))
+      .toEqual(["chart_basic", "call", "matrix_group_chat", "matrix_social", "strategist_api"]);
+    expect(r.tier_switches).toEqual(["iot_connect"]);
+    expect(r.summary_zh).toContain("开关开1个");
+  });
 });

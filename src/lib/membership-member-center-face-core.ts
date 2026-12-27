@@ -15,6 +15,7 @@
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { planPackageFourTier } from "./package-four-tier-core";
 import { MEMBERSHIP_BASIC_FEATURES } from "./feature-registry-core";
+import { RESERVED_SWITCHES } from "./membership-tier-switch-core";
 
 type MemberCenterDb = {
   prepare(sql: string): {
@@ -64,17 +65,36 @@ export async function planMemberCenterFace(
   // (or none for reserved/admin), so matching v.tier === "basic"
   // mislabelled every basic switch advanced and broke ordering.
   const basicFeatures = new Set(MEMBERSHIP_BASIC_FEATURES);
+  // Reserved switches hard closed in this face too (accounts
+  // column already is): an injected allowed=true verdict for
+  // matrix/call/strategist_api/matrix_social/matrix_group_chat
+  // must never render 已开通 or inflate switch_on_count while
+  // can_use stays OFF_RESERVED/NEVER_SOLD. Whitespace variants
+  // trim+dedupe first-wins so " matrix_social " cannot slip by.
+  const seenFeatures = new Set<string>();
   const switches = Object.entries(verdicts)
-    .filter(([, v]) => v && typeof v.allowed === "boolean")
-    .map(([feature, v]) => ({
-      feature,
-      tier: basicFeatures.has(feature) || v.tier === "basic" ||
-          v.tier === "basic_free"
-        ? "basic" : "advanced",
-      on: v.allowed === true,
-      state_zh: v.allowed === true ? "已开通" : "未开通",
-      reason: typeof v.reason === "string" ? v.reason : null,
-    }))
+    .filter(([feature, v]) => {
+      const name = feature.trim();
+      if (!name || seenFeatures.has(name) || !v ||
+          typeof v.allowed !== "boolean") return false;
+      seenFeatures.add(name);
+      return true;
+    })
+    .map(([rawFeature, v]) => {
+      const feature = rawFeature.trim();
+      const reserved = RESERVED_SWITCHES.has(feature);
+      const on = !reserved && v.allowed === true;
+      return {
+        feature,
+        tier: basicFeatures.has(feature) || v.tier === "basic" ||
+            v.tier === "basic_free"
+          ? "basic" : "advanced",
+        on,
+        reserved,
+        state_zh: reserved ? "预留关闭" : on ? "已开通" : "未开通",
+        reason: typeof v.reason === "string" ? v.reason : null,
+      };
+    })
     .sort((a, b) =>
       a.tier === b.tier
         ? (a.on === b.on ? a.feature.localeCompare(b.feature) : a.on ? -1 : 1)
@@ -89,7 +109,10 @@ export async function planMemberCenterFace(
     ? tierSwitchConfig.tiers[tier]
     : undefined;
   const tier_switches = Array.isArray(tierSwitchList)
-    ? tierSwitchList.filter((f) => typeof f === "string" && f.length > 0)
+    ? [...new Set(tierSwitchList
+        .filter((f) => typeof f === "string" && f.trim().length > 0)
+        .map((f) => (f as string).trim())
+        .filter((f) => !RESERVED_SWITCHES.has(f)))]
     : null;
   const tier_switch_config_version =
     tier_switches && Number.isSafeInteger(tierSwitchConfig?.version)

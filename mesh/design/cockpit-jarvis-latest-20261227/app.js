@@ -1,10 +1,10 @@
-// Jarvis fusion cockpit v12 — local dev only, NOT deployed. Charging off.
+// Jarvis fusion cockpit v25 — local dev only, NOT deployed. Charging off.
 // 定版: Jarvis x dynamic glass x living brain; centre never swapped; stars = knowledge points, no decorative rings.
 // v8: media face, reminders, general settings, market!=store. v7: personal centre, user-added data sources (view-only), ERP internal. v6: 12 chart types x two sources (mother/user-added), BYO-Key one-input (user layer, masked, never to bus), admin superset check. v5: pinned stars, two groups, help, export. v4: star search/filter + relationship links, conversation (own brain first, private by default),
 // membership same-origin panel, persisted skin/lang, Esc + "/" shortcuts, responsive.
 const I18N={
- en:{ask:'Ask your brain first… (private by default)',store:'Store',send:'Send',settings:'Settings',close:'Close',glass:'Glass',light:'Light',rotation:'Rotation',search:'Search knowledge points…',unlock:'Matrix social is locked. Unlock in Store.',reminder:'Daily reminder: matrix social can be unlocked in Store.',membership:'Membership',chargingOff:'Charging is off — preview only.',brainReply:'Your brain (private, local preview): ',noStar:'No knowledge point matches.',voice:'Voice input is a reserved preview in local dev.',meeting:'Meeting',development:'Development',neighbours:'Linked knowledge',preview:'Preview tier (charging off)',clear:'Clear chat',groups:'Groups',office:'Office group',devGroup:'Development group',pin:'Pin star',unpin:'Unpin star',help:'Keyboard: / search, arrows select star, Esc close, ? help',exportChat:'Export chat',charts:'Charts',motherCharts:'Mother charts',userCharts:'My data charts',byoKey:'My AI Key',keyHint:'Paste a Claude or OpenAI-compatible key. Stored in your layer only, never sent to the bus.',keySaved:'Key saved in your layer (masked).',keyCleared:'Key cleared.',save:'Save',clearKey:'Clear key',adminNote:'Admin = all user features + management.'},
- zh:{ask:'先问自家大脑…（默认私密）',store:'商店',send:'发送',settings:'设置',close:'关闭',glass:'玻璃',light:'光效',rotation:'旋转',search:'搜索知识点…',unlock:'矩阵社交已锁，在商店解锁。',reminder:'每日提醒：矩阵社交可在商店解锁。',membership:'会员',chargingOff:'收费未开 — 仅预览。',brainReply:'自家大脑（私密，本地预览）：',noStar:'没有匹配的知识点。',voice:'语音输入为本地开发预留预览。',meeting:'会议',development:'开发',neighbours:'关联知识点',preview:'预览档位（收费未开）',clear:'清空对话',groups:'群组',office:'办公群',devGroup:'开发群',pin:'钉住星',unpin:'取消钉住',help:'键盘：/ 搜索，方向键选星，Esc 关闭，? 帮助',exportChat:'导出对话',charts:'线图',motherCharts:'母体线图',userCharts:'我的数据线图',byoKey:'我的AI钥匙',keyHint:'粘贴 Claude 或 OpenAI 兼容钥匙。只存你的层，永不进总线。',keySaved:'钥匙已存你的层（已打码）。',keyCleared:'钥匙已清除。',save:'保存',clearKey:'清除钥匙',adminNote:'管理员=用户全部功能+管理面。'}};
+ en:{ask:'Ask your brain first… (private by default)',store:'Store',send:'Send',settings:'Settings',close:'Close',glass:'Glass',light:'Light',rotation:'Rotation',search:'Search knowledge points…',unlock:'Matrix social is locked. Unlock in Store.',reminder:'Daily reminder: matrix social can be unlocked in Store.',membership:'Membership',chargingOff:'Charging is off — preview only.',brainReply:'Your brain (private, local preview): ',noStar:'No knowledge point matches.',voice:'Voice input is a reserved preview in local dev.',meeting:'Meeting',development:'Development',neighbours:'Linked knowledge',preview:'Preview tier (charging off)',clear:'Clear chat',groups:'Groups',office:'Office group',devGroup:'Development group',pin:'Pin star',unpin:'Unpin star',help:'Keyboard: / search, arrows select star, Esc close, ? help',exportChat:'Export chat',charts:'Charts',motherCharts:'Mother charts',userCharts:'My data charts',byoKey:'My AI Key',keyHint:'Paste a Claude or OpenAI-compatible key. Stored in your layer only, never sent to the bus.',keySaved:'Key held for this session only in your layer (masked, not persisted).',keyCleared:'Key cleared.',save:'Save',clearKey:'Clear key',adminNote:'Admin = all user features + management.'},
+ zh:{ask:'先问自家大脑…（默认私密）',store:'商店',send:'发送',settings:'设置',close:'关闭',glass:'玻璃',light:'光效',rotation:'旋转',search:'搜索知识点…',unlock:'矩阵社交已锁，在商店解锁。',reminder:'每日提醒：矩阵社交可在商店解锁。',membership:'会员',chargingOff:'收费未开 — 仅预览。',brainReply:'自家大脑（私密，本地预览）：',noStar:'没有匹配的知识点。',voice:'语音输入为本地开发预留预览。',meeting:'会议',development:'开发',neighbours:'关联知识点',preview:'预览档位（收费未开）',clear:'清空对话',groups:'群组',office:'办公群',devGroup:'开发群',pin:'钉住星',unpin:'取消钉住',help:'键盘：/ 搜索，方向键选星，Esc 关闭，? 帮助',exportChat:'导出对话',charts:'线图',motherCharts:'母体线图',userCharts:'我的数据线图',byoKey:'我的AI钥匙',keyHint:'粘贴 Claude 或 OpenAI 兼容钥匙。只存你的层，永不进总线。',keySaved:'钥匙仅本会话存你的层（已打码，刷新即丢）。',keyCleared:'钥匙已清除。',save:'保存',clearKey:'清除钥匙',adminNote:'管理员=用户全部功能+管理面。'}};
 const TIERS=[{id:'free',price:0},{id:'entry',price:15},{id:'medium',price:35},{id:'advanced',price:70}];
 const state={lang:'en',owner:'主人',mode:'meeting',previewTier:null,
  matrixSocial:{enabled:false,locked:true,visible:true,unlockHint:'Unlock in Store',dailyReminder:true},
@@ -148,7 +148,7 @@ if(typeof document!=='undefined'){
  document.getElementById('modeBtn').onclick=()=>setMode(state.mode==='meeting'?'development':'meeting');
  document.getElementById('lang').onclick=()=>applyLang(state.lang==='en'?'zh':'en');
  document.getElementById('matrix').onclick=()=>showPanel('👥',I18N[state.lang].unlock+' '+I18N[state.lang].reminder,null);
- document.getElementById('store').onclick=()=>{renderMembership();showPanel(I18N[state.lang].membership,state.membership.sameOrigin,'membershipBox');};
+ document.getElementById('store').onclick=()=>{renderMembership();showPanel(I18N[state.lang].membership,I18N[state.lang].chargingOff,'membershipBox');};
  document.getElementById('groupsBtn').onclick=()=>{renderGroups();showPanel(I18N[state.lang].groups,'','groupsBox');};
  document.getElementById('chartsBtn').onclick=()=>{renderCharts();showPanel(I18N[state.lang].charts,state.chartSource+' / '+state.chart,'chartBox');};
  document.getElementById('keyBtn').onclick=()=>showPanel(I18N[state.lang].byoKey,I18N[state.lang].keyHint+(state.byoKey.set?' '+state.byoKey.masked:''),'keyBox');
@@ -345,7 +345,7 @@ function workbenchBoard(){
   tasks:state.workbench.tasks.map(x=>Object.assign({},x))};}
 function runCommand(id){
  const map={store:'membershipBox',charts:'chartBox',team:'teamBox',
-  privacy:'privacyBox',settings:'settingsBox',help:'helpBox',workbench:'workBox',meaning:'meaningBox',junshi:'junshiBox'};
+  privacy:'privacyBox',settings:'settingsBox',help:'helpBox',workbench:'workBox',meaning:'meaningBox',junshi:'junshiBox',status:'statusBox'};
  return map[id]?{command:id,panel:map[id],previewOnly:true}:null;}
 COMMANDS.push({id:'workbench',label:'Open Workbench lines'});
 function renderWorkbench(){const b=document.getElementById('workBox');if(!b)return;
@@ -456,3 +456,570 @@ if(typeof document!=='undefined'){const jb=document.getElementById('junshiBtn');
   if(p)p.hidden=false;document.getElementById('junshiBox').hidden=false;};}
 if(typeof module!=='undefined')Object.assign(module.exports,
  {JUNSHI_LAYERS,junshiLayers,junshiAssess,guanshiAsk});
+
+// v14: mother-ship status face (true numbers board + Aladdin registry +
+// cold backup face). Local preview only: numbers are the recorded true
+// numbers, undeployed faces never dressed as online.
+const TRUE_NUMBERS={membership:{done:0,total:15},junshi:{done:0,total:31},
+ semantic:{done:0,total:68},backup:{done:0,total:4}};
+state.status={wiredToBus:false,localPreview:true,sellable:0,charging:false};
+function trueNumbers(){const parts=Object.keys(TRUE_NUMBERS).map(k=>
+ ({id:k,done:TRUE_NUMBERS[k].done,total:TRUE_NUMBERS[k].total}));
+ const done=parts.reduce((a,p)=>a+p.done,0);
+ const total=parts.reduce((a,p)=>a+p.total,0);
+ return {parts,done,total,label:done+'/'+total,sellable:0,charging:false,
+  deployed:false,localPreview:true};}
+function aladdinStatus(){return {sources:89,edges:30,alchemyMetrics:7,
+ weeklyIgnited:false,anyNew:false,registrationOnly:true,
+ note:'registry counts are registration, not runtime capability',
+ wiredToBus:false,localPreview:true};}
+function backupStatus(){return {coldStore:'R2 latest-2 encrypted',
+ proofsDone:0,proofsTotal:4,flashNotesExcluded:true,
+ note:'four proofs owed: sync/decrypt/keep-2/version',
+ wiredToBus:false,localPreview:true};}
+function statusBoard(){return {trueNumbers:trueNumbers(),
+ aladdin:aladdinStatus(),backup:backupStatus(),
+ embeddingDegraded:true,brainWritesBlocked:true,
+ verdict:'待补',localPreview:true};}
+COMMANDS.push({id:'status',label:'Open Status (true numbers)'});
+function renderStatus(){const b=document.getElementById('statusBox');if(!b)return;
+ const s=statusBoard();
+ b.textContent='Status true numbers '+s.trueNumbers.label
+  +' · sellable 0 · charging off · Aladdin registry 89 sources (not ignited)'
+  +' · backup proofs 0/4 · embedding degraded, brain writes blocked';}
+if(typeof document!=='undefined'){const sb=document.getElementById('statusBtn');
+ if(sb)sb.onclick=()=>{renderStatus();const p=document.getElementById('panel');
+  if(p)p.hidden=false;document.getElementById('statusBox').hidden=false;};}
+if(typeof module!=='undefined')Object.assign(module.exports,
+ {TRUE_NUMBERS,trueNumbers,aladdinStatus,backupStatus,statusBoard});
+
+// v15: fix 9 deviations vs blueprint screenshot (照图纸).
+const CATEGORIES=[{id:'browse',zh:'浏览',en:'BROWSE',count:2},{id:'bookmarks',zh:'收藏记忆',en:'BOOKMARKS',count:1},{id:'tools',zh:'数据工具',en:'TOOLS',count:1},{id:'extensions',zh:'扩展商店',en:'EXTENSIONS',count:2},{id:'account',zh:'团队账号',en:'ACCOUNT',count:2},{id:'settings',zh:'设置显示',en:'SETTINGS',count:4}];
+const CHART_TIERS=['free','entry','medium','advanced'];
+const RAIL_CHARTS=[{id:'nodes',zh:'知识节点',value:1284,free:true},{id:'links',zh:'知识链接',value:3517,free:true},{id:'growth',zh:'成长趋势',free:false},{id:'group',zh:'群聊活跃',free:false},{id:'tasks',zh:'任务完成',free:false},{id:'market',zh:'市场',free:false}];
+const DISPLAY_CARDS=['theme','nebula','lightflow','control'];
+const CHART_SLOTS=[1,2,3,4,5,6].map(n=>({slot:n,locked:n>2}));
+const DISPLAY_TEMPLATES=['crystal','clear','glass','nebula','aurora','solid'];
+state.display={template:'crystal',density:100,category:'settings',tier:'free'};
+function selectCategory(id){if(!CATEGORIES.some(c=>c.id===id))return{ok:false,error:'unknown_category'};state.display.category=id;return{ok:true,category:id};}
+function railCharts(tier){if(!CHART_TIERS.includes(tier))return{ok:false,error:'unknown_tier'};const rank=CHART_TIERS.indexOf(tier);return{ok:true,tier,charts:RAIL_CHARTS.map(c=>({...c,unlocked:c.free||rank>0}))};}
+function setDisplayTemplate(id){if(!DISPLAY_TEMPLATES.includes(id))return{ok:false,error:'unknown_template'};state.display.template=id;return{ok:true,template:id};}
+function setDensity(v){const n=Math.max(0,Math.min(100,Number(v)||0));state.display.density=n;return{ok:true,density:n,label:n+'%'};}
+function blueprintCheck(){return{title:'Nexus Prime中心',brainPill:'我的大脑·默认',categories:CATEGORIES.length,freeCharts:RAIL_CHARTS.filter(c=>c.free).length,lockedCharts:RAIL_CHARTS.filter(c=>!c.free).length,displayCards:DISPLAY_CARDS.length,slots:CHART_SLOTS.length,lockedSlots:CHART_SLOTS.filter(s=>s.locked).length,templates:DISPLAY_TEMPLATES.length,matrixSocial:'Off · reserved 灰锁',inputPlaceholder:'Say or type what you want...',deviationsFixed:9};}
+if(typeof document!=='undefined'){document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>selectCategory(b.dataset.cat));
+ document.querySelectorAll('#templateGrid button').forEach(b=>b.onclick=()=>setDisplayTemplate(b.dataset.template));
+ const d=document.getElementById('setDensity');if(d)d.oninput=()=>{const r=setDensity(d.value);const s=document.getElementById('densityVal');if(s)s.textContent=r.label;};}
+if(typeof module!=='undefined')Object.assign(module.exports,{CATEGORIES,CHART_TIERS,RAIL_CHARTS,DISPLAY_CARDS,CHART_SLOTS,DISPLAY_TEMPLATES,selectCategory,railCharts,setDisplayTemplate,setDensity,blueprintCheck});
+
+// v16: 全息贾维斯 (hologram Jarvis) — 照图纸, centre brain never swapped.
+const HOLO_LAYERS=[{id:'core',zh:'大脑核心',depth:0},{id:'stars',zh:'知识点星层',depth:1},{id:'panels',zh:'玻璃面板层',depth:2},{id:'dock',zh:'输入坞层',depth:3}];
+state.hologram={on:true,depth:60,scanlines:true,rotation:0,intensity:100,gesture:'idle',voiceWake:false};
+function setHologram(on){state.hologram.on=!!on;return{ok:true,on:state.hologram.on,centreBrain:'never_swapped'};}
+function setHoloDepth(v){const n=Math.max(0,Math.min(100,Number(v)||0));state.hologram.depth=n;
+ return{ok:true,depth:n,layers:HOLO_LAYERS.map(l=>({id:l.id,z:l.depth*n}))};}
+function setHoloIntensity(v){const n=Math.max(0,Math.min(100,Number(v)||0));state.hologram.intensity=n;return{ok:true,intensity:n};}
+function rotateHologram(deg){const d=((Number(deg)||0)%360+360)%360;state.hologram.rotation=d;return{ok:true,rotation:d};}
+function holoGesture(g){const ok=['idle','pinch','swipe','grab','point'];
+ if(!ok.includes(g))return{ok:false,error:'unknown_gesture'};
+ state.hologram.gesture=g;return{ok:true,gesture:g,previewOnly:true,hardware:false};}
+function hologramBoard(){return{on:state.hologram.on,depth:state.hologram.depth,
+ scanlines:state.hologram.scanlines,intensity:state.hologram.intensity,
+ rotation:state.hologram.rotation,gesture:state.hologram.gesture,
+ layers:HOLO_LAYERS.map(l=>l.id),centreBrain:'never_swapped',
+ starsAreKnowledgePoints:true,decorativeRings:false,
+ matrixSocial:'Off · reserved 灰锁',deployed:false,charged:false,sellable:0};}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'hologram',label:'Open Hologram Jarvis 全息贾维斯'});
+if(typeof document!=='undefined'){const b=document.getElementById('holoBtn');
+ if(b)b.onclick=()=>{const r=setHologram(!state.hologram.on);
+  const s=document.getElementById('holoStage');if(s)s.hidden=!r.on;};}
+if(typeof module!=='undefined')Object.assign(module.exports,
+ {HOLO_LAYERS,setHologram,setHoloDepth,setHoloIntensity,rotateHologram,holoGesture,hologramBoard});
+
+
+// v17: 全息贾维斯续 — centre brain rotating, seven languages, daily reminder auto-trigger.
+const LANGS7=['en','zh','es','de','fr','ja','ko'];
+const LANG_LABEL={es:{store:'Tienda',settings:'Ajustes',send:'Enviar',membership:'Membresía'},
+ de:{store:'Shop',settings:'Einstellungen',send:'Senden',membership:'Mitgliedschaft'},
+ fr:{store:'Boutique',settings:'Réglages',send:'Envoyer',membership:'Abonnement'},
+ ja:{store:'ストア',settings:'設定',send:'送信',membership:'メンバーシップ'},
+ ko:{store:'스토어',settings:'설정',send:'보내기',membership:'멤버십'}};
+LANGS7.forEach(l=>{if(!I18N[l])I18N[l]=Object.assign({},I18N.en,LANG_LABEL[l]||{});});
+function setLanguage7(lang){if(!LANGS7.includes(lang))return{ok:false,error:'unknown_language',langs:LANGS7.slice()};
+ state.lang=lang;return{ok:true,lang,store:I18N[lang].store,langs:LANGS7.slice()};}
+state.brainSpin={on:true,secondsPerTurn:24};
+function setBrainSpin(on,seconds){state.brainSpin.on=!!on;
+ if(seconds!==undefined)state.brainSpin.secondsPerTurn=Math.max(4,Math.min(120,Number(seconds)||24));
+ if(typeof document!=='undefined'){const el=document.getElementById('brainSpin');
+  if(el){el.style.animationPlayState=state.brainSpin.on&&state.skin.rotation?'running':'paused';
+   el.style.animationDuration=state.brainSpin.secondsPerTurn+'s';}}
+ return{ok:true,on:state.brainSpin.on,secondsPerTurn:state.brainSpin.secondsPerTurn,centreBrain:'never_swapped',rotating:true};}
+function brainSpinBoard(){return{rotating:state.brainSpin.on,secondsPerTurn:state.brainSpin.secondsPerTurn,
+ centreBrain:'never_swapped',starsAreKnowledgePoints:true,decorativeRings:false,
+ langs:LANGS7.slice(),lang:state.lang,matrixSocial:'Off · reserved 灰锁',
+ deployed:false,charged:false,sellable:0};}
+function initDailyReminder(day){const d=String(day||new Date().toISOString()).slice(0,10);
+ const r=matrixDailyReminder(d);return{ok:true,day:d,fired:!!r,reminder:r};}
+if(typeof document!=='undefined')initDailyReminder();
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'brainspin',label:'Centre brain rotation 中心大脑旋转'});
+if(typeof module!=='undefined')Object.assign(module.exports,
+ {LANGS7,setLanguage7,setBrainSpin,brainSpinBoard,initDailyReminder});
+
+// v19: internal two groups per blueprint (2026-12-26): office=unified collaboration,
+// dev=development comms, separate not mixed; helmsman sees+speaks in both, both
+// brothers in both. Group rules: watch-only by default, report only on situation,
+// @mention may reply, member list with presence lights. Local preview only.
+state.internalGroups={
+ office:{id:'office',kind:'unified-collaboration',label:'内部办公群',internalOnly:true,
+  members:['helmsman','deeprhys','liudi'],messages:[],workorders:{}},
+ dev:{id:'dev',kind:'development-comms',label:'开发通讯群',internalOnly:true,
+  members:['helmsman','deeprhys','liudi'],messages:[],workorders:{}}};
+state.presence={helmsman:'online',deeprhys:'online',liudi:'busy'};
+state.groupRules={defaultMode:'watch-only',reportOnSituation:true,mentionReply:true,
+ memberListWithPresence:true,helmsmanVisibleBoth:true,helmsmanCanSpeakBoth:true,
+ bothBrothersInBoth:true,groupsSeparate:true,publicVisible:false};
+state.sedimentQueue=[];
+const PRESENCE=['online','busy','offline'];
+const MSG_LEVELS=['P0','deviation','daily'];
+function setPresence(member,status){if(!PRESENCE.includes(status)||!(member in state.presence))return null;
+ state.presence[member]=status;return {member,status};}
+function parseMentions(text){const t=String(text||'');const hits=[];
+ ['helmsman','deeprhys','liudi','掌舵人','六弟'].forEach(n=>{const i=t.indexOf('@'+n);
+  if(i>=0)hits.push({i,id:n==='掌舵人'?'helmsman':n==='六弟'?'liudi':n});});
+ hits.sort((a,b)=>a.i-b.i);return [...new Set(hits.map(h=>h.id))];}
+function groupBoard(groupId){const g=state.internalGroups[groupId];if(!g)return null;
+ return {id:g.id,kind:g.kind,label:g.label,internalOnly:true,publicVisible:false,
+  members:g.members.map(m=>({id:m,presence:state.presence[m]})),
+  helmsmanVisible:true,helmsmanCanSpeak:true,rules:Object.assign({},state.groupRules),
+  pinned:g.messages.filter(m=>m.level==='P0').length,
+  foldedDaily:g.messages.filter(m=>m.level==='daily').length,
+  messageCount:g.messages.length,
+  erpSameScreen:groupId==='office'};}
+function internalGroupsBoard(){return {groups:[groupBoard('office'),groupBoard('dev')],
+ separate:true,mixed:false,rules:Object.assign({},state.groupRules),
+ arbitration:['helmsman-mention','chair-dispatch','engine-self'],
+ memoriesSeparate:memoriesSeparate(),soulPrompt:'灵魂宣言',rigidPerAiPrompt:false};}
+// watch-only gate: helmsman always; AI only when @mentioned, chair-dispatched,
+// or reporting a situation (P0/deviation). Daily chatter from AI is refused.
+function canSpeakInternal(groupId,from,opts){const g=state.internalGroups[groupId];const o=opts||{};
+ if(!g||!g.members.includes(from))return {ok:false,reason:'not_member'};
+ if(from==='helmsman')return {ok:true,reason:'helmsman'};
+ if((o.mentions||[]).includes(from))return {ok:true,reason:'mentioned'};
+ if(from==='deeprhys'&&o.dispatch===true)return {ok:true,reason:'chair_dispatch'};
+ if(o.dispatchedBy==='deeprhys'&&from!=='deeprhys')return {ok:true,reason:'chair_dispatch'};
+ if(o.situation===true&&(o.level==='P0'||o.level==='deviation'))return {ok:true,reason:'situation_report'};
+ return {ok:false,reason:'watch_only'};}
+function postInternal(groupId,from,text,opts){const g=state.internalGroups[groupId];const o=opts||{};
+ const t=String(text||'').trim();if(!g||!t)return null;
+ const level=MSG_LEVELS.includes(o.level)?o.level:'daily';
+ const mentions=o.mentions||parseMentions(t);
+ const gate=canSpeakInternal(groupId,from,{mentions,level,situation:o.situation,dispatchedBy:o.dispatchedBy,dispatch:o.dispatch});
+ if(!gate.ok)return {ok:false,reason:gate.reason,groupId,from};
+ const recent=g.messages.filter(m=>m.from===from).length;
+ if(from!=='helmsman'&&recent>=(o.quota||20))return {ok:false,reason:'rate_limited',groupId,from};
+ const m={ok:true,groupId,from,text:t,level,mentions,pinned:level==='P0',
+  folded:level==='daily',helmsmanVisible:true,reason:gate.reason,at:new Date().toISOString()};
+ g.messages.push(m);return m;}
+function resolveResponder(opts){const o=opts||{};
+ if((o.mentions||[]).length)return {responder:o.mentions[0],via:'helmsman-mention'};
+ if(o.dispatchedTo)return {responder:o.dispatchedTo,via:'chair-dispatch'};
+ return {responder:null,via:'watch-only'};}
+function claimWorkorder(groupId,orderId,operator){const g=state.internalGroups[groupId];
+ if(!g||!orderId||!g.members.includes(operator))return null;
+ const cur=g.workorders[orderId];
+ if(cur&&cur.operator!==operator)return {ok:false,reason:'unique_operator',operator:cur.operator};
+ g.workorders[orderId]={operator,status:'claimed'};return {ok:true,orderId,operator};}
+function sedimentConclusion(groupId,index){const g=state.internalGroups[groupId];
+ const m=g&&g.messages[index];if(!m)return null;
+ const item={groupId,text:m.text,status:'pending_brain_write',written:false};
+ state.sedimentQueue.push(item);return item;}
+function renderInternalGroups(){const b=document.getElementById('teamBox');if(!b)return;
+ const bd=internalGroupsBoard();
+ b.textContent=bd.groups.map(g=>g.label+' '+g.members.map(m=>m.id+'('+m.presence+')').join(', ')
+  +' · msgs '+g.messageCount+' · P0 pinned '+g.pinned).join(' | ')
+  +' · 群规 默认只看/@点名可回话/有情况才报';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'internalgroups',label:'Open Internal two groups 内部两群'});
+if(typeof module!=='undefined')Object.assign(module.exports,{setPresence,parseMentions,groupBoard,
+ internalGroupsBoard,canSpeakInternal,postInternal,resolveResponder,claimWorkorder,sedimentConclusion});
+
+// v19 ERP semi-auto workorders three tiers (internal only, blueprint)
+const ERP_TIERS=['auto','semi-auto','manual'];
+state.erpWorkorders={defaultTier:'semi-auto',orders:{},seq:0,helmsmanOverride:false};
+function setErpTier(tier,by){if(!ERP_TIERS.includes(tier))return{ok:false,error:'unknown_tier'};
+ if(tier==='auto'&&by!=='helmsman')return{ok:false,error:'helmsman_only_full_auto'};
+ state.erpWorkorders.defaultTier=tier;state.erp.workorder=tier;
+ if(by==='helmsman')state.erpWorkorders.helmsmanOverride=true;
+ return{ok:true,tier,by:by||null};}
+function createWorkorder(groupId,title,operator,tier){if(!['office','dev'].includes(groupId))return null;
+ const t=String(title||'').trim();if(!t||!operator)return null;
+ const tr=ERP_TIERS.includes(tier)?tier:state.erpWorkorders.defaultTier;
+ const id='WO'+(++state.erpWorkorders.seq);
+ const o={id,groupId,title:t,operator,tier:tr,status:tr==='auto'?'running':'awaiting_approval',
+  evidence:null,internalOnly:true,publicVisible:false,charged:false};
+ state.erpWorkorders.orders[id]=o;return o;}
+function approveWorkorder(id,by){const o=state.erpWorkorders.orders[id];if(!o)return null;
+ if(o.tier==='auto')return{ok:false,error:'auto_no_approval_needed'};
+ if(o.status!=='awaiting_approval')return{ok:false,error:'not_awaiting'};
+ o.status='running';o.approvedBy=by||'helmsman';return{ok:true,id,status:o.status};}
+function claimErpWorkorder(id,operator){const o=state.erpWorkorders.orders[id];if(!o)return null;
+ if(o.operator&&o.operator!==operator)return{ok:false,reason:'unique_operator',operator:o.operator};
+ o.operator=operator;return{ok:true,id,operator};}
+function completeWorkorder(id,evidence){const o=state.erpWorkorders.orders[id];if(!o)return null;
+ if(o.status!=='running')return{ok:false,error:'not_running'};
+ if(!evidence||!String(evidence).trim())return{ok:false,error:'artifact_required'};
+ o.evidence=String(evidence);o.status='done';return{ok:true,id,status:'done',evidence:o.evidence};}
+function erpWorkorderBoard(){const os=Object.values(state.erpWorkorders.orders);
+ return{defaultTier:state.erpWorkorders.defaultTier,tiers:ERP_TIERS.slice(),
+  helmsmanOverride:state.erpWorkorders.helmsmanOverride,internalOnly:true,publicVisible:false,
+  total:os.length,done:os.filter(o=>o.status==='done').length,
+  awaiting:os.filter(o=>o.status==='awaiting_approval').length,
+  running:os.filter(o=>o.status==='running').length,charged:false,sellable:0};}
+function renderErpWorkorders(){const b=document.getElementById('erpWoBox');if(!b)return;
+ const bd=erpWorkorderBoard();b.textContent='ERP工单 '+bd.defaultTier+' · total '+bd.total+' · done '+bd.done+' · awaiting '+bd.awaiting;}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'erpworkorders',label:'Open ERP workorders ERP工单'});
+if(typeof module!=='undefined')Object.assign(module.exports,{ERP_TIERS,setErpTier,createWorkorder,approveWorkorder,claimErpWorkorder,completeWorkorder,erpWorkorderBoard});
+
+// v20: five lights + unified event layer + meeting/dev mode tied to internal two groups (blueprint)
+const FIVE_LIGHTS=['chat','comms','office','ledger','health'];
+const MODE_GROUP={meeting:'office',development:'dev'};
+state.fiveLights={chat:'green',comms:'green',office:'amber',ledger:'amber',health:'green'};
+state.unifiedEvents=[];state.cockpitMode='meeting';
+function setLight(id,color){if(!FIVE_LIGHTS.includes(id))return{ok:false,error:'unknown_light'};
+ if(!['green','amber','red','off'].includes(color))return{ok:false,error:'unknown_color'};
+ state.fiveLights[id]=color;return{ok:true,id,color};}
+function fiveLightsBoard(){const ls=FIVE_LIGHTS.map(id=>({id,color:state.fiveLights[id]}));
+ return{lights:ls,faces:['聊天','通讯','办公','账本'],allGreen:ls.every(l=>l.color==='green'),
+  anyRed:ls.some(l=>l.color==='red'),charged:false,sellable:0};}
+function emitUnifiedEvent(type,payload){const t=String(type||'').trim();if(!t)return{ok:false,error:'empty_type'};
+ const ev={seq:state.unifiedEvents.length+1,type:t,payload:payload||{},via:'gw_bus',
+  perEventDbWrite:false,realtimeTier:'polling_2min_not_realtime'};
+ state.unifiedEvents.push(ev);return{ok:true,event:ev};}
+function setCockpitMode(mode){if(!(mode in MODE_GROUP))return{ok:false,error:'unknown_mode',modes:Object.keys(MODE_GROUP)};
+ state.cockpitMode=mode;const g=MODE_GROUP[mode];
+ emitUnifiedEvent('mode_switch',{mode,group:g});
+ return{ok:true,mode,activeGroup:g,groupsSeparate:true};}
+function cockpitModeBoard(){return{mode:state.cockpitMode,activeGroup:MODE_GROUP[state.cockpitMode],
+ groups:['office','dev'],groupsSeparate:true,aiMemorySeparate:true,teamPrompt:'灵魂宣言',
+ fiveLights:fiveLightsBoard(),events:state.unifiedEvents.length};}
+function renderFiveLights(){const b=document.getElementById('fiveLightsBox');if(!b)return;
+ const bd=fiveLightsBoard();b.textContent='五灯 '+bd.lights.map(l=>l.id+':'+l.color).join(' · ')+' · mode '+state.cockpitMode;}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'fivelights',label:'Open Five lights 五灯'});
+if(typeof module!=='undefined')Object.assign(module.exports,{FIVE_LIGHTS,MODE_GROUP,setLight,fiveLightsBoard,emitUnifiedEvent,setCockpitMode,cockpitModeBoard});
+
+// v21: blueprint review alignment (latest blueprint + internal two groups)
+const BLUEPRINT_ITEMS=[
+ {id:'four_systems',label:'四系统 大脑/总线/会员/驾驶舱',status:'aligned'},
+ {id:'bus_evac',label:'总线撤退会员移植支付融合真会员',status:'local_ready_production_not_cut'},
+ {id:'membership_in_cockpit',label:'只在驾驶舱买 地址不外露 收费关',status:'aligned'},
+ {id:'hologram_jarvis',label:'全息贾维斯 中心大脑旋转永不换',status:'aligned'},
+ {id:'internal_two_groups',label:'内部两群 办公群+开发群分开不混',status:'aligned'},
+ {id:'mode_group_link',label:'会议→办公群 开发→开发群 记忆分开',status:'aligned'},
+ {id:'five_lights_faces',label:'一门四面+五灯 事件不逐件写库',status:'aligned'},
+ {id:'call_off',label:'通话 OFF_RESERVED 含管理员恒关',status:'aligned'},
+ {id:'deploy_gate',label:'驾驶舱未开发完不部署',status:'aligned'}];
+function blueprintReviewBoard(){const items=BLUEPRINT_ITEMS.map(i=>({...i}));
+ return{items,total:items.length,aligned:items.filter(i=>i.status==='aligned').length,
+  pending:items.filter(i=>i.status!=='aligned').map(i=>i.id),
+  internalTwoGroups:true,groups:['office','dev'],groupsSeparate:true,
+  modeGroup:{...MODE_GROUP},deployed:false,charged:false,sellable:0,trueNumbers:'0/118'};}
+function blueprintItem(id){const i=BLUEPRINT_ITEMS.find(x=>x.id===id);
+ return i?{ok:true,...i}:{ok:false,error:'unknown_item'};}
+function renderBlueprintReview(){const b=document.getElementById('blueprintBox');if(!b)return;
+ const bd=blueprintReviewBoard();b.textContent='图纸对齐 '+bd.aligned+'/'+bd.total+' · pending '+bd.pending.join(',');}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'blueprint',label:'Open Blueprint review 图纸回顾'});
+if(typeof module!=='undefined')Object.assign(module.exports,{BLUEPRINT_ITEMS,blueprintReviewBoard,blueprintItem});
+
+// v21b: internal two groups digest/ack/escalation (blueprint, groups separate never mixed)
+state.groupAcks={office:{},dev:{}};state.groupDigestSeq=0;
+function groupUnread(groupId,member){const g=state.internalGroups[groupId];if(!g)return null;
+ const ack=state.groupAcks[groupId][member]||0;
+ return g.messages.filter((m,i)=>i>=ack&&m.from!==member).length;}
+function ackGroup(groupId,member){const g=state.internalGroups[groupId];
+ if(!g||!g.members.includes(member))return{ok:false,error:'not_member'};
+ state.groupAcks[groupId][member]=g.messages.length;
+ return{ok:true,groupId,member,unread:groupUnread(groupId,member)};}
+function groupDigest(groupId){const g=state.internalGroups[groupId];if(!g)return null;
+ const p0=g.messages.filter(m=>m.level==='P0');
+ return{groupId,label:g.label,internalOnly:true,publicVisible:false,
+  total:g.messages.length,p0:p0.length,pinned:p0.length,
+  dailyFolded:g.messages.filter(m=>m.folded).length,
+  helmsmanVisible:true,groupsSeparate:true,seq:++state.groupDigestSeq};}
+function helmsmanDigest(){return{office:groupDigest('office'),dev:groupDigest('dev'),
+ groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,
+ note:'两群分开汇总不混，掌舵人双群可见'};}
+function escalateP0(groupId,from,text){return postInternal(groupId,from,text,{level:'P0',situation:true});}
+function groupHealthBoard(){const d=helmsmanDigest();
+ return{groups:['office','dev'],officeUnreadHelmsman:groupUnread('office','helmsman'),
+  devUnreadHelmsman:groupUnread('dev','helmsman'),p0Total:d.office.p0+d.dev.p0,
+  groupsSeparate:true,call:'off_reserved',charged:false,sellable:0,deployed:false};}
+function renderGroupDigest(){const b=document.getElementById('groupDigestBox');if(!b)return;
+ const d=helmsmanDigest();b.textContent='内部两群摘要 办公群 msgs '+d.office.total+' P0 '+d.office.p0
+  +' · 开发群 msgs '+d.dev.total+' P0 '+d.dev.p0+' · 分开不混';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'groupdigest',label:'Open Group digest 内部两群摘要'});
+if(typeof module!=='undefined')Object.assign(module.exports,{groupUnread,ackGroup,groupDigest,helmsmanDigest,escalateP0,groupHealthBoard});
+
+
+// v22: admin entry + honest weather + BYO-Key session wording + internal two-group search (blueprint, LIUDI090 deviations)
+state.weather={tempC:null,source:'not_wired',wired:false};
+function setWeatherManual(tempC){const t=Number(tempC);
+ if(!Number.isFinite(t)||t<-60||t>60)return{ok:false,error:'bad_temp'};
+ state.weather={tempC:t,source:'manual',wired:false};
+ return{ok:true,tempC:t,source:'manual',wired:false,note:'天气未接数据源，手动值明标'};}
+function weatherBoard(){return{tempC:state.weather.tempC,source:state.weather.source,
+ wired:state.weather.wired,display:state.weather.tempC===null?'--°':state.weather.tempC+'°',
+ honestPlaceholder:state.weather.tempC===null};}
+function adminEntryBoard(){const s=adminSuperset();
+ return{entry:true,sameInterface:true,sameFlow:true,superset:s.superset,missing:s.missing,
+  userFeatures:USER_FEATURES.slice(),adminExtras:ADMIN_EXTRAS.slice(),
+  call:'off_reserved',callForAdmin:false,charged:false,sellable:0,
+  note:'管理员超集同界面亲用，通话含管理员恒关'};}
+function byoKeySessionNote(){return{sessionOnly:true,persisted:false,layer:'user',
+ sentToBus:false,set:state.byoKey.set,masked:state.byoKey.masked||'',
+ note:'钥匙仅本会话存用户层，刷新即丢，永不进总线'};}
+function groupSearch(groupId,query){const g=state.internalGroups[groupId];if(!g)return null;
+ const q=String(query||'').trim().toLowerCase();if(!q)return{ok:false,error:'empty_query'};
+ const hits=g.messages.filter(m=>String(m.text||'').toLowerCase().includes(q))
+  .map(m=>({from:m.from,text:m.text,level:m.level||'daily',pinned:!!m.pinned}));
+ return{ok:true,groupId,query:q,hits,count:hits.length,groupsSeparate:true,
+  mixed:false,internalOnly:true,publicVisible:false};}
+function renderAdminEntry(){const b=document.getElementById('adminEntryBox');if(!b)return;
+ const bd=adminEntryBoard();b.textContent='管理员入口 超集 '+bd.superset+' · 同界面亲用 · call '+bd.call;}
+function renderWeather(){const b=document.getElementById('weatherBox');if(!b)return;
+ const bd=weatherBoard();b.textContent='天气 '+bd.display+' · source '+bd.source+' · wired '+bd.wired;}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'adminentry',label:'Open Admin entry 管理员入口'});
+if(typeof module!=='undefined')Object.assign(module.exports,{setWeatherManual,weatherBoard,adminEntryBoard,byoKeySessionNote,groupSearch});
+
+
+// v23: internal two-group pin/relay/export (blueprint: office+dev separate, helmsman sees both, no relay through helmsman)
+function pinGroupMessage(groupId,index,by){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ const m=g.messages[index];if(!m)return{ok:false,error:'no_message'};
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ m.pinned=true;m.pinnedBy=by;
+ return{ok:true,groupId,index,pinned:true,groupsSeparate:true,internalOnly:true};}
+function unpinGroupMessage(groupId,index,by){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ const m=g.messages[index];if(!m)return{ok:false,error:'no_message'};
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ m.pinned=false;delete m.pinnedBy;
+ return{ok:true,groupId,index,pinned:false};}
+function pinnedGroupMessages(groupId){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ return{ok:true,groupId,pinned:g.messages.filter(m=>m.pinned).map(m=>({from:m.from,text:m.text,level:m.level||'daily'})),
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false};}
+function relayGroupDigest(fromGroup,toGroup,by){
+ if(!['office','dev'].includes(fromGroup)||!['office','dev'].includes(toGroup))return null;
+ if(fromGroup===toGroup)return{ok:false,error:'same_group'};
+ const d=groupDigest(fromGroup);
+ const text='['+fromGroup+'摘要] msgs '+d.total+' P0 '+d.p0+' pinned '+d.pinned;
+ const r=postInternal(toGroup,by,text,{situation:true,level:'deviation',dispatch:by==='deeprhys',dispatchedBy:by==='deeprhys'?undefined:'deeprhys'});
+ if(!r||r.ok===false)return r;
+ return{ok:true,fromGroup,toGroup,relayed:true,originalMixed:false,groupsSeparate:true,
+  helmsmanRelay:false,internalOnly:true,publicVisible:false,digest:d};}
+function exportInternalGroup(groupId,by){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ return{ok:true,groupId,label:g.label,internalOnly:true,publicVisible:false,
+  members:g.members.slice(),count:g.messages.length,
+  messages:g.messages.map(m=>({from:m.from,text:m.text,level:m.level||'daily',pinned:!!m.pinned})),
+  call:'off_reserved',charged:false,sellable:0,deployed:false};}
+function renderGroupPins(){const b=document.getElementById('groupPinsBox');if(!b)return;
+ const o=pinnedGroupMessages('office'),d=pinnedGroupMessages('dev');
+ b.textContent='内部两群置顶 办公群 '+o.pinned.length+' · 开发群 '+d.pinned.length+' · 分开不混 · 不经掌舵人转话';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'grouppins',label:'Open Group pins 内部两群置顶'});
+if(typeof module!=='undefined')Object.assign(module.exports,{pinGroupMessage,unpinGroupMessage,pinnedGroupMessages,relayGroupDigest,exportInternalGroup});
+
+
+// v24: internal two-group threads + mention inbox (blueprint: office+dev separate, @点名可回话, helmsman sees both, no relay)
+state.mentionRead=state.mentionRead||{};
+function replyGroupMessage(groupId,index,by,text){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ const parent=g.messages[index];if(!parent)return{ok:false,error:'no_message'};
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ const t=String(text||'').trim();if(!t)return{ok:false,error:'empty_text'};
+ const msg={from:by,text:t,level:'daily',replyTo:index,threadRoot:(parent.threadRoot!==undefined?parent.threadRoot:index)};
+ g.messages.push(msg);
+ return{ok:true,groupId,index:g.messages.length-1,replyTo:index,threadRoot:msg.threadRoot,
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false};}
+function groupThread(groupId,rootIndex){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.messages[rootIndex])return{ok:false,error:'no_message'};
+ const items=g.messages.map((m,i)=>({index:i,from:m.from,text:m.text,replyTo:m.replyTo,threadRoot:m.threadRoot}))
+  .filter(m=>m.index===rootIndex||m.threadRoot===rootIndex);
+ return{ok:true,groupId,rootIndex,items,count:items.length,groupsSeparate:true,mixed:false,internalOnly:true};}
+function mentionInbox(member){
+ const out=[];
+ for(const gid of ['office','dev']){
+  const g=state.internalGroups[gid];if(!g.members.includes(member))continue;
+  g.messages.forEach((m,i)=>{
+   if(String(m.text||'').includes('@'+member)){
+    const key=gid+':'+i;
+    out.push({groupId:gid,index:i,from:m.from,text:m.text,read:!!state.mentionRead[member+':'+key]});
+   }});
+ }
+ return{ok:true,member,items:out,count:out.length,unread:out.filter(x=>!x.read).length,
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function markMentionRead(member,groupId,index){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(member))return{ok:false,error:'not_member'};
+ if(!g.messages[index])return{ok:false,error:'no_message'};
+ state.mentionRead[member+':'+groupId+':'+index]=true;
+ return{ok:true,member,groupId,index,read:true,unread:mentionInbox(member).unread};}
+function renderGroupThreads(){const b=document.getElementById('groupThreadsBox');if(!b)return;
+ const h=mentionInbox('helmsman');
+ b.textContent='内部两群话题串 掌舵人@提及 '+h.count+' 未读 '+h.unread+' · 分开不混 · @点名可回话';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'groupthreads',label:'Open Group threads 内部两群话题串'});
+if(typeof module!=='undefined')Object.assign(module.exports,{replyGroupMessage,groupThread,mentionInbox,markMentionRead});
+
+
+// v25: internal two-group ack receipts + presence heartbeat + unacked P0 board
+// (blueprint: office+dev separate, helmsman sees both, no relay via helmsman)
+state.groupAcks=state.groupAcks||{};
+state.presenceBeat=state.presenceBeat||{};
+function ackGroupMessage(groupId,index,by){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ if(!g.messages[index])return{ok:false,error:'no_message'};
+ const key=groupId+':'+index;
+ state.groupAcks[key]=state.groupAcks[key]||{};
+ state.groupAcks[key][by]=true;
+ const ackedBy=g.members.filter(m=>state.groupAcks[key][m]);
+ return{ok:true,groupId,index,by,ackedBy,pending:g.members.filter(m=>!state.groupAcks[key][m]),
+  allAcked:ackedBy.length===g.members.length,groupsSeparate:true,mixed:false,
+  internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function unackedP0Board(){
+ const out=[];
+ for(const gid of ['office','dev']){
+  const g=state.internalGroups[gid];
+  g.messages.forEach((m,i)=>{
+   if(m.level!=='P0')return;
+   const acks=state.groupAcks[gid+':'+i]||{};
+   const pending=g.members.filter(x=>x!==m.from&&!acks[x]);
+   if(pending.length)out.push({groupId:gid,index:i,from:m.from,text:m.text,pending});
+  });}
+ return{ok:true,items:out,count:out.length,groupsSeparate:true,mixed:false,
+  internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function presenceHeartbeat(member,nowMs){
+ if(!(member in state.presence))return{ok:false,error:'unknown_member'};
+ const t=Number(nowMs);if(!Number.isFinite(t))return{ok:false,error:'bad_time'};
+ state.presenceBeat[member]=t;
+ return{ok:true,member,at:t,presence:state.presence[member]};}
+function presenceStaleBoard(nowMs,staleMs){
+ const t=Number(nowMs),s=Number(staleMs)>0?Number(staleMs):120000;
+ const members=['helmsman','deeprhys','liudi'].map(m=>{
+  const beat=state.presenceBeat[m];
+  return{member:m,presence:state.presence[m],lastBeat:beat===undefined?null:beat,
+   stale:beat===undefined?true:(t-beat>s)};});
+ return{ok:true,members,staleCount:members.filter(x=>x.stale).length,
+  groups:['office','dev'],groupsSeparate:true,internalOnly:true,publicVisible:false};}
+function renderGroupAcks(){const b=document.getElementById('groupAcksBox');if(!b)return;
+ const p=unackedP0Board();
+ b.textContent='内部两群回执 未确认P0 '+p.count+' · 分开不混 · 不经掌舵人转话';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'groupacks',label:'Open Group acks 内部两群回执'});
+if(typeof module!=='undefined')Object.assign(module.exports,{ackGroupMessage,unackedP0Board,presenceHeartbeat,presenceStaleBoard});
+
+
+// v26: internal two-group duty handover + quiet hours (P0 breaks through)
+// (blueprint: office+dev separate, helmsman sees both, no relay via helmsman)
+state.groupQuiet=state.groupQuiet||{};
+state.dutyLog=state.dutyLog||[];
+state.dutyHolder=state.dutyHolder||'deeprhys';
+function setGroupQuiet(groupId,by,untilMs,nowMs){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ const u=Number(untilMs),n=Number(nowMs);
+ if(!Number.isFinite(u)||!Number.isFinite(n)||u<=n)return{ok:false,error:'bad_window'};
+ state.groupQuiet[groupId]={by,until:u,setAt:n};
+ return{ok:true,groupId,by,until:u,quiet:true,p0BreaksThrough:true,
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function clearGroupQuiet(groupId,by){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ delete state.groupQuiet[groupId];
+ return{ok:true,groupId,by,quiet:false,groupsSeparate:true,mixed:false,internalOnly:true};}
+function shouldNotifyGroup(groupId,level,nowMs){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ const q=state.groupQuiet[groupId];
+ const quiet=!!(q&&Number(nowMs)<q.until);
+ const notify=!quiet||level==='P0';
+ return{ok:true,groupId,level:level||'daily',quiet,notify,
+  reason:notify?(quiet?'p0_breaks_quiet':'normal'):'quiet_hours',
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false};}
+function groupQuietBoard(nowMs){
+ const n=Number(nowMs);
+ const groups=['office','dev'].map(gid=>{
+  const q=state.groupQuiet[gid];
+  return{groupId:gid,quiet:!!(q&&n<q.until),until:q?q.until:null,by:q?q.by:null};});
+ return{ok:true,groups,quietCount:groups.filter(x=>x.quiet).length,
+  p0BreaksThrough:true,groupsSeparate:true,mixed:false,internalOnly:true,
+  publicVisible:false,helmsmanRelay:false};}
+function handoverDuty(from,to,note,nowMs){
+ const members=['helmsman','deeprhys','liudi'];
+ if(!members.includes(from)||!members.includes(to))return{ok:false,error:'unknown_member'};
+ if(from===to)return{ok:false,error:'same_member'};
+ if(state.dutyHolder!==from)return{ok:false,error:'not_holder',holder:state.dutyHolder};
+ const t=String(note||'').trim();if(!t)return{ok:false,error:'empty_note'};
+ const at=Number(nowMs);if(!Number.isFinite(at))return{ok:false,error:'bad_time'};
+ const entry={from,to,note:t,at,groups:['office','dev'],unackedP0:unackedP0Board().count};
+ state.dutyLog.push(entry);state.dutyHolder=to;
+ return{ok:true,from,to,holder:to,at,unackedP0:entry.unackedP0,
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function dutyBoard(){
+ return{ok:true,holder:state.dutyHolder,log:state.dutyLog.slice(),
+  count:state.dutyLog.length,groups:['office','dev'],
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false,
+  call:'off_reserved',charged:false,sellable:0,deployed:false};}
+function renderGroupDuty(){const b=document.getElementById('groupDutyBox');if(!b)return;
+ const d=dutyBoard();
+ b.textContent='内部两群值班 '+d.holder+' · 交接 '+d.count+' 次 · 静默P0穿透 · 分开不混';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'groupduty',label:'Open Group duty 内部两群值班交接'});
+if(typeof module!=='undefined')Object.assign(module.exports,{setGroupQuiet,clearGroupQuiet,shouldNotifyGroup,groupQuietBoard,handoverDuty,dutyBoard});
+
+// v27: internal two-group announcements + decision board
+// (blueprint: office+dev separate, helmsman sees both, no relay via helmsman)
+state.groupAnnounce=state.groupAnnounce||{office:[],dev:[]};
+state.groupDecisions=state.groupDecisions||[];
+function postGroupAnnouncement(groupId,by,text,nowMs){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ const t=String(text||'').trim();if(!t)return{ok:false,error:'empty_text'};
+ const at=Number(nowMs);if(!Number.isFinite(at))return{ok:false,error:'bad_time'};
+ const entry={groupId,by,text:t,at,ackedBy:[by]};
+ state.groupAnnounce[groupId].push(entry);
+ return{ok:true,groupId,index:state.groupAnnounce[groupId].length-1,by,at,
+  pending:g.members.filter(m=>m!==by),groupsSeparate:true,mixed:false,
+  internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function ackGroupAnnouncement(groupId,index,by){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ const a=state.groupAnnounce[groupId][index];if(!a)return{ok:false,error:'no_announcement'};
+ if(!a.ackedBy.includes(by))a.ackedBy.push(by);
+ return{ok:true,groupId,index,by,ackedBy:a.ackedBy.slice(),
+  pending:g.members.filter(m=>!a.ackedBy.includes(m)),
+  allAcked:a.ackedBy.length===g.members.length,groupsSeparate:true,mixed:false,
+  internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function groupAnnouncementBoard(){
+ const groups=['office','dev'].map(gid=>({groupId:gid,
+  items:state.groupAnnounce[gid].map((a,i)=>({index:i,by:a.by,text:a.text,at:a.at,
+   pending:state.internalGroups[gid].members.filter(m=>!a.ackedBy.includes(m))}))}));
+ return{ok:true,groups,total:groups.reduce((s,x)=>s+x.items.length,0),
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function recordGroupDecision(groupId,by,text,nowMs){
+ const g=state.internalGroups[groupId];if(!g)return null;
+ if(!g.members.includes(by))return{ok:false,error:'not_member'};
+ const t=String(text||'').trim();if(!t)return{ok:false,error:'empty_text'};
+ const at=Number(nowMs);if(!Number.isFinite(at))return{ok:false,error:'bad_time'};
+ const entry={groupId,by,text:t,at,status:'pending_brain_write',written:false};
+ state.groupDecisions.push(entry);
+ return{ok:true,groupId,index:state.groupDecisions.length-1,by,at,
+  status:entry.status,written:false,groupsSeparate:true,mixed:false,
+  internalOnly:true,publicVisible:false,helmsmanRelay:false};}
+function groupDecisionBoard(){
+ return{ok:true,items:state.groupDecisions.slice(),count:state.groupDecisions.length,
+  pendingBrainWrite:state.groupDecisions.filter(d=>!d.written).length,
+  groupsSeparate:true,mixed:false,internalOnly:true,publicVisible:false,
+  helmsmanRelay:false,call:'off_reserved',charged:false,sellable:0,deployed:false};}
+function renderGroupAnnounce(){const b=document.getElementById('groupAnnounceBox');if(!b)return;
+ const a=groupAnnouncementBoard(),d=groupDecisionBoard();
+ b.textContent='内部两群公告 '+a.total+' · 决策 '+d.count+' 待入脑 '+d.pendingBrainWrite+' · 分开不混';}
+if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'groupannounce',label:'Open Group announce 内部两群公告决策'});
+if(typeof module!=='undefined')Object.assign(module.exports,{postGroupAnnouncement,ackGroupAnnouncement,groupAnnouncementBoard,recordGroupDecision,groupDecisionBoard});

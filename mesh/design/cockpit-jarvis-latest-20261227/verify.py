@@ -12,5 +12,5 @@ checks = [('test_pass', r.returncode == 0),
           ('evidence_exists', (H/'evidence.json').is_file())]
 ok = sum(v for _, v in checks)
 print(checks)
-print(f"{ok}/{len(checks)} cockpit-jarvis13 verdict={'过' if ok==len(checks) else '不过'} deployed=False charged=False sellable=0")
+print(f"{ok}/{len(checks)} cockpit-jarvis27 verdict={'过' if ok==len(checks) else '不过'} deployed=False charged=False sellable=0")
 raise SystemExit(0 if ok == len(checks) else 1)

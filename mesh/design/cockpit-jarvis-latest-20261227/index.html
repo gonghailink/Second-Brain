@@ -5,8 +5,10 @@
 #brain{position:absolute;inset:64px 0 150px}
 #links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:150px;height:150px;border-radius:50%;display:grid;place-items:center;font-size:54px;background:radial-gradient(circle,#3b82f655,#0000 70%);box-shadow:0 0 80px #3b82f666;animation:pulse 4s infinite}
+#core .brain-spin{display:inline-block;animation:brainSpin 24s linear infinite}
+@keyframes brainSpin{to{transform:rotate(360deg)}}
 @keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.06)}}
-@media(prefers-reduced-motion:reduce){#core{animation:none}}
+@media(prefers-reduced-motion:reduce){#core{animation:none}#core .brain-spin{animation:none}}
 .star{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:#93c5fd;box-shadow:0 0 14px #93c5fd;cursor:pointer;border:0;padding:0}
 .star[hidden]{display:none}
 .star:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
@@ -23,9 +25,26 @@ button{border:0;border-radius:12px;padding:10px 14px;cursor:pointer}
 .locked{opacity:.75}label{display:flex;justify-content:space-between;gap:10px;margin:8px 0}
 .tier{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
 @media(max-width:640px){#core{width:104px;height:104px;font-size:40px}#chatlog{bottom:168px;max-height:28vh}}
-.chartBtn{margin:4px 4px 0 0}.chartBtn.selected{background:#3b82f6;color:#fff}#keyInput{width:100%;padding:10px;margin:8px 0;border:1px solid rgba(255,255,255,.2);border-radius:12px}.nb{margin:4px 4px 0 0}.star.pinned{background:#fbbf24;box-shadow:0 0 18px #fbbf24}.grp{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)} .tier button{padding:6px 10px} #modeBtn.locked{opacity:.75}</style></head><body>
-<header id="top"><b>🧠 Nexus Prime</b><span id="clock"></span><span id="date"></span><span id="weather">--°</span><span style="flex:1"></span><span id="owner">主人</span><button id="mediaBtn">Media</button><button id="remindBtn">Reminders</button><button id="marketBtn">Market</button><button id="meBtn">Me</button><button id="sourcesBtn">Sources</button><button id="erpBtn">ERP</button><button id="chartsBtn">Charts</button><button id="keyBtn">Key</button><button id="groupsBtn">Groups</button><button id="teamBtn">Team</button><button id="workBtn">Workbench</button><button id="meaningBtn">Meaning</button><button id="junshiBtn">军师</button><button id="privacyBtn">Privacy</button><button id="notifyBtn">Notify</button><button id="helpBtn" title="Keyboard help">?</button><button id="modeBtn" title="Meeting / Development mode">Meeting</button><button id="settingsBtn">Settings</button><button id="lang">EN / 中文</button></header>
-<main id="brain" aria-label="Living brain knowledge star map"><svg id="links" aria-hidden="true"></svg><div id="core" title="Living brain — centre never swapped">🧠</div></main>
+.chartBtn{margin:4px 4px 0 0}.chartBtn.selected{background:#3b82f6;color:#fff}#keyInput{width:100%;padding:10px;margin:8px 0;border:1px solid rgba(255,255,255,.2);border-radius:12px}.nb{margin:4px 4px 0 0}.star.pinned{background:#fbbf24;box-shadow:0 0 18px #fbbf24}.grp{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)} .tier button{padding:6px 10px} #modeBtn.locked{opacity:.75}#catRail{position:absolute;left:14px;top:76px;width:210px;z-index:2;display:flex;flex-direction:column;gap:8px}.cat{text-align:left;background:rgba(20,60,90,.55);color:#e8ecf4;border:1px solid #38bdf866;border-radius:14px}#chartRail{position:absolute;right:14px;top:76px;width:250px;z-index:2;background:rgba(10,40,70,.55);border:1px solid #38bdf866;border-radius:16px;padding:12px}.railCard{border:1px solid #38bdf855;border-radius:12px;padding:8px;margin:6px 0}.lockedCard{opacity:.55}#brainCard{position:absolute;left:14px;bottom:18px;width:210px;z-index:2;background:rgba(10,40,70,.6);border-radius:14px;padding:10px}@media(max-width:900px){#catRail,#chartRail,#brainCard{display:none}}</style></head><body>
+<header id="top"><span>NEXUS PRIME</span><b>🧠Nexus Prime中心</b><span id="clock"></span><span id="date"></span><span id="weather">--°</span><span style="flex:1"></span><span id="owner">主人</span><span id="brainPill">🧠我的大脑·默认</span><button id="mediaBtn">Media</button><button id="remindBtn">Reminders</button><button id="marketBtn">Market</button><button id="meBtn">Me</button><button id="sourcesBtn">Sources</button><button id="erpBtn">ERP</button><button id="chartsBtn">Charts</button><button id="keyBtn">Key</button><button id="groupsBtn">Groups</button><button id="teamBtn">Team</button><button id="workBtn">Workbench</button><button id="meaningBtn">Meaning</button><button id="junshiBtn">军师</button><button id="statusBtn">Status</button><button id="privacyBtn">Privacy</button><button id="notifyBtn">Notify</button><button id="helpBtn" title="Keyboard help">?</button><button id="modeBtn" title="Meeting / Development mode">Meeting</button><button id="settingsBtn">Settings</button><button id="lang">EN / 中文</button></header>
+<nav id="catRail" aria-label="Categories 浏览器大类"><small>CATEGORIES · 浏览器大类</small>
+<button class="cat" data-cat="browse">🌐 浏览 BROWSE <span>2</span></button>
+<button class="cat" data-cat="bookmarks">⭐ 收藏记忆 BOOKMARKS <span>1</span></button>
+<button class="cat" data-cat="tools">🧰 数据工具 TOOLS <span>1</span></button>
+<button class="cat" data-cat="extensions">🧩 扩展商店 EXTENSIONS <span>2</span></button>
+<button class="cat" data-cat="account">👥 团队账号 ACCOUNT <span>2</span></button>
+<button class="cat" data-cat="settings">⚙️ 设置显示 SETTINGS <span>4</span></button></nav>
+<aside id="chartRail" aria-label="Charts 数据图表"><small>CHARTS · 数据图表</small>
+<div id="tierTabs"><button data-tier="free">普通</button><button data-tier="entry">入门</button><button data-tier="medium">中级</button><button data-tier="advanced">高级</button></div>
+<p>普通免费 · 基础图表 2 格 · 升级解锁更多</p>
+<div class="railCard">🧠 知识节点 <b>1,284</b><br>Nodes · 本周 +86 · 折线</div>
+<div class="railCard">🔗 知识链接 <b>3,517</b><br>Links · 新链 3 · 柱状</div>
+<div class="railCard lockedCard">📈 成长趋势 🔒 升级会员解锁</div>
+<div class="railCard lockedCard">💬 群聊活跃 🔒 升级会员解锁</div>
+<div class="railCard lockedCard">✅ 任务完成 🔒 升级会员解锁</div>
+<div class="railCard lockedCard">🏪 市场 🔒 升级会员解锁</div></aside>
+<div id="brainCard"><b>🧠我的大脑·默认对话</b><p>直接打字就是问自己的大脑；左下＋切换说话对象。</p><p>矩阵社交 Off · reserved 灰锁</p></div>
+<main id="brain" aria-label="Living brain knowledge star map"><svg id="links" aria-hidden="true"></svg><div id="core" title="Living brain — centre never swapped, rotating"><span class="brain-spin" id="brainSpin">🧠</span></div></main>
 <section id="chatlog" aria-live="polite" aria-label="Conversation"></section>
 <aside id="panel" hidden aria-live="polite"><h2 id="panelTitle"></h2><p id="panelBody"></p>
 <div id="settingsBox" hidden>
@@ -33,10 +52,64 @@ button{border:0;border-radius:12px;padding:10px 14px;cursor:pointer}
 <label><span data-i18n="light">Light</span><input id="setLight" type="range" min="0" max="100" value="60"></label>
 <label><span data-i18n="rotation">Rotation</span><input id="setRotation" type="checkbox" checked></label>
 </div>
-<div id="mediaBox" hidden></div><div id="remindBox" hidden></div><div id="marketBox" hidden></div><div id="meBox" hidden></div><div id="sourcesBox" hidden></div><div id="erpBox" hidden></div><div id="membershipBox" hidden></div><div id="groupsBox" hidden></div><div id="teamBox" hidden></div><div id="workBox" hidden></div><div id="meaningBox" hidden></div><div id="junshiBox" hidden></div><div id="privacyBox" hidden></div><div id="notifyBox" hidden></div><div id="helpBox" hidden></div><div id="chartBox" hidden></div><div id="keyBox" hidden><input id="keyInput" type="password" autocomplete="off" placeholder="Claude / OpenAI-compatible key"><button id="keySave">Save</button><button id="keyClear">Clear key</button></div><div id="neighbours"></div>
+<div id="displayBox">
+<h3>⚙️ 设置显示 SETTINGS</h3><p>显示就是设置：主题、星云、光流、控制都在这里。</p>
+<div id="displayCards"><button data-display="theme">🖼️ 主题 THEME 换整套玻璃模板</button>
+<button data-display="nebula">🌌 星云 NEBULA 背景星云与星星</button>
+<button data-display="lightflow">✨ 光流 LIGHT FLOW 全息光流速度强度</button>
+<button data-display="control">🎛️ 控制·设置 CONTROL 玻璃浓度操作手感</button></div>
+<h4>⚙️ 显示设置总入口</h4><p>六格图表（自己设置）</p>
+<div id="slotGrid"><button data-slot="1">第1格 🧠折线</button><button data-slot="2">第2格 🔗柱状</button><button data-slot="3">🔒第3格 升级解锁</button><button data-slot="4">🔒第4格 升级解锁</button><button data-slot="5">🔒第5格 升级解锁</button><button data-slot="6">🔒第6格 升级解锁</button></div>
+<p>图标数据</p><div id="metricGrid"><button>🧠知识节点</button><button>🔗知识链接</button><button>📈成长趋势</button><button>💬群聊活跃</button><button>✅任务完成</button><button>🏪市场</button></div>
+<p>图表类型</p><div id="typeGrid"><button data-type="line">折线</button><button data-type="bar">柱状</button><button data-type="donut">环图</button><button data-type="radar">雷达</button><button data-type="heat">热力</button><button data-type="scatter">散点</button></div>
+<p>SETTINGS · 显示模板（自己设置）</p>
+<div id="templateGrid"><button data-template="crystal">全透明 Crystal·默认</button><button data-template="clear">清透 Clear</button><button data-template="glass">磨砂玻璃 Glass</button><button data-template="nebula">星云 Nebula·紫</button><button data-template="aurora">极光 Aurora·青绿</button><button data-template="solid">实底 Solid</button></div>
+<label>浓度 <input id="setDensity" type="range" min="0" max="100" value="100"><span id="densityVal">100%</span></label>
+</div>
+<div id="mediaBox" hidden></div><div id="remindBox" hidden></div><div id="marketBox" hidden></div><div id="meBox" hidden></div><div id="sourcesBox" hidden></div><div id="erpBox" hidden></div><div id="membershipBox" hidden></div><div id="groupsBox" hidden></div><div id="teamBox" hidden></div><div id="workBox" hidden></div><div id="meaningBox" hidden></div><div id="junshiBox" hidden></div><div id="statusBox" hidden></div><div id="privacyBox" hidden></div><div id="notifyBox" hidden></div><div id="helpBox" hidden></div><div id="chartBox" hidden></div><div id="keyBox" hidden><input id="keyInput" type="password" autocomplete="off" placeholder="Claude / OpenAI-compatible key"><button id="keySave">Save</button><button id="keyClear">Clear key</button></div><div id="neighbours"></div>
 <button id="panelClose">Close</button></aside>
+<section id="internalGroups" aria-label="内部两群 Internal groups">
+<h3>内部两群 · 办公群 + 开发通讯群（分开不混）</h3>
+<p>群规：默认只看 · 有情况才报 · @成员点名可回话 · 成员列表带在线状态灯。掌舵人两群全可见可发话，两兄弟同在两群。</p>
+<div class="internalGroup" id="officeGroup"><h4>🏢 内部办公群 Office（统一协同）</h4>
+<ul class="memberList"><li>🟢 掌舵人 helmsman</li><li>🟢 DeepRhys 指挥官</li><li>🟡 六弟 副指挥官</li></ul>
+<p>ERP 内部面同屏 · 仅内部可见</p></div>
+<div class="internalGroup" id="devGroup"><h4>🛠️ 开发通讯群 Development</h4>
+<ul class="memberList"><li>🟢 掌舵人 helmsman</li><li>🟢 DeepRhys 指挥官</li><li>🟡 六弟 副指挥官</li></ul>
+<p>工单唯一操作人 · 点名谁谁答，未点名只看</p></div>
+</section>
+<section id="holoStage" aria-label="全息贾维斯 Hologram Jarvis">
+<div class="holo-cone"></div><div class="holo-core">🧠 Nexus Prime中心 · 全息贾维斯</div>
+<div class="holo-scanlines"></div><div class="holo-layers">大脑核心 · 知识点星层 · 玻璃面板层 · 输入坞层</div>
+<button id="holoBtn">Hologram 全息</button><span>投影深度 · 扫描线 · 手势预览（无硬件）</span></section>
+<style>#holoStage{position:relative;text-align:center;perspective:800px}
+.holo-cone{height:60px;background:linear-gradient(to top,transparent,rgba(80,200,255,.35));clip-path:polygon(45% 100%,55% 100%,90% 0,10% 0)}
+.holo-core{transform:rotateX(8deg);text-shadow:0 0 18px #6cf}
+.holo-scanlines{height:40px;background:repeating-linear-gradient(0deg,rgba(120,220,255,.18) 0 2px,transparent 2px 6px)}
+@media (prefers-reduced-motion:reduce){.holo-core{transform:none}}</style>
 <div id="dock">
 <div id="searchbar"><input id="starSearch" type="search" placeholder="Search knowledge points…" aria-label="Search knowledge points"><span id="starCount"></span></div>
-<div id="inputbar"><button id="matrix" class="locked" title="Matrix social — locked, unlock in Store">👥 🔒</button><input id="q" placeholder="Ask your brain first… (private by default)"><button id="voice" title="Voice">🎙</button><button id="store">Store</button><button id="send">Send</button></div>
+<div id="inputbar"><button id="plusBtn" title="切换说话对象">＋</button><button id="matrix" class="locked" title="Matrix social Off · reserved 灰锁">👥 🔒</button><input id="q" placeholder="Say or type what you want..." title="Ask your brain first — private by default"><button id="voice" title="Voice">🎙</button><button id="store">Store</button><button id="send">Send</button></div>
 </div>
-<script src="app.js"></script></body></html>
+<script src="app.js"></script><section id="erpWorkorders" aria-label="ERP工单 ERP workorders">
+<h2>ERP 工单 · 半自动三档</h2>
+<p>内部面 only：办公群/开发群可见，public 不可见。默认半自动 semi-auto，掌舵人一句话可推翻改全自动。</p>
+<p>三档：全自动 auto / 半自动 semi-auto（AI备件·人批准）/ 手动 manual。唯一操作人，交付须带实物证据，无实物不销账。</p>
+<div id="erpWoBox"></div></section>
+<section id="fiveLights"><h2>五灯 · 一门四面</h2><p>聊天 / 通讯 / 办公 / 账本 + 五灯，统一事件层走总线，事件不逐件写库</p><div id="fiveLightsBox"></div></section>
+<section id="blueprintReview" class="glass"><h2>图纸回顾 · 最新图纸对齐</h2>
+<p>内部两个群：内部办公群 + 开发通讯群，分开不混；会议模式→办公群，开发模式→开发群。</p>
+<p>四系统：大脑 / 总线只拉线验票 / 会员系统（支付融合）/ 全息贾维斯驾驶舱内购买，地址不外露，通话恒关。</p>
+<div id="blueprintBox">blueprint review</div></section>
+<section id="groupDigest" class="glass"><h2>内部两群摘要 · 分开不混</h2>
+<p>内部办公群 + 开发通讯群各自摘要，掌舵人双群可见；P0 置顶，日常折叠，有情况才报。</p>
+<div id="groupDigestBox">group digest</div></section>
+<section id="adminEntry"><h2>管理员入口 · 超集同界面</h2><p>管理员=用户全部功能+审核/配额/审计/开关，同界面亲用不走后门；通话含管理员恒关 OFF_RESERVED</p><div id="adminEntryBox">admin entry</div></section>
+<section id="weatherFace"><h2>天气 · 诚实占位</h2><p>天气未接数据源时明标 --°，手动值标 manual，不冒充实时</p><div id="weatherBox">weather</div></section>
+<section id="groupSearchFace"><h2>内部两群检索 · 分开不混</h2><p>办公群与开发群各自检索，内部面不公开，掌舵人双群可见</p><div id="groupSearchBox">group search</div></section>
+<section id="groupPinsFace" class="glass"><h3>内部两群置顶 · 转发摘要 · 导出</h3><div id="groupPinsBox">办公群 / 开发群 分开不混 · 不经掌舵人转话 · 内部面不公开</div></section>
+<section id="groupThreadsFace" class="glass"><h3>内部两群话题串</h3><div id="groupThreadsBox">分开不混 · @点名可回话 · 不经掌舵人转话</div></section>
+<section id="groupAcksFace" class="glass"><h3>内部两群回执</h3><div id="groupAcksBox">未确认P0 · 分开不混 · 不经掌舵人转话</div></section>
+<section id="groupDutyFace" class="glass"><h3>内部两群值班交接</h3><div id="groupDutyBox">值班交接 · 静默时段P0穿透 · 分开不混 · 不经掌舵人转话</div></section>
+<section id="groupAnnounceFace" class="glass"><h3>内部两群公告 · 决策板</h3><div id="groupAnnounceBox">公告回执 · 决策待入脑明标 · 分开不混 · 不经掌舵人转话</div></section>
+</body></html>

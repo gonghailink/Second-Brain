@@ -1,8 +1,12 @@
-# Cockpit Jarvis fusion dev v13 (local, 2026-12-27)
+# cockpit-jarvis27-20261227
 
-续开发（承 cockpit-jarvis12-20261227，掌舵人令：驾驶舱未开发完不部署）：
-- 军师双势四层面：顶边军师钮；junshiLayers 四层（个人判官/普通公司/上市公司/国家八维），团队内部面、永不公开（teamInternal=true、public=false）。
-- 证据闸：junshiAssess 只认带来源标签的数字，无标签数拒绝并计数（untaggedRejected）；≥3 路带标签证据判定过、1–2 路待补、0 路不过，缺信号明标不捏造。
-- 观势问答面：guanshiAsk 本地预览，命中也只给待补（须三路三角后才下结论），空问拒；命令面新增 junshi（runCommand 映 junshiBox）。
-定版口径不变：Jarvis × dynamic glass × living brain；顶边 🧠Nexus Prime+时钟/日期/天气；中心大脑永不换；星=知识点、无装饰环；矩阵社交输入钮锁显+每日解锁提醒；默认主人、默认英文中文可选；会议/开发模式；双群 office/dev；十二图两类；BYO-Key 一输入口用户层；管理员超集；个人中心/数据主权/通知/市场与商店分开；工作台 6+1 证据闸；意义检索全语言网关预览；会员购买同源 `/cockpit/membership`，收费关，客户端零外露会员/总线地址。
-边界：本地开发，未部署、未推仓，军师/观势未接总线引擎（wiredToBus=false、sellable=false 明标），charged=False，sellable=0，deployed=False，真数未翻（会员0/15、军师0/31、语义0/68、备份0/4）。
+驾驶舱全息贾维斯照图纸续开发（本地，未部署）。承 v26，深化内部两个群公告与决策板（办公群+开发群分开不混、掌舵人双群可见、不经掌舵人转话）。
+
+新增真生效（node 实跑）：
+- 公告 postGroupAnnouncement/ackGroupAnnouncement/groupAnnouncementBoard：成员可发、非成员/空文/public 拒，公告带回执 pending、全员回执 allAcked，双群分别计数 mixed=false；
+- 决策板 recordGroupDecision/groupDecisionBoard：决策明标 pending_brain_write、written=false 不冒充入脑，待入脑数实算；
+- 界面新增内部两群公告·决策板玻璃面；命令面新增 groupannounce（共23件）。
+
+定版不变：全息贾维斯才是驾驶舱、Jarvis×动态玻璃×活大脑、中心大脑旋转永不换、星=知识点无装饰环、矩阵社交 Off·reserved 灰锁、默认主人/英文、会员同源内购买地址不外露、收费关、左栏六大类/右栏四档图表/设置显示总入口、内部两群分开不混、五灯一门四面、ERP 半自动三档。
+
+边界照实：本地开发，未部署（驾驶舱未开发完不部署）、未推仓，charged=False、sellable=0、deployed=False，真数未翻（会员0/15、军师0/31、语义0/68、备份0/4 = 0/118）；总线撤退仍 local_ready_production_not_cut，不冒充已撤退。

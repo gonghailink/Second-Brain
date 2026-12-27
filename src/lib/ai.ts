@@ -329,19 +329,30 @@ export async function chatComplete(
   // upstream to burn a call on a shape no shipped caller uses. Every
   // caller sends system/user only; assistant stays allowed for a future
   // few-shot caller. Anything else fails closed before any call.
-  if (!Array.isArray(opts.messages) || opts.messages.length === 0 || opts.messages.some(m => (m?.role !== "system" && m?.role !== "user" && m?.role !== "assistant") || typeof m?.content !== "string" || m.content.trim() === "")) throw new Error("chatComplete: messages must not be blank and roles must be system, user or assistant");
+  if (!Array.isArray(opts.messages) || opts.messages.length === 0) throw new Error("chatComplete: messages must not be blank and roles must be system, user or assistant");
+  // Brain blueprint body30: body21/body27 validated role and total size,
+  // but the caller's objects were forwarded as-is — extra fields (a huge
+  // name, tool_calls) rode upstream uncounted, and a getter-backed
+  // role/content was read once for validation and again for sending, so
+  // the sent message could differ from the validated one entirely.
+  // Snapshot role/content exactly once (Array.from also fills sparse
+  // holes with undefined so they fail below instead of forwarding as
+  // null); validation and both send paths use only the snapshot. Every
+  // shipped caller sends plain {role, content} objects.
+  const messages: ChatMessage[] = Array.from(opts.messages, m => ({ role: m?.role as string, content: m?.content as string }));
+  if (messages.some(m => (m.role !== "system" && m.role !== "user" && m.role !== "assistant") || typeof m.content !== "string" || m.content.trim() === "")) throw new Error("chatComplete: messages must not be blank and roles must be system, user or assistant");
   // Brain blueprint body27: count/total-size ceiling (see constants).
-  if (opts.messages.length > MAX_CHAT_MESSAGES || opts.messages.reduce((sum, m) => sum + m.content.length, 0) > MAX_CHAT_MESSAGE_CHARS) throw new Error(`chatComplete: messages must be at most ${MAX_CHAT_MESSAGES} totalling ${MAX_CHAT_MESSAGE_CHARS} chars`);
+  if (messages.length > MAX_CHAT_MESSAGES || messages.reduce((sum, m) => sum + m.content.length, 0) > MAX_CHAT_MESSAGE_CHARS) throw new Error(`chatComplete: messages must be at most ${MAX_CHAT_MESSAGES} totalling ${MAX_CHAT_MESSAGE_CHARS} chars`);
   if (!Number.isInteger(opts.maxTokens) || opts.maxTokens < 1 || opts.maxTokens > MAX_CHAT_MAX_TOKENS) throw new Error(`chatComplete: maxTokens must be a positive integer up to ${MAX_CHAT_MAX_TOKENS}`);
   if (config.CHAT_PROVIDER === "external" && !externalModel.startsWith("@cf/")) {
     const chatApiBase = cleanExternalBase(config.CHAT_API_BASE, "chatComplete: CHAT_API_BASE");
-    return chatExternal(env, { ...config, CHAT_API_BASE: chatApiBase }, { ...opts, externalModel });
+    return chatExternal(env, { ...config, CHAT_API_BASE: chatApiBase }, { ...opts, externalModel, messages });
   }
   // Workers AI path: the shipped model by default; under an external
   // provider, a slot held back by a "@cf/" external model uses that model.
   const model = config.CHAT_PROVIDER === "external" ? externalModel : modelOpt;
   const stream = await withWorkersTimeout(env.AI.run(model as any, {
-    messages: opts.messages,
+    messages,
     max_tokens: opts.maxTokens,
     stream: true,
   }), WORKERS_CHAT_TIMEOUT_MS, "chatComplete");
@@ -534,13 +545,21 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // non-empty array (chunks, or the one/two-text wrappers); anything else
   // fails closed before any call.
   if (!Array.isArray(texts) || texts.length === 0) throw new Error("embedMany: texts must be a non-empty array");
+  // Brain blueprint body30: same snapshot hole as chatComplete — the
+  // caller's array was re-read for validation, totals and every batch
+  // slice, so a getter-backed element (or a mutation between batches)
+  // could send a text that was never validated. Snapshot once
+  // (Array.from fills sparse holes with undefined so they fail the
+  // blank check instead of embedding as null); everything below uses
+  // only the snapshot.
+  const snapshot: string[] = Array.from(texts);
   // Brain blueprint body4: a blank text has no meaning to embed; pairing it
   // with a vector would poison recall and burn quota. Reject before any call.
-  for (const text of texts) {
+  for (const text of snapshot) {
     if (typeof text !== "string" || text.trim() === "") throw new Error("embedMany: refusing to embed blank text");
   }
   // Brain blueprint body28: count/total-size ceiling (see constants).
-  if (texts.length > MAX_EMBED_TEXTS || texts.reduce((sum, t) => sum + t.length, 0) > MAX_EMBED_TEXT_CHARS) throw new Error(`embedMany: texts must be at most ${MAX_EMBED_TEXTS} totalling ${MAX_EMBED_TEXT_CHARS} chars`);
+  if (snapshot.length > MAX_EMBED_TEXTS || snapshot.reduce((sum, t) => sum + t.length, 0) > MAX_EMBED_TEXT_CHARS) throw new Error(`embedMany: texts must be at most ${MAX_EMBED_TEXTS} totalling ${MAX_EMBED_TEXT_CHARS} chars`);
   // Brain blueprint body5: config/kind are validated before any call, not
   // after quota is burned. A non-positive or fractional EMBEDDING_DIM would
   // truncate external vectors to an empty/short prefix (silent recall
@@ -571,8 +590,8 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   const size = external ? 25 : embedBatchSize(embeddingModel);
   const out: number[][] = [];
   let workersDim: number | undefined;
-  for (let i = 0; i < texts.length; i += size) {
-    const batch = texts.slice(i, i + size);
+  for (let i = 0; i < snapshot.length; i += size) {
+    const batch = snapshot.slice(i, i + size);
     if (external) {
       out.push(...(await embedExternalBatch(batch, env, { ...config, EMBEDDING_MODEL: embeddingModel, EMBEDDING_API_BASE: embeddingApiBase }, kind)));
       continue;

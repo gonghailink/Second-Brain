@@ -287,4 +287,18 @@ describe("embedMany() external provider (fork patch #3)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);
   });
+  it("brain body30: texts snapshot once, getter second-reads and sparse holes never reach upstream", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [1, 0] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    let reads = 0;
+    const evil: string[] = [];
+    Object.defineProperty(evil, "0", { enumerable: true, get: () => (++reads <= 1 ? "a" : "x".repeat(3 * 1024 * 1024)) });
+    evil.length = 1;
+    await embedMany(evil, env, EXTERNAL);
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).input).toEqual(["a"]);
+    const sparse: string[] = [];
+    sparse.length = 1;
+    await expect(embedMany(sparse, env, EXTERNAL)).rejects.toThrow(/blank text/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

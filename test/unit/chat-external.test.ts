@@ -112,6 +112,26 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(fetchMock.mock.calls[0][1].headers).toEqual(expect.objectContaining({ Authorization: "Bearer good-key" }));
   });
 
+  it("brain body30: messages snapshot once, extra fields and getter second-reads never reach upstream", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    let reads = 0;
+    const evil: any = { name: "x".repeat(100000), tool_calls: [{ id: "1" }] };
+    Object.defineProperty(evil, "role", { enumerable: true, get: () => (++reads <= 1 ? "user" : "tool") });
+    Object.defineProperty(evil, "content", { enumerable: true, get: () => (reads <= 1 ? "hello" : "y".repeat(300000)) });
+    await chatComplete(env, EXTERNAL, { ...OPTS, messages: [evil] });
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).messages).toEqual([{ role: "user", content: "hello" }]);
+    // A sparse hole is no message at all, not a null forwarded upstream.
+    const sparse: any[] = [];
+    sparse.length = 1;
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, messages: sparse })).rejects.toThrow(/messages must not be blank/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // The Workers path sends the same clean snapshot.
+    const held = makeTestEnv();
+    await chatComplete(held, DEFAULTS, { ...OPTS, messages: [{ role: "user", content: "hello", name: "x" } as any] });
+    expect(vi.mocked(held.AI.run).mock.calls[0][1].messages).toEqual([{ role: "user", content: "hello" }]);
+  });
+
   it("throws before any fetch when neither chat nor embedding key is set", async () => {
     const fetchMock = stubChatFetch("ok");
     const env = makeTestEnv();

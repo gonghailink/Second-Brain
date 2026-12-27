@@ -331,8 +331,12 @@ function rememberFor(aiId,note){const a=state.aiMembers[aiId];if(!a||!note)retur
 function memoryOf(aiId){const a=state.aiMembers[aiId];return a?a.memory.slice():[];}
 function memoriesSeparate(){const ids=Object.keys(state.aiMembers);
  return ids.every(id=>ids.every(o=>o===id||state.aiMembers[id].memory!==state.aiMembers[o].memory));}
-function setChartPref(type,source){if(typeof CHART_TYPES!=='undefined'&&!CHART_TYPES.includes(type))return null;
- state.chartPref={type,source:source||state.chartPref.source,remembered:'server-preview'};
+function setChartPref(type,source){const id=typeof type==='string'?type.trim():(type&&typeof type.id==='string'?type.id.trim():'');
+ if(!CHART_TYPES.some(c=>c.id===id))return null;
+ const src=(source===undefined||source===null||source==='')?(state.chartPref.source||state.chartSource||'mother'):source;
+ if(!['mother','user'].includes(src))return null;
+ state.chartPref={type:id,source:src,remembered:'server-preview'};
+ state.chart=id;state.chartSource=src;persist();
  return Object.assign({},state.chartPref);}
 function chartTags(freshness){const f=['fresh','stale','unknown'].includes(freshness)?freshness:'unknown';
  return {baweiColour:f==='fresh'?'green':f==='stale'?'amber':'grey',freshness:f,sourceLabel:true};}

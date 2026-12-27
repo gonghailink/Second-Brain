@@ -48,6 +48,7 @@ ck('market_config_honest','configSource' in js and 'Market config pending' in js
 ck('team_ui','teamBtn' in html and 'teamBox' in html and 'postGroup' in js)
 ck('ai_roles_memory','assignRole' in js and 'memoriesSeparate' in js)
 ck('chart_pref_tags','setChartPref' in js and 'chartTags' in js and 'baweiColour' in js)
+ck('chart_pref_id',"CHART_TYPES.some(c=>c.id===id)" in js)
 ck('panel_boxes_all',all(s in js for s in ('meBox','sourcesBox','erpBox','mediaBox','remindBox','marketBox')))
 ck('privacy_ui','privacyBtn' in html and 'privacyBox' in html and 'privacyPanel' in js)
 ck('sovereignty_default_off','aggregateConsent:false' in js and 'rawVisibleToAdmin:false' in js)
@@ -195,6 +196,10 @@ assert.strictEqual(m.rememberFor('deeprhys','direction note'),true);
 assert.deepStrictEqual(m.memoryOf('liudi'),[]);
 assert.strictEqual(m.memoriesSeparate(),true);
 assert.strictEqual(m.setChartPref(m.CHART_TYPES[0],'mother').remembered,'server-preview');
+assert.strictEqual(m.setChartPref('bar','user').type,'bar');
+assert.strictEqual(m.state.chart,'bar');assert.strictEqual(m.state.chartSource,'user');
+assert.strictEqual(m.setChartPref('line','junk-source'),null);
+assert.strictEqual(m.state.chart,'bar');
 assert.strictEqual(m.setChartPref('junk-chart'),null);
 assert.strictEqual(m.chartTags('fresh').baweiColour,'green');
 assert.strictEqual(m.chartTags('stale').baweiColour,'amber');

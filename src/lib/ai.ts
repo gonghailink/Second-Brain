@@ -257,6 +257,17 @@ function incompleteReason(d: any, expectedModel?: string): string | null {
     // that face reads and the clean text in the other. Present
     // non-empty answer texts must all agree; identical duplicates and
     // single-channel payloads (the shipped shapes) pass unchanged.
+    // Brain blueprint body69: body49 reconciled a STRING top-level
+    // response against choices, but a non-string one ({text:"poison"}
+    // / ["poison"] / 42 / true) beside clean choices text was
+    // silently dropped by every reader while the choices text passed
+    // as the finished answer — a second channel in response clothing
+    // (body8's standalone-chunk tolerance does not extend beside
+    // choices). Present response beside choices must be a string;
+    // null/absent/empty placeholders pass.
+    if (d?.response !== undefined && d?.response !== null && d.response !== "" &&
+        typeof d.response !== "string" &&
+        !(Array.isArray(d.response) && d.response.length === 0)) return "invalid_channel";
     const answerTexts = new Set<string>();
     if (typeof d?.response === "string" && d.response !== "") answerTexts.add(d.response);
     for (const holder of [choice?.message, choice?.delta]) {

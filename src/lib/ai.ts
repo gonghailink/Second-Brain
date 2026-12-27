@@ -658,13 +658,25 @@ export function workersRetryDelayMs(e: unknown, attempt: number): number {
   return Math.max(floor, Math.min(hint, MAX_RETRY_AFTER_MS));
 }
 
+// Brain blueprint body87: body83-86 retries waited a fixed 200/400ms
+// (or the capped Retry-After), so every concurrent brain write/recall
+// that hit the same 429/503 blip retried in lockstep and re-collided
+// with the limiter together. Add bounded jitter on top of the delay
+// — never below it, so a Retry-After hint is still honoured in full
+// — capped at +250ms so the capped hint cannot stall the caller.
+export function jitterRetryDelayMs(delayMs: number, rand: () => number = Math.random): number {
+  const r = rand();
+  const unit = Number.isFinite(r) ? Math.min(Math.max(r, 0), 1) : 0;
+  return delayMs + Math.floor(unit * Math.min(250, delayMs / 2));
+}
+
 async function runWorkers<T>(env: Env, model: string, input: unknown, timeoutMs: number, label: string): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await withWorkersTimeout(env.AI.run(model as any, input as any), timeoutMs, label) as T;
     } catch (e) {
       if (attempt >= WORKERS_RETRY_ATTEMPTS || !transientWorkersError(e)) throw e;
-      await new Promise(resolve => setTimeout(resolve, workersRetryDelayMs(e, attempt)));
+      await new Promise(resolve => setTimeout(resolve, jitterRetryDelayMs(workersRetryDelayMs(e, attempt))));
     }
   }
 }
@@ -1203,7 +1215,7 @@ async function fetchExternal(url: string, init: Omit<RequestInit, "signal">, tim
       if (!(e instanceof TypeError) || attempt === EXTERNAL_RETRY_ATTEMPTS) throw e;
       lastError = e;
     }
-    await new Promise(resolve => setTimeout(resolve, delay));
+    await new Promise(resolve => setTimeout(resolve, jitterRetryDelayMs(delay)));
   }
   throw lastError;
 }

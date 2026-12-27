@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { chatComplete, embedMany, workersRetryDelayMs } from "../../src/lib/ai";
+import { chatComplete, embedMany, workersRetryDelayMs, jitterRetryDelayMs } from "../../src/lib/ai";
 import { DEFAULTS } from "../../src/config";
 import { makeTestEnv } from "../helpers/make-env";
 
@@ -69,5 +69,17 @@ describe("Workers AI transient retry (brain84)", () => {
     expect(workersRetryDelayMs(Object.assign(new Error("429"), { retryAfterMs: 60000 }), 1)).toBe(5000);
     expect(workersRetryDelayMs(Object.assign(new Error("429"), { retryAfter: -5 }), 2)).toBe(400);
     expect(workersRetryDelayMs(Object.assign(new Error("429"), { headers: new Headers({ "retry-after": "3" }) }), 1)).toBe(3000);
+  });
+
+  // Brain87: jitter spreads lockstep retries, never below the delay
+  // (Retry-After honoured in full), bounded at +250ms.
+  it("jitter only adds, bounded, garbage rand ignored", () => {
+    expect(jitterRetryDelayMs(200, () => 0)).toBe(200);
+    expect(jitterRetryDelayMs(200, () => 1)).toBe(300);
+    expect(jitterRetryDelayMs(5000, () => 1)).toBe(5250);
+    expect(jitterRetryDelayMs(2000, () => 0.5)).toBe(2125);
+    expect(jitterRetryDelayMs(400, () => Number.NaN)).toBe(400);
+    expect(jitterRetryDelayMs(400, () => 99)).toBe(600);
+    expect(jitterRetryDelayMs(400, () => -1)).toBe(400);
   });
 });

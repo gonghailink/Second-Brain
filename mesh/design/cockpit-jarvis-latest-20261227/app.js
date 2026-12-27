@@ -44,9 +44,12 @@ const POINTS=[
  {id:'groups',title:'Groups',links:['erp']},
  {id:'erp',title:'ERP',links:[]}];
 function starPos(i,n){const a=i/n*6.283185307,r=170+(i%3)*55;return{x:Math.cos(a)*r,y:Math.sin(a)*r*.62};}
-function filterPoints(query){const q=String(query||'').trim().toLowerCase();state.starQuery=q;
- if(!q)return POINTS.slice();
- return POINTS.filter(p=>p.id.toLowerCase().includes(q)||p.title.toLowerCase().includes(q));}
+function pointCopy(p){return{id:p.id,title:p.title,links:(p.links||[]).slice()};} // star_point_alias_gate: stars are knowledge points, never handed out live or forged
+function filterPoints(query){if(query===undefined||query===null)query='';
+ if(typeof query!=='string'||query.length>200||/[\u0000-\u001f\u007f]/.test(query))return[];
+ const q=query.trim().toLowerCase();state.starQuery=q;
+ if(!q)return POINTS.map(pointCopy);
+ return POINTS.filter(p=>p.id.toLowerCase().includes(q)||p.title.toLowerCase().includes(q)).map(pointCopy);}
 function relationshipLinks(){const out=[];const idx={};POINTS.forEach((p,i)=>idx[p.id]=i);
  POINTS.forEach(p=>(p.links||[]).forEach(t=>{if(idx[t]!==undefined)out.push({from:p.id,to:t,fromPos:starPos(idx[p.id],POINTS.length),toPos:starPos(idx[t],POINTS.length)});}));
  return out;}
@@ -61,9 +64,9 @@ function askBrain(text,answer){const q=typeof text==='string'?text.trim():'';if(
   :{role:'brain',private:true,status:'pending',error:'brain_answer_source_required',text:'waiting for brain source',source:null,observed_at:null,star:hit?hit.id:null};
  state.chat.push({role:'owner',text:q},reply);if(state.chat.length>200)state.chat.splice(0,state.chat.length-200);return reply;}
 
-function neighbours(id){const p=POINTS.find(x=>x.id===id);if(!p)return[];
+function neighbours(id){if(typeof id!=='string')return[];const p=POINTS.find(x=>x.id===id);if(!p)return[];
  const out=new Set(p.links||[]);POINTS.forEach(x=>{if((x.links||[]).includes(id))out.add(x.id);});
- return [...out].map(x=>POINTS.find(p2=>p2.id===x)).filter(Boolean);}
+ return [...out].map(x=>POINTS.find(p2=>p2.id===x)).filter(Boolean).map(pointCopy);}
 function setMode(mode){state.mode=(mode==='development')?'development':'meeting';
 if(typeof document!=='undefined'){document.getElementById('modeBtn').textContent=cockpitT(state.mode);
   document.body.dataset.mode=state.mode;}
@@ -71,9 +74,9 @@ if(typeof document!=='undefined'){document.getElementById('modeBtn').textContent
 function previewTier(id){const t=TIERS.find(x=>x.id===id);if(!t)return null;
  state.previewTier=t.id;return {tier:t.id,price:tierPrice(t.id),charging:'off',previewOnly:true};}
 function clearChat(){state.chat=[];if(typeof document!=='undefined')renderChat();return 0;}
-function nextStar(dir){const ids=filterPoints(state.starQuery||'').map(p=>p.id);
+function nextStar(dir){if(dir!==1&&dir!==-1)return null;const ids=filterPoints(state.starQuery||'').map(p=>p.id);
  if(!ids.length)return null;let i=ids.indexOf(state.selectedStar);
- i=(i+(dir<0?-1:1)+ids.length)%ids.length;return selectStar(POINTS.find(p=>p.id===ids[i]));}
+ i=(i+dir+ids.length)%ids.length;return selectStar(ids[i]);}
 function togglePin(id){if(!POINTS.find(p=>p.id===id))return null;const i=state.pinned.indexOf(id);
  if(i>=0)state.pinned.splice(i,1);else state.pinned.push(id);
  if(typeof document!=='undefined')document.querySelectorAll('.star').forEach(el=>el.classList.toggle('pinned',state.pinned.includes(el.dataset.id)));
@@ -147,10 +150,11 @@ function showPanel(title,body,boxId){if(typeof document==='undefined')return;
  document.getElementById('panelBody').textContent=body||'';
  ['settingsBox','membershipBox','groupsBox','teamBox','helpBox','chartBox','keyBox','meBox','sourcesBox','erpBox','mediaBox','remindBox','marketBox','workBox','meaningBox','junshiBox','statusBox','privacyBox','notifyBox','displayBox'].forEach(id=>document.getElementById(id).hidden=id!==boxId);
  panel.hidden=false;}
-function selectStar(p){state.selectedStar=p.id;
+function selectStar(input){const id=typeof input==='string'?input:(input&&typeof input==='object'&&typeof input.id==='string'?input.id:null);
+ const p=id?POINTS.find(x=>x.id===id):null;if(!p)return null;state.selectedStar=p.id;
 if(typeof document!=='undefined'){showPanel(p.title,'Knowledge point: '+p.title,null);
-  document.querySelectorAll('.star').forEach(el=>el.classList.toggle('selected',el.dataset.id===p.id));const nb=document.getElementById('neighbours');nb.innerHTML='';const h=document.createElement('p');h.textContent=cockpitT('neighbours');nb.appendChild(h);neighbours(p.id).forEach(n=>{const b=document.createElement('button');b.className='nb';b.textContent=n.title;b.onclick=()=>selectStar(n);nb.appendChild(b);});const pin=document.createElement('button');pin.textContent=state.pinned.includes(p.id)?cockpitT('unpin'):cockpitT('pin');pin.onclick=()=>{togglePin(p.id);selectStar(p);};nb.appendChild(pin);}
- return p;}
+  document.querySelectorAll('.star').forEach(el=>el.classList.toggle('selected',el.dataset.id===p.id));const nb=document.getElementById('neighbours');nb.innerHTML='';const h=document.createElement('p');h.textContent=cockpitT('neighbours');nb.appendChild(h);neighbours(p.id).forEach(n=>{const b=document.createElement('button');b.className='nb';b.textContent=n.title;b.onclick=()=>selectStar(n);nb.appendChild(b);});const pin=document.createElement('button');pin.textContent=state.pinned.includes(p.id)?cockpitT('unpin'):cockpitT('pin'); pin.onclick=()=>{togglePin(p.id);selectStar(p.id);};nb.appendChild(pin);}
+ return pointCopy(p);}
 function applySkin(s){state.skin=cleanSkin(s,state.skin);
 if(typeof document!=='undefined'){const core=document.getElementById('core');
   core.style.boxShadow='0 0 '+(40+state.skin.light)+'px #3b82f666';

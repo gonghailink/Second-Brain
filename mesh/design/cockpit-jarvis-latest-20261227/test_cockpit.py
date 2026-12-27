@@ -848,6 +848,32 @@ const evStored=m.state.unifiedEvents[m.state.unifiedEvents.length-1];
 assert.strictEqual(evStored.type,'alias_gate_event');assert.strictEqual(evStored.seq,evSeq);
 assert.strictEqual(evStored.payload.n,1);assert.strictEqual(evStored.payload.nested.x,'orig');
 assert.strictEqual(m.emitUnifiedEvent('normal_event',{ok:1}).ok,true);
+const starQueryBefore=m.state.starQuery;
+assert.deepStrictEqual(m.filterPoints({toString:()=>'junshi'}),[]);
+assert.deepStrictEqual(m.filterPoints(123),[]);
+assert.deepStrictEqual(m.filterPoints('x'.repeat(5000)),[]);
+assert.deepStrictEqual(m.filterPoints('bad\\u0000query'),[]);
+assert.strictEqual(m.state.starQuery,starQueryBefore);
+const starHits=m.filterPoints('');assert.strictEqual(starHits.length,8);
+starHits[0].title='FORGED';starHits[0].links.push('erp');
+assert.strictEqual(m.POINTS[0].title,'八维');assert.deepStrictEqual(m.POINTS[0].links,['junshi','guanshi']);
+const nbGate=m.neighbours('junshi');assert.ok(nbGate.length>0);
+nbGate[0].title='FORGED2';nbGate[0].links.push('evil');
+assert.notStrictEqual(m.POINTS.find(p=>p.id===nbGate[0].id).title,'FORGED2');
+assert.deepStrictEqual(m.neighbours({toString:()=>'junshi'}),[]);
+assert.deepStrictEqual(m.neighbours('nope'),[]);
+const selBefore=m.state.selectedStar;
+assert.strictEqual(m.selectStar({id:'evil',title:'Evil',links:[]}),null);
+assert.strictEqual(m.selectStar(null),null);
+assert.strictEqual(m.selectStar(123),null);
+assert.strictEqual(m.state.selectedStar,selBefore);
+const selGate=m.selectStar({id:'junshi',title:'FORGED3',links:['evil']});
+assert.strictEqual(selGate.title,'军师');assert.strictEqual(m.state.selectedStar,'junshi');
+selGate.title='FORGED4';selGate.links.push('erp');
+assert.strictEqual(m.POINTS.find(p=>p.id==='junshi').title,'军师');
+assert.deepStrictEqual(m.POINTS.find(p=>p.id==='junshi').links,['guanshi']);
+assert.strictEqual(m.nextStar('junk'),null);assert.strictEqual(m.state.selectedStar,'junshi');
+assert.ok(m.nextStar(1).id);assert.ok(m.nextStar(-1).id);
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -933,6 +959,7 @@ ck('group_board_alias_gate','group_board_alias_gate' in js and 'groupTextBad' in
 ck('group_message_alias_gate','group_message_alias_gate' in js and 'groupMessageCopy(m)' in js and 'g.messages.slice()' not in js)
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
 ck('unified_event_alias_gate','unified_event_alias_gate' in js and 'unifiedEventCopy(ev)' in js and "String(type||'')" not in js)
+ck('star_point_alias_gate','star_point_alias_gate' in js and 'pointCopy(p)' in js and 'filterPoints(query){const q=String' not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

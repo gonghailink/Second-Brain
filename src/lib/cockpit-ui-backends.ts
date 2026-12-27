@@ -65,6 +65,9 @@ import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
 import { fetchChartSource } from "./chart-source-fetch-core";
 import { getSoundPref, setSoundPref } from "./sound-pref-core";
+import {
+  clearLanguagePref, getLanguagePref, setLanguagePref,
+} from "./language-pref-core";
 
 type Ctx = { session: CockpitSession };
 
@@ -105,6 +108,29 @@ export function buildCockpitBackends(env: Env): UiBackends {
           db, session.userId, args[0],
         );
         return { ok: true, sound_enabled, scope: "own_user" };
+      },
+      // Language preference face: own-row language_prefs only
+      // (用户级语言一人一行换设备不丢; no row = follow default,
+      // twelve-code whitelist write, language has no member switch).
+      get_language_pref: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        return {
+          ok: true,
+          ui_language: await getLanguagePref(db, session.userId),
+          scope: "own_user",
+        };
+      },
+      set_language_pref: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const { ui_language } = await setLanguagePref(
+          db, session.userId, args[0],
+        );
+        return { ok: true, ui_language, scope: "own_user" };
+      },
+      clear_language_pref: async (...args: unknown[]) => {
+        const { session } = ctxOf(args);
+        const { ui_language } = await clearLanguagePref(db, session.userId);
+        return { ok: true, ui_language, scope: "own_user" };
       },
       check: async () => {
         const row = await db.prepare("SELECT 1 AS ok").first<{ ok: number }>();

@@ -2857,17 +2857,25 @@ function readStoredLocale() {
 }
 
 function syncLocaleFromServer() {
-  // Server copy (UI_LANGUAGE in GET /config) wins over localStorage so the
-  // choice survives device/cache changes. Reload at most once per session.
+  // Own-row server copy (health get_language_pref, language_prefs
+  // one row per user) wins over localStorage so the choice survives
+  // device/cache changes and never overwrites another user (the old
+  // shared UI_LANGUAGE config row was admin-only, last writer won).
+  // No own row (ui_language null) = keep local/team default.
+  // Reload at most once per session.
   try {
     if (typeof WORKER_URL === 'undefined' || typeof AUTH_TOKEN === 'undefined' || !AUTH_TOKEN) return
     if (sessionStorage.getItem('sb-locale-synced')) return
     sessionStorage.setItem('sb-locale-synced', '1')
   } catch (_) { return }
-  fetch(`${WORKER_URL}/config`, { headers: { Authorization: `Bearer ${AUTH_TOKEN}` } })
+  fetch('/cockpit/api/call', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ column: 'health', method: 'get_language_pref', args: [] }),
+  })
     .then((r) => (r.ok ? r.json() : null))
     .then((data) => {
-      const server = data && data.config && data.config.UI_LANGUAGE
+      const server = data && data.result && data.result.ui_language
       if (SB_SUPPORTED_LOCALES.includes(server) && server !== currentLocale) {
         try { localStorage.setItem(SB_LOCALE_KEY, server) } catch (_) {}
         location.reload()
@@ -2893,14 +2901,15 @@ function initI18n(forceLocale) {
 
 async function setLocale(loc) {
   if (!SB_SUPPORTED_LOCALES.includes(loc)) return
-  // Persist server-side first (PATCH /config UI_LANGUAGE); on any failure
-  // fall back to local-only so the switch still works offline/non-admin.
+  // Persist own row first (health set_language_pref); on any failure
+  // fall back to local-only so the switch still works offline.
+  // Language is a basic feature: no membership switch on this face.
   try {
     if (typeof WORKER_URL !== 'undefined' && typeof AUTH_TOKEN !== 'undefined' && AUTH_TOKEN) {
-      await fetch(`${WORKER_URL}/config`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${AUTH_TOKEN}` },
-        body: JSON.stringify({ UI_LANGUAGE: loc }),
+      await fetch('/cockpit/api/call', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ column: 'health', method: 'set_language_pref', args: [loc] }),
       })
     }
   } catch (_) {

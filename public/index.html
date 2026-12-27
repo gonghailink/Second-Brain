@@ -1799,7 +1799,7 @@ document.querySelectorAll('.mention-pick').forEach(function(b){b.addEventListene
 <p>拖节点排版，改档位价格与开关，导出配置先校验后落会员系统；停售 sellable=0、未收费，用户只在驾驶舱购买、会员地址不暴露。</p>
 <div id="mvc-board" style="position:relative;min-height:260px;border:1px solid currentColor;border-radius:12px;overflow:hidden"></div>
 <div id="mvc-tiers"></div>
-<button type="button" id="mvc-export">校验并导出配置</button>
+<button type="button" id="mvc-export">校验并导出配置</button><button type="button" id="mvc-save">校验并保存到会员系统</button>
 <pre id="mvc-out" role="status" aria-live="polite"></pre>
 </section>
 <script>
@@ -1808,16 +1808,19 @@ var NODES=[["catalog","目录"],["subscription","订阅"],["entitlement","开关
 var EDGES=[["catalog","subscription"],["subscription","entitlement"],["payment","subscription"],["payment","invoice"],["subscription","overdue"],["entitlement","bus_ticket"],["cockpit_buy","payment"]];
 var RESERVED=["matrix","call","strategist_api"];
 var tiers=["free","entry","medium","advanced"].map(function(id){return{id:id,price_cents:null,switches:["data"]};});
-function applyCatalogue(c){if(!c||!Array.isArray(c.tiers))return false;c.tiers.forEach(function(row){var t=tiers.find(function(x){return x.id===(row.tier||row.id);});if(t)t.price_cents=Number.isInteger(row.price_cents)?row.price_cents:null;});renderTiers();return true;}
+var loaded={};function applyCatalogue(c){if(!c||!Array.isArray(c.tiers))return false;c.tiers.forEach(function(row){var t=tiers.find(function(x){return x.id===(row.tier||row.id);});if(t){t.price_cents=Number.isInteger(row.price_cents)?row.price_cents:null;loaded[t.id]=t.price_cents;}});renderTiers();return true;}
 function loadCatalogue(f){return (f||fetch)("/cockpit/api/membership/catalogue").then(function(r){if(!r.ok)throw new Error("catalogue");return r.json();}).then(applyCatalogue).catch(function(){renderTiers();return false;});}
 var board=document.getElementById("mvc-board"); if(!board) return;
 NODES.forEach(function(n,i){var d=document.createElement("div");d.textContent=n[1];d.dataset.node=n[0];d.draggable=true;d.style.cssText="position:absolute;padding:8px 12px;border:1px solid currentColor;border-radius:999px;cursor:grab;left:"+(20+(i%4)*180)+"px;top:"+(20+Math.floor(i/4)*110)+"px";d.addEventListener("dragend",function(e){d.style.left=Math.max(0,e.offsetX)+"px";d.style.top=Math.max(0,e.offsetY)+"px";});board.appendChild(d);});
 var box=document.getElementById("mvc-tiers");
 function renderTiers(){box.innerHTML="";tiers.forEach(function(t){var l=document.createElement("label");l.textContent=t.id+" 价格(分) ";var inp=document.createElement("input");inp.type="number";inp.min="0";inp.value=t.price_cents===null?"":t.price_cents;inp.placeholder="—";inp.dataset.tier=t.id;l.appendChild(inp);box.appendChild(l);});}
 renderTiers();loadCatalogue();
-function validate(g){if(g.sellable!==0||g.charging!==false)return "stop_sale";if(g.buy_surface!=="cockpit_only"||g.address_exposed)return "surface";for(var i=0;i<g.tiers.length;i++){var t=g.tiers[i];if(!Number.isInteger(t.price_cents)||t.price_cents<0)return "price";if(t.switches.some(function(x){return RESERVED.indexOf(x)>=0;}))return "reserved";}return "ok";}
+function validate(g){if(g.sellable!==0||g.charging!==false)return "stop_sale";if(g.buy_surface!=="cockpit_only"||g.address_exposed)return "surface";for(var i=0;i<g.tiers.length;i++){var t=g.tiers[i];if(!Number.isInteger(t.price_cents)||t.price_cents<0)return "price";if(t.id==="free"&&t.price_cents!==0)return "free_fixed";if(t.switches.some(function(x){return RESERVED.indexOf(x)>=0;}))return "reserved";}return "ok";}
 document.getElementById("mvc-export").addEventListener("click",function(){document.querySelectorAll("#mvc-tiers input").forEach(function(inp){var t=tiers.find(function(x){return x.id===inp.dataset.tier;});t.price_cents=Number(inp.value);});var g={nodes:NODES.map(function(n){return{id:n[0]};}),edges:EDGES,tiers:tiers,sellable:0,charging:false,buy_surface:"cockpit_only",address_exposed:false};var v=validate(g);document.getElementById("mvc-out").textContent=v==="ok"?JSON.stringify(g,null,1):"拒绝："+v;});
-window.__mvcValidate=validate;window.__mvcApplyCatalogue=applyCatalogue;window.__mvcLoadCatalogue=loadCatalogue;window.__mvcTiers=function(){return tiers;};
+function collect(){document.querySelectorAll("#mvc-tiers input").forEach(function(inp){var t=tiers.find(function(x){return x.id===inp.dataset.tier;});if(t)t.price_cents=inp.value===""?null:Number(inp.value);});return{nodes:NODES.map(function(n){return{id:n[0]};}),edges:EDGES,tiers:tiers,sellable:0,charging:false,buy_surface:"cockpit_only",address_exposed:false};}
+function save(f){var g=collect();var v=validate(g);var out=document.getElementById("mvc-out");if(v!=="ok"){out.textContent="拒绝："+v;return Promise.resolve(false);}var changes=tiers.filter(function(t){return t.id!=="free"&&loaded[t.id]!==t.price_cents;}).map(function(t){return{field:"tier:"+t.id,value:t.price_cents};});if(!changes.length){out.textContent="无变化，未保存";return Promise.resolve(false);}return (f||fetch)("/cockpit/admin/api/membership/flexible-pricing",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({changes:changes,reason:"可视化画布改价"})}).then(function(r){return r.json().then(function(j){if(!r.ok||j.ok===false)throw new Error(j.reason_zh||j.reason||"save_failed");changes.forEach(function(c){loaded[c.field.slice(5)]=c.value;});out.textContent="已保存到会员系统，sellable=0 未收费";return true;});}).catch(function(e){out.textContent="保存失败："+e.message;return false;});}
+document.getElementById("mvc-save").addEventListener("click",function(){save();});
+window.__mvcSave=save;window.__mvcValidate=validate;window.__mvcApplyCatalogue=applyCatalogue;window.__mvcLoadCatalogue=loadCatalogue;window.__mvcTiers=function(){return tiers;};
 })();
 </script>
 </body>

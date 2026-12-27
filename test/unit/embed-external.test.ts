@@ -127,6 +127,30 @@ describe("embedMany() external provider (fork patch #3)", () => {
     await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/finite embedding/);
   });
 
+  it("fails closed when an external vector is shorter than EMBEDDING_DIM", async () => {
+    stubEmbeddingsFetch([{ index: 0, embedding: [1] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/finite embedding/);
+  });
+
+  it("renormalizes huge and tiny finite components without overflow or underflow", async () => {
+    stubEmbeddingsFetch([{ index: 0, embedding: [1.5e308, 2e307] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    const [huge] = await embedMany(["a"], env, EXTERNAL);
+    expect(Math.hypot(...huge)).toBeCloseTo(1);
+    expect(huge[0]).toBeGreaterThan(0.99);
+    stubEmbeddingsFetch([{ index: 0, embedding: [3e-200, 4e-200] }]);
+    const [tiny] = await embedMany(["a"], env, EXTERNAL);
+    expect(tiny[0]).toBeCloseTo(0.6);
+    expect(tiny[1]).toBeCloseTo(0.8);
+  });
+
+  it("fails closed on inconsistent Workers AI vector dimensions", async () => {
+    const env = makeTestEnv(undefined, {});
+    env.AI.run = vi.fn().mockResolvedValue({ data: [[1, 0], [1]] });
+    await expect(embedMany(["a", "b"], env, { ...EXTERNAL, EMBEDDING_MODEL: "@cf/baai/bge-m3" })).rejects.toThrow(/inconsistent vector dimension/);
+  });
+
   it("keeps the Workers AI path for a @cf/ model even when the provider is external", async () => {
     const fetchMock = stubEmbeddingsFetch([]);
     const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });

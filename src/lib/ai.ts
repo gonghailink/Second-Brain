@@ -273,6 +273,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // note's chunks to a handful of calls.
   const size = external ? 25 : embedBatchSize(config.EMBEDDING_MODEL);
   const out: number[][] = [];
+  let workersDim: number | undefined;
   for (let i = 0; i < texts.length; i += size) {
     const batch = texts.slice(i, i + size);
     if (external) {
@@ -291,6 +292,10 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
       if (!Array.isArray(row) || row.length === 0 || !row.every(v => typeof v === "number" && Number.isFinite(v)) || row.every(v => v === 0)) {
         throw new Error("embedMany: Workers AI embeddings response has no finite non-zero vector");
       }
+      // Brain blueprint body3: vectors of mixed dimension cannot share one
+      // cosine index; a short/long row would poison recall silently.
+      if (workersDim === undefined) workersDim = row.length;
+      else if (row.length !== workersDim) throw new Error("embedMany: Workers AI embeddings response has inconsistent vector dimension");
     }
     out.push(...data);
   }
@@ -331,7 +336,7 @@ async function embedExternalBatch(batch: readonly string[], env: Env, config: Re
       throw new Error("embedMany: external embeddings response has duplicate or out-of-range index");
     }
     seen.add(row.index);
-    if (!Array.isArray(row.embedding) || row.embedding.length === 0 || !row.embedding.every(v => typeof v === "number" && Number.isFinite(v))) {
+    if (!Array.isArray(row.embedding) || row.embedding.length < config.EMBEDDING_DIM || !row.embedding.every(v => typeof v === "number" && Number.isFinite(v))) {
       throw new Error("embedMany: external embeddings response row has no finite embedding array");
     }
   }
@@ -343,9 +348,13 @@ async function embedExternalBatch(batch: readonly string[], env: Env, config: Re
  * A zero-energy prefix fails closed: a zero vector poisons cosine recall. */
 function truncateRenormalize(vector: readonly number[], dim: number): number[] {
   const sliced = vector.slice(0, dim);
+  // Scale by the largest component first: squaring finite-but-huge values
+  // overflows to Infinity (norm Infinity -> all-zero vector) and squaring
+  // finite-but-tiny values underflows to 0 (false zero-energy rejection).
+  const scale = Math.max(...sliced.map(v => Math.abs(v)));
+  if (scale === 0) throw new Error("embedMany: external embedding prefix has zero energy");
   let sum = 0;
-  for (const v of sliced) sum += v * v;
+  for (const v of sliced) { const u = v / scale; sum += u * u; }
   const norm = Math.sqrt(sum);
-  if (norm === 0) throw new Error("embedMany: external embedding prefix has zero energy");
-  return sliced.map(v => v / norm);
+  return sliced.map(v => v / scale / norm);
 }

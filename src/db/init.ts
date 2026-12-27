@@ -260,6 +260,10 @@ const SCHEMA_OBJECTS: Record<string, string> = {
   // Cockpit operation-sound preference (音效偏好服务端记忆; default off,
   // strict boolean in code src/lib/sound-pref-core.ts). Additive.
   sound_prefs: `CREATE TABLE IF NOT EXISTS sound_prefs (user_id TEXT PRIMARY KEY, sound_enabled INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+  // Cockpit user-level language preference (用户级语言一人一行换设备
+  // 不丢; twelve-code CHECK + code src/lib/language-pref-core.ts).
+  // Additive; no row = follow team default.
+  language_prefs: `CREATE TABLE IF NOT EXISTS language_prefs (user_id TEXT PRIMARY KEY, ui_language TEXT NOT NULL CHECK (ui_language IN ('en','zh','ja','ko','de','fr','es','it','pt','nl','sv','pl')), updated_at INTEGER NOT NULL)`,
   // Membership orders (会员订单表入母体 2026-12-23: docs 骨架 membership_orders
   // 同形; price_cents CHECK NULL 钉死 price=null, 定价开通走保留域改闸).
   // Additive; status/period validated by CHECK + code (batch10 cancel/expire).

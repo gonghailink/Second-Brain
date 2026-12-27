@@ -404,4 +404,10 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
   });
+  it("brain body37: external chat fetch refuses redirects out of the configured route", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    expect(fetchMock.mock.calls[0][1].redirect).toBe("error");
+  });
 });

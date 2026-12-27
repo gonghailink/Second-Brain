@@ -561,6 +561,14 @@ function externalKey(...candidates: (string | undefined)[]): string | undefined 
   return undefined;
 }
 
+// Brain blueprint body37: body33/36 gated the configured base's path
+// and host, but fetch still followed redirects by default — a 307/308
+// from the configured host (compromised, misrouted, or a trailing-slash
+// canonicalization nobody configured) re-sent the POST body, Bearer
+// header included on same-origin hops, to a route/host that never
+// passed cleanExternalBase, including an http downgrade. The shipped
+// gw /v1 endpoints answer directly; both external faces refuse
+// redirects outright instead of following them out of the gate.
 async function chatExternal(
   env: Env,
   chatApiBase: string,
@@ -571,6 +579,7 @@ async function chatExternal(
   const response = await fetch(`${chatApiBase.replace(/\/+$/, "")}/chat/completions`, {
     method: "POST",
     signal: AbortSignal.timeout(EXTERNAL_CHAT_TIMEOUT_MS),
+    redirect: "error",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: opts.externalModel,
@@ -766,6 +775,7 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
   const response = await fetch(`${target.base.replace(/\/+$/, "")}/embeddings`, {
     method: "POST",
     signal: AbortSignal.timeout(EXTERNAL_EMBEDDING_TIMEOUT_MS),
+    redirect: "error",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model: target.model, input: batch, input_type: kind, encoding_format: "float" }),
   });

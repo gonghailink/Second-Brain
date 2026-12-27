@@ -376,4 +376,10 @@ describe("embedMany() external provider (fork patch #3)", () => {
     }
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  it("brain body37: external embeddings fetch refuses redirects out of the configured route", async () => {
+    const fetchMock = stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99] }]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
+    await embedMany(["a"], env, EXTERNAL);
+    expect(fetchMock.mock.calls[0][1].redirect).toBe("error");
+  });
 });

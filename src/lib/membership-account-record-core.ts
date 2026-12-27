@@ -8,6 +8,7 @@
 // Plan-only face: price=null, purchasable=false, sellable=0
 // until payment opening is approved; no real charge here.
 import { PACKAGE_FOUR_TIER_QUOTAS, planPackageFourTier, type PackageFourTierName } from "./package-four-tier-core";
+import { hasLoneSurrogate } from "../text/chunk";
 
 export type AccountRecordEventKind =
   | "register" | "tier_change" | "switch" | "order" | "payment"
@@ -166,12 +167,21 @@ const kindShapeOk = (
   // name (" trade" vs "trade") counted as a second distinct
   // data source against quota, control chars rode the audit
   // chain, and one row could bloat the ledger without limit.
-  // Append and stored verify share this gate; empty stays
-  // the honest no-detail value.
+  // A lone surrogate (JSON "\ud800" escape or an upstream
+  // slice) likewise rode in raw: emitted in events and the
+  // data-pack/device/group/switch faces, its UTF-8 encoding
+  // silently rewrites to U+FFFD, so the cockpit shows text
+  // the ledger never held and a lone-surrogate detail
+  // collides byte-wise with the replacement-char detail
+  // while distinct counting calls them two. Append and
+  // stored verify share this gate (a polluted stored row
+  // breaks the chain fail-closed, never stripped into a
+  // colliding twin); empty stays the honest no-detail value.
   if (detailZh !== undefined && detailZh !== null &&
       (typeof detailZh !== "string" || detailZh.length > 500 ||
        detailZh !== detailZh.trim() ||
-       /[\u0000-\u001f\u007f]/.test(detailZh)))
+       /[\u0000-\u001f\u007f]/.test(detailZh) ||
+       hasLoneSurrogate(detailZh)))
     return false;
   const noTierNoExpiry =
     (tier === undefined || tier === null) &&

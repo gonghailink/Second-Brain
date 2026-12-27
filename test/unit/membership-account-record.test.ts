@@ -65,4 +65,29 @@ describe("membership account record", () => {
     expect(r.ok && r.summary.expires_at).toBeNull();
     expect(r.ok && r.events.length).toBe(7);
   });
+
+  it("lone-surrogate detail never enters or verifies in the ledger", () => {
+    const ledger = seed();
+    // Append: lone high/low detail refused, whole astral kept.
+    for (const bad of ["源\ud800包", "源\udc00包"])
+      expect(appendAccountRecord(ledger, {
+        accountId: "u1", kind: "data_pack",
+        at: "2027-01-21T00:00:00Z", detailZh: bad,
+      })).toEqual({ ok: false, reason: "bad_kind_shape" });
+    const okAstral = appendAccountRecord(ledger, {
+      accountId: "u1", kind: "data_pack",
+      at: "2027-01-21T00:00:00Z", detailZh: "源😀包",
+    });
+    expect(okAstral.ok).toBe(true);
+    // Stored polluted row breaks the chain fail-closed: query
+    // refuses instead of emitting text UTF-8 would rewrite.
+    const polluted = seed().map((e) =>
+      e.kind === "data_pack" ? { ...e, detail_zh: "贸易\ud800包" } : e);
+    expect(queryAccountRecord(polluted, { accountId: "u1", viewerId: "u1" }))
+      .toEqual({ ok: false, reason: "ledger_broken" });
+    expect(appendAccountRecord(polluted, {
+      accountId: "u1", kind: "switch", at: "2027-01-21T00:00:00Z",
+      detailZh: "开关",
+    })).toEqual({ ok: false, reason: "ledger_broken" });
+  });
 });

@@ -931,3 +931,34 @@ describe("member contract grace-window downgrade gate (body59)", () => {
     expect(up.next.subscriptions.get("u1")?.tier).toBe("high");
   });
 });
+
+describe("member contract unknown-tier dead record gate (body60)", () => {
+  const ledgerOf = (sub: MemberLedger["subscriptions"] extends ReadonlyMap<string, infer V> ? V : never): MemberLedger =>
+    ({ seenEventIds: new Set(), subscriptions: new Map([["u1", sub]]) });
+  it("unknown-tier row stale paid-through day never blocks shorter rejoin", () => {
+    for (const [i, sub] of [
+      { tier: "ghost", status: "active" as const, paidThroughDay: 400 },
+      { tier: "ghost", status: "grace" as const, graceUntilDay: 407, paidThroughDay: 400 },
+    ].entries()) {
+      const before = ledgerOf(sub);
+      // The row entitles nothing and cannot renew or refund.
+      expect(memberEntitlement(cfg, before, "u1", "data1", false, 110)).toBe(false);
+      expect(createMemberRenewal(open, before, { userId: "u1", mandateToken: "tok", idempotencyKey: "k60" }, 110).ok).toBe(false);
+      const r = applyMemberWebhook(cfg, before,
+        { id: `w60a${i}`, type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 142 }, true, 110);
+      expect(r.ok).toBe(true);
+      expect(r.next.subscriptions.get("u1")).toEqual({ tier: "entry", status: "active", paidThroughDay: 142 });
+    }
+  });
+  it("rejoin after unknown-tier row cannot jump beyond one year from today using the stale paid-through day", () => {
+    const ghost = ledgerOf({ tier: "ghost", status: "active", paidThroughDay: 400 });
+    const jump = applyMemberWebhook(cfg, ghost,
+      { id: "w60b", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 700 }, true, 110);
+    expect(jump.ok).toBe(false);
+    expect(jump.next.subscriptions.get("u1")?.tier).toBe("ghost");
+    const year = applyMemberWebhook(cfg, ghost,
+      { id: "w60c", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 476 }, true, 110);
+    expect(year.ok).toBe(true);
+    expect(year.next.subscriptions.get("u1")?.paidThroughDay).toBe(476);
+  });
+});

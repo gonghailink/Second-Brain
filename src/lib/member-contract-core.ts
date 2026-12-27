@@ -316,7 +316,21 @@ export function applyMemberWebhook(
       (!validDay(cur.graceUntilDay) ||
         (cur.graceUntilDay as number) >
           Math.max(todayDay, cur.paidThroughDay as number) + graceCap(cfg));
-    const deadRecord = refundedGrace || endedRow || pollutedGrace;
+    // A row whose tier is not in the catalogue (unknown or a
+    // malformed entry) entitles nothing and cannot renew or
+    // refund: like the ended row it is dead, so its stale
+    // paid-through day must neither block rejoining at a known
+    // tier/shorter period nor lend a horizon base for a jump.
+    // The downgrade gate below already refuses every tier
+    // change away from an unknown entry, which without this
+    // exemption locked the account out until the stale day
+    // passed instead of letting a fresh payment rejoin.
+    const unknownTierRow = !!cur &&
+      (cur.status === "active" || cur.status === "grace") &&
+      (() => { const e = catalogEntry(cfg, cur.tier);
+        return e === "unknown" || e === null; })();
+    const deadRecord = refundedGrace || endedRow || pollutedGrace ||
+      unknownTierRow;
     // One payment buys at most the longest period (year): a
     // far-future paid-through day would mint near-eternal
     // entitlement from a single period price. Stacked renewal

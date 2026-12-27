@@ -676,8 +676,16 @@ state.groupRules={defaultMode:'watch-only',reportOnSituation:true,mentionReply:t
 state.sedimentQueue=[];
 const PRESENCE=['online','busy','offline','unknown'];
 const MSG_LEVELS=['P0','deviation','daily'];
-function setPresence(member,status){if(!PRESENCE.includes(status)||!(member in state.presence))return null;
- state.presence[member]=status;return {member,status};}
+state.presenceEvidence=state.presenceEvidence||{};
+function setPresence(member,status,evidence){if(!PRESENCE.includes(status)||!(member in state.presence))return null;
+ if(status==='unknown'){state.presence[member]='unknown';delete state.presenceEvidence[member];
+  if(state.presenceBeat)delete state.presenceBeat[member];return {member,status,source:null,observed_at:null};}
+ const ev=evidence||{};const source=String(ev.source||'').trim();
+ const observed_at=String(ev.observed_at||ev.observedAt||'').trim();const ts=Date.parse(observed_at);
+ if(!source||!Number.isFinite(ts))return null; // presence_source_required: no fake online/busy/offline
+ state.presence[member]=status;state.presenceEvidence[member]={source,observed_at};
+ state.presenceBeat=state.presenceBeat||{};state.presenceBeat[member]=ts;
+ return {member,status,source,observed_at};}
 function parseMentions(text){const t=String(text||'');const hits=[];
  ['helmsman','deeprhys','liudi','掌舵人','六弟'].forEach(n=>{const i=t.indexOf('@'+n);
   if(i>=0)hits.push({i,id:n==='掌舵人'?'helmsman':n==='六弟'?'liudi':n});});
@@ -1046,6 +1054,7 @@ function renderPresenceLights(){
 function presenceHeartbeat(member,nowMs){
  if(!(member in state.presence))return{ok:false,error:'unknown_member'};
  const t=Number(nowMs);if(!Number.isFinite(t)||t<=0)return{ok:false,error:'bad_time'};
+ if(state.presenceBeat[member]!==undefined&&t<state.presenceBeat[member])return{ok:false,error:'stale_heartbeat'};
  state.presenceBeat[member]=t;
  if(state.presence[member]!=='busy')state.presence[member]='online';
  renderPresenceLights();
@@ -1056,7 +1065,7 @@ function presenceStaleBoard(nowMs,staleMs){
   const beat=state.presenceBeat[m];
   const age=beat===undefined?null:t-beat;
   const stale=beat===undefined||!Number.isFinite(t)||age>s||age<-s;
-  if(stale&&state.presence[m]!=='offline')state.presence[m]='unknown';
+  if(stale)state.presence[m]='unknown';
   return{member:m,presence:state.presence[m],lastBeat:beat===undefined?null:beat,
    ageMs:age,stale};});
  renderPresenceLights();

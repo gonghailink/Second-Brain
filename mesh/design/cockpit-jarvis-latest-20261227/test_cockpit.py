@@ -353,7 +353,7 @@ assert.strictEqual(m.postInternal('public','helmsman','x'),null);
 assert.strictEqual(m.resolveResponder({mentions:['liudi']}).via,'helmsman-mention');
 assert.strictEqual(m.resolveResponder({dispatchedTo:'liudi'}).via,'chair-dispatch');
 assert.strictEqual(m.resolveResponder({}).responder,null);
-assert.strictEqual(m.setPresence('liudi','online').status,'online');
+assert.strictEqual(m.setPresence('liudi','online'),null);assert.strictEqual(m.setPresence('liudi','online',{source:'bus-presence',observed_at:new Date(1000000).toISOString()}).status,'online');
 assert.strictEqual(m.setPresence('liudi','bad'),null);
 assert.strictEqual(m.claimWorkorder('dev','WO1','liudi').ok,true);
 assert.strictEqual(m.claimWorkorder('dev','WO1','deeprhys').reason,'unique_operator');
@@ -488,7 +488,7 @@ ub=m.unackedP0Board();assert.ok(!ub.items.some(x=>x.groupId==='office'&&x.index=
 assert.strictEqual(m.presenceHeartbeat('liudi',1000000).ok,true);
 assert.strictEqual(m.presenceHeartbeat('nobody',1).ok,false);
 assert.strictEqual(m.presenceHeartbeat('deeprhys',1000000).presence,'online');
-m.setPresence('liudi','busy');assert.strictEqual(m.presenceHeartbeat('liudi',1000000).presence,'busy');
+assert.strictEqual(m.setPresence('liudi','busy'),null);m.setPresence('liudi','busy',{source:'bus-presence',observed_at:new Date(1000000).toISOString()});assert.strictEqual(m.presenceHeartbeat('liudi',1000000).presence,'busy');
 assert.strictEqual(m.presenceHeartbeat('liudi',-1).ok,false);
 const fresh25=m.presenceStaleBoard(1000000+60000,120000);
 assert.strictEqual(fresh25.members.find(x=>x.member==='deeprhys').presence,'online');
@@ -498,6 +498,14 @@ assert.ok(stale25.members.find(x=>x.member==='liudi').stale===true);
 assert.strictEqual(stale25.members.find(x=>x.member==='deeprhys').presence,'unknown');
 assert.strictEqual(m.groupBoard('office').members.find(x=>x.id==='deeprhys').presence,'unknown');
 assert.strictEqual(stale25.groupsSeparate,true);
+assert.strictEqual(m.setPresence('deeprhys','online'),null);
+assert.strictEqual(m.groupBoard('office').members.find(x=>x.id==='deeprhys').presence,'unknown');
+assert.strictEqual(m.setPresence('deeprhys','offline',{source:'',observed_at:new Date(1300000).toISOString()}),null);
+assert.strictEqual(m.setPresence('deeprhys','offline',{source:'bus-presence',observed_at:'bad-time'}),null);
+const off30=m.setPresence('deeprhys','offline',{source:'bus-presence',observed_at:new Date(1300000).toISOString()});
+assert.strictEqual(off30.status,'offline');assert.strictEqual(off30.source,'bus-presence');
+assert.strictEqual(m.presenceStaleBoard(1300000+300000,120000).members.find(x=>x.member==='deeprhys').presence,'unknown');
+assert.strictEqual(m.presenceHeartbeat('liudi',999999).ok,false);
 assert.ok(m.commandPalette('groupacks').includes('groupacks'));
 assert.strictEqual(m.setGroupQuiet('dev','liudi',2000000,1000000).ok,true);
 assert.strictEqual(m.setGroupQuiet('dev','outsider',2000000,1000000).ok,false);
@@ -595,6 +603,7 @@ ck('erp_honest_source','erp_source_required' in js and 'waiting for ERP source' 
 ck('workbench_adaptive','adaptive:true' in js and 'waiting_for_real_work' in js and 'board_full' not in js and 'capacity:7' not in js)
 ck('erp_workorder_authz','helmsman_only_approval' in js and "by||'helmsman'" not in js)
 ck('group_watch_only_unified','postInternal(groupId,from,t,opts||{})' in js and 'state.teamGroups.office.messages' not in js)
+ck('presence_source_gate','presence_source_required' in js and 'stale_heartbeat' in js and "state.presence[m]!=='offline'" not in js)
 ck('group_relay_reply_authz','chair_dispatch_only' in js and "dispatchedBy:by==='deeprhys'?undefined:'deeprhys'" not in js and 'text_too_long' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)

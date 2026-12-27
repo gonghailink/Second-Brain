@@ -100,6 +100,49 @@ const plainRecord = (v: unknown): v is Record<string, unknown> => {
   }
   return true;
 };
+/** Records are closed-shape or refused (body96): body94/95
+ *  shut getter/hidden/symbol fields and shadow collections,
+ *  yet a plain record carrying an unknown extra field
+ *  (shadowGrant, an unjudged switches/price/admin claim)
+ *  still ordered, activated, entitled (admin included),
+ *  renewed and refunded — the extra field serialises and
+ *  travels downstream where another face may honour a claim
+ *  this contract never judged, so the state judged here is
+ *  not the whole state recorded. Every record face admits
+ *  exactly its contract fields; genuine records untouched. */
+const closedRecord = (
+  v: unknown,
+  allowed: ReadonlySet<string>,
+): v is Record<string, unknown> =>
+  plainRecord(v) &&
+  Object.keys(v).every((key) => allowed.has(key));
+const CONFIG_KEYS: ReadonlySet<string> = new Set([
+  "catalog", "sellable", "charging", "hardOff", "neverSold", "graceDays",
+]);
+const ROW_KEYS: ReadonlySet<string> = new Set([
+  "tier", "priceCents", "currency", "switches",
+]);
+const LEDGER_KEYS: ReadonlySet<string> = new Set([
+  "seenEventIds", "subscriptions",
+]);
+const SUB_KEYS: ReadonlySet<string> = new Set([
+  "tier", "status", "graceUntilDay", "paidThroughDay",
+]);
+const ORDER_KEYS: ReadonlySet<string> = new Set([
+  "userId", "tier", "period", "idempotencyKey", "amountCents", "currency",
+]);
+const EVENT_KEYS: ReadonlySet<string> = new Set([
+  "id", "type", "userId", "tier", "amountCents", "currency",
+  "period", "paidThroughDay",
+]);
+const RENEW_KEYS: ReadonlySet<string> = new Set([
+  "userId", "mandateToken", "idempotencyKey", "tier",
+  "amountCents", "currency", "period", "paidThroughDay",
+]);
+const REFUND_KEYS: ReadonlySet<string> = new Set([
+  "userId", "eventId", "amountCents", "currency", "tier",
+  "period", "paidThroughDay",
+]);
 /** Collections are plain or refused (body95): body94 shut
  *  getter/hidden/symbol fields on plain records, yet the
  *  collections inside them still carried shadow state — a
@@ -143,13 +186,13 @@ function validLedger(ledger: unknown): ledger is MemberLedger {
   // judges (body92): an array with seenEventIds/subscriptions
   // assigned onto it passed here and entitled/renewed, while
   // an array subscription row below already failed closed.
-  if (!plainRecord(ledger)) return false;
+  if (!closedRecord(ledger, LEDGER_KEYS)) return false;
   const l = ledger as Record<string, unknown>;
   if (!plainSet(l.seenEventIds) || !plainMap(l.subscriptions))
     return false;
   for (const id of l.seenEventIds) if (!cleanId(id)) return false;
   for (const [userId, sub] of l.subscriptions) {
-    if (!cleanId(userId) || !plainRecord(sub)) return false;
+    if (!cleanId(userId) || !closedRecord(sub, SUB_KEYS)) return false;
     const r = sub as Record<string, unknown>;
     if (!cleanId(r.tier) ||
       (r.status !== "active" && r.status !== "grace" && r.status !== "ended"))
@@ -189,7 +232,7 @@ function catalogEntry(
   // it via validConfigShape (body62) — one injected config,
   // judged the same on every face.
   if (
-    !plainRecord(cfg) ||
+    !closedRecord(cfg, CONFIG_KEYS) ||
     !plainArray(cfg.catalog) || cfg.catalog.length > 256
   ) return null;
   if (!cleanId(tier)) return "unknown";
@@ -197,7 +240,7 @@ function catalogEntry(
   const seenTiers = new Set<string>();
   let pricedCurrency: string | null = null;
   for (const row of cfg.catalog) {
-    if (!plainRecord(row))
+    if (!closedRecord(row, ROW_KEYS))
       return null; // non-plain catalogue row (body92/93)
     // The catalogue is one injected config, judged whole
     // (body88): a malformed sibling row (negative price, bad
@@ -328,7 +371,7 @@ function catalogEntry(
  *  refuse it via catalogEntry/!cfg; webhook reclaim, renewal
  *  and refund reach graceUntil first, so they check here. */
 const validConfigShape = (cfg: unknown): cfg is MemberContractConfig =>
-  plainRecord(cfg) &&
+  closedRecord(cfg, CONFIG_KEYS) &&
   plainArray((cfg as MemberContractConfig).catalog) &&
   (cfg as MemberContractConfig).catalog.length <= 256;
 /** Bad grace config fails closed to no extension, never NaN/forever. */
@@ -389,7 +432,7 @@ export function createMemberOrder(
   req: MemberOrderRequest,
 ): MemberOrderResult {
   if (
-    !plainRecord(req) ||
+    !closedRecord(req, ORDER_KEYS) ||
     !cleanId(req.userId) || !cleanId(req.idempotencyKey) ||
     !PERIODS.has(req.period)
   ) {
@@ -551,7 +594,7 @@ export function applyMemberWebhook(
     return { ok: false, reason: "bad_signature", dedup: false, ledgerFirst: false, next: ledger };
   }
   if (
-    !plainRecord(event) ||
+    !closedRecord(event, EVENT_KEYS) ||
     !validDay(todayDay) ||
     !cleanId(event.id) || !cleanId(event.userId)
   ) {
@@ -955,7 +998,7 @@ export function createMemberRenewal(
   // faces: without today it cannot tell a polluted future grace
   // day from legit late-failure grace minted today.
   if (
-    !plainRecord(req) ||
+    !closedRecord(req, RENEW_KEYS) ||
     !validDay(todayDay) ||
     !cleanId(req.userId) || !cleanId(req.idempotencyKey)
   ) return { ok: false, reason: "bad_request" };
@@ -1080,7 +1123,7 @@ export function applyMemberRefund(
   todayDay: number,
 ): MemberRefundResult {
   if (
-    !plainRecord(req) ||
+    !closedRecord(req, REFUND_KEYS) ||
     !validDay(todayDay) ||
     !cleanId(req.eventId) || !cleanId(req.userId)
   ) {

@@ -2046,3 +2046,49 @@ describe("member contract collection carrier gate (body95)", () => {
     expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r95ok", amountCents: 1500 }, 110).ok).toBe(true);
   });
 });
+
+describe("member contract closed-shape gate (body96)", () => {
+  it("unknown extra fields on config/row/request/event/ledger/sub fail every face, exact shapes still work", () => {
+    const extra = <T extends object>(o: T): T => ({ ...o, shadowGrant: true }) as T;
+    const badCfg = extra(open);
+    expect(createMemberOrder(badCfg, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k96a" }).ok).toBe(false);
+    expect(memberEntitlement(badCfg, paid, "u1", "data1", false, 100)).toBe(false);
+    expect(memberEntitlement(badCfg, paid, "u1", "data1", true, 100)).toBe(false);
+    const wr = applyMemberWebhook(badCfg, empty,
+      { id: "w96cfg", type: "payment_succeeded", userId: "u2", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+    expect(wr.ok).toBe(false);
+    expect(wr.next.subscriptions.size).toBe(0);
+    expect(createMemberRenewal(badCfg, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k96r" }, 110).ok).toBe(false);
+    expect(applyMemberRefund(badCfg, paid, { userId: "u1", eventId: "r96cfg", amountCents: 1500 }, 110).ok).toBe(false);
+    const badRow = { ...open, catalog: open.catalog.map((r) =>
+      r.tier === "entry" ? extra(r) : r) };
+    expect(createMemberOrder(badRow, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k96b" }).ok).toBe(false);
+    expect(memberEntitlement(badRow, paid, "u1", "data1", false, 100)).toBe(false);
+    expect(memberEntitlement(badRow, paid, "u1", "data1", true, 100)).toBe(false);
+    expect(createMemberOrder(open, extra(
+      { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k96c" })).ok).toBe(false);
+    const wr2 = applyMemberWebhook(cfg, empty, extra(
+      { id: "w96", type: "payment_succeeded" as const, userId: "u2", tier: "entry", amountCents: 1500, paidThroughDay: 130 }), true, 100);
+    expect(wr2.ok).toBe(false);
+    expect(wr2.next.subscriptions.size).toBe(0);
+    const badLedger = extra({ seenEventIds: new Set<string>(), subscriptions: paid.subscriptions });
+    expect(memberEntitlement(cfg, badLedger, "u1", "data1", false, 100)).toBe(false);
+    expect(createMemberRenewal(open, badLedger, { userId: "u1", mandateToken: "tok", idempotencyKey: "k96d" }, 110).ok).toBe(false);
+    expect(applyMemberRefund(cfg, badLedger, { userId: "u1", eventId: "r96led", amountCents: 1500 }, 110).ok).toBe(false);
+    const badSub: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([[ "u1",
+      extra({ tier: "entry", status: "active" as const, paidThroughDay: 130 }) ]]) };
+    expect(memberEntitlement(cfg, badSub, "u1", "data1", false, 100)).toBe(false);
+    expect(createMemberRenewal(open, badSub, { userId: "u1", mandateToken: "tok", idempotencyKey: "k96e" }, 110).ok).toBe(false);
+    expect(applyMemberRefund(cfg, badSub, { userId: "u1", eventId: "r96sub", amountCents: 1500 }, 110).ok).toBe(false);
+    expect(createMemberRenewal(open, paid, extra(
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k96f" }), 110).ok).toBe(false);
+    expect(applyMemberRefund(cfg, paid, extra(
+      { userId: "u1", eventId: "r96", amountCents: 1500 }), 110).ok).toBe(false);
+    // genuine exact-shape records still work on every face
+    expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k96ok" }).ok).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", true, 100)).toBe(true);
+    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k96okr" }, 110).ok).toBe(true);
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r96ok", amountCents: 1500 }, 110).ok).toBe(true);
+  });
+});

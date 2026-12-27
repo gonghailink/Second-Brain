@@ -611,6 +611,18 @@ export async function handleMembershipSessionRoute(
       return json(404, { ok: false, error: "unknown_package" });
     if (entry === null)
       return json(503, { ok: false, error: "catalogue_unavailable", price: null });
+    // Two price sources must agree before minting: the cockpit
+    // catalogue face and the member contract (unique source).
+    // A drifted catalogue price would show the user one amount
+    // while the contract/pay-organ shadow reconciles another —
+    // refuse fail-closed, grant nothing, sellable stays 0.
+    if (contractOrder?.ok && entry.price !== null &&
+      entry.price !== contractOrder.amountCents) {
+      return json(503, {
+        ok: false, error: "price_mismatch", granted: false,
+        sellable: 0, charging: false,
+      });
+    }
     // Pricing undecided or no channel hot-plugged in: refuse, grant nothing.
     // A non-null price is not automatically a sane price: a catalogue
     // misconfiguration (0 / negative / NaN / Infinity) must fail closed

@@ -6,16 +6,16 @@ const contract = (sellable: 0 | 1, charging: boolean) => ({
   catalog: [{ tier: "entry", priceCents: 1500, currency: "USD", switches: ["data_basic"] }],
   sellable, charging, hardOff: [], neverSold: [], graceDays: 7,
 });
-const deps = (sellable: 0 | 1, charging: boolean) => ({
+const deps = (sellable: 0 | 1, charging: boolean, catalogue: unknown[] = []) => ({
   canUse: async () => ({ allowed: false }),
   features: ["data_basic"],
-  catalogue: [],
+  catalogue,
   loadContract: async () => contract(sellable, charging),
   enabledChannels: ["stripe"],
   intentLimiter: { check: () => true },
   newIntentId: () => "intent-1",
 });
-const call = (sellable: 0 | 1, charging: boolean, period?: string) =>
+const call = (sellable: 0 | 1, charging: boolean, period?: string, catalogue?: unknown[]) =>
   handleMembershipSessionRoute(
     new Request("https://x/cockpit/api/membership/intent", {
       method: "POST",
@@ -23,7 +23,7 @@ const call = (sellable: 0 | 1, charging: boolean, period?: string) =>
     }),
     new URL("https://x/cockpit/api/membership/intent"),
     session,
-    deps(sellable, charging),
+    deps(sellable, charging, catalogue),
   );
 
 describe("membership intent pay-organ shadow wire", () => {
@@ -57,5 +57,23 @@ describe("membership intent pay-organ shadow wire", () => {
     const r = await call(1, true, "weekly");
     expect(r?.status).toBe(400);
     expect(await r?.json()).toMatchObject({ ok: false, error: "bad_period" });
+  });
+  it("catalogue price drift vs contract refuses, grants nothing", async () => {
+    const r = await call(1, true, undefined,
+      [{ packageId: "entry", features: ["data_basic"], price: 999 }]);
+    expect(r?.status).toBe(503);
+    expect(await r?.json()).toMatchObject({
+      ok: false, error: "price_mismatch", granted: false,
+      sellable: 0, charging: false,
+    });
+  });
+  it("catalogue price matching contract mints reconciled intent", async () => {
+    const r = await call(1, true, undefined,
+      [{ packageId: "entry", features: ["data_basic"], price: 1500 }]);
+    expect(r?.status).toBe(201);
+    expect(await r?.json()).toMatchObject({
+      ok: true, amount_cents: 1500, pay_reconciled: true,
+      sellable: 0, charging: false,
+    });
   });
 });

@@ -298,7 +298,9 @@ assert.strictEqual(m.runCommand('meaning').panel,'meaningBox');
 assert.ok(m.commandPalette('meaning').includes('meaning'));
 assert.strictEqual(m.junshiLayers().length,4);
 const ja13=m.junshiAssess('nation',[{value:1,source:'a'},{value:2,source:'b'},{value:3,source:'c'},{value:9}]);
-assert.strictEqual(ja13.verdict,'过');assert.strictEqual(ja13.untaggedRejected,1);
+assert.strictEqual(ja13.verdict,'待补');assert.strictEqual(ja13.verdictReason,'local_preview_unwired');
+assert.strictEqual(ja13.triangulationReady,true);assert.strictEqual(ja13.freshness,'unknown');
+assert.strictEqual(ja13.contradiction,'unchecked');assert.strictEqual(ja13.untaggedRejected,1);
 assert.strictEqual(ja13.teamInternal,true);assert.strictEqual(ja13.public,false);
 assert.strictEqual(m.junshiAssess('nation',[]).verdict,'不过');
 assert.strictEqual(m.junshiAssess('nation',[{value:1,source:'a'}]).verdict,'待补');
@@ -313,6 +315,8 @@ assert.strictEqual(jaMany.verdict,'待补');assert.strictEqual(jaMany.error,'evi
 const guan13=m.guanshiAsk('八维','nation');
 assert.strictEqual(guan13.verdict,'待补');assert.strictEqual(guan13.wiredToBus,false);
 assert.strictEqual(m.guanshiAsk('  '),null);
+assert.strictEqual(m.guanshiAsk({toString:()=>'八维'},'nation'),null);
+assert.strictEqual(m.guanshiAsk('x'.repeat(201),'nation'),null);
 assert.strictEqual(m.runCommand('junshi').panel,'junshiBox');
 assert.ok(m.commandPalette('junshi').includes('junshi'));
 const tn0=m.trueNumbers();assert.strictEqual(tn0.label,'—');
@@ -713,6 +717,7 @@ ck('skin_restore_gate','cleanSkin' in js and 'validDayKey' in js and 'Object.ass
 ck('time_evidence_gate','validTimeEvidence' in js and 'reminderNextId' in js and 'notifyNextId' in js)
 ck('event_responder_gate','duplicate_pending_sediment' in js and 'payload_bad' in js and 'unifiedEventSeq' in js)
 ck('meaning_honesty_gate','local_preview_unwired' in js and 'original_untranslated' in js and "hits.length?'过'" not in js)
+ck('junshi_honesty_gate','triangulationReady' in js and "sources.length>=3?'过'" not in js and 'no_tagged_evidence' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

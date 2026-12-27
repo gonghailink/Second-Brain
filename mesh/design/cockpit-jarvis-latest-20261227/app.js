@@ -546,16 +546,24 @@ function junshiAssess(layerId,evidence){
  tagged.forEach(e=>{const s=e.source.trim().replace(/\s+/g,' ');
   const k=s.toLowerCase();if(!seen.has(k))seen.set(k,s);});
  const sources=[...seen.values()];
- const verdict=sources.length>=3?'过':(sources.length?'待补':'不过');
+ // Local preview only: not wired to bus/engines, freshness and
+ // contradiction unchecked, so >=3 tagged sources is triangulation-ready
+ // but can never earn verdict 过 yet (same honesty gate as meaning).
+ const verdict=sources.length?'待补':'不过';
+ const verdictReason=sources.length>=3?'local_preview_unwired'
+  :(sources.length?'missing_signal':'no_tagged_evidence');
  state.junshi.lastVerdict=verdict;
  return {layer:layer.id,label:layer.label,teamInternal:true,public:false,
   evidenceCount:sources.length,taggedCount:tagged.length,
   untaggedRejected:untagged,
   duplicateSourceRejected:tagged.length-sources.length,sources,
-  verdict,missingSignal:sources.length<3,
+  verdict,verdictReason,triangulationReady:sources.length>=3,
+  freshness:'unknown',contradiction:'unchecked',
+  missingSignal:sources.length<3,
   wiredToBus:false,localPreview:true,sellable:false};}
 function guanshiAsk(question,layerId){
- const q=String(question||'').trim();if(!q)return null;
+ const q=typeof question==='string'?question.trim():'';
+ if(!q||q.length>200)return null;
  const layer=JUNSHI_LAYERS.some(l=>l.id===layerId)?layerId:'nation';
  const hit=searchMeaning(q,state.lang);
  return {question:q,layer,teamInternal:true,public:false,

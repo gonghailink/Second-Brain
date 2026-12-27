@@ -481,39 +481,70 @@ if(typeof module!=='undefined')Object.assign(module.exports,
  {JUNSHI_LAYERS,junshiLayers,junshiAssess,guanshiAsk});
 
 // v14: mother-ship status face (true numbers board + Aladdin registry +
-// cold backup face). Local preview only: numbers are the recorded true
-// numbers, undeployed faces never dressed as online.
+// cold backup face). Honest gate: recorded numbers are not current truth;
+// without a sourced snapshot (source + observed_at via bus) every figure
+// reads unknown, never dressed as live status.
 const TRUE_NUMBERS={membership:{done:0,total:15},junshi:{done:0,total:31},
  semantic:{done:0,total:68},backup:{done:0,total:4}};
-state.status={wiredToBus:false,localPreview:true,sellable:0,charging:false};
-function trueNumbers(){const parts=Object.keys(TRUE_NUMBERS).map(k=>
- ({id:k,done:TRUE_NUMBERS[k].done,total:TRUE_NUMBERS[k].total}));
+state.status={wiredToBus:false,localPreview:true,sellable:0,charging:false,snapshot:null};
+function setStatusSnapshot(snap){
+ const bad={ok:false,error:'status_snapshot_source_required'};
+ if(!snap||typeof snap.source!=='string'||!snap.source.trim())return bad;
+ if(typeof snap.observed_at!=='string'||isNaN(Date.parse(snap.observed_at)))return bad;
+ const parts=snap.parts;if(!parts||typeof parts!=='object')return bad;
+ for(const k of Object.keys(TRUE_NUMBERS)){const v=parts[k];
+  if(!v||!Number.isInteger(v.done)||!Number.isInteger(v.total)||v.done<0||v.total<0||v.done>v.total)return bad;}
+ if(!Number.isInteger(snap.aladdinSources)||snap.aladdinSources<0)return bad;
+ if(!Number.isInteger(snap.backupProofsDone)||!Number.isInteger(snap.backupProofsTotal)
+  ||snap.backupProofsDone<0||snap.backupProofsDone>snap.backupProofsTotal)return bad;
+ if(typeof snap.embeddingDegraded!=='boolean')return bad;
+ state.status.snapshot={source:snap.source.trim(),observed_at:snap.observed_at,
+  parts:JSON.parse(JSON.stringify(parts)),aladdinSources:snap.aladdinSources,
+  backupProofsDone:snap.backupProofsDone,backupProofsTotal:snap.backupProofsTotal,
+  embeddingDegraded:snap.embeddingDegraded};
+ state.status.wiredToBus=true;
+ return {ok:true,source:state.status.snapshot.source,observed_at:snap.observed_at,sellable:0,charging:false};}
+function trueNumbers(){const s=state.status.snapshot;
+ if(!s)return {parts:null,done:null,total:null,label:'\u2014',source:null,observed_at:null,
+  sellable:0,charging:false,deployed:false,localPreview:true};
+ const parts=Object.keys(TRUE_NUMBERS).map(k=>
+  ({id:k,done:s.parts[k].done,total:s.parts[k].total}));
  const done=parts.reduce((a,p)=>a+p.done,0);
  const total=parts.reduce((a,p)=>a+p.total,0);
- return {parts,done,total,label:done+'/'+total,sellable:0,charging:false,
-  deployed:false,localPreview:true};}
-function aladdinStatus(){return {sources:89,edges:30,alchemyMetrics:7,
+ return {parts,done,total,label:done+'/'+total,source:s.source,observed_at:s.observed_at,
+  sellable:0,charging:false,deployed:false,localPreview:true};}
+function aladdinStatus(){const s=state.status.snapshot;
+ return {sources:s?s.aladdinSources:null,edges:null,alchemyMetrics:null,
  weeklyIgnited:false,anyNew:false,registrationOnly:true,
  note:'registry counts are registration, not runtime capability',
- wiredToBus:false,localPreview:true};}
-function backupStatus(){return {coldStore:'R2 latest-2 encrypted',
- proofsDone:0,proofsTotal:4,flashNotesExcluded:true,
+ source:s?s.source:null,observed_at:s?s.observed_at:null,
+ wiredToBus:!!s,localPreview:true};}
+function backupStatus(){const s=state.status.snapshot;
+ return {coldStore:'R2 latest-2 encrypted',
+ proofsDone:s?s.backupProofsDone:null,proofsTotal:s?s.backupProofsTotal:null,
+ flashNotesExcluded:true,source:s?s.source:null,observed_at:s?s.observed_at:null,
  note:'four proofs owed: sync/decrypt/keep-2/version',
- wiredToBus:false,localPreview:true};}
-function statusBoard(){return {trueNumbers:trueNumbers(),
+ wiredToBus:!!s,localPreview:true};}
+function statusBoard(){const s=state.status.snapshot;
+ return {trueNumbers:trueNumbers(),
  aladdin:aladdinStatus(),backup:backupStatus(),
- embeddingDegraded:true,brainWritesBlocked:true,
- verdict:'待补',localPreview:true};}
+ embeddingDegraded:s?s.embeddingDegraded:null,brainWritesBlocked:s?s.embeddingDegraded:null,
+ source:s?s.source:null,observed_at:s?s.observed_at:null,
+ verdict:'\u5f85\u8865',localPreview:true};}
 COMMANDS.push({id:'status',label:'Open Status (true numbers)'});
 function renderStatus(){const b=document.getElementById('statusBox');if(!b)return;
  const s=statusBoard();
- b.textContent='Status true numbers '+s.trueNumbers.label
-  +' · sellable 0 · charging off · Aladdin registry 89 sources (not ignited)'
-  +' · backup proofs 0/4 · embedding degraded, brain writes blocked';}
+ b.textContent=s.source
+  ?('Status true numbers '+s.trueNumbers.label+' \u00b7 sellable 0 \u00b7 charging off'
+   +' \u00b7 Aladdin registry '+s.aladdin.sources+' sources (not ignited)'
+   +' \u00b7 backup proofs '+s.backup.proofsDone+'/'+s.backup.proofsTotal
+   +' \u00b7 embedding '+(s.embeddingDegraded?'degraded, brain writes blocked':'ok')
+   +' \u00b7 '+s.source+' '+s.observed_at)
+  :'Status \u2014 \u00b7 sellable 0 \u00b7 charging off \u00b7 waiting for bus snapshot';}
 if(typeof document!=='undefined'){const sb=document.getElementById('statusBtn');
  if(sb)sb.onclick=()=>{renderStatus();showPanel('','','statusBox');};}
 if(typeof module!=='undefined')Object.assign(module.exports,
- {TRUE_NUMBERS,trueNumbers,aladdinStatus,backupStatus,statusBoard});
+ {TRUE_NUMBERS,trueNumbers,aladdinStatus,backupStatus,statusBoard,setStatusSnapshot});
 
 // v15: fix 9 deviations vs blueprint screenshot (照图纸).
 const CATEGORIES=[{id:'browse',zh:'浏览',en:'BROWSE',count:2},{id:'bookmarks',zh:'收藏记忆',en:'BOOKMARKS',count:1},{id:'tools',zh:'数据工具',en:'TOOLS',count:1},{id:'extensions',zh:'扩展商店',en:'EXTENSIONS',count:2},{id:'account',zh:'团队账号',en:'ACCOUNT',count:2},{id:'settings',zh:'设置显示',en:'SETTINGS',count:4}];

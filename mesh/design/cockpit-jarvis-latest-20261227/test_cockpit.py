@@ -61,7 +61,8 @@ ck('junshi_team_internal','teamInternal:true' in js and 'public:false' in js)
 ck('status_ui','statusBtn' in html and 'statusBox' in html and 'statusBoard' in js)
 ck('true_numbers','TRUE_NUMBERS' in js and 'sellable:0' in js)
 ck('aladdin_registry','aladdinStatus' in js and 'weeklyIgnited:false' in js)
-ck('backup_face','backupStatus' in js and 'proofsDone:0' in js)
+ck('backup_face','backupStatus' in js and 'proofsDone' in js)
+ck('status_snapshot_honest','setStatusSnapshot' in js and 'status_snapshot_source_required' in js and 'waiting for bus snapshot' in js)
 node = subprocess.run(['node','-e',"""
 const fs=require('fs'),vm=require('vm');vm.runInThisContext(fs.readFileSync(process.argv[2],'utf8'));globalThis.t=t;globalThis.initI18n=initI18n;
 const m=require(process.argv[1]);const assert=require('assert');
@@ -229,10 +230,20 @@ assert.strictEqual(guan13.verdict,'待补');assert.strictEqual(guan13.wiredToBus
 assert.strictEqual(m.guanshiAsk('  '),null);
 assert.strictEqual(m.runCommand('junshi').panel,'junshiBox');
 assert.ok(m.commandPalette('junshi').includes('junshi'));
-const tn=m.trueNumbers();assert.strictEqual(tn.label,'0/118');
-assert.strictEqual(tn.done,0);assert.strictEqual(tn.total,118);
+const tn0=m.trueNumbers();assert.strictEqual(tn0.label,'—');
+assert.strictEqual(tn0.done,null);assert.strictEqual(tn0.source,null);
+assert.strictEqual(m.aladdinStatus().sources,null);
+assert.strictEqual(m.backupStatus().proofsDone,null);
+assert.strictEqual(m.statusBoard().embeddingDegraded,null);
+assert.strictEqual(m.setStatusSnapshot({parts:{membership:{done:0,total:15},junshi:{done:0,total:31},semantic:{done:23,total:68},backup:{done:0,total:4}},aladdinSources:89,backupProofsDone:0,backupProofsTotal:4,embeddingDegraded:true}).ok,false);
+assert.strictEqual(m.setStatusSnapshot({source:'bus',observed_at:'bad',parts:{},aladdinSources:89,backupProofsDone:0,backupProofsTotal:4,embeddingDegraded:true}).ok,false);
+assert.strictEqual(m.setStatusSnapshot({source:'bus',observed_at:'2026-12-27T15:00:00+08:00',parts:{membership:{done:99,total:15},junshi:{done:0,total:31},semantic:{done:23,total:68},backup:{done:0,total:4}},aladdinSources:89,backupProofsDone:0,backupProofsTotal:4,embeddingDegraded:true}).ok,false);
+assert.strictEqual(m.trueNumbers().label,'—');
+assert.strictEqual(m.setStatusSnapshot({source:'bus',observed_at:'2026-12-27T15:00:00+08:00',parts:{membership:{done:0,total:15},junshi:{done:0,total:31},semantic:{done:23,total:68},backup:{done:0,total:4}},aladdinSources:89,backupProofsDone:0,backupProofsTotal:4,embeddingDegraded:true}).ok,true);
+const tn=m.trueNumbers();assert.strictEqual(tn.label,'23/118');
+assert.strictEqual(tn.done,23);assert.strictEqual(tn.total,118);
 assert.strictEqual(tn.sellable,0);assert.strictEqual(tn.charging,false);
-assert.strictEqual(tn.deployed,false);
+assert.strictEqual(tn.deployed,false);assert.strictEqual(tn.source,'bus');
 const al=m.aladdinStatus();assert.strictEqual(al.sources,89);
 assert.strictEqual(al.weeklyIgnited,false);assert.strictEqual(al.registrationOnly,true);
 const bk=m.backupStatus();assert.strictEqual(bk.proofsDone,0);

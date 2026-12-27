@@ -9,7 +9,7 @@
 // permission inside the team; the admin gate here is the external
 // boundary (public/member accounts stay out), not a team-internal one.
 import { isSameOriginJsonRequest, type CockpitSession } from "./cockpit-gate-core";
-import { MembershipRateLimiter, readBodyCapped } from "./membership-firewall";
+import { MembershipRateLimiter, readBodyCappedBytes } from "./membership-firewall";
 
 export const INTERNAL_GROUPS_MESSAGES_PATH = "/cockpit/api/groups/messages";
 
@@ -123,10 +123,18 @@ export async function handleInternalGroupsRoute(
     if (session.role !== "admin") {
       return json(403, { ok: false, error: "internal_only" });
     }
-    const raw = await readBodyCapped(request, INTERNAL_GROUPS_MAX_BODY_BYTES);
-    if (raw === null) return json(413, { ok: false, error: "body_too_large" });
+    const rawBytes = await readBodyCappedBytes(request, INTERNAL_GROUPS_MAX_BODY_BYTES);
+    if (rawBytes === null) return json(413, { ok: false, error: "body_too_large" });
     let payload: { group?: unknown; body?: unknown };
-    try { payload = JSON.parse(raw); } catch {
+    try {
+      // Fatal UTF-8: the default decoder collapses every invalid
+      // byte sequence to U+FFFD, so distinct wire bytes would
+      // enter the mesh ledger as the same tampered message text
+      // the sender never wrote (member intent face same disease).
+      payload = JSON.parse(
+        new TextDecoder("utf-8", { fatal: true }).decode(rawBytes),
+      );
+    } catch {
       return json(400, { ok: false, error: "bad_json" });
     }
     // JSON null/array/scalar parses fine but is not a message object;

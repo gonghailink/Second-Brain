@@ -93,4 +93,27 @@ describe("internal groups route", () => {
     const badSentId = await handleInternalGroupsRoute(post({ group: "dev", body: "@指挥官 hi" }), url, admin, { sendMessage: async () => ({ id: "m\ud800" }) });
     expect(((await badSentId!.json()) as any).id).toBeNull();
   });
+
+  it("invalid UTF-8 POST bytes refused, never collapse to U+FFFD ledger text", async () => {
+    let sent = false;
+    const deps = { sendMessage: async () => { sent = true; return { id: "1" }; } };
+    for (const bad of [0xff, 0xfe, 0xc3]) {
+      const bytes = new Uint8Array([
+        ...new TextEncoder().encode('{"group":"dev","body":"@指挥官 '), bad,
+        ...new TextEncoder().encode('"}'),
+      ]);
+      const r = await handleInternalGroupsRoute(new Request("https://x/cockpit/api/groups/messages", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://x" },
+        body: bytes,
+      }), url, admin, deps);
+      expect(r!.status).toBe(400);
+      expect((await r!.json() as any).error).toBe("bad_json");
+    }
+    expect(sent).toBe(false);
+    // The same text named in valid UTF-8 still sends.
+    const ok = await handleInternalGroupsRoute(post({ group: "dev", body: "@指挥官 �" }), url, admin, deps);
+    expect(ok!.status).toBe(200);
+    expect(sent).toBe(true);
+  });
 });

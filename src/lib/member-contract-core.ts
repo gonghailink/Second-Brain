@@ -523,6 +523,16 @@ export function applyMemberWebhook(
     });
   } else if (event.type === "refund" || event.type === "cancel" || event.type === "payment_failed") {
     const cur = subs.get(event.userId);
+    // A reclaim event with no live subscription on record
+    // reclaims nothing: reporting ok (and carrying a named
+    // tier/amount, body82) ledgers a refund/cancel/failure
+    // that never happened against this account, and the
+    // naming gate below never even ran. Missing and ended
+    // rows refuse no_active_subscription like the refund and
+    // renewal faces; ledger first still records the event.
+    if (!cur || cur.status === "ended") {
+      return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
+    }
     if (pollutedActive(cur)) {
       return { ok: false, reason: "no_active_subscription", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs }, ...webhookCarry(event) };
     }

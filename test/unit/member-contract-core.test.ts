@@ -1575,3 +1575,30 @@ describe("member contract webhook outcome carry gate (body82)", () => {
     expect(untrusted.eventId).toBeUndefined();
   });
 });
+
+describe("member contract reclaim no-subscription gate (body83)", () => {
+  it("reclaim webhook for a missing subscription never reports success", () => {
+    for (const type of ["refund", "cancel", "payment_failed"] as const) {
+      const r = applyMemberWebhook(cfg, empty,
+        { id: `e83${type}`, type, userId: "u83", tier: "high", amountCents: 7000, currency: "USD", period: "year", paidThroughDay: 400 }, true, 110);
+      expect(r.ok).toBe(false);
+      expect(r.reason).toBe("no_active_subscription");
+      expect(r.ledgerFirst).toBe(true);
+      expect(r.eventId).toBe(`e83${type}`);
+      expect(r.next.subscriptions.size).toBe(0);
+    }
+  });
+  it("reclaim webhook for an ended row never reports success, live reclaim still does", () => {
+    const ended: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1",
+      { tier: "entry", status: "ended" as const, paidThroughDay: 130 }]]) };
+    const r = applyMemberWebhook(cfg, ended,
+      { id: "e83ended", type: "refund", userId: "u1", tier: "high", amountCents: 7000, currency: "USD" }, true, 110);
+    expect(r.ok).toBe(false);
+    expect(r.reason).toBe("no_active_subscription");
+    expect(r.next.subscriptions.get("u1")?.status).toBe("ended");
+    const live = applyMemberWebhook(cfg, paid,
+      { id: "e83live", type: "cancel", userId: "u1" }, true, 110);
+    expect(live.ok).toBe(true);
+    expect(live.next.subscriptions.get("u1")?.status).toBe("grace");
+  });
+});

@@ -792,3 +792,39 @@ describe("member contract renewal grace config horizon gate (body55)", () => {
     }
   });
 });
+
+describe("member contract renewal expiry floor gate (body56)", () => {
+  it("active past paid period plus configured grace cannot mandate-renew", () => {
+    // paid entry through day 130, graceDays 7: last entitled /
+    // refundable / renewable day is 137, same window as the
+    // entitlement and refund faces.
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 137)).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 138)).toBe(false);
+    expect(createMemberRenewal(open, paid,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k56a" }, 137).ok).toBe(true);
+    for (const todayDay of [138, 500]) {
+      expect(createMemberRenewal(open, paid,
+        { userId: "u1", mandateToken: "tok", idempotencyKey: "k56b" }, todayDay))
+        .toEqual({ ok: false, reason: "no_active_subscription" });
+    }
+  });
+  it("expired grace cannot mandate-renew, last grace day still can", () => {
+    const cancelGrace = applyMemberWebhook(cfg, paid,
+      { id: "r56a", type: "cancel", userId: "u1" }, true, 110).next;
+    expect(cancelGrace.subscriptions.get("u1")?.graceUntilDay).toBe(137);
+    expect(createMemberRenewal(open, cancelGrace,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k56c" }, 137).ok).toBe(true);
+    for (const todayDay of [138, 500]) {
+      expect(createMemberRenewal(open, cancelGrace,
+        { userId: "u1", mandateToken: "tok", idempotencyKey: "k56d" }, todayDay))
+        .toEqual({ ok: false, reason: "no_active_subscription" });
+    }
+    const lateGrace = applyMemberWebhook(cfg, paid,
+      { id: "r56b", type: "payment_failed", userId: "u1" }, true, 200).next;
+    expect(createMemberRenewal(open, lateGrace,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k56e" }, 207).ok).toBe(true);
+    expect(createMemberRenewal(open, lateGrace,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k56f" }, 208))
+      .toEqual({ ok: false, reason: "no_active_subscription" });
+  });
+});

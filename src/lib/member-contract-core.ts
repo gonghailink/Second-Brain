@@ -499,10 +499,20 @@ export function createMemberRenewal(
   // out. Cancel grace (paid-through + configured grace) and
   // late-failure grace (failure day + configured grace) both
   // stay inside max(today, paidThroughDay) + graceCap.
+  // The horizon ceiling is only half the window: an active row
+  // whose paid period plus configured grace already ended, or a
+  // grace row past its grace day, entitles nothing and cannot
+  // refund — charging its mandate long after expiry, with no
+  // fresh order consent, is the same dead-row charge. The last
+  // entitled day itself (paid-through + grace, or the grace day)
+  // still renews; rejoining after that goes through a new order.
   if (
     !validDay(sub.paidThroughDay) ||
+    (sub.status === "active" &&
+      graceUntil(cfg, sub.paidThroughDay as number) < todayDay) ||
     (sub.status === "grace" &&
       (!validDay(sub.graceUntilDay) ||
+        (sub.graceUntilDay as number) < todayDay ||
         (sub.graceUntilDay as number) >
           Math.max(todayDay, sub.paidThroughDay as number) + graceCap(cfg)))
   ) return { ok: false, reason: "no_active_subscription" };

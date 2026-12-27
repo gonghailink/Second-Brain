@@ -432,4 +432,21 @@ describe("readStreamText()", () => {
     const normal = streamFromStrings(['data: {"response":"ok","thinking":"","message":null}\n']);
     expect(await readStreamText(normal)).toBe("ok");
   });
+
+  it("rejects spliced-stream identity changes across chunks (brain body74)", async () => {
+    const chunk = (id: string, created: number, model: string, content: string, finish = "null") =>
+      `data: {"id":"${id}","object":"chat.completion.chunk","created":${created},"model":"${model}","choices":[{"index":0,"delta":{"content":"${content}"},"finish_reason":${finish}}]}\n`;
+    for (const lines of [
+      [chunk("a", 1, "m", "ok "), chunk("b", 1, "m", "poison", '"stop"')],
+      [chunk("a", 1, "m", "ok "), chunk("a", 2, "m", "poison", '"stop"')],
+      [chunk("a", 1, "m", "ok "), chunk("a", 1, "other", "poison", '"stop"')],
+    ]) {
+      await expect(readStreamText(streamFromStrings(lines))).rejects.toThrow(/incomplete.*invalid_identity/);
+    }
+    const normal = streamFromStrings([
+      chunk("a", 1, "m", "ok "),
+      'data: {"choices":[{"index":0,"delta":{"content":"done"},"finish_reason":"stop"}]}\n',
+    ]);
+    expect(await readStreamText(normal)).toBe("ok done");
+  });
 });

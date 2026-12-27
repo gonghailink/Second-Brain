@@ -453,7 +453,7 @@ function hasDuplicateKeys(text: string): boolean {
   return false;
 }
 
-function consumeSseLine(line: string, onText: (chunk: string) => void, state: { done: boolean; stopped: boolean; expectedModel?: string }): string | null {
+function consumeSseLine(line: string, onText: (chunk: string) => void, state: { done: boolean; stopped: boolean; expectedModel?: string; identity?: Record<string, unknown> }): string | null {
   if (!line.startsWith("data:")) return null;
   // SSE permits exactly one optional space after the field colon.
   const payload = line.slice(line.startsWith("data: ") ? 6 : 5);
@@ -474,7 +474,25 @@ function consumeSseLine(line: string, onText: (chunk: string) => void, state: { 
   try {
     const d = JSON.parse(payload);
     const text = extractChunkText(d);
-    const reason = incompleteReason(d, state.expectedModel);
+    let reason = incompleteReason(d, state.expectedModel);
+    // Brain blueprint body74: body62/64 gated each chunk's model and
+    // identity claims in isolation, but nothing reconciled them
+    // ACROSS chunks — a spliced stream whose id / created / model /
+    // system_fingerprint changed mid-answer was concatenated and
+    // digested as one finished answer, two upstream responses sewn
+    // into one text no caller could see. The first present value of
+    // each identity claim pins the stream; a later present value
+    // that differs fails closed. Absent/null claims stay tolerated
+    // (the shipped Workers shape reports none of them).
+    if (!reason && d && typeof d === "object") {
+      state.identity ??= {};
+      for (const k of ["id", "created", "model", "system_fingerprint"]) {
+        const v = d[k];
+        if (v === undefined || v === null) continue;
+        if (k in state.identity && state.identity[k] !== v) { reason = "invalid_identity"; break; }
+        state.identity[k] = v;
+      }
+    }
     if (state.stopped) return reason ?? (text ? "data_after_terminal" : null);
     if (text) onText(text);
     if (!reason && (d?.finish_reason === "stop" || d?.choices?.[0]?.finish_reason === "stop")) state.stopped = true;

@@ -93,4 +93,42 @@ describe("cockpit ai agent intent", () => {
       { granted: true, removed: true }) as any).reason)
       .toBe("agent_removed");
   });
+  it("lone surrogate / oversized identity, target whole-char", () => {
+    expect((decideAiAgentRegister({ ...desc,
+      identity_label_zh: "助手\ud800" }) as any).reason)
+      .toBe("identity_label_invalid");
+    expect((decideAiAgentRegister({ ...desc,
+      identity_label_zh: "助".repeat(129) }) as any).reason)
+      .toBe("identity_label_invalid");
+    expect((decideAiAgentRegister({ ...desc,
+      provider_zh: "模型\udc00" }) as any).reason)
+      .toBe("provider_invalid");
+    const a: any = decideAiAgentRegister(desc);
+    expect(a.ok).toBe(true);
+    // Astral pair straddling the 128 cap drops whole, pair
+    // wholly inside is kept.
+    const cut: any = decideAiAgentIntent(a, "query",
+      { granted: true, target: "a".repeat(127) + "\u{1F600}" });
+    expect(cut.ok).toBe(true);
+    expect(cut.target).toBe("a".repeat(127));
+    expect(cut.audit.target).toBe(cut.target);
+    const kept: any = decideAiAgentIntent(a, "query",
+      { granted: true, target: "星图\u{1F600}" });
+    expect(kept.target).toBe("星图\u{1F600}");
+    expect((decideAiAgentIntent(a, "query",
+      { granted: true, target: "星\ud800" }) as any).reason)
+      .toBe("target_invalid");
+    // Stored registration re-read: tampered id/label refused.
+    expect((decideAiAgentIntent(
+      { ...a, agent_id: "x".repeat(200) }, "query",
+      { granted: true }) as any).reason)
+      .toBe("agent_not_registered");
+    expect((decideAiAgentIntent(
+      { ...a, identity_label_zh: "助手\ud800" }, "query",
+      { granted: true }) as any).reason)
+      .toBe("agent_not_registered");
+    expect((decideAiAgentRemove(
+      { ...a, agent_id: "bad\ud800id" }) as any).reason)
+      .toBe("agent_not_registered");
+  });
 });

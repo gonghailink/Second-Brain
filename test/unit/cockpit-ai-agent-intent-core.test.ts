@@ -117,6 +117,35 @@ describe("parseAgentIntent strict validation", () => {
     }
   });
 
+  it("rejects lone surrogates and bounds key echo in defects", () => {
+    const t = parseAgentIntent({ kind: "chat", text: "hi\ud800" });
+    expect(t.ok).toBe(false);
+    if (!t.ok) expect(t.defects).toContain("text-lone-surrogate");
+    const p = parseAgentIntent({ ...good,
+      params: { note: "x\udc00" } });
+    expect(p.ok).toBe(false);
+    if (!p.ok)
+      expect(p.defects).toContain("param-value-lone-surrogate:note");
+    // Whole astral pair is fine.
+    expect(parseAgentIntent({ kind: "chat",
+      text: "hi \u{1F600}" }).ok).toBe(true);
+    // Oversized / malformed caller keys are named, not echoed.
+    const big = parseAgentIntent({ ...good,
+      ["k".repeat(5000)]: true });
+    expect(big.ok).toBe(false);
+    if (!big.ok) {
+      expect(big.defects).toContain("unknown-key");
+      expect(big.defects.join(" ").length).toBeLessThan(200);
+    }
+    const badParam = parseAgentIntent({ ...good,
+      params: { ["p".repeat(5000)]: "v" } });
+    expect(badParam.ok).toBe(false);
+    if (!badParam.ok) {
+      expect(badParam.defects).toContain("param-key-pattern");
+      expect(badParam.defects.join(" ").length).toBeLessThan(200);
+    }
+  });
+
   it("isAgentIntentKind is a strict allowlist check", () => {
     expect(isAgentIntentKind("query")).toBe(true);
     expect(isAgentIntentKind("Query")).toBe(false);

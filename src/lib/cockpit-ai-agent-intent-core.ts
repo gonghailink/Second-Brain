@@ -10,6 +10,8 @@
 // receives the user's third-party key. price=null.
 import { EVOLUTION_INTENTS, type EvolutionIntent }
   from "./cockpit-evolution-interface-core";
+import { hasLoneSurrogate, sliceWholeChars }
+  from "../text/chunk";
 
 export const AI_AGENT_INTENTS = [
   "select", "confirm", "cancel", "navigate", "query",
@@ -69,12 +71,23 @@ export function decideAiAgentRegister(
   if (typeof d.id !== "string" ||
       !/^[a-z][a-z0-9_-]{2,47}$/.test(d.id))
     return fail("agent_id_invalid");
+  // Identity/provider labels are displayed and audited as
+  // authored: a lone surrogate (JSON "\ud800" escape) would be
+  // silently rewritten to U+FFFD at the first UTF-8 encode, and
+  // an unbounded label rides into every audit record. Refuse
+  // both shapes instead of registering a mangled identity.
   if (typeof d.identity_label_zh !== "string" ||
       d.identity_label_zh.trim().length < 2)
     return fail("identity_label_required");
+  if (d.identity_label_zh.trim().length > 128 ||
+      hasLoneSurrogate(d.identity_label_zh))
+    return fail("identity_label_invalid");
   if (typeof d.provider_zh !== "string" ||
       d.provider_zh.trim().length < 2)
     return fail("provider_required");
+  if (d.provider_zh.trim().length > 128 ||
+      hasLoneSurrogate(d.provider_zh))
+    return fail("provider_invalid");
   if (d.user_granted !== true)
     return fail("user_grant_required");
   if (!Array.isArray(d.intents) || d.intents.length === 0 ||
@@ -122,8 +135,13 @@ export function decideAiAgentIntent(
   if (!agent || typeof agent !== "object")
     return fail("agent_not_registered");
   const a = agent as Record<string, unknown>;
+  // Stored registration is re-read, not trusted: an agent_id
+  // outside the register shape (oversized, lone surrogate)
+  // would ride into the audit record and collapse onto the
+  // replacement-char id at UTF-8 encode.
   if (a.ok !== true || a.channel !== "ai_agent" ||
       typeof a.agent_id !== "string" ||
+      !/^[a-z][a-z0-9_-]{2,47}$/.test(a.agent_id) ||
       !Array.isArray(a.intents))
     return fail("agent_not_registered");
   if (opts.removed === true) return fail("agent_removed");
@@ -139,10 +157,18 @@ export function decideAiAgentIntent(
     return fail("rate_window_invalid");
   if (emitted >= AI_AGENT_RATE_LIMIT_PER_MIN)
     return fail("agent_rate_limited");
+  if (typeof opts.target === "string" &&
+      hasLoneSurrogate(opts.target))
+    return fail("target_invalid");
+  // Whole-char cut: a raw slice(0, 128) splits an astral pair
+  // straddling the cap into a lone high surrogate, and the
+  // audit ledger then stores text the agent never sent.
   const target = typeof opts.target === "string"
-    ? opts.target.trim().slice(0, 128) : "";
+    ? sliceWholeChars(opts.target.trim(), 128) : "";
   const label = typeof a.identity_label_zh === "string"
     ? a.identity_label_zh : "";
+  if (label.length > 128 || hasLoneSurrogate(label))
+    return fail("agent_not_registered");
   const evIntent = intent as EvolutionIntent;
   if (!EVOLUTION_INTENTS.includes(evIntent))
     return fail("unknown_intent");
@@ -165,7 +191,8 @@ export function decideAiAgentRemove(agent: unknown) {
     return fail("agent_not_registered");
   const a = agent as Record<string, unknown>;
   if (a.channel !== "ai_agent" ||
-      typeof a.agent_id !== "string")
+      typeof a.agent_id !== "string" ||
+      !/^[a-z][a-z0-9_-]{2,47}$/.test(a.agent_id))
     return fail("agent_not_registered");
   return {
     ok: true as const, agent_id: a.agent_id,
@@ -300,7 +327,12 @@ export function parseAgentIntent(input: unknown): AgentIntentParse {
     return { ok: false, defects: [...new Set(defects)] };
   }
   for (const key of Object.keys(input)) {
-    if (!ALLOWED_KEYS.has(key)) defects.push(`unknown-key:${key}`);
+    // Echo only bounded plain keys: a caller key can be
+    // arbitrarily long or carry a lone surrogate, and the
+    // defect list must not amplify or mangle it back.
+    if (!ALLOWED_KEYS.has(key))
+      defects.push(/^[a-z][a-z0-9_]{0,63}$/.test(key)
+        ? `unknown-key:${key}` : "unknown-key");
   }
 
   let kind: AgentIntentKind | null = null;
@@ -320,6 +352,8 @@ export function parseAgentIntent(input: unknown): AgentIntentParse {
     defects.push("text-empty");
   } else if (input.text.length > AGENT_INTENT_MAX_TEXT_CHARS) {
     defects.push("text-too-long");
+  } else if (hasLoneSurrogate(input.text)) {
+    defects.push("text-lone-surrogate");
   } else if (hasInvisibleOrControl(input.text, true)) {
     defects.push("text-invisible-or-control");
   } else if (input.text.trim() !== input.text) {
@@ -359,8 +393,9 @@ export function parseAgentIntent(input: unknown): AgentIntentParse {
         defects.push("params-too-many-keys");
       }
       for (const key of keys) {
-        if (!PARAM_KEY_PATTERN.test(key)) {
-          defects.push(`param-key-pattern:${key}`);
+        if (key.length > 64 || !PARAM_KEY_PATTERN.test(key)) {
+          defects.push(/^[a-z][a-z0-9_]{0,63}$/.test(key)
+            ? `param-key-pattern:${key}` : "param-key-pattern");
           continue;
         }
         const value = input.params[key];
@@ -368,6 +403,8 @@ export function parseAgentIntent(input: unknown): AgentIntentParse {
           defects.push(`param-value-not-string:${key}`);
         } else if (value.length > AGENT_INTENT_MAX_PARAM_VALUE_CHARS) {
           defects.push(`param-value-too-long:${key}`);
+        } else if (hasLoneSurrogate(value)) {
+          defects.push(`param-value-lone-surrogate:${key}`);
         } else if (hasInvisibleOrControl(value, false)) {
           defects.push(`param-value-invisible-or-control:${key}`);
         } else {

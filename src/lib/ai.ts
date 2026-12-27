@@ -387,7 +387,15 @@ function cleanExternalBase(value: unknown, label: string): string {
   // the configured gw route. The shipped base is plain https (the
   // URL parser normalizes an explicit :443 away, so any surviving
   // port is nonstandard); refuse before any call, on both faces.
-  if (parsed.protocol !== "https:" || parsed.port !== "" || parsed.username || parsed.password || parsed.search || parsed.hash || nonPublicHost(parsed.hostname)) throw new Error(`${label} must be a valid https URL`);
+  // Brain blueprint body40: body33/39 gated dot segments and
+  // percent-encoding, but an empty path segment ("//v1",
+  // "v1//admin") still passed — fetch sends it literally while
+  // some upstream layer collapses it, so the Bearer key rides to
+  // a route that was never literally configured (or burns on a
+  // 404). Trailing slashes stay allowed (stripped before the call
+  // template appends its route); any internal "//" fails closed,
+  // on both faces.
+  if (parsed.protocol !== "https:" || parsed.port !== "" || parsed.username || parsed.password || parsed.search || parsed.hash || nonPublicHost(parsed.hostname) || parsed.pathname.replace(/\/+$/, "").includes("//")) throw new Error(`${label} must be a valid https URL`);
   return base;
 }
 

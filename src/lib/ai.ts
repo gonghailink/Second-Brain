@@ -1052,6 +1052,16 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
         throw new Error("embedMany: Workers AI embeddings response carries an extra channel field");
       }
     }
+    // Brain blueprint body61: body58 allowed the model field on both
+    // embedding faces but never read it — a result claiming a
+    // different model beside clean vectors was paired with texts and
+    // written to the index, a model swap whose vectors are not
+    // comparable with the rest, the identity mirror of body59's
+    // shape claim. A present model must name the requested model;
+    // absent/null passes (not every model reports it).
+    if (result?.model !== undefined && result?.model !== null && result.model !== embeddingModel) {
+      throw new Error("embedMany: Workers AI embeddings response model does not match the requested model");
+    }
     const data = result?.data as number[][] | undefined;
     if (!Array.isArray(data) || data.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${data?.length ?? 0}`);
     // Brain blueprint body59: body58 allowed the Workers shape field
@@ -1138,6 +1148,11 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
   };
   if (extraChannel(payload, ["id", "object", "data", "model", "usage", "error"])) {
     throw new Error("embedMany: external embeddings response carries an extra channel field");
+  }
+  // Brain blueprint body61: same model-claim gate as the Workers
+  // face above.
+  if (payload?.model !== undefined && payload?.model !== null && payload.model !== target.model) {
+    throw new Error("embedMany: external embeddings response model does not match the requested model");
   }
   const rows = payload?.data as { index?: number; embedding?: number[]; object?: string; error?: unknown }[] | undefined;
   if (!Array.isArray(rows) || rows.length !== batch.length) throw new Error(`embedMany: expected ${batch.length} vectors, got ${rows?.length ?? 0}`);

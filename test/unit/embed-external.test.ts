@@ -508,7 +508,7 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
       await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/extra|channel/);
     }
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      object: "list", model: "m", usage: { prompt_tokens: 1 }, thinking: null, citations: [],
+      object: "list", model: EXTERNAL.EMBEDDING_MODEL, usage: { prompt_tokens: 1 }, thinking: null, citations: [],
       data: [{ object: "embedding", index: 0, embedding: [3, 4, 99], thinking: "" }],
     }), { status: 200, headers: { "Content-Type": "application/json" } })));
     await embedMany(["a"], env, EXTERNAL);
@@ -567,5 +567,37 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     // Uniform raw dimension across rows and batches passes.
     stubEmbeddingsFetch((input) => input.map((_, index) => ({ index, embedding: [3, 4, 99] })));
     await expect(embedMany(Array.from({ length: 26 }, (_, i) => `t${i}`), env, EXTERNAL)).resolves.toHaveLength(26);
+  });
+  it("brain body61: embedding model claim contradicting the requested model fails closed", async () => {
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
+    for (const model of ["nvidia/other-embed", "", 42, { name: "x" }]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        object: "list", model, data: [{ index: 0, embedding: [3, 4, 99] }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/model/);
+    }
+    for (const model of [EXTERNAL.EMBEDDING_MODEL, null, undefined]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        object: "list", model, data: [{ index: 0, embedding: [3, 4, 99] }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(embedMany(["a"], env, EXTERNAL)).resolves.toHaveLength(1);
+    }
+    const cfg = { ...DEFAULTS, EMBEDDING_DIM: 2 };
+    for (const result of [
+      { model: "@cf/baai/other", data: [[3, 4]] },
+      { model: "", data: [[3, 4]] },
+      { model: 42, data: [[3, 4]] },
+    ]) {
+      const wenv = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue(result) } as unknown as Ai });
+      await expect(embedMany(["a"], wenv, cfg)).rejects.toThrow(/model/);
+    }
+    for (const result of [
+      { model: cfg.EMBEDDING_MODEL, data: [[3, 4]] },
+      { model: null, data: [[3, 4]] },
+      { data: [[3, 4]] },
+    ]) {
+      const wenv = makeTestEnv(undefined, { AI: { run: vi.fn().mockResolvedValue(result) } as unknown as Ai });
+      await expect(embedMany(["a"], wenv, cfg)).resolves.toEqual([[3, 4]]);
+    }
   });
 });

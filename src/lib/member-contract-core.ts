@@ -797,7 +797,18 @@ export interface MemberRefundRequest {
   paidThroughDay?: number;
 }
 export type MemberRefundResult =
-  | { ok: true; status: "grace"; graceUntilDay: number; deleteData: false }
+  | { ok: true; status: "grace"; graceUntilDay: number; deleteData: false;
+      /** Amount/currency/identity travel with the result
+       *  (body81): the payment organ executes and ledgers the
+       *  refund from this outcome, so validating the naming
+       *  (body75) and then dropping amount, currency, event id
+       *  and tier leaves it refunding and recording blind —
+       *  the same dropped-field failure as the renewal period
+       *  in body80. Named period / record paid-through day
+       *  travel too; bare refunds carry neither, as before. */
+      userId: string; eventId: string; tier: MemberTierId;
+      amountCents: number; currency: string;
+      period?: MemberPeriod; paidThroughDay?: number }
   | { ok: false; reason: ContractRefusal };
 
 export function applyMemberRefund(
@@ -848,7 +859,16 @@ export function applyMemberRefund(
   ) {
     return { ok: false, reason: "amount_mismatch" };
   }
-  return { ok: true, status: "grace", graceUntilDay: graceUntil(cfg, todayDay), deleteData: false };
+  return {
+    ok: true, status: "grace", graceUntilDay: graceUntil(cfg, todayDay),
+    deleteData: false,
+    userId: req.userId, eventId: req.eventId, tier: sub.tier,
+    amountCents: entry.priceCents, currency: entry.currency,
+    ...(req.period !== undefined ? { period: req.period } : {}),
+    ...(req.paidThroughDay !== undefined
+      ? { paidThroughDay: req.paidThroughDay }
+      : {}),
+  };
 }
 
 // ---- Entitlement conclusion the bus reads (bus never judges itself) ----

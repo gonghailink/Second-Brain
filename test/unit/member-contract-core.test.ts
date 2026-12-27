@@ -75,7 +75,7 @@ describe("member four-face contract", () => {
   });
   it("refund enters grace, never deletes data", () => {
     const r = applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r1", amountCents: 1500 }, 110);
-    expect(r).toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false });
+    expect(r).toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false, userId: "u1", eventId: "r1", tier: "entry", amountCents: 1500, currency: "USD" });
   });
   it("grace entitlement expires after grace day", () => {
     const g = applyMemberWebhook(cfg, paid, { id: "e3", type: "refund", userId: "u1" }, true, 110).next;
@@ -622,7 +622,7 @@ describe("member contract refund polluted/expired active gate (body50)", () => {
   it("well-formed active within paid period plus grace still refunds", () => {
     expect(applyMemberRefund(cfg, paid,
       { userId: "u1", eventId: "r50b", amountCents: 1500 }, 110))
-      .toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false });
+      .toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false, userId: "u1", eventId: "r50b", tier: "entry", amountCents: 1500, currency: "USD" });
     expect(applyMemberRefund(cfg, paid,
       { userId: "u1", eventId: "r50c", amountCents: 1500 }, 137).ok).toBe(true);
   });
@@ -1252,7 +1252,7 @@ describe("member contract partial-refund gate (body71)", () => {
       .toEqual({ ok: false, reason: "amount_mismatch" });
     expect(applyMemberRefund(cfg, paid,
       { userId: "u1", eventId: "r71b", amountCents: 1500 }, 110))
-      .toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false });
+      .toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false, userId: "u1", eventId: "r71b", tier: "entry", amountCents: 1500, currency: "USD" });
   });
 });
 
@@ -1305,7 +1305,7 @@ describe("member contract free zero-amount reclaim gate (body73)", () => {
   it("refund face at the free tier full price (0) mints grace, paid zero still refused", () => {
     expect(applyMemberRefund(cfg, freePaid,
       { userId: "u1", eventId: "r73a", amountCents: 0, currency: "USD" }, 110))
-      .toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false });
+      .toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false, userId: "u1", eventId: "r73a", tier: "free", amountCents: 0, currency: "USD" });
     expect(applyMemberRefund(cfg, paid,
       { userId: "u1", eventId: "r73b", amountCents: 0 }, 110))
       .toEqual({ ok: false, reason: "amount_mismatch" });
@@ -1357,7 +1357,7 @@ describe("member contract refund-face naming gate (body75)", () => {
     expect(memberEntitlement(cfg, paid, "u1", "data1", false, 130)).toBe(true);
     expect(applyMemberRefund(cfg, paid,
       { userId: "u1", eventId: "r75c", amountCents: 1500, tier: "entry", period: "month", paidThroughDay: 130 }, 110))
-      .toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false });
+      .toEqual({ ok: true, status: "grace", graceUntilDay: 117, deleteData: false, userId: "u1", eventId: "r75c", tier: "entry", amountCents: 1500, currency: "USD", period: "month", paidThroughDay: 130 });
     expect(applyMemberRefund(cfg, paid,
       { userId: "u1", eventId: "r75d", amountCents: 1500 }, 110).ok).toBe(true);
   });
@@ -1505,5 +1505,37 @@ describe("member contract renewal period carry gate (body80)", () => {
       { userId: "u1", mandateToken: "tok", idempotencyKey: "k80c", period: "month" }, 110);
     expect(month.ok && month.period).toBe("month");
     expect(month.ok && month.paidThroughDay).toBeUndefined();
+  });
+});
+
+describe("member contract refund carry gate (body81)", () => {
+  it("refund success carries amount/currency/identity and named period into the result", () => {
+    const r = applyMemberRefund(cfg, paid,
+      { userId: "u1", eventId: "r81a", amountCents: 1500, currency: "USD", tier: "entry", period: "month", paidThroughDay: 130 }, 110);
+    expect(r.ok).toBe(true);
+    // The payment organ executes and ledgers the refund from
+    // this result: dropping amount/currency/event id (body75
+    // naming validated, then discarded) leaves it refunding
+    // and recording blind, the same dropped-field failure as
+    // the renewal period in body80.
+    expect(r.ok && r.amountCents).toBe(1500);
+    expect(r.ok && r.currency).toBe("USD");
+    expect(r.ok && r.userId).toBe("u1");
+    expect(r.ok && r.eventId).toBe("r81a");
+    expect(r.ok && r.tier).toBe("entry");
+    expect(r.ok && r.period).toBe("month");
+    expect(r.ok && r.paidThroughDay).toBe(130);
+    expect(r.ok && r.graceUntilDay).toBe(117);
+    expect(r.ok && r.deleteData).toBe(false);
+  });
+  it("bare refund still carries catalogue amount/currency, no named period", () => {
+    const r = applyMemberRefund(cfg, paid,
+      { userId: "u1", eventId: "r81b", amountCents: 1500 }, 110);
+    expect(r.ok).toBe(true);
+    expect(r.ok && r.amountCents).toBe(1500);
+    expect(r.ok && r.currency).toBe("USD");
+    expect(r.ok && r.tier).toBe("entry");
+    expect(r.ok && r.period).toBeUndefined();
+    expect(r.ok && r.paidThroughDay).toBeUndefined();
   });
 });

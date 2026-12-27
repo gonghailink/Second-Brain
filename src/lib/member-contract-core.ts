@@ -141,7 +141,12 @@ function catalogEntry(
     ) return null;
     if (typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency))
       return null;
-    if (!validSwitchList(row.switches)) return null;
+    // A tier with no switches at all is malformed config, not a
+    // sellable bundle: order/webhook/renew would charge and
+    // activate it while the entitlement face opens nothing —
+    // paid for, never granted (same rule as a hardOff tier).
+    if (!validSwitchList(row.switches) || row.switches.length === 0)
+      return null;
     // A tier carrying a reserved switch is malformed config, not a
     // sellable bundle: reserved names are an intrinsic floor (single
     // source RESERVED_SWITCHES), never dependent on the injected

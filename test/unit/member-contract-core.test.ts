@@ -1091,3 +1091,31 @@ describe("member contract zero-price tier gate (body65)", () => {
     expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k65ok" }).ok).toBe(true);
   });
 });
+
+describe("member contract empty-switch tier gate (body66)", () => {
+  it("empty-switch paid tier cannot be ordered, activated, renewed, refunded or entitled", () => {
+    const emptyTier = { ...open, catalog: [
+      { tier: "free", priceCents: 0, currency: "USD", switches: ["basic"] },
+      { tier: "entry", priceCents: 1500, currency: "USD", switches: [] as string[] },
+    ] };
+    expect(createMemberOrder(emptyTier, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k66" }).ok).toBe(false);
+    const r = applyMemberWebhook(emptyTier, empty,
+      { id: "w66", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+    expect(r.ok).toBe(false);
+    expect(r.next.subscriptions.size).toBe(0);
+    expect(memberEntitlement(emptyTier, paid, "u1", "basic", false, 100)).toBe(false);
+    expect(createMemberRenewal(emptyTier, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k66" }, 110).ok).toBe(false);
+    expect(applyMemberRefund(emptyTier, paid, { userId: "u1", eventId: "r66", amountCents: 1500 }, 110).ok).toBe(false);
+  });
+  it("empty-switch free tier is malformed, genuine tiers still work", () => {
+    const emptyFree = { ...open, catalog: [
+      { tier: "free", priceCents: 0, currency: "USD", switches: [] as string[] },
+      { tier: "entry", priceCents: 1500, currency: "USD", switches: ["basic", "data1"] },
+    ] };
+    expect(createMemberOrder(emptyFree, { userId: "u1", tier: "free", period: "month", idempotencyKey: "k66f" }).ok).toBe(false);
+    expect(applyMemberWebhook(emptyFree, empty,
+      { id: "w66f", type: "payment_succeeded", userId: "u1", tier: "free", amountCents: 0, paidThroughDay: 130 }, true, 100).ok).toBe(false);
+    expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k66ok" }).ok).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+  });
+});

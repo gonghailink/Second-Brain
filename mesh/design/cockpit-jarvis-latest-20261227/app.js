@@ -911,32 +911,42 @@ if(typeof module!=='undefined')Object.assign(module.exports,{groupUnread,ackGrou
 
 // v22: admin entry + honest weather + BYO-Key session wording + internal two-group search (blueprint, LIUDI090 deviations)
 state.weather={tempC:null,source:'not_wired',wired:false};
-function setWeatherManual(tempC){const t=Number(tempC);
- if(!Number.isFinite(t)||t<-60||t>60)return{ok:false,error:'bad_temp'};
- state.weather={tempC:t,source:'manual',wired:false};
+const WEATHER_MAX_AGE_MS=3*3600*1000;const WEATHER_FUTURE_SKEW_MS=5*60*1000;
+function weatherFresh(obsMs,nowMs){const now=Number.isFinite(nowMs)?nowMs:Date.now();
+ return Number.isFinite(obsMs)&&obsMs<=now+WEATHER_FUTURE_SKEW_MS&&now-obsMs<=WEATHER_MAX_AGE_MS;}
+function setWeatherManual(tempC){const t=tempC;
+ if(typeof t!=='number'||!Number.isFinite(t)||t<-60||t>60)return{ok:false,error:'bad_temp'};
+ state.weather={tempC:t,source:'manual',wired:false,observedAt:new Date().toISOString()};
  return{ok:true,tempC:t,source:'manual',wired:false,note:'天气未接数据源，手动值明标'};}
-function applyWeather(payload){const t=payload?Number(payload.temp_c):NaN;
+function applyWeather(payload){const t=payload?payload.temp_c:NaN;
  const src=payload&&typeof payload.source==='string'?payload.source.trim():'';
  const obs=payload&&typeof payload.observed_at==='string'?payload.observed_at.trim():'';
  const obsMs=obs?Date.parse(obs):NaN;
- if(!payload||payload.temp_c===null||payload.temp_c===undefined||!Number.isFinite(t)||t<-60||t>60||!src||!Number.isFinite(obsMs)){
+ if(!payload||typeof t!=='number'||!Number.isFinite(t)||t<-60||t>60
+  ||!src||src.length>200||!weatherFresh(obsMs)){
   state.weather={tempC:null,source:'not_wired',wired:false,observedAt:null};
   renderWeather();
   return{ok:false,display:'--°',wired:false,honestPlaceholder:true};}
+ const cleanLabel=v=>(typeof v==='string'&&v.trim()&&v.trim().length<=200)?v.trim():null;
  state.weather={tempC:t,source:src,wired:true,
-  observedAt:obs,city:payload.city||null,attribution:payload.attribution||null};
+  observedAt:obs,city:cleanLabel(payload.city),attribution:cleanLabel(payload.attribution)};
  renderWeather();
  return{ok:true,display:t+'°',wired:true,source:state.weather.source,observedAt:state.weather.observedAt};}
 async function loadWeather(city,fetchImpl){const f=fetchImpl||(typeof fetch!=='undefined'?fetch:null);
- if(!city)return applyWeather(null);
+ if(typeof city!=='string'||!city.trim()||city.trim().length>100)return applyWeather(null);
  if(!f)return applyWeather(null);
- try{const r=await f('/cockpit/api/weather?city='+encodeURIComponent(city));
+ try{const r=await f('/cockpit/api/weather?city='+encodeURIComponent(city.trim()));
   if(!r||!r.ok)return applyWeather(null);
   return applyWeather(await r.json());}
  catch(e){return applyWeather(null);}}
-function weatherBoard(){return{tempC:state.weather.tempC,source:state.weather.source,
- wired:state.weather.wired,display:state.weather.tempC===null?'--°':state.weather.tempC+'°',
- honestPlaceholder:state.weather.tempC===null};}
+function weatherBoard(nowMs){const w=state.weather;
+ const obsMs=w.observedAt?Date.parse(w.observedAt):NaN;
+ const stale=w.tempC!==null&&!weatherFresh(obsMs,nowMs);
+ if(stale)return{tempC:null,source:'not_wired',wired:false,display:'--°',
+  honestPlaceholder:true,stale:true,observedAt:w.observedAt||null};
+ return{tempC:w.tempC,source:w.source,wired:w.wired,
+  display:w.tempC===null?'--°':w.tempC+'°',
+  honestPlaceholder:w.tempC===null,stale:false,observedAt:w.observedAt||null};}
 function adminEntryBoard(){const s=adminSuperset();
  return{entry:true,sameInterface:true,sameFlow:true,superset:s.superset,missing:s.missing,
   userFeatures:USER_FEATURES.slice(),adminExtras:ADMIN_EXTRAS.slice(),
@@ -955,7 +965,7 @@ function renderAdminEntry(){const b=document.getElementById('adminEntryBox');if(
  const bd=adminEntryBoard();b.textContent='管理员入口 超集 '+bd.superset+' · 同界面亲用 · call '+bd.call;}
 function renderWeather(){if(typeof document==='undefined')return{ok:false,error:'no_document'};
  const bd=weatherBoard();const b=document.getElementById('weatherBox');
- if(b)b.textContent='天气 '+bd.display+' · source '+bd.source+' · wired '+bd.wired+(state.weather.observedAt?' · observed '+state.weather.observedAt:'')+(state.weather.attribution?' · '+state.weather.attribution:'');
+ if(b)b.textContent='天气 '+bd.display+' · source '+bd.source+' · wired '+bd.wired+(!bd.stale&&state.weather.observedAt?' · observed '+state.weather.observedAt:'')+(!bd.stale&&state.weather.attribution?' · '+state.weather.attribution:'');
  const top=document.getElementById('weather');if(top){top.textContent=bd.display;top.title=bd.wired?bd.source+' · '+state.weather.observedAt:'天气真源未接';}
  return{ok:true,display:bd.display,wired:bd.wired};}
 if(typeof COMMANDS!=='undefined')COMMANDS.push({id:'adminentry',label:'Open Admin entry 管理员入口'});

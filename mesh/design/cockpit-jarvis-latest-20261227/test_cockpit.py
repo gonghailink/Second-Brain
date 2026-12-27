@@ -450,6 +450,15 @@ assert.strictEqual(m.applyWeather({temp_c:20,source:'MET Norway'}).ok,false);
 assert.strictEqual(m.applyWeather({temp_c:20,source:'MET Norway',observed_at:'not-a-date'}).ok,false);
 const wobs=new Date().toISOString();const wok=m.applyWeather({temp_c:20,source:'MET Norway',observed_at:wobs,city:'test',attribution:'CC BY 4.0'});
 assert.strictEqual(wok.ok,true);assert.strictEqual(m.weatherBoard().display,'20°');assert.strictEqual(m.weatherBoard().source,'MET Norway');
+assert.strictEqual(m.applyWeather({temp_c:'',source:'MET Norway',observed_at:wobs}).ok,false);assert.strictEqual(m.weatherBoard().display,'--°');
+assert.strictEqual(m.applyWeather({temp_c:true,source:'MET Norway',observed_at:wobs}).ok,false);
+assert.strictEqual(m.applyWeather({temp_c:'20',source:'MET Norway',observed_at:wobs}).ok,false);
+assert.strictEqual(m.applyWeather({temp_c:20,source:'MET Norway',observed_at:new Date(Date.now()+86400000).toISOString()}).ok,false);
+assert.strictEqual(m.applyWeather({temp_c:20,source:'MET Norway',observed_at:'2020-01-01T00:00:00Z'}).ok,false);assert.strictEqual(m.weatherBoard().wired,false);
+assert.strictEqual(m.setWeatherManual(true).ok,false);assert.strictEqual(m.setWeatherManual('').ok,false);assert.strictEqual(m.setWeatherManual('21').ok,false);
+assert.strictEqual(m.applyWeather({temp_c:18,source:'MET Norway',observed_at:wobs,city:{x:1},attribution:'x'.repeat(500)}).ok,true);
+assert.strictEqual(m.weatherBoard(Date.now()+4*3600*1000).display,'--°');assert.strictEqual(m.weatherBoard(Date.now()+4*3600*1000).stale,true);
+assert.strictEqual(m.weatherBoard().display,'18°');
 const ae22=m.adminEntryBoard();assert.strictEqual(ae22.superset,true);assert.strictEqual(ae22.sameInterface,true);
 assert.strictEqual(ae22.callForAdmin,false);assert.strictEqual(ae22.missing.length,0);
 const bk22=m.byoKeySessionNote();assert.strictEqual(bk22.sessionOnly,true);assert.strictEqual(bk22.persisted,false);
@@ -658,6 +667,7 @@ ck('group_announce_decision_gate','announce_chair_only' in js and 'duplicate_ann
 ck('workbench_evidence_gate','artifact_not_evidence' in js and 'completer_required' in js and 'title_too_long' in js and 'completedBy' in js)
 ck('erp_workorder_completion_gate','operator_only_completion' in js and 'duplicate_active_workorder' in js and 'evidence_too_long' in js and 'already_done' in js)
 ck('junshi_triangulation_gate','duplicateSourceRejected' in js and 'evidence_too_many' in js and "typeof e.value==='number'" in js)
+ck('weather_freshness_gate','WEATHER_MAX_AGE_MS' in js and 'weatherFresh' in js and "typeof t!=='number'" in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

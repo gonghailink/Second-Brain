@@ -170,8 +170,16 @@ function invalidIdentity(d: any): boolean {
   // no log line or index key can carry (the MAX_MODEL_CHARS mirror,
   // on the identity claim). A present id or fingerprint must fit
   // 256 chars; absent/null passes.
+  // Brain blueprint body81: body64/76/77/78/79/80 gated the
+  // identity claims' types, blankness, clock, charset and length,
+  // but punctuation still passed — id "chatcmpl/123" / "?x=1" /
+  // "<...>", system_fingerprint "fp;1" / 'fp"1' beside a clean
+  // answer or vector batch was digested as complete on all four
+  // faces, an identity declaration that breaks every log line,
+  // index key and URL it is pinned into. A present id or
+  // fingerprint must be plain [A-Za-z0-9._:-]; absent/null passes.
   const blankClaim = (v: unknown) =>
-    typeof v !== "string" || v.length > 256 || v.trim() === "" || /\s/.test(v) || CONTROL_CHARS.test(v) || NON_ASCII.test(v);
+    typeof v !== "string" || v.length > 256 || !/^[A-Za-z0-9._:-]+$/.test(v);
   if (d.id !== undefined && d.id !== null && blankClaim(d.id)) return true;
   // Brain blueprint body77: body64/76 gated the identity claims'
   // types and blankness, but created was never read against the

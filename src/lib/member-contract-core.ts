@@ -435,6 +435,16 @@ export function createMemberRenewal(
     sub.status === "grace" && validDay(sub.paidThroughDay) &&
     validDay(sub.graceUntilDay) && sub.graceUntilDay < sub.paidThroughDay
   ) return { ok: false, reason: "no_active_subscription" };
+  // A legacy/polluted row the entitlement face already refuses
+  // (active with no paid-through day, grace with no grace day or
+  // a far-future horizon) must not mint an off-session charge:
+  // renewal follows the same well-formed-row rule as entitlement.
+  if (
+    !validDay(sub.paidThroughDay) ||
+    (sub.status === "grace" &&
+      (!validDay(sub.graceUntilDay) ||
+        (sub.graceUntilDay as number) > (sub.paidThroughDay as number) + 366))
+  ) return { ok: false, reason: "no_active_subscription" };
   if (!cleanMandate(req.mandateToken))
     return { ok: false, reason: "no_mandate" };
   const entry = catalogEntry(cfg, sub.tier);

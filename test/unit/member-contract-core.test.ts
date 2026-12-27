@@ -536,3 +536,30 @@ describe("member contract renewal-after-refund gate (body46)", () => {
       { userId: "u1", mandateToken: "tok", idempotencyKey: "k46c" }).ok).toBe(true);
   });
 });
+
+describe("member contract renewal polluted-row gate (body47)", () => {
+  const ledgerOf = (sub: unknown): MemberLedger => ({
+    seenEventIds: new Set(),
+    subscriptions: new Map([["u1", sub as never]]),
+  });
+  it("legacy active/grace rows without entitlement days cannot mandate-renew", () => {
+    for (const sub of [
+      { tier: "entry", status: "active" },
+      { tier: "entry", status: "grace", paidThroughDay: 130 },
+      { tier: "entry", status: "grace", graceUntilDay: 137 },
+      { tier: "entry", status: "grace", graceUntilDay: 99999, paidThroughDay: 130 },
+    ]) {
+      expect(createMemberRenewal(open, ledgerOf(sub),
+        { userId: "u1", mandateToken: "tok", idempotencyKey: "k47" }))
+        .toEqual({ ok: false, reason: "no_active_subscription" });
+    }
+  });
+  it("well-formed active and cancel-grace rows still renew", () => {
+    expect(createMemberRenewal(open, paid,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k47b" }).ok).toBe(true);
+    const grace = applyMemberWebhook(cfg, paid,
+      { id: "r47c", type: "cancel", userId: "u1" }, true, 110).next;
+    expect(createMemberRenewal(open, grace,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k47c" }).ok).toBe(true);
+  });
+});

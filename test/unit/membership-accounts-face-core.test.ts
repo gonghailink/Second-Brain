@@ -193,3 +193,26 @@ describe("empty result keeps filter controls", () => {
     expect(html).not.toBe("<p>暂无会员账号</p>");
   });
 });
+
+describe("reserved switches hard closed in accounts column", () => {
+  it("injected reserved on=true never displays opened or active", () => {
+    const r: any = planMemberAccountsFace(admin, [
+      { account_id: "u1", tier: "advanced", expires_at: null,
+        switches: [
+          { feature: " matrix_social ", on: true },
+          { feature: "matrix_social", on: true },
+          { feature: "call", on: true },
+          { feature: "strategist_api", on: true },
+          { feature: "matrix", on: true },
+        ],
+        tier_switches: [" matrix_social ", "iot_connect", " iot_connect ", "call"] },
+    ], Date.parse("2026-12-27T00:00:00Z"));
+    expect(r.accounts[0].switch_on_count).toBe(0);
+    expect(r.accounts[0].switch_off_count).toBe(4);
+    expect(r.accounts[0].status).toBe("inactive");
+    expect(r.active_count).toBe(0);
+    expect(r.accounts[0].switches.every((s: any) =>
+      s.on === false && s.reserved === true && s.state_zh === "预留关闭")).toBe(true);
+    expect(r.accounts[0].tier_switches).toEqual(["iot_connect"]);
+  });
+});

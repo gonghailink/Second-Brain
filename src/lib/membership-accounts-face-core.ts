@@ -4,6 +4,7 @@
 // injected from membership single source; this core never
 // re-derives entitlement. Non-admin gets nothing (external
 // boundary; internal trusted seats use gw bus direct).
+import { RESERVED_SWITCHES } from "./membership-tier-switch-core";
 export type MemberAccountRow = {
   account_id?: unknown; name?: unknown; tier?: unknown; tier_zh?: unknown;
   expires_at?: unknown; grace_until?: unknown; switches?: unknown;
@@ -114,11 +115,21 @@ export function planMemberAccountsFace(
       const switches = sw
         .filter((s: any) => {
           if (!s || typeof s.feature !== "string" || !s.feature.trim()
-            || typeof s.on !== "boolean" || seenFeatures.has(s.feature)) return false;
-          seenFeatures.add(s.feature);
+            || typeof s.on !== "boolean" || seenFeatures.has(s.feature.trim())) return false;
+          seenFeatures.add(s.feature.trim());
           return true;
         })
-        .map((s: any) => ({ feature: s.feature, on: s.on, state_zh: s.on ? "已开通" : "未开通" }));
+        .map((s: any) => {
+          const feature = s.feature.trim();
+          // Reserved switches (matrix/call OFF_RESERVED,
+          // strategist_api NEVER_SOLD, matrix_social) are hard
+          // closed in every face: an injected on=true row must
+          // never display opened or make the member active.
+          const reserved = RESERVED_SWITCHES.has(feature);
+          const on = !reserved && s.on;
+          return { feature, on, reserved,
+            state_zh: reserved ? "预留关闭" : on ? "已开通" : "未开通" };
+        });
       const on = switches.filter((s) => s.on).length;
       const validDate = (v: unknown) =>
         typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : null;
@@ -141,8 +152,10 @@ export function planMemberAccountsFace(
         // Canvas-saved switches for this member's tier, injected
         // from member-center single source; absent stays null.
         tier_switches: Array.isArray(r.tier_switches)
-          ? [...new Set(r.tier_switches.filter(
-              (f: any) => typeof f === "string" && f.trim().length > 0))]
+          ? [...new Set(r.tier_switches
+              .filter((f: any) => typeof f === "string" && f.trim().length > 0)
+              .map((f: string) => f.trim())
+              .filter((f: string) => !RESERVED_SWITCHES.has(f)))]
           : null,
       };
     })

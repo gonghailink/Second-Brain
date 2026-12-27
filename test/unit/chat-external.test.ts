@@ -146,6 +146,9 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     await expect(chatComplete(env, EXTERNAL, { ...OPTS, externalModel: " " })).rejects.toThrow(/model/);
     await expect(chatComplete(env, EXTERNAL, { ...OPTS, messages: [] })).rejects.toThrow(/messages/);
     await expect(chatComplete(env, EXTERNAL, { ...OPTS, maxTokens: 0 })).rejects.toThrow(/maxTokens/);
+    // Brain body20: an oversized budget (extra zeros) fails closed too.
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, maxTokens: 120000 })).rejects.toThrow(/maxTokens/);
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, maxTokens: 16001 })).rejects.toThrow(/maxTokens/);
     await expect(chatComplete(env, { ...EXTERNAL, CHAT_API_BASE: "http://gw.example.test/v1" }, OPTS)).rejects.toThrow(/CHAT_API_BASE/);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);

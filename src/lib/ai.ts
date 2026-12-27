@@ -235,6 +235,14 @@ export interface ChatMessage {
  */
 export const EXTERNAL_CHAT_MIN_MAX_TOKENS = 4000;
 
+// Brain blueprint body20: body7 refused a non-positive budget, but no
+// ceiling — a caller constant with a few extra zeros (120000 for 1200)
+// would burn quota generating an answer the 4MiB response caps then
+// refuse anyway, the mirror of body19's oversized grace. Every shipped
+// caller asks 80–4000, so 16000 (4x the external floor) is wide headroom
+// for any real tuning; anything above fails closed before any call.
+export const MAX_CHAT_MAX_TOKENS = 16000;
+
 /**
  * Fork patch #4: one chat completion, as text. Every background chat caller
  * (classify, contradiction, smart merge, digest, recall synthesis, insight
@@ -275,7 +283,7 @@ export async function chatComplete(
   if (config.CHAT_PROVIDER !== "workers-ai" && config.CHAT_PROVIDER !== "external") throw new Error("chatComplete: CHAT_PROVIDER must be workers-ai or external");
   if (typeof opts.model !== "string" || opts.model.trim() === "" || typeof opts.externalModel !== "string" || opts.externalModel.trim() === "") throw new Error("chatComplete: model must not be blank");
   if (!Array.isArray(opts.messages) || opts.messages.length === 0 || opts.messages.some(m => typeof m?.role !== "string" || m.role.trim() === "" || typeof m?.content !== "string" || m.content.trim() === "")) throw new Error("chatComplete: messages must not be blank");
-  if (!Number.isInteger(opts.maxTokens) || opts.maxTokens < 1) throw new Error("chatComplete: maxTokens must be a positive integer");
+  if (!Number.isInteger(opts.maxTokens) || opts.maxTokens < 1 || opts.maxTokens > MAX_CHAT_MAX_TOKENS) throw new Error(`chatComplete: maxTokens must be a positive integer up to ${MAX_CHAT_MAX_TOKENS}`);
   if (config.CHAT_PROVIDER === "external" && !opts.externalModel.startsWith("@cf/")) {
     let base: URL;
     try { base = new URL(config.CHAT_API_BASE); } catch { throw new Error("chatComplete: CHAT_API_BASE must be a valid https URL"); }

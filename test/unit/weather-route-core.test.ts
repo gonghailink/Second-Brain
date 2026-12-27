@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest";
+import { handleWeatherRoute } from "../../src/lib/weather-route-core";
+const session = { userId: "u1", role: "member" as const, exp: 9999999999 };
+const req = (m = "GET", q = "?city=Oslo") => new Request("https://x/cockpit/api/weather" + q, { method: m });
+const url = (q = "?city=Oslo") => new URL("https://x/cockpit/api/weather" + q);
+const good = async () => ({ tempC: 3.5, source: "MET Norway", observedAt: "2026-12-27T14:00:00Z", attribution: "CC BY 4.0" });
+describe("weather route", () => {
+  it("other path null", async () => { expect(await handleWeatherRoute(req(), new URL("https://x/other"), session)).toBeNull(); });
+  it("POST 405", async () => { const r = await handleWeatherRoute(req("POST"), url(), session, { fetchWeather: good }); expect(r!.status).toBe(405); });
+  it("no city 400", async () => { const r = await handleWeatherRoute(req("GET", ""), url(""), session, { fetchWeather: good }); expect(r!.status).toBe(400); });
+  it("absent source 503 honest", async () => { const r = await handleWeatherRoute(req(), url(), session); expect(r!.status).toBe(503); expect((await r!.json() as any).tempC).toBeNull(); });
+  it("good reading 200 with source", async () => { const r = await handleWeatherRoute(req(), url(), session, { fetchWeather: good }); expect(r!.status).toBe(200); const d = await r!.json() as any; expect(d.tempC).toBe(3.5); expect(d.source).toBe("MET Norway"); });
+  it("fault 503", async () => { const r = await handleWeatherRoute(req(), url(), session, { fetchWeather: async () => { throw new Error("x"); } }); expect(r!.status).toBe(503); });
+  it("bad temp 503", async () => { const r = await handleWeatherRoute(req(), url(), session, { fetchWeather: async () => ({ tempC: 999, source: "x", observedAt: "t" }) }); expect(r!.status).toBe(503); });
+  it("limiter 429", async () => { const r = await handleWeatherRoute(req(), url(), session, { fetchWeather: good, limiter: { check: () => false } }); expect(r!.status).toBe(429); });
+});

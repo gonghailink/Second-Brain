@@ -43,6 +43,7 @@ import {
 } from "../lib/membership-routes-core";
 import { handleInternalGroupsRoute, INTERNAL_GROUPS_MESSAGES_PATH } from "../lib/internal-groups-route-core";
 import { listGwGroupMessages } from "../lib/internal-groups-gw-core";
+import { handleWeatherRoute, WEATHER_PATH } from "../lib/weather-route-core";
 import {
   handleTierConfigAdminRoute,
   TIER_CONFIG_ADMIN_PATH,
@@ -510,6 +511,13 @@ export async function handleCockpitRoutes(
           listMessages: () => listGwGroupMessages(cenv),
         });
         if (groupsRes) return groupsRes;
+        return jsonError(404, "not_found");
+      }
+      if (url.pathname.toLowerCase() === WEATHER_PATH) {
+        // Weather organ via gw bus; no source wired yet -> 503 honest
+        // placeholder, never fabricated temperature.
+        const weatherRes = await handleWeatherRoute(request, url, decision.session);
+        if (weatherRes) return weatherRes;
         return jsonError(404, "not_found");
       }
       if (url.pathname.toLowerCase().startsWith("/cockpit/api/membership/")) {

@@ -768,7 +768,7 @@ function applyWeather(payload){const t=payload?Number(payload.temp_c):NaN;
 async function loadWeather(city,fetchImpl){const f=fetchImpl||(typeof fetch!=='undefined'?fetch:null);
  if(!city)return applyWeather(null);
  if(!f)return applyWeather(null);
- try{const r=await f('/api/weather?city='+encodeURIComponent(city));
+ try{const r=await f('/cockpit/api/weather?city='+encodeURIComponent(city));
   if(!r||!r.ok)return applyWeather(null);
   return applyWeather(await r.json());}
  catch(e){return applyWeather(null);}}

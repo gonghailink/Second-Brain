@@ -12,6 +12,9 @@
 // while the other sections still serve. price=null.
 import { resolveTierConfig } from "./membership-tier-config-store";
 import { resolveFlexiblePricing } from "./membership-flexible-pricing-store";
+import {
+  hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates,
+} from "../text/chunk";
 
 type AuditDb = {
   prepare(sql: string): {
@@ -48,9 +51,38 @@ const SWITCH_EVENTS = [
   "referral_share_set",
 ] as const;
 
-function switchSummary(event: string, payload: Record<string, unknown>, target: string): string {
-  const feature = typeof payload.feature === "string" ? payload.feature : "";
-  const action = typeof payload.action === "string" ? payload.action : "";
+// Stored switch rows are rebuilt to producer shape before
+// serving: the price/numeric audit chains are replay-validated
+// (attribution <=500, no lone surrogate), but admin_events
+// rows were served raw — a poisoned row (old writer, hand-
+// edited DB) could carry an unbounded/lone-surrogate actor,
+// feature, action or reason straight into the admin timeline
+// (UTF-8 encoding silently rewrites a lone surrogate to
+// U+FFFD, so the face shows text the ledger never held, and
+// a lone-surrogate actor collides with the replacement-char
+// actor), an unbounded payload parsed whole, or a future
+// created_at that tops the timeline as the newest change.
+// Identity (actor) malformed skips the row, never stripped
+// into a colliding identity; feature falls back to the
+// event name, action/target drop to empty, reason is
+// stripped and whole-char capped at the attribution bound.
+function storedActor(v: unknown): string | null {
+  return typeof v === "string" && v.length > 0 && v.length <= 128 &&
+      v === v.trim() && !hasLoneSurrogate(v)
+    ? v : null;
+}
+function storedLabel(v: unknown, max: number): string {
+  if (typeof v !== "string") return "";
+  const t = v.trim();
+  return t.length > 0 && t.length <= max && !hasLoneSurrogate(t) ? t : "";
+}
+function storedReason(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const t = sliceWholeChars(stripLoneSurrogates(v), 500);
+  return t.trim() ? t : null;
+}
+
+function switchSummary(event: string, feature: string, action: string, target: string): string {
   if (event === "developer_switch_opened") return `开发者开关打开 ${feature || target}`;
   if (event === "developer_switch_closed") return `开发者开关关闭 ${feature || target}`;
   if (event === "shop_ads_split_set") return "店铺广告分成数值变更";
@@ -102,16 +134,28 @@ export async function planAdminAuditFace(
     summary_zh: `价格 ${a.field} ${a.old_value ?? "待定"} 改为 ${a.new_value ?? "待定"}，理由：${a.reason}`,
   });
 
+  const nowMs = Date.now();
   for (const r of switchRows) {
+    if (!(SWITCH_EVENTS as readonly string[]).includes(r.event)) continue;
+    const actor = storedActor(r.actor_id);
+    if (!actor) continue;
+    // Producer stamps Date.now(); a future stamp (beyond a
+    // minute of clock skew) is not a change that happened.
+    if (!Number.isFinite(r.created_at) || r.created_at <= 0 ||
+        r.created_at > nowMs + 60_000) continue;
+    if (typeof r.payload !== "string" || r.payload.length > 16_384) continue;
     let payload: Record<string, unknown> = {};
     try { payload = JSON.parse(r.payload) ?? {}; } catch { continue; }
     if (typeof payload !== "object" || Array.isArray(payload)) continue;
+    const feature = storedLabel(payload.feature, 128);
+    const action = storedLabel(payload.action, 64);
+    const target = storedLabel(r.target_user_id, 128);
     rows.push({
-      kind: "switch", kind_zh: KIND_ZH.switch, actor: r.actor_id,
-      field: typeof payload.feature === "string" ? payload.feature : r.event,
+      kind: "switch", kind_zh: KIND_ZH.switch, actor,
+      field: feature || r.event,
       old_value: null, new_value: null, at_ms: r.created_at,
-      reason: typeof payload.reason === "string" ? payload.reason : null,
-      summary_zh: switchSummary(r.event, payload, r.target_user_id),
+      reason: storedReason(payload.reason),
+      summary_zh: switchSummary(r.event, feature, action, target),
     });
   }
 

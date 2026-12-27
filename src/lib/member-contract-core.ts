@@ -75,7 +75,12 @@ const validSwitchList = (v: unknown): v is readonly string[] =>
  *  fails closed on every face, never an unhandled throw surfacing
  *  as an opaque 500 on the only granting path. */
 function validLedger(ledger: unknown): ledger is MemberLedger {
-  if (!ledger || typeof ledger !== "object") return false;
+  // Array-carried state is not the plain record every face
+  // judges (body92): an array with seenEventIds/subscriptions
+  // assigned onto it passed here and entitled/renewed, while
+  // an array subscription row below already failed closed.
+  if (!ledger || typeof ledger !== "object" || Array.isArray(ledger))
+    return false;
   const l = ledger as Record<string, unknown>;
   if (!(l.seenEventIds instanceof Set) || !(l.subscriptions instanceof Map))
     return false;
@@ -116,14 +121,22 @@ function catalogEntry(
   cfg: MemberContractConfig,
   tier: unknown,
 ): MemberCatalogEntry | "unknown" | null {
-  if (!cfg || !Array.isArray(cfg.catalog) || cfg.catalog.length > 256)
-    return null;
+  // Array-carried config is malformed whole (body92): an array
+  // with catalog/sellable/charging assigned onto it ordered and
+  // entitled here, while webhook/renew/refund already refused
+  // it via validConfigShape (body62) — one injected config,
+  // judged the same on every face.
+  if (
+    !cfg || typeof cfg !== "object" || Array.isArray(cfg) ||
+    !Array.isArray(cfg.catalog) || cfg.catalog.length > 256
+  ) return null;
   if (!cleanId(tier)) return "unknown";
   let found: MemberCatalogEntry | null = null;
   const seenTiers = new Set<string>();
   let pricedCurrency: string | null = null;
   for (const row of cfg.catalog) {
-    if (!row || typeof row !== "object") return null;
+    if (!row || typeof row !== "object" || Array.isArray(row))
+      return null; // array-carried catalogue row (body92)
     // The catalogue is one injected config, judged whole
     // (body88): a malformed sibling row (negative price, bad
     // currency, empty/reserved switches, a shadow tier name,
@@ -314,7 +327,7 @@ export function createMemberOrder(
   req: MemberOrderRequest,
 ): MemberOrderResult {
   if (
-    !req || typeof req !== "object" ||
+    !req || typeof req !== "object" || Array.isArray(req) ||
     !cleanId(req.userId) || !cleanId(req.idempotencyKey) ||
     !PERIODS.has(req.period)
   ) {
@@ -476,7 +489,8 @@ export function applyMemberWebhook(
     return { ok: false, reason: "bad_signature", dedup: false, ledgerFirst: false, next: ledger };
   }
   if (
-    !event || typeof event !== "object" || !validDay(todayDay) ||
+    !event || typeof event !== "object" || Array.isArray(event) ||
+    !validDay(todayDay) ||
     !cleanId(event.id) || !cleanId(event.userId)
   ) {
     return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: false, next: ledger };
@@ -879,7 +893,8 @@ export function createMemberRenewal(
   // faces: without today it cannot tell a polluted future grace
   // day from legit late-failure grace minted today.
   if (
-    !req || typeof req !== "object" || !validDay(todayDay) ||
+    !req || typeof req !== "object" || Array.isArray(req) ||
+    !validDay(todayDay) ||
     !cleanId(req.userId) || !cleanId(req.idempotencyKey)
   ) return { ok: false, reason: "bad_request" };
   if (!validConfigShape(cfg) || !validLedger(ledger))
@@ -1003,7 +1018,8 @@ export function applyMemberRefund(
   todayDay: number,
 ): MemberRefundResult {
   if (
-    !req || typeof req !== "object" || !validDay(todayDay) ||
+    !req || typeof req !== "object" || Array.isArray(req) ||
+    !validDay(todayDay) ||
     !cleanId(req.eventId) || !cleanId(req.userId)
   ) {
     return { ok: false, reason: "bad_event" };
@@ -1066,7 +1082,8 @@ export function memberEntitlement(
   todayDay: number,
 ): boolean {
   if (
-    !cfg || !validSwitchList(cfg.hardOff) || !validSwitchList(cfg.neverSold) ||
+    !validConfigShape(cfg) ||
+    !validSwitchList(cfg.hardOff) || !validSwitchList(cfg.neverSold) ||
     !cleanId(userId) || !validSwitch(switchName) || !validDay(todayDay) ||
     !validLedger(ledger)
   ) return false;

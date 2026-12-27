@@ -356,13 +356,27 @@ function mediaHostIdentityHonest(u,rawUrl){ // media_host_identity_gate: punycod
  const h=String(u.hostname||'').toLowerCase();
  if(!h||/[^a-z0-9.\-]/.test(h))return false;
  return !h.split('.').some(label=>label.startsWith('xn--')||label.startsWith('-')||label.endsWith('-')||label.includes('--'));}
+function mediaClaimHonest(m,kind){ // media_claim_gate: declared error/unavailable/wrong-type media never registers as playing
+ const exts={music:['mp3','wav','ogg','oga','m4a','aac','flac','opus','weba'],voice:['mp3','wav','ogg','oga','m4a','aac','flac','opus','weba'],video:['mp4','webm','mov','m4v','mkv','ogv'],map:['png','jpg','jpeg','webp','gif','avif']};
+ const mimePrefix={music:'audio/',voice:'audio/',video:'video/',map:'image/'};
+ const norm=k=>String(k).toLowerCase().replace(/[^a-z0-9]/g,'');
+ const badStatus=new Set(['error','failed','failure','unavailable','offline','down','broken','invalid','rejected','denied','blocked','expired','deleted','missing','notfound','pending','loading','buffering']);
+ const objs=[m];if(m&&typeof m==='object')for(const k of ['detail','meta','metadata','claim','claims'])if(m[k]&&typeof m[k]==='object'&&!Array.isArray(m[k]))objs.push(m[k]);
+ for(const o of objs){if(!o||typeof o!=='object')continue;
+  for(const [k,v] of Object.entries(o)){const nk=norm(k);
+   if(['status','state','health','availability'].includes(nk)&&typeof v==='string'&&badStatus.has(norm(v)))return false;
+   if(['available','playable','ready','online','accessible','valid'].includes(nk)&&v===false)return false;
+   if(['error','errors','failure','unavailable','offline','broken'].includes(nk)&&v)return false;
+   if(['contenttype','mime','mimetype'].includes(nk)){if(typeof v!=='string'||!v.toLowerCase().startsWith(mimePrefix[kind]||''))return false;}
+   if(['format','container','extension','ext'].includes(nk)){if(typeof v!=='string'||!(exts[kind]||[]).includes(v.toLowerCase().replace(/^\./,'')))return false;}}}
+ return true;}
 function toggleMediaPlay(media){if(state.media.playing){state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'paused',source:state.media.source,observed_at:state.media.observedAt};}
  const m=(media&&typeof media==='object')?media:null;
  const url=m&&typeof m.url==='string'?m.url.trim():'';
  const src=cleanPersonText(m&&m.source,200)||''; // evidence_source_variant_gate
  const at=m&&typeof m.observed_at==='string'?m.observed_at.trim():'';
- let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaHostIdentityHonest(u,url)&&mediaUrlCredentialFree(u)&&mediaUrlPathHonest(u,url)&&mediaUrlQueryHonest(u)&&mediaKindExtHonest(u,state.media.kind)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate media_url_path_gate media_url_query_gate media_kind_ext_gate media_host_identity_gate
+ let clean=false;try{const u=new URL(url);clean=u.protocol==='https:'&&mediaHostPublic(u.hostname)&&mediaHostIdentityHonest(u,url)&&mediaUrlCredentialFree(u)&&mediaUrlPathHonest(u,url)&&mediaUrlQueryHonest(u)&&mediaKindExtHonest(u,state.media.kind)&&mediaClaimHonest(m,state.media.kind)&&!u.username&&!u.password&&!/[\u0000-\u0020\u007f\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\uff01-\uff5e]/.test(url);}catch(e){clean=false;} // media_url_variant_gate: zero-width/format/fullwidth dressing never forges a media URL as playing media_host_gate media_url_credential_gate media_url_path_gate media_url_query_gate media_kind_ext_gate media_host_identity_gate media_claim_gate
  if(!clean||url.length>2000||!src||!evidenceTimeGate(at)||(m.kind&&m.kind!==state.media.kind)){
   state.media.playing=false;
   return {kind:state.media.kind,playing:false,previewOnly:true,status:'pending',error:'media_source_required',source:null,observed_at:null};}

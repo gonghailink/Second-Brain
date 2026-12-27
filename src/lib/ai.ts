@@ -687,28 +687,39 @@ export function jitterRetryDelayMs(delayMs: number, rand: () => number = Math.ra
   return delayMs + Math.floor(unit * Math.min(250, delayMs / 2));
 }
 
-async function runWorkers<T>(env: Env, model: string, input: unknown, timeoutMs: number, label: string): Promise<T> {
+async function runWorkers<T>(env: Env, model: string, input: unknown, timeoutMs: number, label: string, signal?: AbortSignal): Promise<T> {
   for (let attempt = 1; ; attempt++) {
+    // Brain blueprint body94: a sibling batch already failed — do not
+    // start (or retry) this call. The binding itself cannot be
+    // cancelled, but no further quota is spent on a doomed embedMany.
+    signal?.throwIfAborted();
     try {
-      return await withWorkersTimeout(env.AI.run(model as any, input as any), timeoutMs, label) as T;
+      return await withWorkersTimeout(env.AI.run(model as any, input as any), timeoutMs, label, signal) as T;
     } catch (e) {
-      if (attempt >= WORKERS_RETRY_ATTEMPTS || !transientWorkersError(e)) throw e;
+      if (signal?.aborted || attempt >= WORKERS_RETRY_ATTEMPTS || !transientWorkersError(e)) throw e;
       await new Promise(resolve => setTimeout(resolve, jitterRetryDelayMs(workersRetryDelayMs(e, attempt))));
     }
   }
 }
 
-async function withWorkersTimeout<T>(call: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+async function withWorkersTimeout<T>(call: Promise<T>, timeoutMs: number, label: string, signal?: AbortSignal): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
   try {
     return await Promise.race([
       call,
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error(`${label}: Workers AI call timed out after ${timeoutMs}ms`)), timeoutMs);
+        if (signal) {
+          onAbort = () => reject(signal.reason ?? new Error(`${label}: aborted`));
+          if (signal.aborted) onAbort();
+          else signal.addEventListener("abort", onAbort, { once: true });
+        }
       }),
     ]);
   } finally {
     if (timer !== undefined) clearTimeout(timer);
+    if (signal && onAbort) signal.removeEventListener("abort", onAbort);
   }
 }
 
@@ -1217,19 +1228,20 @@ export function retryAfterMs(header: string | null, now: number = Date.now()): n
   return Math.min(Math.max(at - now, 0), MAX_RETRY_AFTER_MS);
 }
 
-async function fetchExternal(url: string, init: Omit<RequestInit, "signal">, timeoutMs: number): Promise<Response> {
+async function fetchExternal(url: string, init: Omit<RequestInit, "signal">, timeoutMs: number, signal?: AbortSignal): Promise<Response> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= EXTERNAL_RETRY_ATTEMPTS; attempt++) {
     let delay = attempt * 200;
+    signal?.throwIfAborted();
     try {
-      const response = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+      const response = await fetch(url, { ...init, signal: signal ? AbortSignal.any([AbortSignal.timeout(timeoutMs), signal]) : AbortSignal.timeout(timeoutMs) });
       if (!TRANSIENT_HTTP.has(response.status) || attempt === EXTERNAL_RETRY_ATTEMPTS) return response;
       delay = Math.max(delay, retryAfterMs(response.headers.get("retry-after")) ?? 0);
       await response.body?.cancel().catch(() => {});
     } catch (e) {
       // Timeout aborts and redirect refusals are definitive; only a
       // network-level TypeError is transient.
-      if (!(e instanceof TypeError) || attempt === EXTERNAL_RETRY_ATTEMPTS) throw e;
+      if (signal?.aborted || !(e instanceof TypeError) || attempt === EXTERNAL_RETRY_ATTEMPTS) throw e;
       lastError = e;
     }
     await new Promise(resolve => setTimeout(resolve, jitterRetryDelayMs(delay)));
@@ -1435,13 +1447,20 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   // batch failure reject the whole call — no partial pairing. Shared
   // rawDim/identity pinning still catches cross-batch swaps: whichever
   // batch lands first pins, the rest must match.
+  // Brain blueprint body94: body93 stopped new batches after the
+  // first failure, but batches already in flight kept running (and
+  // retrying 429/503s) to completion on a call already doomed to
+  // throw — quota burned exactly when the upstream is degraded.
+  // One controller for the pool: first failure aborts in-flight
+  // external fetches outright and stops Workers retries.
+  const poolAbort = new AbortController();
   const runBatch = async (batch: string[]): Promise<number[][]> => {
     if (external) {
-      return embedExternalBatch(batch, env, externalTarget, kind);
+      return embedExternalBatch(batch, env, externalTarget, kind, poolAbort.signal);
     }
     const input = embeddingModel === "@cf/baai/bge-m3" ? { text: batch, truncate_inputs: true } : { text: batch };
     // Workers AI requires `as any` here — the SDK types don't cover all models
-    const result = await runWorkers<any>(env, embeddingModel, input, WORKERS_EMBEDDING_TIMEOUT_MS, "embedMany");
+    const result = await runWorkers<any>(env, embeddingModel, input, WORKERS_EMBEDDING_TIMEOUT_MS, "embedMany", poolAbort.signal);
     // Brain blueprint body57: body13 gated an error payload beside a
     // chat answer, but both embedding faces ignored an error channel
     // beside clean vectors — a partial/degraded upstream result was
@@ -1554,7 +1573,10 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
       try {
         batchResults[index] = await runBatch(batches[index]);
       } catch (e) {
-        batchFailed = true;
+        if (!batchFailed) {
+          batchFailed = true;
+          poolAbort.abort(e);
+        }
         throw e;
       }
     }
@@ -1575,7 +1597,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
  * (cosine) at unit length. Same contract as the Workers AI path above: a
  * count mismatch throws rather than pairing a vector with the wrong text.
  */
-async function embedExternalBatch(batch: readonly string[], env: Env, target: { model: string; base: string; dim: number; key?: string; rawDim?: number; identity?: Record<string, unknown> }, kind: EmbedKind): Promise<number[][]> {
+async function embedExternalBatch(batch: readonly string[], env: Env, target: { model: string; base: string; dim: number; key?: string; rawDim?: number; identity?: Record<string, unknown> }, kind: EmbedKind, signal?: AbortSignal): Promise<number[][]> {
   const key = target.key ?? externalKey(env.EMBEDDING_API_KEY);
   if (!key) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
   const response = await fetchExternal(`${target.base.replace(/\/+$/, "")}/embeddings`, {
@@ -1583,7 +1605,7 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
     redirect: "error",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model: target.model, input: batch, input_type: kind, encoding_format: "float" }),
-  }, EXTERNAL_EMBEDDING_TIMEOUT_MS);
+  }, EXTERNAL_EMBEDDING_TIMEOUT_MS, signal);
   if (!response.ok) {
     await response.body?.cancel().catch(() => {});
     throw new Error(`embedMany: external embeddings endpoint returned HTTP ${response.status}`);

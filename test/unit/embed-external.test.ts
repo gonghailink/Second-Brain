@@ -1007,4 +1007,29 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     // Only the initial pool of 4 batches started; batches 5-6 never ran.
     expect(fn.mock.calls.length).toBeLessThanOrEqual(4);
   });
+
+  it("body94: first batch failure aborts in-flight batches", async () => {
+    const signals: AbortSignal[] = [];
+    const fn = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      const input = body.input as string[];
+      if (init?.signal) signals.push(init.signal);
+      if (input[0] === "t0") return new Response("bad", { status: 400 });
+      // In-flight batches hang until aborted; without cancellation
+      // this embedMany would wait the full 5s (and retry transients).
+      await new Promise((_, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+        setTimeout(() => reject(new Error("not aborted")), 5000);
+      });
+      throw new Error("unreachable");
+    });
+    vi.stubGlobal("fetch", fn);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
+    const texts = Array.from({ length: 150 }, (_, i) => `t${i}`);
+    const started = Date.now();
+    await expect(embedMany(texts, env, EXTERNAL)).rejects.toThrow("HTTP 400");
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(signals.length).toBeGreaterThan(1);
+    expect(signals.every(sig => sig.aborted)).toBe(true);
+  });
 });

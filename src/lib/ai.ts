@@ -283,6 +283,19 @@ function incompleteReason(d: any, expectedModel?: string): string | null {
       return false;
     };
     if (extraGate(choice, ["index", "message", "delta", "finish_reason", "text", "logprobs"])) return "invalid_channel";
+    // Brain blueprint body66: body55 allowed logprobs in the choice
+    // shape but never read it — a choice carrying a non-empty
+    // logprobs payload (token / top_logprobs entries naming a
+    // different text) beside clean message/delta text passed as
+    // the finished answer on both faces, a second token channel
+    // silently dropped. We never request logprobs; present
+    // non-empty ones fail closed, null/empty placeholders pass.
+    const logprobs = choice?.logprobs;
+    if (logprobs !== undefined && logprobs !== null && logprobs !== "" &&
+        !(Array.isArray(logprobs) && logprobs.length === 0) &&
+        !(typeof logprobs === "object" && !Array.isArray(logprobs) && Object.keys(logprobs).length === 0)) {
+      return "invalid_channel";
+    }
     if (extraGate(d, ["id", "object", "created", "model", "choices", "usage", "response", "finish_reason", "system_fingerprint", "error", "output_text", "output", "message", "delta", "content", "text", "refusal", "tool_calls", "function_call", "audio"])) return "invalid_channel";
   } else if (d && typeof d === "object") {
     // Brain blueprint body56: every channel gate above lived inside

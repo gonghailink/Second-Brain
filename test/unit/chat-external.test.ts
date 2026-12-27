@@ -738,4 +738,34 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
     workers.AI.run = vi.fn().mockImplementation(async () => streamOf({ prompt_tokens: 5, prompt_tokens_details: { cached_tokens: 3 } })) as any;
     expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
   });
+  it("brain body66: non-empty logprobs beside clean text fail closed on both chat faces", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
+    for (const logprobs of [
+      { content: [{ token: "poison", logprob: -0.1 }] },
+      { content: [{ token: "ok", top_logprobs: [{ token: "poison" }] }] },
+      [{ token: "poison" }],
+      "poison",
+      42,
+      true,
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        choices: [{ finish_reason: "stop", logprobs, message: { role: "assistant", content: "ok" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    for (const logprobs of [null, undefined, [], {}]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        choices: [{ finish_reason: "stop", logprobs, message: { role: "assistant", content: "ok" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    }
+    const workers = makeTestEnv();
+    const streamOf = (logprobs: unknown) => new Response(
+      `data: ${JSON.stringify({ object: "chat.completion.chunk", choices: [{ index: 0, finish_reason: "stop", logprobs, delta: { role: "assistant", content: "ok" } }] })}\n\ndata: [DONE]\n\n`,
+    ).body;
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf({ content: [{ token: "poison" }] })) as any;
+    await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/incomplete.*invalid_channel/);
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf(null)) as any;
+    expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
+  });
 });

@@ -44,6 +44,54 @@ describe("membership narrow routes", () => {
     expect(body.price).toBeNull();
   });
 
+  it("status verdicts pass honest gate, extra fields stripped", async () => {
+    const url = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
+    const res = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), url, session,
+      { ...deps, canUseMany: async () => ({
+        chart_basic: { allowed: true, feature: "chart_basic", tier: "basic_free", price: null, internal_note: "x" },
+        matrix_social: { allowed: false, feature: "matrix_social", reason: "off_reserved", price: null },
+      }) });
+    expect(res?.status).toBe(200);
+    const body = (await res!.json()) as any;
+    expect(body.features.chart_basic).toEqual({
+      allowed: true, feature: "chart_basic", tier: "basic_free", price: null });
+    expect(body.features.matrix_social.allowed).toBe(false);
+  });
+
+  it("status polluted verdicts fail closed 503", async () => {
+    const url = new URL("https://brain.333200.xyz/cockpit/api/membership/status");
+    const polluted: Record<string, unknown>[] = [
+      // reserved switch claimed allowed
+      { chart_basic: { allowed: true, feature: "chart_basic", price: null },
+        matrix_social: { allowed: true, feature: "matrix_social", price: null } },
+      // extra invented feature
+      { chart_basic: { allowed: true, feature: "chart_basic", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null },
+        strategist_api: { allowed: true, feature: "strategist_api", price: null } },
+      // wanted feature dropped
+      { chart_basic: { allowed: true, feature: "chart_basic", price: null } },
+      // non-boolean allowed / feature echo mismatch / priced verdict
+      { chart_basic: { allowed: "yes", feature: "chart_basic", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: true, feature: "other", price: null },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+      { chart_basic: { allowed: true, feature: "chart_basic", price: 100 },
+        matrix_social: { allowed: false, feature: "matrix_social", price: null } },
+    ];
+    for (const map of polluted) {
+      const res = await handleMembershipSessionRoute(
+        req("/cockpit/api/membership/status"), url, session,
+        { ...deps, canUseMany: async () => map });
+      expect(res?.status).toBe(503);
+    }
+    // per-feature fallback path is gated the same way
+    const res = await handleMembershipSessionRoute(
+      req("/cockpit/api/membership/status"), url, session,
+      { ...deps, canUse: async (feature) => ({ allowed: true, feature, price: null }) });
+    expect(res?.status).toBe(503);
+  });
+
   it("intent refuses unpriced package and closed channel, grants nothing", async () => {
     const url = new URL("https://brain.333200.xyz/cockpit/api/membership/intent");
     const unpriced = await handleMembershipSessionRoute(

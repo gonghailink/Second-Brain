@@ -169,6 +169,52 @@ function sanitizeCatalogue(raw: unknown): Record<string, unknown> | null {
   return out;
 }
 
+// Status verdicts come from an injected can_use source: never
+// pass them through raw. A polluted/regressed source must not
+// tell the cockpit a reserved switch (matrix/call/
+// strategist_api/matrix_social/matrix_group_chat) is allowed,
+// invent extra features, drop wanted ones, or leak internal
+// fields. Exactly the wanted keys, boolean allowed, feature
+// echo matching, price null; any malformed verdict fails the
+// whole face closed (503) instead of rendering fake switches.
+function sanitizeStatusFeatures(
+  wanted: readonly string[],
+  raw: unknown,
+): Record<string, Record<string, unknown>> | null {
+  if (wanted.length > 128) return null;
+  for (const f of wanted) {
+    if (typeof f !== "string" || !f || f !== f.trim() || f.length > 64)
+      return null;
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const map = raw as Record<string, unknown>;
+  if (Object.keys(map).length !== wanted.length) return null;
+  const out: Record<string, Record<string, unknown>> = {};
+  for (const feature of wanted) {
+    if (!(feature in map)) return null;
+    const v = map[feature];
+    if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+    const r = v as Record<string, unknown>;
+    if (typeof r.allowed !== "boolean") return null;
+    if (RESERVED_SWITCHES.has(feature) && r.allowed) return null;
+    if ("feature" in r && r.feature !== feature) return null;
+    if ("price" in r && r.price !== null) return null;
+    for (const k of ["reason", "tier", "membership_tier", "paid_term_state"])
+      if (k in r && (typeof r[k] !== "string" || !(r[k] as string).trim() ||
+        (r[k] as string).length > 128)) return null;
+    if ("expires_at" in r && r.expires_at !== null &&
+      !(typeof r.expires_at === "number" && Number.isFinite(r.expires_at) &&
+        r.expires_at >= 0)) return null;
+    if ("quota" in r && r.quota !== null && !nonNegIntOrNull(r.quota))
+      return null;
+    out[feature] = pick(r, ["allowed", "feature", "reason", "tier",
+      "membership_tier", "paid_term_state", "expires_at", "quota", "price"]);
+    if (!("feature" in out[feature])) out[feature].feature = feature;
+    if (!("price" in out[feature])) out[feature].price = null;
+  }
+  return out;
+}
+
 const defaultIntentLimiter = new MembershipRateLimiter(10);
 const defaultStatusLimiter = new MembershipRateLimiter(60);
 const defaultTasksLimiter = new MembershipRateLimiter(60);
@@ -341,11 +387,16 @@ export async function handleMembershipSessionRoute(
       // feature map the panel could misread as lit/locked truth.
       return json(503, { ok: false, error: "membership_backend_unavailable" });
     }
+    const cleanFeatures = sanitizeStatusFeatures(
+      [...new Set(deps.features)], features);
+    if (cleanFeatures === null) {
+      return json(503, { ok: false, error: "membership_backend_unavailable" });
+    }
     return json(200, {
       ok: true,
       user_id: effective.userId,
       role: effective.role,
-      features,
+      features: cleanFeatures,
       channels: sanitizeEnabledChannels(deps.enabledChannels),
       price: null,
     });

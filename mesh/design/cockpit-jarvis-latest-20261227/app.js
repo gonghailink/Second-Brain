@@ -7,8 +7,24 @@ function cockpitT(key){if(typeof t==='function'){const v=t('cockpit.'+key);if(v&
 function cockpitDict(){return new Proxy({},{get:(_,k)=>cockpitT(k)});}
 const TIERS=[{id:'free'},{id:'entry'},{id:'medium'},{id:'advanced'}];
 let cataloguePrices={};
-async function loadCatalogue(){try{const r=await fetch('/cockpit/api/membership/catalogue',{credentials:'same-origin'});if(!r.ok)throw new Error('catalogue_unavailable');const d=await r.json();cataloguePrices={};((d.catalogue&&d.catalogue.tiers)||[]).forEach(x=>{if(typeof x.price_cents==='number'&&isFinite(x.price_cents)&&x.price_cents>=0)cataloguePrices[x.tier]=x.price_cents/100;});}catch(e){cataloguePrices={};}return cataloguePrices;}
-function tierPrice(id){return cataloguePrices[id]!==undefined?cataloguePrices[id]:'—';}
+function cleanCataloguePrices(d){ // catalogue_price_gate: whole payload honest or no prices shown
+ const plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+ if(!plain(d)||!plain(d.catalogue))return null;
+ for(const o of [d,d.catalogue]){
+  if('sellable' in o&&o.sellable!==0)return null;
+  if('purchasable' in o&&o.purchasable!==false)return null;
+  if('charging' in o&&o.charging!==false&&o.charging!=='off')return null;}
+ const tiers=d.catalogue.tiers;
+ if(!Array.isArray(tiers)||tiers.length!==TIERS.length)return null;
+ const out={};
+ for(let i=0;i<TIERS.length;i++){const x=tiers[i];
+  if(!plain(x)||x.tier!==TIERS[i].id)return null;
+  if(x.price_cents===null||x.price_cents===undefined)continue;
+  if(!Number.isSafeInteger(x.price_cents)||x.price_cents<0||x.price_cents>1000000000)return null;
+  out[x.tier]=x.price_cents/100;}
+ return out;}
+async function loadCatalogue(){try{const r=await fetch('/cockpit/api/membership/catalogue',{credentials:'same-origin'});if(!r.ok)throw new Error('catalogue_unavailable');const d=await r.json();cataloguePrices=cleanCataloguePrices(d)||{};}catch(e){cataloguePrices={};}return cataloguePrices;}
+function tierPrice(id){return TIERS.some(t=>t.id===id)&&cataloguePrices[id]!==undefined?cataloguePrices[id]:'—';}
 function tierPriceLabel(id){const p=tierPrice(id);return typeof p==='number'?'$'+p:'—';}
 const state={lang:'en',owner:'主人',mode:'meeting',previewTier:null,
  matrixSocial:{enabled:false,locked:true,visible:true,unlockHint:'Unlock in Store',dailyReminder:true},
@@ -329,7 +345,7 @@ function renderMarket(){const b=document.getElementById('marketBox');const m=mar
  b.textContent='Market preview · commission '+(m.commissionPct===null?'—':m.commissionPct+'%')
   +' · freeze '+(m.freezeDays===null?'—':m.freezeDays+'d')+' · charging off';}
 
-if(typeof module!=='undefined')module.exports={state,cockpitT,COCKPIT_LANGS,POINTS,TIERS,starPos,filterPoints,relationshipLinks,askBrain,persist,restore,applyLang,selectStar,applySkin,neighbours,setMode,previewTier,clearChat,nextStar,togglePin,groupList,plusMenuItems,selectTalkTarget,exportChat,helpText,CHART_TYPES,selectChart,setChartSource,setByoKey,clearByoKey,dualprotoModels,adminSuperset,USER_FEATURES,STORAGE,setOwnerName,personalCentre,setPersonalTier,addDataSource,removeDataSource,erpPanel,MEDIA_KINDS,selectMedia,toggleMediaPlay,addReminder,dueReminders,markReminderRead,matrixDailyReminder,generalSettings,setGeneral,marketPanel};
+if(typeof module!=='undefined')module.exports={state,cockpitT,cleanCataloguePrices,loadCatalogue,tierPrice,tierPriceLabel,COCKPIT_LANGS,POINTS,TIERS,starPos,filterPoints,relationshipLinks,askBrain,persist,restore,applyLang,selectStar,applySkin,neighbours,setMode,previewTier,clearChat,nextStar,togglePin,groupList,plusMenuItems,selectTalkTarget,exportChat,helpText,CHART_TYPES,selectChart,setChartSource,setByoKey,clearByoKey,dualprotoModels,adminSuperset,USER_FEATURES,STORAGE,setOwnerName,personalCentre,setPersonalTier,addDataSource,removeDataSource,erpPanel,MEDIA_KINDS,selectMedia,toggleMediaPlay,addReminder,dueReminders,markReminderRead,matrixDailyReminder,generalSettings,setGeneral,marketPanel};
 
 // v9: two internal groups (office/dev, helmsman sees both), per-AI role/scope + separate memory,
 // chart preference remembered + bawei colour/freshness tags. Local preview only.

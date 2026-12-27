@@ -254,4 +254,20 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(noText)).toBe("");
   });
+  it("times out a hung stream instead of waiting forever (brain body17)", async () => {
+    const hung = new ReadableStream<Uint8Array>({ start() { /* never enqueues, never closes */ } });
+    await expect(readStreamText(hung, 20)).rejects.toThrow(/timed out after 20ms/);
+    const drip = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: {"response":"partial"}\n'));
+        // then silence: partial text must not be returned, nor waited on
+      },
+    });
+    await expect(readStreamText(drip, 20)).rejects.toThrow(/timed out/);
+  });
+  it("rejects a non-positive stream timeout before reading (brain body17)", async () => {
+    const stream = streamFromStrings(['data: {"response":"ok"}\n']);
+    await expect(readStreamText(stream, 0)).rejects.toThrow(/timeoutMs must be positive/);
+    await expect(readStreamText(streamFromStrings([]), Number.NaN)).rejects.toThrow(/timeoutMs must be positive/);
+  });
 });

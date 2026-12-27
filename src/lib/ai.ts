@@ -110,16 +110,46 @@ function consumeSseLine(line: string, onText: (chunk: string) => void): string |
 // cap) is wide headroom for any legitimate answer.
 export const MAX_STREAM_BYTES = 4 * 1024 * 1024;
 
-export async function readStreamText(stream: ReadableStream): Promise<string> {
+// Brain blueprint body17: body12 timed out the external calls, but the
+// Workers AI stream had no deadline — a hung upstream stalled brain
+// write/recall indefinitely in the isolate, with no failure exit. Same
+// budget as the external chat path; the deadline is total, so a slow
+// drip that never finishes is bounded too, not just a silent hang.
+export const STREAM_TIMEOUT_MS = 120000;
+
+export async function readStreamText(stream: ReadableStream, timeoutMs: number = STREAM_TIMEOUT_MS): Promise<string> {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error("readStreamText: timeoutMs must be positive");
   const reader = stream.getReader();
   const decoder = new TextDecoder();
   let text = "";
   let buffer = "";
   let total = 0;
   let incomplete: string | null = null;
+  const deadline = Date.now() + timeoutMs;
+  try {
   while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      await reader.cancel().catch(() => {});
+      throw new Error(`readStreamText: AI stream timed out after ${timeoutMs}ms`);
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let result: ReadableStreamReadResult<Uint8Array>;
+    try {
+      result = await Promise.race([
+        reader.read(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(`readStreamText: AI stream timed out after ${timeoutMs}ms`)), remaining);
+        }),
+      ]);
+    } catch (e) {
+      await reader.cancel().catch(() => {});
+      throw e;
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
+    if (result.done) break;
+    const value = result.value;
     total += value.byteLength;
     if (total > MAX_STREAM_BYTES) {
       await reader.cancel().catch(() => {});
@@ -138,7 +168,11 @@ export async function readStreamText(stream: ReadableStream): Promise<string> {
   // Flush any bytes the decoder was holding back for a not-yet-complete
   // multi-byte character.
   buffer += decoder.decode();
-  reader.releaseLock();
+  } finally {
+    // Release on every exit (timeout/oversize/error included), not just
+    // the clean path — a leaked lock wedges the stream for any retry.
+    try { reader.releaseLock(); } catch { /* already released */ }
+  }
   // The stream may end without a trailing newline after its last line —
   // process whatever is left in the buffer rather than dropping it.
   if (buffer) incomplete = consumeSseLine(buffer, chunk => { text += chunk; }) ?? incomplete;

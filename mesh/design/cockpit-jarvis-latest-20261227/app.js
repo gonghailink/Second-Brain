@@ -636,14 +636,15 @@ if(typeof module!=='undefined')Object.assign(module.exports,
 const TRUE_NUMBERS=Object.freeze({membership:Object.freeze({done:0,total:15}),junshi:Object.freeze({done:0,total:31}),
  semantic:Object.freeze({done:0,total:68}),backup:Object.freeze({done:0,total:4})});
 state.status={wiredToBus:false,localPreview:true,sellable:0,charging:false,snapshot:null};
-function statusFreshness(s,nowMs){if(!s)return 'unknown';
+function statusFreshness(s,nowMs){if(!s)return 'unknown'; // status_time_gate: future-dated snapshot never fresh, negative age beyond skew is stale
  const now=Number.isFinite(nowMs)?nowMs:Date.now();
- return now-Date.parse(s.observed_at)>86400000?'stale':'fresh';}
+ const age=now-Date.parse(s.observed_at);
+ return age<-EVIDENCE_FUTURE_SKEW_MS||age>86400000?'stale':'fresh';}
 function setStatusSnapshot(snap,nowMs){
  const bad={ok:false,error:'status_snapshot_source_required'};
  if(!snap||typeof snap!=='object'||Array.isArray(snap))return bad;
  if(!cleanPersonText(snap.source,200))return bad; // junshi_source_text_gate: status source no control-forge
- if(!validTimeEvidence(snap.observed_at))return bad;
+ if(!evidenceTimeGate(snap.observed_at))return bad; // status_time_gate: observed_at never future-dated vs real clock, supplied future clock cannot forge intake
  const now=Number.isFinite(nowMs)?nowMs:Date.now();
  if(Date.parse(snap.observed_at.trim())-now>300000)return bad;
  const parts=snap.parts;if(!parts||typeof parts!=='object'||Array.isArray(parts))return bad;

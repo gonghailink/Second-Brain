@@ -1014,10 +1014,13 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   const size = external ? 25 : embedBatchSize(embeddingModel);
   const out: number[][] = [];
   let workersDim: number | undefined;
+  // Brain blueprint body60: shared across external batches so a raw
+  // dimension change between batches is caught, not just within one.
+  const externalTarget = { model: embeddingModel, base: embeddingApiBase, dim, rawDim: undefined as number | undefined };
   for (let i = 0; i < snapshot.length; i += size) {
     const batch = snapshot.slice(i, i + size);
     if (external) {
-      out.push(...(await embedExternalBatch(batch, env, { model: embeddingModel, base: embeddingApiBase, dim }, kind)));
+      out.push(...(await embedExternalBatch(batch, env, externalTarget, kind)));
       continue;
     }
     const input = embeddingModel === "@cf/baai/bge-m3" ? { text: batch, truncate_inputs: true } : { text: batch };
@@ -1093,7 +1096,7 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
  * (cosine) at unit length. Same contract as the Workers AI path above: a
  * count mismatch throws rather than pairing a vector with the wrong text.
  */
-async function embedExternalBatch(batch: readonly string[], env: Env, target: { model: string; base: string; dim: number }, kind: EmbedKind): Promise<number[][]> {
+async function embedExternalBatch(batch: readonly string[], env: Env, target: { model: string; base: string; dim: number; rawDim?: number }, kind: EmbedKind): Promise<number[][]> {
   const key = externalKey(env.EMBEDDING_API_KEY);
   if (!key) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
   const response = await fetch(`${target.base.replace(/\/+$/, "")}/embeddings`, {
@@ -1160,6 +1163,17 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
     seen.add(row.index);
     if (!Array.isArray(row.embedding) || row.embedding.length < target.dim || !row.embedding.every(v => typeof v === "number" && Number.isFinite(v))) {
       throw new Error("embedMany: external embeddings response row has no finite embedding array");
+    }
+    // Brain blueprint body60: body3 gated mixed dimensions on the
+    // Workers face, but external rows were only checked against the
+    // truncation floor — rows of raw length 3 and 2 (or a raw length
+    // changing between batches) were truncated to the same prefix
+    // length and written to the index, hiding a model swap whose
+    // prefixes are not comparable. Every row, in every batch, must
+    // share one raw dimension.
+    if (target.rawDim === undefined) target.rawDim = row.embedding.length;
+    else if (row.embedding.length !== target.rawDim) {
+      throw new Error("embedMany: external embeddings response has inconsistent vector dimension");
     }
   }
   const ordered = [...rows].sort((a, b) => a.index - b.index);

@@ -547,4 +547,25 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
       await expect(embedMany(["a"], env, cfg)).resolves.toEqual([[3, 4]]);
     }
   });
+  it("brain body60: external rows of mixed raw dimension fail closed", async () => {
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "k" });
+    // Mixed raw lengths inside one batch: truncation hid the mismatch.
+    stubEmbeddingsFetch([
+      { index: 0, embedding: [3, 4, 99] },
+      { index: 1, embedding: [3, 4] },
+    ]);
+    await expect(embedMany(["a", "b"], env, EXTERNAL)).rejects.toThrow(/inconsistent.*dimension/);
+    // Raw dimension changing between batches (26 texts = two batches).
+    let call = 0;
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      const len = ++call === 1 ? 3 : 4;
+      const data = (body.input as string[]).map((_, index) => ({ index, embedding: Array.from({ length: len }, (_, i) => i + 1) }));
+      return new Response(JSON.stringify({ data }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }));
+    await expect(embedMany(Array.from({ length: 26 }, (_, i) => `t${i}`), env, EXTERNAL)).rejects.toThrow(/inconsistent.*dimension/);
+    // Uniform raw dimension across rows and batches passes.
+    stubEmbeddingsFetch((input) => input.map((_, index) => ({ index, embedding: [3, 4, 99] })));
+    await expect(embedMany(Array.from({ length: 26 }, (_, i) => `t${i}`), env, EXTERNAL)).resolves.toHaveLength(26);
+  });
 });

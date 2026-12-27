@@ -768,7 +768,15 @@ async function withWorkersTimeout<T>(call: Promise<T>, timeoutMs: number, label:
 export async function readStreamText(stream: ReadableStream, timeoutMs: number = STREAM_TIMEOUT_MS, expectedModel?: string): Promise<string> {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error("readStreamText: timeoutMs must be positive");
   const reader = stream.getReader();
-  const decoder = new TextDecoder();
+  // Brain blueprint body99: the default decoder silently replaced
+  // invalid or truncated UTF-8 with U+FFFD — a corrupted/truncated
+  // upstream stream had its answer text altered in place and was
+  // digested as a finished answer (the final flush turned a cut-off
+  // multi-byte character into a replacement char inside a line the
+  // JSON gate then dropped, returning the partial text). Fatal
+  // decoding fails closed; split multi-byte characters still
+  // reassemble via { stream: true }.
+  const decoder = new TextDecoder("utf-8", { fatal: true });
   let text = "";
   let buffer = "";
   let total = 0;
@@ -806,7 +814,12 @@ export async function readStreamText(stream: ReadableStream, timeoutMs: number =
     }
     // { stream: true } holds back a trailing partial multi-byte sequence
     // until the bytes that complete it arrive in the next chunk.
-    buffer += decoder.decode(value, { stream: true });
+    try {
+      buffer += decoder.decode(value, { stream: true });
+    } catch {
+      await reader.cancel().catch(() => {});
+      throw new Error("readStreamText: AI stream is not valid UTF-8");
+    }
     const lines = buffer.split("\n");
     // The last element is either "" (buffer ended on a newline) or an
     // incomplete line — either way it isn't a complete line yet, so it stays
@@ -815,8 +828,13 @@ export async function readStreamText(stream: ReadableStream, timeoutMs: number =
     for (const line of lines) incomplete = consumeSseLine(line, chunk => { text += chunk; }, streamState) ?? incomplete;
   }
   // Flush any bytes the decoder was holding back for a not-yet-complete
-  // multi-byte character.
-  buffer += decoder.decode();
+  // multi-byte character. Body99: a stream ending mid-character is
+  // truncated — fatal decoding throws instead of appending U+FFFD.
+  try {
+    buffer += decoder.decode();
+  } catch {
+    throw new Error("readStreamText: AI stream is not valid UTF-8");
+  }
   } finally {
     // Release on every exit (timeout/oversize/error included), not just
     // the clean path — a leaked lock wedges the stream for any retry.
@@ -1171,7 +1189,7 @@ async function readJsonCapped(response: Response, maxBytes: number, label: strin
     throw new Error(`${label}: response too large (over ${maxBytes} bytes)`);
   }
   if (!response.body) {
-    // No stream to count (e.g. a 204-style empty body): read the text so
+    // No stream to count (e.g. a 204-style empty body): read the bytes so
     // the duplicate-key gate below still applies, only when nothing was
     // declared over the cap.
     // Brain blueprint body97: that path never re-checked the cap after
@@ -1180,10 +1198,15 @@ async function readJsonCapped(response: Response, maxBytes: number, label: strin
     // around the byte cap both external faces rely on. Measure the
     // UTF-8 bytes (chars undercount multibyte text) and fail closed
     // over the same cap before parsing.
-    const text = await response.text();
-    if (new TextEncoder().encode(text).byteLength > maxBytes) {
+    // Brain blueprint body99: text() also replacement-decoded invalid
+    // UTF-8 before we could see it, so a corrupted payload parsed with
+    // U+FFFD silently substituted inside its strings. Read the raw
+    // bytes and fatal-decode like the stream path below.
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength > maxBytes) {
       throw new Error(`${label}: response too large (over ${maxBytes} bytes)`);
     }
+    const text = decodeUtf8Fatal(bytes, label);
     if (hasDuplicateKeys(text)) throw new Error(`${label}: duplicate keys in response`);
     return JSON.parse(text);
   }
@@ -1218,9 +1241,19 @@ async function readJsonCapped(response: Response, maxBytes: number, label: strin
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  const text = new TextDecoder().decode(merged);
+  // Body99: fatal decoding — invalid UTF-8 in an external payload
+  // must fail closed, not parse with U+FFFD substituted in strings.
+  const text = decodeUtf8Fatal(merged, label);
   if (hasDuplicateKeys(text)) throw new Error(`${label}: duplicate keys in response`);
   return JSON.parse(text);
+}
+
+function decodeUtf8Fatal(bytes: Uint8Array | ArrayBuffer, label: string): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error(`${label}: response is not valid UTF-8`);
+  }
 }
 
 // Brain blueprint body12: external calls had no timeout — a hung gw/NVIDIA

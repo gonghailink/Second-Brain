@@ -223,6 +223,7 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     const noStream = (text: string) => ({
       ok: true, status: 200, headers: new Headers(), body: null,
       text: async () => text,
+      arrayBuffer: async () => new TextEncoder().encode(text).buffer,
     });
     const huge = JSON.stringify({ choices: [{ message: { role: "assistant", content: "x".repeat(5 * 1024 * 1024) } }] });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(noStream(huge)));
@@ -236,6 +237,25 @@ describe("chatComplete() external provider (fork patch #4)", () => {
       choices: [{ message: { role: "assistant", content: "ok" } }],
     }))));
     await expect(chatComplete(env, EXTERNAL, OPTS)).resolves.toBe("ok");
+  });
+
+  it("brain body99: invalid UTF-8 in the external payload rejects instead of parsing with U+FFFD substituted", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "gw-test-key" });
+    const enc = new TextEncoder();
+    const bytes = new Uint8Array([
+      ...enc.encode('{"choices":[{"message":{"role":"assistant","content":"ok'),
+      0xff,
+      ...enc.encode('"}}]}'),
+    ]);
+    // Streamed body path.
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(bytes, { status: 200, headers: { "Content-Type": "application/json" } })));
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/not valid UTF-8/);
+    // No-stream body path reads raw bytes too.
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true, status: 200, headers: new Headers(), body: null,
+      arrayBuffer: async () => bytes.buffer,
+    }));
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/not valid UTF-8/);
   });
 
   it("refuses bad provider/model/messages/budget/base before any call", async () => {

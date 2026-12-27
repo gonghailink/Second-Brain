@@ -470,4 +470,23 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe("ok");
   });
+
+  it("rejects invalid or truncated UTF-8 instead of digesting U+FFFD (brain body99)", async () => {
+    const enc = new TextEncoder();
+    // Invalid byte inside the answer string: replacement decoding
+    // would parse and return the altered text as finished.
+    const invalid = streamFromChunks([concatBytes(
+      enc.encode('data: {"response":"ok'),
+      new Uint8Array([0xff]),
+      enc.encode('"}\n'),
+    )]);
+    await expect(readStreamText(invalid)).rejects.toThrow(/not valid UTF-8/);
+    // Stream ending mid-character: the flush must throw, not append
+    // a replacement char and return the partial answer.
+    const truncated = streamFromChunks([concatBytes(
+      enc.encode('data: {"response":"caf'),
+      new Uint8Array([0xc3]),
+    )]);
+    await expect(readStreamText(truncated)).rejects.toThrow(/not valid UTF-8/);
+  });
 });

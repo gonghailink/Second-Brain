@@ -136,6 +136,17 @@ function catalogEntry(
     // source RESERVED_SWITCHES), never dependent on the injected
     // hardOff/neverSold lists being filled in correctly.
     if (row.switches.some((sw) => RESERVED_SWITCHES.has(sw))) return null;
+    // Same rule for the configured lists: a tier carrying a
+    // hardOff/neverSold switch would sell and activate a switch
+    // the entitlement face never opens — paid for, never granted.
+    // Malformed lists (not a canonical switch list) are malformed
+    // config on every face, not just entitlement: order/webhook/
+    // renew/refund must not move money on a shape entitlement
+    // already refuses wholesale.
+    if (!validSwitchList(cfg.hardOff) || !validSwitchList(cfg.neverSold))
+      return null;
+    if (row.switches.some((sw) =>
+      cfg.hardOff.includes(sw) || cfg.neverSold.includes(sw))) return null;
     found = row;
   }
   return found ?? "unknown";

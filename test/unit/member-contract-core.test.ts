@@ -1028,3 +1028,35 @@ describe("member contract currency gate (body63)", () => {
     expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "c63fok", amountCents: 1500, currency: "USD" } as never, 110).ok).toBe(true);
   });
 });
+
+describe("member contract hard-off/never-sold tier gate (body64)", () => {
+  it("tier carrying a hardOff or neverSold switch cannot be ordered or activated", () => {
+    for (const bad of [
+      { ...open, hardOff: ["data1"] },
+      { ...open, neverSold: ["data1"] },
+    ]) {
+      expect(createMemberOrder(bad, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k64" }).ok).toBe(false);
+      const r = applyMemberWebhook(bad, empty,
+        { id: "w64", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+      expect(r.ok).toBe(false);
+      expect(r.next.subscriptions.size).toBe(0);
+      expect(memberEntitlement(bad, paid, "u1", "data1", false, 100)).toBe(false);
+    }
+    expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k64ok" }).ok).toBe(true);
+  });
+  it("malformed hardOff/neverSold lists fail closed on order/webhook/renew/refund", () => {
+    for (const bad of [
+      { ...open, hardOff: "call" },
+      { ...open, neverSold: [42] },
+      { ...open, hardOff: ["Call"] },
+    ]) {
+      expect(createMemberOrder(bad as never, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k64" }).ok).toBe(false);
+      expect(applyMemberWebhook(bad as never, empty,
+        { id: "w64b", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100).ok).toBe(false);
+      expect(createMemberRenewal(bad as never, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k64" }, 110).ok).toBe(false);
+      expect(applyMemberRefund(bad as never, paid, { userId: "u1", eventId: "r64", amountCents: 1500 }, 110).ok).toBe(false);
+    }
+    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k64ok" }, 110).ok).toBe(true);
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r64ok", amountCents: 1500 }, 110).ok).toBe(true);
+  });
+});

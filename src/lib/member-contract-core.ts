@@ -331,6 +331,25 @@ export function applyMemberWebhook(
     });
   } else if (event.type === "refund" || event.type === "cancel" || event.type === "payment_failed") {
     const cur = subs.get(event.userId);
+    // A reclaim event that names a tier/amount must match the
+    // subscription on record: an entry-tier refund (or an
+    // over-price/negative amount) must never reclaim switches
+    // bought at the high tier. Bare cancel/failure events with
+    // no tier/amount remain accepted as before.
+    if (cur && cur.status === "active" &&
+      (event.tier !== undefined || event.amountCents !== undefined)) {
+      const entry = catalogEntry(cfg, cur.tier);
+      if (
+        (event.tier !== undefined && event.tier !== cur.tier) ||
+        (event.amountCents !== undefined &&
+          (!Number.isSafeInteger(event.amountCents) ||
+            event.amountCents <= 0 || entry === "unknown" ||
+            entry === null || entry.priceCents === null ||
+            event.amountCents > entry.priceCents))
+      ) {
+        return { ok: false, reason: "amount_mismatch", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
+      }
+    }
     if (cur && cur.status === "active") {
       // Overdue organ: grace first, downgrade after, never delete data.
       // Grace/ended subs are never re-extended or resurrected here.

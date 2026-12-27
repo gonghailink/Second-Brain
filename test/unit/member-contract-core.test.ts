@@ -409,3 +409,33 @@ describe("member contract grace downgrade gate (body41)", () => {
     expect(downLate.next.subscriptions.get("u1")?.tier).toBe("entry");
   });
 });
+
+describe("member contract webhook reclaim match gate (body42)", () => {
+  it("mismatched tier or amount reclaim event never reclaims a paid tier", () => {
+    const high = applyMemberWebhook(cfg, empty,
+      { id: "m1", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 400 }, true, 100).next;
+    for (const ev of [
+      { id: "m2", type: "refund" as const, userId: "u1", tier: "entry", amountCents: 1500 },
+      { id: "m3", type: "cancel" as const, userId: "u1", tier: "entry" },
+      { id: "m4", type: "payment_failed" as const, userId: "u1", tier: "high", amountCents: 999999 },
+      { id: "m5", type: "refund" as const, userId: "u1", amountCents: -1 },
+    ]) {
+      const r = applyMemberWebhook(cfg, high, ev, true, 110);
+      expect(r.ok).toBe(false);
+      expect(r.next.subscriptions.get("u1")?.status).toBe("active");
+      expect(memberEntitlement(cfg, r.next, "u1", "api", false, 200)).toBe(true);
+    }
+  });
+  it("matching refund and bare cancel still enter grace", () => {
+    const high = applyMemberWebhook(cfg, empty,
+      { id: "m6", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 400 }, true, 100).next;
+    const refund = applyMemberWebhook(cfg, high,
+      { id: "m7", type: "refund", userId: "u1", tier: "high", amountCents: 7000 }, true, 110);
+    expect(refund.ok).toBe(true);
+    expect(refund.next.subscriptions.get("u1")?.status).toBe("grace");
+    const cancel = applyMemberWebhook(cfg, high,
+      { id: "m8", type: "cancel", userId: "u1" }, true, 110);
+    expect(cancel.ok).toBe(true);
+    expect(cancel.next.subscriptions.get("u1")?.status).toBe("grace");
+  });
+});

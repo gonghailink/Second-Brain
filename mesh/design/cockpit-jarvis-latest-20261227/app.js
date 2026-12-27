@@ -748,9 +748,11 @@ state.presenceEvidence=state.presenceEvidence||{};
 function setPresence(member,status,evidence){if(!PRESENCE.includes(status)||!(member in state.presence))return null;
  if(status==='unknown'){state.presence[member]='unknown';delete state.presenceEvidence[member];
   if(state.presenceBeat)delete state.presenceBeat[member];return {member,status,source:null,observed_at:null};}
- const ev=evidence||{};const source=String(ev.source||'').trim();
- const observed_at=String(ev.observed_at||ev.observedAt||'').trim();const ts=Date.parse(observed_at);
- if(!source||!Number.isFinite(ts))return null; // presence_source_required: no fake online/busy/offline
+ const ev=(evidence&&typeof evidence==='object')?evidence:{};
+ const source=typeof ev.source==='string'?ev.source.trim():'';
+ const observed_at=typeof (ev.observed_at||ev.observedAt)==='string'?(ev.observed_at||ev.observedAt).trim():'';
+ const ts=Date.parse(observed_at);
+ if(!source||source.length>200||!evidenceTimeGate(observed_at))return null; // presence_source_required: no fake online/busy/offline
  state.presence[member]=status;state.presenceEvidence[member]={source,observed_at};
  state.presenceBeat=state.presenceBeat||{};state.presenceBeat[member]=ts;
  return {member,status,source,observed_at};}
@@ -880,8 +882,10 @@ const LIGHT_STALE_MS=300000;
 function setLight(id,color,opts){if(!FIVE_LIGHTS.includes(id))return{ok:false,error:'unknown_light'};
  if(!LIGHT_COLORS.includes(color))return{ok:false,error:'unknown_color'};
  if(color==='unknown'){state.fiveLights[id]={color:'unknown',source:null,observed_at:null};return{ok:true,id,color};}
- const o=opts||{};const source=String(o.source||'').trim();const observed=String(o.observed_at||'').trim();
- if(!source||!observed||Number.isNaN(Date.parse(observed)))return{ok:false,error:'light_source_required',id};
+ const o=(opts&&typeof opts==='object')?opts:{};
+ const source=typeof o.source==='string'?o.source.trim():'';
+ const observed=typeof o.observed_at==='string'?o.observed_at.trim():'';
+ if(!source||source.length>200||!evidenceTimeGate(observed))return{ok:false,error:'light_source_required',id};
  state.fiveLights[id]={color,source,observed_at:observed};return{ok:true,id,color,source,observed_at:observed};}
 function fiveLightsBoard(nowIso){const now=nowIso?Date.parse(nowIso):Date.now();
  const ls=FIVE_LIGHTS.map(id=>{const l=state.fiveLights[id]||{color:'unknown',source:null,observed_at:null};
@@ -1162,9 +1166,11 @@ function renderPresenceLights(){
 function presenceHeartbeat(member,nowMs,evidence){
  if(!(member in state.presence))return{ok:false,error:'unknown_member'};
  const t=Number(nowMs);if(!Number.isFinite(t)||t<=0)return{ok:false,error:'bad_time'};
- const ev=evidence||{};const source=String(ev.source||'').trim();
- const observed_at=String(ev.observed_at||ev.observedAt||'').trim();const ts=Date.parse(observed_at);
- if(!source||!Number.isFinite(ts)||ts!==t)return{ok:false,error:'presence_heartbeat_source_required'};
+ const ev=(evidence&&typeof evidence==='object')?evidence:{};
+ const source=typeof ev.source==='string'?ev.source.trim():'';
+ const observed_at=typeof (ev.observed_at||ev.observedAt)==='string'?(ev.observed_at||ev.observedAt).trim():'';
+ const ts=Date.parse(observed_at);
+ if(!source||source.length>200||!evidenceTimeGate(observed_at)||ts!==t)return{ok:false,error:'presence_heartbeat_source_required'};
  if(state.presenceBeat[member]!==undefined&&t<state.presenceBeat[member])return{ok:false,error:'stale_heartbeat'};
  state.presenceBeat[member]=t;state.presenceEvidence=state.presenceEvidence||{};
  state.presenceEvidence[member]={source,observed_at};

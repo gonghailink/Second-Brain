@@ -677,6 +677,16 @@ const sArr={v:'[1,2]',getItem(){return this.v},setItem(k,v){this.v=v}};
 assert.strictEqual(m.restore(sArr),false);
 m.applySkin({glass:70,light:50,rotation:false});
 assert.deepStrictEqual(m.state.skin,{glass:70,light:50,rotation:false});
+// presence/light/heartbeat evidence-time gate: future/loose/object/overlong source all refused
+assert.strictEqual(m.setPresence('liudi','online',{source:'bus-presence',observed_at:'2999-01-01T00:00:00Z'}),null);
+assert.strictEqual(m.setPresence('liudi','online',{source:'bus-presence',observed_at:'Dec 27, 2026'}),null);
+assert.strictEqual(m.setPresence('liudi','online',{source:{toString:()=>'fake'},observed_at:new Date(1400000).toISOString()}),null);
+assert.strictEqual(m.setPresence('liudi','online',{source:'x'.repeat(201),observed_at:new Date(1400000).toISOString()}),null);
+assert.strictEqual(m.setLight('chat','green',{source:'gw_bus',observed_at:'2999-01-01T00:00:00Z'}).error,'light_source_required');
+assert.strictEqual(m.setLight('chat','green',{source:'gw_bus',observed_at:'Dec 27, 2026'}).error,'light_source_required');
+assert.strictEqual(m.setLight('chat','green',{source:'y'.repeat(201),observed_at:'2026-12-27T14:50:00+08:00'}).error,'light_source_required');
+assert.strictEqual(m.presenceHeartbeat('helmsman',Date.parse('2999-01-01T00:00:00Z'),{source:'bus-presence',observed_at:'2999-01-01T00:00:00Z'}).ok,false);
+assert.strictEqual(m.presenceHeartbeat('helmsman',Date.parse('Dec 27, 2026'),{source:'bus-presence',observed_at:'Dec 27, 2026'}).ok,false);
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -748,6 +758,7 @@ ck('event_responder_gate','duplicate_pending_sediment' in js and 'payload_bad' i
 ck('meaning_honesty_gate','local_preview_unwired' in js and 'original_untranslated' in js and "hits.length?'过'" not in js)
 ck('junshi_honesty_gate','triangulationReady' in js and "sources.length>=3?'过'" not in js and 'no_tagged_evidence' in js)
 ck('status_snapshot_gate','statusFreshness' in js and 'stale snapshot, not current truth' in js and 'TRUE_NUMBERS[k].total' in js)
+ck('presence_light_time_gate','evidenceTimeGate(observed_at)' in js and 'evidenceTimeGate(observed)' in js and 'source.length>200' in js)
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)

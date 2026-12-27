@@ -219,10 +219,14 @@ function setPersonalTier(id,verdict){if(!STORAGE[id])return null;
  state.personal.tier=id;state.personal.plan=id;
  state.personal.storage=STORAGE[id];return personalCentre();}
 function addDataSource(name,kind,key){const n=String(name||'').trim().slice(0,40);if(!n)return null;
- const k=['stablecoin','crypto','other'].includes(kind)?kind:'other';
+ if(!['stablecoin','crypto','other'].includes(kind))
+  return {error:'unknown_source_kind',name:n,keySet:false,keyMasked:'',layer:'user',sentToBus:false,viewOnly:true,trading:false};
  if(state.dataSources.some(s=>s.name===n))return null;
- const src={name:n,kind:k,layer:'user',sentToBus:false,viewOnly:true,trading:false,
-  keySet:!!(key&&String(key).length>=8),keyMasked:key&&String(key).length>=8?'••••'+String(key).slice(-4):''};
+ const raw=(key===undefined||key===null)?'':String(key);
+ if(raw&&(raw.length<8||/\s/.test(raw)))
+  return {error:'source_key_invalid',name:n,kind:kind,keySet:false,keyMasked:'',layer:'user',sentToBus:false,viewOnly:true,trading:false};
+ const src={name:n,kind:kind,layer:'user',sentToBus:false,viewOnly:true,trading:false,
+  keySet:!!raw,keyMasked:raw?'••••':''};
  state.dataSources.push(src);return src;}
 function removeDataSource(name){const i=state.dataSources.findIndex(s=>s.name===name);
  if(i<0)return false;state.dataSources.splice(i,1);return true;}

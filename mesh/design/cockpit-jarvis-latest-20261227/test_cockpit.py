@@ -37,6 +37,7 @@ ck('no_dup_render_groups', js.count('function renderGroups')==1)
 ck('personal_ui', 'meBtn' in html and 'meBox' in html and 'personalCentre' in js)
 ck('storage_tiers', all(s in js for s in ("free:'4M'","entry:'300M'","medium:'1G'","advanced:'10G'")))
 ck('sources_ui', 'sourcesBtn' in html and 'addDataSource' in js and 'viewOnly:true' in js)
+ck('source_key_honest', 'source_key_invalid' in js and 'unknown_source_kind' in js and "slice(-4)" not in js)
 ck('erp_internal', 'erpBtn' in html and 'internalOnly:true' in js)
 ck('media_ui','mediaBtn' in html and 'mediaBox' in html and 'MEDIA_KINDS' in js)
 ck('media_four',all(s in js for s in ("'music'","'video'","'map'","'voice'")))
@@ -125,6 +126,11 @@ const ds=m.addDataSource('USDT','stablecoin','secretkey9999');
 assert.strictEqual(ds.viewOnly,true);assert.strictEqual(ds.trading,false);
 assert.strictEqual(ds.sentToBus,false);assert.strictEqual(ds.layer,'user');
 assert.ok(!JSON.stringify(m.state).includes('secretkey9999'));
+assert.strictEqual(ds.keyMasked,'••••');assert.ok(!JSON.stringify(m.state).includes('9999'));
+assert.strictEqual(m.addDataSource('BADKIND','junk','secretkey9999').error,'unknown_source_kind');
+assert.strictEqual(m.addDataSource('SHORT','crypto','abc').error,'source_key_invalid');
+assert.strictEqual(m.addDataSource('SPACE','crypto','secret key9999').error,'source_key_invalid');
+assert.strictEqual(m.state.dataSources.length,1);
 assert.strictEqual(m.addDataSource('USDT','crypto'),null);
 assert.strictEqual(m.addDataSource('','crypto'),null);
 assert.strictEqual(m.removeDataSource('USDT'),true);assert.strictEqual(m.removeDataSource('USDT'),false);

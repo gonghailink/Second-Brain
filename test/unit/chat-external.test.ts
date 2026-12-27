@@ -155,6 +155,10 @@ describe("chatComplete() external provider (fork patch #4)", () => {
       error: { message: "upstream died" },
     }), { status: 200, headers: { "Content-Type": "application/json" } })));
     await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*error/);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      choices: [{ finish_reason: "abort", message: { role: "assistant", content: "partial" } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*abort/);
   });
 
   it("refuses a blank Workers AI answer instead of returning empty text", async () => {

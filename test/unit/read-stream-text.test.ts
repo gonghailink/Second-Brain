@@ -234,5 +234,9 @@ describe("readStreamText()", () => {
       'data: {"choices":[{"delta":{"content":"partial"},"finish_reason":"content_filter"}]}\n',
     ]);
     await expect(readStreamText(filtered)).rejects.toThrow(/incomplete.*content_filter/);
+    const aborted = streamFromStrings([
+      'data: {"choices":[{"delta":{"content":"partial"},"finish_reason":"abort"}]}\n',
+    ]);
+    await expect(readStreamText(aborted)).rejects.toThrow(/incomplete.*abort/);
   });
 });

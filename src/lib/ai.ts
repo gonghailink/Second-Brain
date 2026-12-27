@@ -43,11 +43,14 @@ function extractChunkText(d: any): string {
 // content_filter / tool_calls / function_call / error finish reasons and a
 // mid-stream error payload all mean the text so far is NOT a finished
 // answer; only "stop" (or no reason yet) may pass as complete.
-const INCOMPLETE_FINISH_REASONS = new Set(["length", "content_filter", "tool_calls", "function_call", "error"]);
 function incompleteReason(d: any): string | null {
   if (d?.error) return "error";
   for (const reason of [d?.finish_reason, d?.choices?.[0]?.finish_reason]) {
-    if (typeof reason === "string" && INCOMPLETE_FINISH_REASONS.has(reason)) return reason;
+    // Brain blueprint body14: body13 listed known incomplete reasons, but
+    // an unknown non-stop reason (abort/cancelled/max_tokens/...) still
+    // passed as a finished answer. Only "stop" (or no reason yet) is
+    // complete; any other non-empty string fails closed.
+    if (typeof reason === "string" && reason.trim() !== "" && reason !== "stop") return reason;
   }
   return null;
 }
@@ -291,7 +294,7 @@ async function chatExternal(
   if (payload?.error) throw new Error("chatComplete: external chat response ended incomplete (finish_reason error)");
   const choice = payload?.choices?.[0];
   if (choice?.finish_reason === "length") throw new Error("chatComplete: external chat response was truncated (finish_reason length)");
-  if (typeof choice?.finish_reason === "string" && INCOMPLETE_FINISH_REASONS.has(choice.finish_reason)) {
+  if (typeof choice?.finish_reason === "string" && choice.finish_reason.trim() !== "" && choice.finish_reason !== "stop") {
     throw new Error(`chatComplete: external chat response ended incomplete (finish_reason ${choice.finish_reason})`);
   }
   const content = choice?.message?.content;

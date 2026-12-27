@@ -169,7 +169,13 @@ export async function chatComplete(
     max_tokens: opts.maxTokens,
     stream: true,
   });
-  return readStreamText(stream as ReadableStream);
+  const text = await readStreamText(stream as ReadableStream);
+  // Brain blueprint body9: same blank-answer contract as the external path
+  // (body8). A stream of only reasoning/blank chunks is no answer — callers
+  // JSON.parse or digest the result as finished text, so fail closed here
+  // instead of handing them "" to misread as a completed (empty) result.
+  if (text.trim() === "") throw new Error("chatComplete: Workers AI response has no message content");
+  return text;
 }
 
 

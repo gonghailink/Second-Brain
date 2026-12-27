@@ -148,6 +148,23 @@ describe("chatComplete() external provider (fork patch #4)", () => {
     await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/truncated/);
   });
 
+  it("refuses a blank Workers AI answer instead of returning empty text", async () => {
+    const env = makeTestEnv();
+    const blankStream = () => new ReadableStream({
+      start(c) {
+        c.enqueue(new TextEncoder().encode('data: {"response":"  "}\n\n'));
+        c.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"reasoning_content":"thinking…"}}]}\n\n'));
+        c.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
+        c.close();
+      },
+    });
+    vi.mocked(env.AI.run).mockImplementation(async () => blankStream() as any);
+    await expect(chatComplete(env, DEFAULTS, OPTS)).rejects.toThrow(/no message content/);
+    // A held-back @cf/ slot under the external provider takes the same path.
+    vi.mocked(env.AI.run).mockImplementation(async () => blankStream() as any);
+    await expect(chatComplete(env, EXTERNAL, { ...OPTS, externalModel: "@cf/meta/llama-4-scout-17b-16e-instruct" })).rejects.toThrow(/no message content/);
+  });
+
   it("classifyEntry parses the external model's JSON exactly as it parsed Workers AI output", async () => {
     stubChatFetch('{"importance": 5, "canonical": true, "kind": "episodic"}');
     const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });

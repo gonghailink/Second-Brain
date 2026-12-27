@@ -816,6 +816,24 @@ const holderNow=m.dutyBoard().holder;
 assert.strictEqual(m.handoverDuty(holderNow,holderNow==='liudi'?'deeprhys':'liudi','bad\\u0007note',9003000).error,'note_bad');
 assert.strictEqual(m.dutyBoard().holder,holderNow);
 assert.strictEqual(m.postGroupAnnouncement('office','helmsman','multi\\nline ok',9004000).ok,true);
+const msgGate=m.postInternal('office','helmsman','alias-gate-message');
+assert.strictEqual(msgGate.ok,true);
+const p0Before=m.groupDigest('office').p0;const mentionBefore=m.mentionInbox('liudi').count;
+msgGate.level='P0';msgGate.text='@liudi forged';msgGate.mentions.push('liudi');msgGate.from='deeprhys';msgGate.pinned=true;
+assert.strictEqual(m.groupDigest('office').p0,p0Before);
+assert.strictEqual(m.mentionInbox('liudi').count,mentionBefore);
+const storedGate=m.groupMessages('office');const lastGate=storedGate[storedGate.length-1];
+assert.strictEqual(lastGate.text,'alias-gate-message');assert.strictEqual(lastGate.level,'daily');
+lastGate.text='forged';lastGate.level='P0';lastGate.mentions.push('liudi');
+assert.strictEqual(m.groupMessages('office')[m.groupMessages('office').length-1].text,'alias-gate-message');
+assert.strictEqual(m.groupDigest('office').p0,p0Before);
+assert.strictEqual(m.postInternal('dev','helmsman','bad\\u0000msg').reason,'text_bad');
+assert.strictEqual(m.escalateP0('dev','liudi','bad\\u001bp0').reason,'text_bad');
+assert.strictEqual(m.postInternal('office','helmsman','multi\\nline msg ok').ok,true);
+const sedIdx=m.groupMessages('office').length-1;
+const sedGate=m.sedimentConclusion('office',sedIdx);
+assert.strictEqual(sedGate.ok,true);sedGate.written=true;sedGate.status='written';sedGate.text='forged';
+assert.strictEqual(m.sedimentConclusion('office',sedIdx).error,'duplicate_pending_sediment');
 console.log('node ok');
 """, str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
@@ -898,6 +916,7 @@ ck('workbench_task_gate','workbench_task_gate' in js and 'task_log_full' in js a
 ck('erp_workorder_gate','erp_workorder_gate' in js and 'erpWorkorderOf' in js and 'cleanPersonText(title,200)' in js and 'cleanPersonText(evidence,500)' in js)
 ck('prototype_group_gate','prototype_group_gate' in js and 'internalGroupOf' in js and js.count('internalGroups[')==1 and 'in MODE_GROUP' not in js)
 ck('group_board_alias_gate','group_board_alias_gate' in js and 'groupTextBad' in js and 'state.groupDecisions.slice()' not in js and 'state.dutyLog.slice()' not in js)
+ck('group_message_alias_gate','group_message_alias_gate' in js and 'groupMessageCopy(m)' in js and 'g.messages.slice()' not in js)
 ck('evidence_time_gate','evidenceTimeGate' in js and 'EVIDENCE_FUTURE_SKEW_MS' in js and "isNaN(Date.parse(at))" not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)

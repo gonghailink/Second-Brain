@@ -366,8 +366,9 @@ function postGroup(groupId,from,text,opts){const g=internalGroupOf(groupId);
  const t=String(text||'').trim();
  if(!g||!t||!g.members.includes(from))return null;
  return postInternal(groupId,from,t,opts||{});}
+function groupMessageCopy(m){return Object.assign({},m,{mentions:(m.mentions||[]).slice()});} // group_message_alias_gate: stored messages never handed out live, control text rejected
 function groupMessages(groupId){const g=internalGroupOf(groupId);
- return g?g.messages.slice():[];}
+ return g?g.messages.map(groupMessageCopy):[];}
 function aiMemberOf(aiId){ // ai_role_memory_gate: own members only, no prototype/inherited lookup
  return (typeof aiId==='string'&&Object.prototype.hasOwnProperty.call(state.aiMembers,aiId))?state.aiMembers[aiId]:null;}
 function assignRole(aiId,role,scope,by){const a=aiMemberOf(aiId);const r=cleanPersonText(role,40);
@@ -820,6 +821,7 @@ function canSpeakInternal(groupId,from,opts){const g=internalGroupOf(groupId);co
 function postInternal(groupId,from,text,opts){const g=internalGroupOf(groupId);const o=opts||{};
  const t=String(text||'').trim();if(!g||!t)return null;
  if(t.length>2000)return {ok:false,reason:'text_too_long',groupId,from};
+ if(groupTextBad(t))return {ok:false,reason:'text_bad',groupId,from};
  const level=MSG_LEVELS.includes(o.level)?o.level:'daily';
  const mentions=parseMentions(t);
  const gate=canSpeakInternal(groupId,from,{level,situation:o.situation,dispatch:o.dispatch});
@@ -828,7 +830,7 @@ function postInternal(groupId,from,text,opts){const g=internalGroupOf(groupId);c
  if(from!=='helmsman'&&recent>=20)return {ok:false,reason:'rate_limited',groupId,from};
  const m={ok:true,groupId,from,text:t,level,mentions,pinned:level==='P0',
   folded:level==='daily',helmsmanVisible:true,reason:gate.reason,at:new Date().toISOString()};
- g.messages.push(m);return m;}
+ g.messages.push(m);return groupMessageCopy(m);}
 function resolveResponder(opts){const o=opts||{};const members=['helmsman','deeprhys','liudi'];
  const mentioned=Array.isArray(o.mentions)?o.mentions.find(x=>members.includes(x)):null;
  if(mentioned)return {responder:mentioned,via:'helmsman-mention'};
@@ -848,7 +850,7 @@ function sedimentConclusion(groupId,index){const g=internalGroupOf(groupId);
   return {ok:false,error:'duplicate_pending_sediment',groupId,index,written:false};
  if(state.sedimentQueue.length>=500)return {ok:false,error:'sediment_queue_full',groupId,index,written:false};
  const item={ok:true,groupId,index,text:m.text,status:'pending_brain_write',written:false};
- state.sedimentQueue.push(item);return item;}
+ state.sedimentQueue.push(item);return Object.assign({},item);}
 function renderInternalGroups(){const b=document.getElementById('teamBox');if(!b)return;
  const bd=internalGroupsBoard();
  b.textContent=bd.groups.map(g=>g.label+' '+g.members.map(m=>m.id+'('+m.presence+')').join(', ')

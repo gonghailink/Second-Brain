@@ -161,6 +161,22 @@ describe("embedMany() external provider (fork patch #3)", () => {
     expect(vectors).toEqual([[1, 0]]);
   });
 
+  it("fails closed when Workers AI dimension does not match EMBEDDING_DIM", async () => {
+    const env = makeTestEnv(undefined, {});
+    env.AI.run = vi.fn().mockResolvedValue({ data: [[1, 0, 0]] });
+    await expect(embedMany(["a"], env, { ...EXTERNAL, EMBEDDING_MODEL: "@cf/baai/bge-m3" })).rejects.toThrow(/does not match EMBEDDING_DIM/);
+  });
+
+  it("refuses blank text before any embedding call", async () => {
+    const fetchMock = stubEmbeddingsFetch([]);
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    env.AI.run = vi.fn();
+    await expect(embedMany(["ok", "  "], env, EXTERNAL)).rejects.toThrow(/blank text/);
+    await expect(embed("", env, EXTERNAL)).rejects.toThrow(/blank text/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(vi.mocked(env.AI.run).mock.calls).toHaveLength(0);
+  });
+
   it("fails closed on non-finite or zero Workers AI vectors", async () => {
     const env = makeTestEnv(undefined, {});
     env.AI.run = vi.fn().mockResolvedValue({ data: [[Number.NaN, 0]] });

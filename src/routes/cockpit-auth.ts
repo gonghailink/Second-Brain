@@ -45,6 +45,7 @@ import { handleInternalGroupsRoute, INTERNAL_GROUPS_MESSAGES_PATH } from "../lib
 import { listGwGroupMessages } from "../lib/internal-groups-gw-core";
 import { handleWeatherRoute, WEATHER_PATH } from "../lib/weather-route-core";
 import { handleInternalOrgansRoute, INTERNAL_ORGANS_PREFIX } from "../lib/internal-organs-route-core";
+import { listInternalOrganRows } from "../lib/internal-organs-gw-core";
 import { createMetWeatherOrgan } from "../lib/weather-organ-core";
 import {
   handleTierConfigAdminRoute,
@@ -536,9 +537,13 @@ export async function handleCockpitRoutes(
       }
       if (url.pathname.toLowerCase().startsWith(INTERNAL_ORGANS_PREFIX)) {
         // Audit/backup/developer internal organs via gw bus
-        // (internal direct). No true source wired yet: route
-        // answers 503 honest, never fabricated rows.
-        const organsRes = await handleInternalOrgansRoute(request, url, decision.session, {});
+        // (internal direct). Audit reads the gw mesh ledger
+        // true source; backup/developer not wired yet throw
+        // in the gw core so the route answers 503 honest,
+        // never fabricated rows.
+        const organsRes = await handleInternalOrgansRoute(request, url, decision.session, {
+          listRows: (organ) => listInternalOrganRows(cenv, organ),
+        });
         if (organsRes) return organsRes;
         return jsonError(404, "not_found");
       }

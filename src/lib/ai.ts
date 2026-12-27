@@ -267,6 +267,11 @@ export function embedBatchSize(model: string): number {
  * behaviour byte for byte.
  */
 export async function embedMany(texts: readonly string[], env: Env, config: Readonly<Config> = DEFAULTS, kind: EmbedKind = "passage"): Promise<number[][]> {
+  // Brain blueprint body4: a blank text has no meaning to embed; pairing it
+  // with a vector would poison recall and burn quota. Reject before any call.
+  for (const text of texts) {
+    if (typeof text !== "string" || text.trim() === "") throw new Error("embedMany: refusing to embed blank text");
+  }
   const external = config.EMBEDDING_PROVIDER === "external" && !config.EMBEDDING_MODEL.startsWith("@cf/");
   // The external path batches at a conservative 25 whatever the model: the
   // endpoint behind gw allows 40 calls/minute, and small batches keep a long
@@ -296,6 +301,10 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
       // cosine index; a short/long row would poison recall silently.
       if (workersDim === undefined) workersDim = row.length;
       else if (row.length !== workersDim) throw new Error("embedMany: Workers AI embeddings response has inconsistent vector dimension");
+      // Brain blueprint body4: consistent with each other is not enough —
+      // the vector must match the index dimension (EMBEDDING_DIM), or a
+      // model swap silently writes vectors the index cannot compare.
+      if (row.length !== config.EMBEDDING_DIM) throw new Error("embedMany: Workers AI vector dimension does not match EMBEDDING_DIM");
     }
     out.push(...data);
   }

@@ -1820,3 +1820,35 @@ describe("member contract single-currency catalogue gate (body90)", () => {
     expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
   });
 });
+
+describe("member contract dominated tier gate (body91)", () => {
+  it("a dominated priced tier fails every face, genuine ladder and unpriced still work", () => {
+    const genuine = { tier: "entry", priceCents: 1500, currency: "USD", switches: ["basic", "data1"] };
+    const bads = [
+      // pricier high carries exactly entry's switches: pay more, gain nothing
+      { ...open, catalog: [genuine, { tier: "high", priceCents: 7000, currency: "USD", switches: ["basic", "data1"] }] },
+      // same price, one bundle strictly wider: the narrower tier is dominated
+      { ...open, catalog: [genuine, { tier: "plus", priceCents: 1500, currency: "USD", switches: ["basic", "data1", "api"] }] },
+      // identical price and switches under another tier name: ambiguous bundle
+      { ...open, catalog: [genuine, { tier: "plus", priceCents: 1500, currency: "USD", switches: ["data1", "basic"] }] },
+    ];
+    for (const [i, bad] of bads.entries()) {
+      expect(createMemberOrder(bad, { userId: "u1", tier: "entry", period: "month", idempotencyKey: `k91-${i}` }).ok).toBe(false);
+      const r = applyMemberWebhook(bad, empty,
+        { id: `w91-${i}`, type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+      expect(r.ok).toBe(false);
+      expect(r.next.subscriptions.size).toBe(0);
+      expect(memberEntitlement(bad, paid, "u1", "data1", false, 100)).toBe(false);
+      expect(createMemberRenewal(bad, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: `k91r-${i}` }, 110).ok).toBe(false);
+      expect(applyMemberRefund(bad, paid, { userId: "u1", eventId: `r91-${i}`, amountCents: 1500 }, 110).ok).toBe(false);
+    }
+    // unpriced sibling stays well-formed (body78/88/89/90): blocks only itself
+    const unpriced = { ...open, catalog: [genuine,
+      { tier: "high", priceCents: null, currency: "USD", switches: ["basic", "data1"] }] };
+    expect(createMemberOrder(unpriced, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k91ok" }).ok).toBe(true);
+    expect(memberEntitlement(unpriced, paid, "u1", "data1", false, 100)).toBe(true);
+    // genuine strict ladder still works
+    expect(createMemberOrder(open, { userId: "u1", tier: "high", period: "month", idempotencyKey: "k91g" }).ok).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+  });
+});

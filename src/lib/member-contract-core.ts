@@ -216,6 +216,33 @@ function catalogEntry(
         return null;
     }
   }
+  // No dominated priced tier (body91): the superset chain
+  // (body89) still honoured a pricier tier carrying exactly a
+  // cheaper tier's switches (pay more, gain nothing), a
+  // same-price tier strictly narrower than its sibling, and
+  // an identical price+switch bundle under another tier name
+  // (ambiguous which tier a payment bought) — order, webhook,
+  // entitlement, renewal and refund all moved money on a
+  // ladder step that grants nothing. A priced row dominated
+  // by another priced row (no dearer, switches a superset,
+  // at least one of price/switches strict, or the identical
+  // bundle renamed) is malformed config whole; an unpriced
+  // (null) row stays well-formed and blocks only itself
+  // (body78/88/89/90), a genuine strict ladder is untouched.
+  for (const a of cfg.catalog) {
+    if (a.priceCents === null) continue;
+    for (const b of cfg.catalog) {
+      if (b === a || b.priceCents === null) continue;
+      const bCovers = a.switches.every((sw) => b.switches.includes(sw));
+      if (!bCovers || (b.priceCents as number) > (a.priceCents as number))
+        continue;
+      if (
+        (b.priceCents as number) < (a.priceCents as number) ||
+        b.switches.length > a.switches.length ||
+        a.tier < b.tier
+      ) return null;
+    }
+  }
   return found ?? "unknown";
 }
 /** Config itself is injected state: a null/non-object config or

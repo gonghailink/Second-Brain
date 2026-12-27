@@ -136,4 +136,43 @@ describe("admin-superset admin_action gap4 unified entry", () => {
     const one = (await face.audit_log!(1, admin)) as { events: unknown[] };
     expect(one.events).toHaveLength(1);
   });
+
+  it("audit_log: polluted stored rows rebuilt, stored price never fakes a charge", async () => {
+    const { env, inserts } = fakeEnv();
+    const seed = (id: unknown, actor: unknown, payload: unknown, created: unknown) =>
+      inserts.push({
+        sql: "INSERT INTO admin_events (id, actor_id, target_user_id, workspace_id, event, payload, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        binds: [id, actor, "", "", "admin_superset_action", payload, created],
+      });
+    const now = Date.now();
+    seed("e-future", "usr-a", JSON.stringify({ action: "audit", target: "chart", price: 999 }), now + 600_000);
+    seed("e\ud800bad", "usr-a", "{}", now);
+    seed("e-good", "usr-a", JSON.stringify({
+      action: "delete_everything",
+      target: "ch\ud800art",
+      quota: -5,
+      reason: "ok\ud800 😀",
+      price: 999,
+      secret_note: "leak",
+    }), now);
+    seed("e-good", "usr-a", JSON.stringify({ action: "audit", target: "chart", price: null }), now);
+    seed("e-big", "usr-a", JSON.stringify({ action: "audit", reason: "x".repeat(20_000) }), now);
+    seed("e-real", "usr-a", JSON.stringify({ action: "set_quota", target: "data_sale", quota: 7.9, reason: "r", price: null }), now);
+    const face = buildCockpitBackends(env)["admin-superset"]!;
+    const log = (await face.audit_log!(50, admin)) as {
+      events: { id: string; payload: Record<string, unknown> }[];
+    };
+    expect(log.events.map((e) => e.id)).toEqual(["e-good", "e-big", "e-real"]);
+    expect(log.events[0]!.payload).toEqual({ quota: null, reason: "ok 😀", price: null });
+    expect(log.events[1]!.payload).toEqual({});
+    expect(log.events[2]!.payload).toEqual({
+      action: "set_quota", target: "data_sale", quota: 7, reason: "r", price: null,
+    });
+    expect(JSON.stringify(log)).not.toContain("\ufffd");
+    const huge = (await face.admin_action!("x".repeat(5000), "chart", {}, admin)) as { action: string };
+    expect(huge.action).toBe("");
+    const lone = (await face.admin_action!("\ud800", "chart", {}, admin)) as { action: string };
+    expect(lone.action).toBe("");
+    expect(inserts).toHaveLength(6);
+  });
 });

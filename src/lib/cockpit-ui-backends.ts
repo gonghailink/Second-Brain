@@ -83,6 +83,59 @@ function clampLimit(v: unknown, def: number, max: number): number {
   return Math.min(Math.max(n, 1), max);
 }
 
+// Stored admin_events rows (old writer / hand-edited DB) are rebuilt to
+// the producer shape before leaving audit_log: bad identity rows are
+// skipped (never stripped into a colliding id), future rows cannot top
+// the timeline, payload parsing is capped, and whitelist values are
+// re-validated — a stored price can never fake a charge (sellable=0).
+function storedAuditId(v: unknown): string | null {
+  return typeof v === "string" &&
+    v.length > 0 &&
+    v.length <= 128 &&
+    v.trim() === v &&
+    !hasLoneSurrogate(v)
+    ? v
+    : null;
+}
+
+const ADMIN_ACTIONS = ["audit", "close_feature", "set_quota", "review"];
+
+function storedAuditPayload(raw: unknown): Record<string, unknown> {
+  if (typeof raw !== "string" || raw.length > 16_384) return {};
+  let v: unknown;
+  try {
+    v = JSON.parse(raw) as unknown;
+  } catch {
+    return {};
+  }
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  const o = v as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  if (typeof o.action === "string" && ADMIN_ACTIONS.includes(o.action)) {
+    out.action = o.action;
+  }
+  if (
+    typeof o.target === "string" &&
+    o.target.length > 0 &&
+    o.target.length <= 80 &&
+    o.target.trim() === o.target &&
+    !hasLoneSurrogate(o.target)
+  ) {
+    out.target = o.target;
+  }
+  if ("quota" in o) {
+    out.quota =
+      typeof o.quota === "number" && Number.isFinite(o.quota) && o.quota >= 0
+        ? Math.floor(o.quota)
+        : null;
+  }
+  if (typeof o.reason === "string") {
+    out.reason = sliceWholeChars(stripLoneSurrogates(o.reason), 200);
+  }
+  if ("price" in o) out.price = null;
+  return out;
+}
+
 export function buildCockpitBackends(env: Env): UiBackends {
   const db = env.DB;
   const backends: UiBackends = {
@@ -490,8 +543,10 @@ export function buildCockpitBackends(env: Env): UiBackends {
           args[2] && typeof args[2] === "object" && !Array.isArray(args[2])
             ? (args[2] as Record<string, unknown>)
             : {};
-        if (!["audit", "close_feature", "set_quota", "review"].includes(action)) {
-          return { ok: false, reason: "unknown_action", action, price: null };
+        if (!ADMIN_ACTIONS.includes(action)) {
+          const echo =
+            action.length <= 64 && !hasLoneSurrogate(action) ? action : "";
+          return { ok: false, reason: "unknown_action", action: echo, price: null };
         }
         if (!target) {
           return { ok: false, reason: "invalid_target", action, price: null };
@@ -563,30 +618,36 @@ export function buildCockpitBackends(env: Env): UiBackends {
                 .bind(session.userId, limit)
                 .all<Record<string, unknown>>()
         ).results;
+        const now = Date.now();
+        const seen = new Set<string>();
+        const events: Record<string, unknown>[] = [];
+        for (const r of rows) {
+          const id = storedAuditId(r.id);
+          const actor = storedAuditId(r.actor_id);
+          const created = r.created_at;
+          if (
+            !id ||
+            !actor ||
+            seen.has(id) ||
+            r.event !== "admin_superset_action" ||
+            typeof created !== "number" ||
+            !Number.isFinite(created) ||
+            created <= 0 ||
+            created > now + 60_000
+          ) {
+            continue;
+          }
+          seen.add(id);
+          events.push({
+            id,
+            actor_id: actor,
+            event: "admin_superset_action",
+            payload: storedAuditPayload(r.payload),
+            created_at: created,
+          });
+        }
         return {
-          events: rows.map((r) => ({
-            id: r.id,
-            actor_id: r.actor_id,
-            event: r.event,
-            payload: (() => {
-              // Whitelist the admin_action contract fields only; any
-              // extra keys another writer put in admin_events must
-              // not ride out through this face.
-              try {
-                const v = JSON.parse(String(r.payload ?? "{}")) as unknown;
-                if (!v || typeof v !== "object" || Array.isArray(v)) return {};
-                const o = v as Record<string, unknown>;
-                const out: Record<string, unknown> = {};
-                for (const k of ["action", "target", "quota", "reason", "price"]) {
-                  if (k in o) out[k] = o[k];
-                }
-                return out;
-              } catch {
-                return {};
-              }
-            })(),
-            created_at: r.created_at,
-          })),
+          events,
           limit,
           scope: session.role === "admin" ? "admin_panel" : "session_user",
           price: null,

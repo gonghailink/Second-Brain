@@ -891,7 +891,16 @@ export function memberEntitlement(
     return false;
   }
   const entry = catalogEntry(cfg, sub.tier);
-  return entry !== "unknown" && entry !== null
+  // An unpriced tier (priceCents null) is pricing_not_set on
+  // every money face — order, webhook, renewal and refund all
+  // refuse it — so the entitlement face must not open its
+  // switches either: a legacy/polluted row on an unpriced tier
+  // would otherwise grant paid switches with no price on
+  // record and no payment basis. The free tier's zero price
+  // and any priced tier still entitle as before; admin
+  // superset above is untouched, reserved floor still first.
+  return entry !== "unknown" && entry !== null &&
+    entry.priceCents !== null
     ? entry.switches.includes(switchName)
     : false;
 }

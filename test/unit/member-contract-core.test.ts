@@ -1419,3 +1419,26 @@ describe("member contract order-face naming gate (body77)", () => {
     expect(free.ok && free.amountCents).toBe(0);
   });
 });
+
+describe("member contract unpriced-tier entitlement gate (body78)", () => {
+  const unpriced: MemberContractConfig = {
+    ...cfg,
+    catalog: [
+      { tier: "free", priceCents: 0, currency: "USD", switches: ["basic"] },
+      { tier: "entry", priceCents: null, currency: "USD", switches: ["basic", "data1"] },
+    ],
+  };
+  it("unpriced tier row never entitles, priced and free still do", () => {
+    const active: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "active" as const, paidThroughDay: 130 }]]) };
+    expect(memberEntitlement(unpriced, active, "u1", "data1", false, 100)).toBe(false);
+    const grace: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u1", { tier: "entry", status: "grace" as const, paidThroughDay: 130, graceUntilDay: 107 }]]) };
+    expect(memberEntitlement(unpriced, grace, "u1", "data1", false, 100)).toBe(false);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+    const freeRow: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u2", { tier: "free", status: "active" as const, paidThroughDay: 130 }]]) };
+    expect(memberEntitlement(unpriced, freeRow, "u2", "basic", false, 100)).toBe(true);
+  });
+  it("admin superset still grants non-reserved, reserved stays closed", () => {
+    expect(memberEntitlement(unpriced, empty, "boss", "data1", true, 100)).toBe(true);
+    expect(memberEntitlement(unpriced, empty, "boss", "call", true, 100)).toBe(false);
+  });
+});

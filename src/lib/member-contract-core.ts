@@ -336,7 +336,7 @@ export function applyMemberWebhook(
     // over-price/negative amount) must never reclaim switches
     // bought at the high tier. Bare cancel/failure events with
     // no tier/amount remain accepted as before.
-    if (cur && cur.status === "active" &&
+    if (cur && (cur.status === "active" || cur.status === "grace") &&
       (event.tier !== undefined || event.amountCents !== undefined)) {
       const entry = catalogEntry(cfg, cur.tier);
       if (
@@ -350,7 +350,24 @@ export function applyMemberWebhook(
         return { ok: false, reason: "amount_mismatch", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };
       }
     }
-    if (cur && cur.status === "active") {
+    if (cur && cur.status === "grace" && event.type === "refund") {
+      // Refund after cancel/failure: the money is back, so the
+      // paid-period grace preserved by body39 ends — grace runs
+      // from the refund day and never extends past the day
+      // already on record. Cancel/failure after a refund stays
+      // ignored below, so it can never re-extend this.
+      const refundGrace = graceUntil(cfg, todayDay);
+      subs.set(event.userId, {
+        tier: cur.tier,
+        status: "grace",
+        graceUntilDay: validDay(cur.graceUntilDay)
+          ? Math.min(cur.graceUntilDay, refundGrace)
+          : refundGrace,
+        ...(validDay(cur.paidThroughDay)
+          ? { paidThroughDay: cur.paidThroughDay }
+          : {}),
+      });
+    } else if (cur && cur.status === "active") {
       // Overdue organ: grace first, downgrade after, never delete data.
       // Grace/ended subs are never re-extended or resurrected here.
       // Cancel / payment failure stops future charging, it does not

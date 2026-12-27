@@ -458,3 +458,34 @@ describe("member contract grace horizon gate (body43)", () => {
     expect(memberEntitlement(cfg, grace, "u1", "api", false, 138)).toBe(false);
   });
 });
+
+describe("member contract refund-after-cancel gate (body44)", () => {
+  it("refund during cancel grace shortens grace to refund day, money back never keeps paid period", () => {
+    const high = applyMemberWebhook(cfg, empty,
+      { id: "r44a", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 400 }, true, 100).next;
+    const grace = applyMemberWebhook(cfg, high,
+      { id: "r44b", type: "cancel", userId: "u1" }, true, 110).next;
+    expect(grace.subscriptions.get("u1")?.graceUntilDay).toBe(407);
+    const refund = applyMemberWebhook(cfg, grace,
+      { id: "r44c", type: "refund", userId: "u1", tier: "high", amountCents: 7000 }, true, 111);
+    expect(refund.ok).toBe(true);
+    expect(refund.next.subscriptions.get("u1")?.graceUntilDay).toBe(118);
+    expect(memberEntitlement(cfg, refund.next, "u1", "api", false, 118)).toBe(true);
+    expect(memberEntitlement(cfg, refund.next, "u1", "api", false, 200)).toBe(false);
+  });
+  it("mismatched refund during grace refused, cancel after refund never extends", () => {
+    const high = applyMemberWebhook(cfg, empty,
+      { id: "r44d", type: "payment_succeeded", userId: "u1", tier: "high", amountCents: 7000, paidThroughDay: 400 }, true, 100).next;
+    const grace = applyMemberWebhook(cfg, high,
+      { id: "r44e", type: "cancel", userId: "u1" }, true, 110).next;
+    const bad = applyMemberWebhook(cfg, grace,
+      { id: "r44f", type: "refund", userId: "u1", tier: "entry", amountCents: 1500 }, true, 111);
+    expect(bad.ok).toBe(false);
+    expect(bad.next.subscriptions.get("u1")?.graceUntilDay).toBe(407);
+    const refund = applyMemberWebhook(cfg, grace,
+      { id: "r44g", type: "refund", userId: "u1", tier: "high", amountCents: 7000 }, true, 111).next;
+    const cancel = applyMemberWebhook(cfg, refund,
+      { id: "r44h", type: "cancel", userId: "u1" }, true, 112);
+    expect(cancel.next.subscriptions.get("u1")?.graceUntilDay).toBe(118);
+  });
+});

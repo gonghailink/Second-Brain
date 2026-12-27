@@ -596,6 +596,11 @@ export async function handleCockpitRoutes(
       }
       if (url.pathname === "/cockpit/api/gw-ticket") {
         if (request.method !== "POST") return jsonError(405, "method_not_allowed");
+        // Ticket minting burns a users-row re-read + signing; brake
+        // per user like every other data face, before that work.
+        if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
+          return jsonError(429, "rate_limited");
+        }
         return handleGwTicket(request, cenv, decision.session);
       }
       if (url.pathname.toLowerCase() === INTERNAL_GROUPS_MESSAGES_PATH) {

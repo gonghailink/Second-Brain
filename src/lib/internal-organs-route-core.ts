@@ -45,6 +45,31 @@ export interface InternalOrgansRouteDeps {
 export const internalOrgansDefaultLimiter = new MembershipRateLimiter(60);
 const defaultLimiter = internalOrgansDefaultLimiter;
 
+// Source text can already carry a lone surrogate inside the bounds
+// (JSON "\ud800" escape, an upstream slice): the bounded slice below
+// only guards pairs IT would split. A lone surrogate shipped as-is
+// is silently rewritten to U+FFFD by every UTF-8 encode downstream
+// -- tampered text on the cockpit face (brain103 same disease,
+// groups read face same road). Strip lone units, keep whole pairs.
+function stripLoneSurrogates(v: string): string {
+  let out = "";
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const next = v.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        out += v[i] + v[i + 1];
+        i++;
+      }
+    } else if (c < 0xdc00 || c > 0xdfff) {
+      out += v[i];
+    }
+  }
+  return out;
+}
+const hasLoneSurrogate = (v: string): boolean =>
+  stripLoneSurrogates(v).length !== v.length;
+
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -106,8 +131,9 @@ export async function handleInternalOrgansRoute(
   // (brain103/104 same disease, read face was the remaining leak).
   const str = (v: unknown, max: number): string => {
     if (typeof v !== "string") return "";
-    if (v.length <= max) return v;
-    const cut = v.slice(0, max);
+    const clean = stripLoneSurrogates(v);
+    if (clean.length <= max) return clean;
+    const cut = clean.slice(0, max);
     const last = cut.charCodeAt(max - 1);
     return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
   };
@@ -118,7 +144,9 @@ export async function handleInternalOrgansRoute(
   try {
     for (const r of rows) {
       if (out.length >= INTERNAL_ORGANS_MAX_ROWS) break;
-      if (!r || typeof r.id !== "string" || !r.id || r.id.length > 256 || seen.has(r.id)) continue;
+      // An id carrying a lone surrogate is skipped, not stripped:
+      // stripping could collide two distinct ids into one dedupe key.
+      if (!r || typeof r.id !== "string" || !r.id || r.id.length > 256 || hasLoneSurrogate(r.id) || seen.has(r.id)) continue;
       seen.add(r.id);
       out.push({
         id: r.id,

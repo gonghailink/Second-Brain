@@ -68,4 +68,29 @@ describe("internal groups route", () => {
     const whole = await handleInternalGroupsRoute(req(), url, admin, { listMessages: async () => [{ id: "s2", from: "liudi", title: "a".repeat(510) + "\u{1F600}" }] });
     expect(((await whole!.json()) as any).messages[0].title).toBe("a".repeat(510) + "\u{1F600}");
   });
+
+  it("source lone surrogates stripped on read, lone id skipped, write refused", async () => {
+    const r = await handleInternalGroupsRoute(req(), url, admin, { listMessages: async () => [
+      { id: "l1", from: "liu\ud800di", title: "交\udc00付\u{1F600}", body: "a\ud800b", ts: "2026\udfff" },
+      { id: "bad\ud800id", from: "liudi", title: "never" },
+    ] });
+    const d = await r!.json() as any;
+    expect(d.messages).toHaveLength(1);
+    expect(d.messages[0].from).toBe("liudi");
+    expect(d.messages[0].title).toBe("交付\u{1F600}");
+    expect(d.messages[0].body).toBe("ab");
+    expect(d.messages[0].ts).toBe("2026");
+    let sent = false;
+    const deps = { sendMessage: async () => { sent = true; return { id: "1" }; } };
+    for (const body of ["@指挥官 hi\ud800", "@指挥官 \udc00hi"]) {
+      const s = await handleInternalGroupsRoute(post({ group: "dev", body }), url, admin, deps);
+      expect(s!.status).toBe(400);
+    }
+    expect(sent).toBe(false);
+    const ok = await handleInternalGroupsRoute(post({ group: "dev", body: "@指挥官 hi\u{1F600}" }), url, admin, deps);
+    expect(ok!.status).toBe(200);
+    expect(sent).toBe(true);
+    const badSentId = await handleInternalGroupsRoute(post({ group: "dev", body: "@指挥官 hi" }), url, admin, { sendMessage: async () => ({ id: "m\ud800" }) });
+    expect(((await badSentId!.json()) as any).id).toBeNull();
+  });
 });

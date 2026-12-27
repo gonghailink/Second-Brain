@@ -39,6 +39,21 @@ describe("weather route", () => {
     expect(r!.status).toBe(200);
     expect((await r!.json() as any).source).toBe("MET Norway");
   });
+  it("lone surrogate source/attribution 503, whole pair passes", async () => {
+    const nowMs = () => Date.parse("2026-12-27T14:30:00Z");
+    const base = { tempC: 3.5, source: "MET Norway", observedAt: "2026-12-27T14:00:00Z" };
+    for (const bad of [
+      { ...base, source: "MET\ud800Norway" },
+      { ...base, source: "\udc00MET" },
+      { ...base, attribution: "CC\udfffBY" },
+    ]) {
+      const r = await handleWeatherRoute(req(), url(), session, { fetchWeather: async () => bad as any, nowMs });
+      expect(r!.status).toBe(503);
+      expect((await r!.json() as any).tempC).toBeNull();
+    }
+    const ok = await handleWeatherRoute(req(), url(), session, { fetchWeather: async () => ({ ...base, source: "MET \u{1F600}" }) as any, nowMs });
+    expect(ok!.status).toBe(200);
+  });
 });
 import { createWeatherLimiter } from "../../src/lib/weather-route-core";
 describe("weather limiter bound", () => {

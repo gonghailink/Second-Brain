@@ -81,4 +81,16 @@ describe("internal organs route", () => {
     const whole = await handleInternalOrgansRoute(req("audit"), url("audit"), admin, { listRows: async () => [{ id: "s2", title: "a".repeat(510) + "\u{1F600}" }] });
     expect(((await whole!.json()) as any).rows[0].title).toBe("a".repeat(510) + "\u{1F600}");
   });
+
+  it("source lone surrogates stripped on read, lone id skipped", async () => {
+    const r = await handleInternalOrgansRoute(req("audit"), url("audit"), admin, { listRows: async () => [
+      { id: "l1", title: "审\ud800计\u{1F600}", status: "o\udc00k", ts: "2026\udfff" },
+      { id: "bad\udc00id", title: "never" },
+    ] });
+    const d = await r!.json() as any;
+    expect(d.rows).toHaveLength(1);
+    expect(d.rows[0].title).toBe("审计\u{1F600}");
+    expect(d.rows[0].status).toBe("ok");
+    expect(d.rows[0].ts).toBe("2026");
+  });
 });

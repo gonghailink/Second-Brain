@@ -60,6 +60,26 @@ export function createWeatherLimiter(maxKeys: number = WEATHER_LIMITER_MAX_KEYS,
 
 const defaultLimiter = createWeatherLimiter();
 
+// A source/attribution string can carry a lone surrogate inside the
+// length bounds (JSON "\ud800" escape upstream): shipped as-is it is
+// silently rewritten to U+FFFD by every UTF-8 encode downstream --
+// tampered text on the cockpit face (brain103 same disease). This
+// face shape-gates whole readings, so a lone surrogate is 503 like
+// every other polluted shape, never stripped-and-shipped.
+function hasLoneSurrogate(v: string): boolean {
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const next = v.charCodeAt(i + 1);
+      if (next < 0xdc00 || next > 0xdfff) return true;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -105,9 +125,10 @@ export async function handleWeatherRoute(
       typeof tempC !== "number" || !Number.isFinite(tempC) ||
       tempC < -90 || tempC > 60 ||
       typeof source !== "string" || source.trim().length === 0 ||
-      source.length > 128 ||
+      source.length > 128 || hasLoneSurrogate(source) ||
       (attribution !== undefined && attribution !== null &&
-        (typeof attribution !== "string" || attribution.length > 256)) ||
+        (typeof attribution !== "string" || attribution.length > 256 ||
+          hasLoneSurrogate(attribution))) ||
       !Number.isFinite(observedMs) ||
       ageMs > WEATHER_MAX_AGE_MS || ageMs < -WEATHER_MAX_FUTURE_MS
     ) {

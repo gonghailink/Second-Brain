@@ -38,8 +38,11 @@ export function planMemberAccountsFace(
       };
     })
     .sort((a, b) => a.account_id.localeCompare(b.account_id));
+  const tier_summary = ["free", "entry", "medium", "advanced"].map((tier) => ({
+    tier, count: accounts.filter((a) => a.tier === tier).length,
+  }));
   return {
-    ok: true as const, scope: "admin_panel", accounts,
+    ok: true as const, scope: "admin_panel", accounts, tier_summary,
     total: accounts.length,
     active_count: accounts.filter((a) => a.status_zh === "已开通").length,
     price: null, sellable: 0, charging: false,

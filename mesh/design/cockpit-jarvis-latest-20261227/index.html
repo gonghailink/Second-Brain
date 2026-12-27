@@ -70,14 +70,14 @@ button{border:0;border-radius:12px;padding:10px 14px;cursor:pointer}
 <div id="mediaBox" hidden></div><div id="remindBox" hidden></div><div id="marketBox" hidden></div><div id="meBox" hidden></div><div id="sourcesBox" hidden></div><div id="erpBox" hidden></div><div id="membershipBox" hidden></div><div id="groupsBox" hidden></div><div id="teamBox" hidden></div><div id="workBox" hidden></div><div id="meaningBox" hidden></div><div id="junshiBox" hidden></div><div id="statusBox" hidden></div><div id="privacyBox" hidden></div><div id="notifyBox" hidden></div><div id="helpBox" hidden></div><div id="chartBox" hidden></div><div id="keyBox" hidden><input id="keyInput" type="password" autocomplete="off" placeholder="Claude / OpenAI-compatible key"><button id="keySave">Save</button><button id="keyClear">Clear key</button></div><div id="neighbours"></div>
 <button id="panelClose">Close</button></aside>
 <section id="internalGroups" aria-label="内部两群 Internal groups" class="residentFace" hidden>
-<h3>内部两群 · 办公群 + 开发通讯群（分开不混）</h3>
-<p>群规：默认只看 · 有情况才报 · @成员点名可回话 · 成员列表带在线状态灯。掌舵人两群全可见可发话，两兄弟同在两群。</p>
-<div class="internalGroup" id="officeGroup"><h4>🏢 内部办公群 Office（统一协同）</h4>
+<h3 data-i18n="cockpit.groupsTitle">内部两群 · 办公群 + 开发通讯群（分开不混）</h3>
+<p data-i18n="cockpit.groupsRule">群规：默认只看 · 有情况才报 · @成员点名可回话 · 成员列表带在线状态灯。掌舵人两群全可见可发话，两兄弟同在两群。</p>
+<div class="internalGroup" id="officeGroup"><h4 data-i18n="cockpit.officeGroup">🏢 内部办公群 Office（统一协同）</h4>
 <ul class="memberList"><li>🟢 掌舵人 helmsman</li><li>🟢 DeepRhys 指挥官</li><li>🟡 六弟 副指挥官</li></ul>
-<p>ERP 内部面同屏 · 仅内部可见</p></div>
-<div class="internalGroup" id="devGroup"><h4>🛠️ 开发通讯群 Development</h4>
+<p data-i18n="cockpit.erpSameScreen">ERP 内部面同屏 · 仅内部可见</p></div>
+<div class="internalGroup" id="devGroup"><h4 data-i18n="cockpit.devGroup">🛠️ 开发通讯群 Development</h4>
 <ul class="memberList"><li>🟢 掌舵人 helmsman</li><li>🟢 DeepRhys 指挥官</li><li>🟡 六弟 副指挥官</li></ul>
-<p>工单唯一操作人 · 点名谁谁答，未点名只看</p></div>
+<p data-i18n="cockpit.workOrderRule">工单唯一操作人 · 点名谁谁答，未点名只看</p></div>
 </section>
 <section id="holoStage" aria-label="全息贾维斯 Hologram Jarvis" class="residentFace" hidden>
 <div class="holo-cone"></div><div class="holo-core">🧠 Nexus Prime中心 · 全息贾维斯</div>
@@ -93,20 +93,20 @@ button{border:0;border-radius:12px;padding:10px 14px;cursor:pointer}
 <div id="inputbar"><button id="plusBtn" title="切换说话对象">＋</button><button id="matrix" class="locked" title="Matrix social Off · reserved 灰锁">👥 🔒</button><input id="q" placeholder="Say or type what you want..." title="Ask your brain first — private by default"><button id="voice" title="Voice">🎙</button><button id="store">Store</button><button id="send">Send</button></div>
 </div>
 <script src="/js/i18n.js"></script><script src="app.js"></script><section id="erpWorkorders" aria-label="ERP工单 ERP workorders" class="residentFace" hidden>
-<h2>ERP 工单 · 半自动三档</h2>
+<h2 data-i18n="cockpit.erpTitle">ERP 工单 · 半自动三档</h2>
 <p>内部面 only：办公群/开发群可见，public 不可见。默认半自动 semi-auto，掌舵人一句话可推翻改全自动。</p>
 <p>三档：全自动 auto / 半自动 semi-auto（AI备件·人批准）/ 手动 manual。唯一操作人，交付须带实物证据，无实物不销账。</p>
 <div id="erpWoBox"></div></section>
-<section id="fiveLights" class="residentFace" hidden><h2>五灯 · 一门四面</h2><p>聊天 / 通讯 / 办公 / 账本 + 五灯，统一事件层走总线，事件不逐件写库</p><div id="fiveLightsBox"></div></section>
-<section id="blueprintReview" class="residentFace glass" hidden><h2>图纸回顾 · 最新图纸对齐</h2>
+<section id="fiveLights" class="residentFace" hidden><h2 data-i18n="cockpit.fiveLights">五灯 · 一门四面</h2><p>聊天 / 通讯 / 办公 / 账本 + 五灯，统一事件层走总线，事件不逐件写库</p><div id="fiveLightsBox"></div></section>
+<section id="blueprintReview" class="residentFace glass" hidden><h2 data-i18n="cockpit.blueprintReview">图纸回顾 · 最新图纸对齐</h2>
 <p>内部两个群：内部办公群 + 开发通讯群，分开不混；会议模式→办公群，开发模式→开发群。</p>
 <p>四系统：大脑 / 总线只拉线验票 / 会员系统（支付融合）/ 全息贾维斯驾驶舱内购买，地址不外露，通话恒关。</p>
 <div id="blueprintBox">blueprint review</div></section>
-<section id="groupDigest" class="residentFace glass" hidden><h2>内部两群摘要 · 分开不混</h2>
+<section id="groupDigest" class="residentFace glass" hidden><h2 data-i18n="cockpit.groupDigest">内部两群摘要 · 分开不混</h2>
 <p>内部办公群 + 开发通讯群各自摘要，掌舵人双群可见；P0 置顶，日常折叠，有情况才报。</p>
 <div id="groupDigestBox">group digest</div></section>
-<section id="adminEntry" class="residentFace" hidden><h2>管理员入口 · 超集同界面</h2><p>管理员=用户全部功能+审核/配额/审计/开关，同界面亲用不走后门；通话含管理员恒关 OFF_RESERVED</p><div id="adminEntryBox">admin entry</div></section>
-<section id="weatherFace" class="residentFace" hidden><h2>天气 · 诚实占位</h2><p>天气未接数据源时明标 --°，手动值标 manual，不冒充实时</p><div id="weatherBox">weather</div></section>
+<section id="adminEntry" class="residentFace" hidden><h2 data-i18n="cockpit.adminEntry">管理员入口 · 超集同界面</h2><p>管理员=用户全部功能+审核/配额/审计/开关，同界面亲用不走后门；通话含管理员恒关 OFF_RESERVED</p><div id="adminEntryBox">admin entry</div></section>
+<section id="weatherFace" class="residentFace" hidden><h2 data-i18n="cockpit.weatherTitle">天气 · 诚实占位</h2><p>天气未接数据源时明标 --°，手动值标 manual，不冒充实时</p><div id="weatherBox">weather</div></section>
 <section id="groupSearchFace" class="residentFace" hidden><h2>内部两群检索 · 分开不混</h2><p>办公群与开发群各自检索，内部面不公开，掌舵人双群可见</p><div id="groupSearchBox">group search</div></section>
 <section id="groupPinsFace" class="residentFace glass" hidden><h3>内部两群置顶 · 转发摘要 · 导出</h3><div id="groupPinsBox">办公群 / 开发群 分开不混 · 不经掌舵人转话 · 内部面不公开</div></section>
 <section id="groupThreadsFace" class="residentFace glass" hidden><h3>内部两群话题串</h3><div id="groupThreadsBox">分开不混 · @点名可回话 · 不经掌舵人转话</div></section>

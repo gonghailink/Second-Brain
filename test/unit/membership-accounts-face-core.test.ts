@@ -20,6 +20,7 @@ describe("member accounts column", () => {
     expect(r.ok).toBe(true); expect(r.total).toBe(3); expect(r.active_count).toBe(1);
     expect(r.accounts.map((a: any) => a.status_zh)).toEqual(["未开通", "已开通", "已到期"]);
     expect(r.accounts[1].switch_on_count).toBe(1);
+    expect(r.tier_summary).toEqual([{tier:"free",count:1},{tier:"entry",count:1},{tier:"medium",count:0},{tier:"advanced",count:0}]);
     expect(r.sellable).toBe(0); expect(r.charging).toBe(false); expect(r.price).toBeNull();
   });
 });

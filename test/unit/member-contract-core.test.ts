@@ -1312,3 +1312,36 @@ describe("member contract free zero-amount reclaim gate (body73)", () => {
     expect(memberEntitlement(cfg, paid, "u1", "data1", false, 130)).toBe(true);
   });
 });
+
+describe("member contract reclaim period/paid-through naming gate (body74)", () => {
+  it("cancel naming another period's paid-through day never reclaims, matching/bare still does", () => {
+    const wrong = applyMemberWebhook(cfg, paid,
+      { id: "w74a", type: "cancel", userId: "u1", tier: "entry", amountCents: 1500, currency: "USD", period: "month", paidThroughDay: 999 }, true, 110);
+    expect(wrong.ok).toBe(false);
+    expect(wrong.next.subscriptions.get("u1")).toEqual(
+      { tier: "entry", status: "active", paidThroughDay: 130 });
+    expect(memberEntitlement(cfg, wrong.next, "u1", "data1", false, 130)).toBe(true);
+    const match = applyMemberWebhook(cfg, paid,
+      { id: "w74b", type: "cancel", userId: "u1", tier: "entry", amountCents: 1500, currency: "USD", period: "month", paidThroughDay: 130 }, true, 110);
+    expect(match.ok).toBe(true);
+    expect(match.next.subscriptions.get("u1")?.status).toBe("grace");
+    const bare = applyMemberWebhook(cfg, paid,
+      { id: "w74c", type: "cancel", userId: "u1" }, true, 110);
+    expect(bare.ok).toBe(true);
+    expect(bare.next.subscriptions.get("u1")?.status).toBe("grace");
+  });
+  it("refund/failure naming an unknown period never reclaims, named valid period still does", () => {
+    const badRefund = applyMemberWebhook(cfg, paid,
+      { id: "w74d", type: "refund", userId: "u1", period: "weekly" as never, paidThroughDay: 130 }, true, 110);
+    expect(badRefund.ok).toBe(false);
+    expect(badRefund.next.subscriptions.get("u1")?.status).toBe("active");
+    const badFail = applyMemberWebhook(cfg, paid,
+      { id: "w74e", type: "payment_failed", userId: "u1", paidThroughDay: 131 }, true, 110);
+    expect(badFail.ok).toBe(false);
+    expect(badFail.next.subscriptions.get("u1")?.status).toBe("active");
+    const good = applyMemberWebhook(cfg, paid,
+      { id: "w74f", type: "refund", userId: "u1", period: "month", paidThroughDay: 130 }, true, 110);
+    expect(good.ok).toBe(true);
+    expect(good.next.subscriptions.get("u1")?.status).toBe("grace");
+  });
+});

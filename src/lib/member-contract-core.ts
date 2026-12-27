@@ -476,11 +476,21 @@ export function applyMemberWebhook(
     // in another currency) must never reclaim switches bought
     // at the high tier. Bare cancel/failure events with no
     // tier/amount/currency remain accepted as before.
+    // Same naming rule for period/paid-through day (body70
+    // period binding, reclaim side): a cancel/refund/failure
+    // naming another period's paid-through day, or an unknown
+    // period name, is not this subscription's reclaim event
+    // and must not reclaim switches bought through the day
+    // on record. Bare events naming neither remain accepted.
     if (cur && (cur.status === "active" || cur.status === "grace") &&
       (event.tier !== undefined || event.amountCents !== undefined ||
-        event.currency !== undefined)) {
+        event.currency !== undefined || event.period !== undefined ||
+        event.paidThroughDay !== undefined)) {
       const entry = catalogEntry(cfg, cur.tier);
       if (
+        (event.period !== undefined && !PERIODS.has(event.period)) ||
+        (event.paidThroughDay !== undefined &&
+          event.paidThroughDay !== cur.paidThroughDay) ||
         (event.tier !== undefined && event.tier !== cur.tier) ||
         (event.currency !== undefined &&
           (entry === "unknown" || entry === null ||

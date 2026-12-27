@@ -709,10 +709,16 @@ export async function handleMembershipSessionRoute(
     // A non-null price is not automatically a sane price: a catalogue
     // misconfiguration (0 / negative / NaN / Infinity) must fail closed
     // the same way, never mint a free or nonsense checkout intent.
+    // Price is cents: fractional cents cannot settle at the pay
+    // organ, and an absurd catalogue value (typo extra zeros)
+    // must fail closed at the same organ cap the shadow wire
+    // enforces (99,999,999 cents) instead of minting an intent
+    // no channel can reconcile.
     if (
       entry.price === null ||
-      !Number.isFinite(entry.price) ||
-      entry.price <= 0
+      !Number.isInteger(entry.price) ||
+      entry.price <= 0 ||
+      entry.price > 99_999_999
     ) {
       return json(503, { ok: false, error: "pricing_not_set", price: null });
     }

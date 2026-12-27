@@ -157,6 +157,23 @@ describe("membership intent pay-organ shadow wire", () => {
       sellable: 0, charging: false,
     });
   });
+  it("fractional or over-cap catalogue price never mints, sellable stays 0", async () => {
+    for (const price of [1500.5, 100_000_000]) {
+      const r = await handleMembershipSessionRoute(
+        new Request("https://x/cockpit/api/membership/intent", {
+          method: "POST", body: JSON.stringify({ package_id: "entry" }),
+        }),
+        new URL("https://x/cockpit/api/membership/intent"),
+        session,
+        { ...deps(0, false, [{ packageId: "entry", features: [], price }]),
+          loadContract: undefined },
+      );
+      expect(r?.status).toBe(503);
+      expect(await r?.json()).toMatchObject({
+        ok: false, error: "pricing_not_set", price: null,
+      });
+    }
+  });
   it("oversized encoded idempotency key fails closed, sellable stays 0", async () => {
     const r = await handleMembershipSessionRoute(
       new Request("https://x/cockpit/api/membership/intent", {

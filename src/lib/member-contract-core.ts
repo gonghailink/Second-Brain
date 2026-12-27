@@ -425,6 +425,16 @@ export function createMemberRenewal(
   // grace may renew, ended and anything else fail closed.
   if (!sub || (sub.status !== "active" && sub.status !== "grace"))
     return { ok: false, reason: "no_active_subscription" };
+  // Refund-shortened grace (graceUntilDay before the paid-through
+  // day) means the money is already back: off-session MIT renewal
+  // would charge the mandate again with no new order consent.
+  // Rejoining goes through a fresh order (body45), never renewal.
+  // Cancel/failure grace keeps the paid period, so retry renewal
+  // there remains allowed.
+  if (
+    sub.status === "grace" && validDay(sub.paidThroughDay) &&
+    validDay(sub.graceUntilDay) && sub.graceUntilDay < sub.paidThroughDay
+  ) return { ok: false, reason: "no_active_subscription" };
   if (!cleanMandate(req.mandateToken))
     return { ok: false, reason: "no_mandate" };
   const entry = catalogEntry(cfg, sub.tier);

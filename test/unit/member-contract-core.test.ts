@@ -515,3 +515,24 @@ describe("member contract rejoin-after-refund gate (body45)", () => {
     expect(jump.next.subscriptions.get("u1")?.graceUntilDay).toBe(118);
   });
 });
+
+describe("member contract renewal-after-refund gate (body46)", () => {
+  it("refunded grace cannot off-session renew: money back, no new order consent", () => {
+    const grace = applyMemberWebhook(cfg, paid,
+      { id: "r46a", type: "refund", userId: "u1", tier: "entry", amountCents: 1500 }, true, 110).next;
+    expect(grace.subscriptions.get("u1")).toEqual(
+      { tier: "entry", status: "grace", graceUntilDay: 117, paidThroughDay: 130 });
+    expect(createMemberRenewal(open, grace,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k46" }))
+      .toEqual({ ok: false, reason: "no_active_subscription" });
+  });
+  it("cancel/failure grace still renews (retry), active still renews", () => {
+    const grace = applyMemberWebhook(cfg, paid,
+      { id: "r46b", type: "payment_failed", userId: "u1" }, true, 110).next;
+    const r = createMemberRenewal(open, grace,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k46b" });
+    expect(r.ok).toBe(true);
+    expect(createMemberRenewal(open, paid,
+      { userId: "u1", mandateToken: "tok", idempotencyKey: "k46c" }).ok).toBe(true);
+  });
+});

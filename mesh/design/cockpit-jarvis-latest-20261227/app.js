@@ -319,12 +319,15 @@ function validTimeEvidence(v){if(typeof v!=='string')return false;const t=v.trim
  return validDayKey(t.slice(0,10))&&Number.isFinite(Date.parse(t));}
 const EVIDENCE_FUTURE_SKEW_MS=5*60*1000;
 function evidenceTimeGate(v){return validTimeEvidence(v)&&Date.parse(String(v).trim())<=Date.now()+EVIDENCE_FUTURE_SKEW_MS;}
+function boardNowMs(v){ // board_time_type_gate: board clock only real ISO string, no array/object coercion forging due/fresh
+ if(v===undefined||v===null||v==='')return Date.now();
+ return validTimeEvidence(v)?Date.parse(v.trim()):NaN;}
 function addReminder(text,at){const t=cleanPersonText(text,120);if(!t)return null; // reminder_notify_gate: real strings only, no coercion/control/silent-truncate, never handed out live
  if(at!==undefined&&at!==null&&at!==''&&!validTimeEvidence(at))return null;
  state.reminderNextId=state.reminderNextId||state.reminders.reduce((a,r)=>Math.max(a,r.id||0),0)+1;
  const r={id:state.reminderNextId++,text:t,at:at?String(at).trim():null,read:false};
  state.reminders.push(r);if(state.reminders.length>200)state.reminders.splice(0,state.reminders.length-200);return Object.assign({},r);}
-function dueReminders(nowIso){const now=nowIso===undefined||nowIso===null||nowIso===''?Date.now():Date.parse(nowIso);
+function dueReminders(nowIso){const now=boardNowMs(nowIso);
  return state.reminders.filter(r=>{if(r.read)return false;if(!r.at)return true;
   if(!validTimeEvidence(r.at)||!Number.isFinite(now))return false;return Date.parse(r.at)<=now;}).map(r=>Object.assign({},r));}
 function markReminderRead(id){const r=state.reminders.find(x=>x.id===id);if(!r)return false;r.read=true;return true;}
@@ -941,7 +944,7 @@ function setLight(id,color,opts){if(!FIVE_LIGHTS.includes(id))return{ok:false,er
  const observed=typeof o.observed_at==='string'?o.observed_at.trim():'';
  if(!source||!evidenceTimeGate(observed))return{ok:false,error:'light_source_required',id};
  state.fiveLights[id]={color,source,observed_at:observed};return{ok:true,id,color,source,observed_at:observed};}
-function fiveLightsBoard(nowIso){const now=nowIso?Date.parse(nowIso):Date.now();
+function fiveLightsBoard(nowIso){const now=boardNowMs(nowIso);
  const ls=FIVE_LIGHTS.map(id=>{const l=state.fiveLights[id]||{color:'unknown',source:null,observed_at:null};
   const age=l.observed_at?now-Date.parse(l.observed_at):null;
   const stale=l.color!=='unknown'&&(age===null||Number.isNaN(age)||age<0||age>LIGHT_STALE_MS);

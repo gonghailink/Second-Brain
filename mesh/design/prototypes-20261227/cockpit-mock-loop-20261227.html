@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>驾驶舱套餐（mock 样机）</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#0b1020;color:#e8ecf8}
+  main{max-width:880px;margin:0 auto;padding:24px 16px}
+  h1{font-size:20px} .sub{color:#9aa7c7;font-size:13px}
+  .tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+  .tier{border:1px solid #2a3557;border-radius:12px;padding:14px;background:#121a33;cursor:pointer;text-align:left;color:inherit}
+  .tier[aria-pressed="true"]{border-color:#6ea8ff;box-shadow:0 0 0 1px #6ea8ff}
+  .price{font-size:22px;font-weight:700} .per{color:#9aa7c7;font-size:12px}
+  ul{margin:8px 0 0;padding-left:18px;color:#c4cdea;font-size:13px}
+  button.act{background:#2f6bff;color:#fff;border:0;border-radius:10px;padding:10px 18px;cursor:pointer}
+  button.act:disabled{background:#3a4568;cursor:not-allowed}
+  .panel{border:1px solid #2a3557;border-radius:12px;padding:14px;background:#0f1730;margin-top:16px}
+  .ok{color:#5fd68a}.no{color:#ff8a8a} code{color:#ffd479}
+</style>
+</head>
+<body>
+<main>
+  <h1>驾驶舱内选套餐（mock 样机 · 未上线）</h1>
+  <p class="sub">购买只在驾驶舱内完成；支付与会员同一系统，付款成功→会员等级→自动开开关；总线只读判定。当前 sellable=0、未收费，本页只跑 mock 事件，不收真钱。</p>
+  <div class="tiers" id="tiers" role="group" aria-label="套餐档位"></div>
+  <button class="act" id="mockPay" disabled>mock 付款（演示）</button>
+  <div class="panel" id="verdict" aria-live="polite">当前等级：free（免费）</div>
+</main>
+<script>
+  // 目录价读配置渲染，不写死在标记里；改数值只改配置
+  const CONFIG = {
+    sellable: 0, charging: false, currency: "USD",
+    tiers: [
+      { id: "free",     label: "免费", cents: 0,    switches: ["data_headline", "single_chat"] },
+      { id: "entry",    label: "入门", cents: 1500, switches: ["data_headline", "single_chat", "data_source_1"] },
+      { id: "medium",   label: "中级", cents: 3500, switches: ["data_headline", "single_chat", "data_source_1", "data_api", "group_1"] },
+      { id: "advanced", label: "高级", cents: 7000, switches: ["data_headline", "single_chat", "data_source_1", "data_api", "group_1", "deep_data", "matrix_groups"] },
+    ],
+  };
+  const state = { level: "free", selected: null, ledger: [], seen: new Set(),
+                  switches: new Set(CONFIG.tiers[0].switches) };
+  const tiersEl = document.getElementById("tiers");
+  const payBtn = document.getElementById("mockPay");
+  const verdictEl = document.getElementById("verdict");
+  const money = (c) => "$" + (c / 100).toFixed(c % 100 ? 2 : 0);
+
+  for (const t of CONFIG.tiers) {
+    const b = document.createElement("button");
+    b.className = "tier"; b.dataset.tier = t.id; b.setAttribute("aria-pressed", "false");
+    b.innerHTML = "<div>" + t.label + "</div><div class='price'>" + money(t.cents) +
+      "<span class='per'> /月（目录价）</span></div><ul>" +
+      t.switches.map((s) => "<li>" + s + "</li>").join("") + "</ul>";
+    b.onclick = () => {
+      state.selected = t.id;
+      tiersEl.querySelectorAll(".tier").forEach((x) =>
+        x.setAttribute("aria-pressed", String(x.dataset.tier === t.id)));
+      payBtn.disabled = t.cents === 0;
+      render("已选档：" + t.label + "，付前判定 data_api = " + busVerdict("data_api"));
+    };
+    tiersEl.appendChild(b);
+  }
+
+  function busVerdict(sw) { // 总线只拉线读会员判定，fail-closed
+    return state.switches.has(sw) ? "allowed（switch_open）" : "rejected（switch_closed）";
+  }
+  function render(msg) {
+    verdictEl.innerHTML = msg + "<br>当前等级：<code>" + state.level + "</code>；已开开关：" +
+      [...state.switches].join(", ") + "<br>账本事件：" + state.ledger.length +
+      "；sellable=" + CONFIG.sellable + "，charging=" + CONFIG.charging;
+  }
+  payBtn.onclick = () => {
+    const t = CONFIG.tiers.find((x) => x.id === state.selected);
+    if (!t) return;
+    const ev = { type: "mock_payment", event_id: "mock-" + Date.now(), tier: t.id, amount_cents: t.cents };
+    if (state.seen.has(ev.event_id)) { render("重复事件幂等，状态不变"); return; }
+    state.seen.add(ev.event_id);
+    state.ledger.push(ev);                       // 先落账
+    state.level = t.id;                          // 等级派生
+    state.switches = new Set(t.switches);       // 会员系统内自动开开关
+    render("<span class='ok'>mock 付款成功</span>，总线读判定 data_api = " + busVerdict("data_api"));
+  };
+  render("当前等级：free（免费），基础开关已开");
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>驾驶舱内部两群 · 本地样机（未接后端）</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#0b1020;color:#e8ecf8}
+  header{padding:14px 18px;border-bottom:1px solid #26304d;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .badge{font-size:12px;border:1px solid #3b4a73;border-radius:999px;padding:2px 10px;color:#aebadd}
+  main{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 57px)}
+  aside{border-right:1px solid #26304d;padding:14px}
+  aside h2{font-size:13px;color:#aebadd;margin:0 0 10px}
+  .member{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#3ddc84}
+  .dot.busy{background:#ffb020}.dot.off{background:#5a6480}
+  section{padding:14px 18px;display:flex;flex-direction:column}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tabs button{background:#141b31;color:#e8ecf8;border:1px solid #3b4a73;border-radius:8px;padding:8px 16px;cursor:pointer}
+  .tabs button.active{background:#2450c8;border-color:#2450c8}
+  .rule{font-size:13px;color:#aebadd;margin-bottom:12px}
+  .msgs{flex:1;border:1px solid #26304d;border-radius:10px;padding:14px;overflow:auto}
+  .msg{margin:0 0 10px;font-size:14px}.msg b{color:#8fb3ff}
+  .composer{display:flex;gap:8px;margin-top:12px}
+  .composer input{flex:1;background:#141b31;border:1px solid #3b4a73;border-radius:8px;color:#e8ecf8;padding:10px}
+  .composer button{background:#2450c8;color:#fff;border:0;border-radius:8px;padding:10px 18px;cursor:not-allowed;opacity:.6}
+  @media(max-width:640px){main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #26304d}}
+</style>
+</head>
+<body>
+<header>
+  <strong>内部两群 · 本地样机</strong>
+  <span class="badge">未接后端</span><span class="badge">未部署</span>
+  <span class="badge">sellable=0</span><span class="badge">管理员专有面</span>
+</header>
+<main>
+  <aside>
+    <h2>成员列表</h2>
+    <div class="member"><span class="dot"></span>James（掌舵人）· 主持</div>
+    <div class="member"><span class="dot busy"></span>DeepRhys（指挥官）</div>
+    <div class="member"><span class="dot busy"></span>六弟</div>
+    <div class="member"><span class="dot off"></span>军师引擎 · 开关默认关</div>
+  </aside>
+  <section>
+    <div class="tabs" role="tablist">
+      <button id="tab-daily" class="active" onclick="show('daily')">日常群</button>
+      <button id="tab-dev" onclick="show('dev')">开发群</button>
+    </div>
+    <p class="rule" id="rule">日常群：掌舵人主持看全局。默认只看、有情况才报、@成员才回话。</p>
+    <div class="msgs" id="msgs-daily">
+      <p class="msg"><b>James</b>：样机占位消息，日常群与开发群互不串话。</p>
+    </div>
+    <div class="msgs" id="msgs-dev" hidden>
+      <p class="msg"><b>六弟</b>：开发群占位，施工通讯只走这里。</p>
+    </div>
+    <div class="composer">
+      <input placeholder="输入框占位（样机未接后端，@成员才回话）" disabled>
+      <button disabled>发送</button>
+    </div>
+  </section>
+</main>
+<script>
+function show(id){
+  for(const g of ['daily','dev']){
+    document.getElementById('msgs-'+g).hidden = g!==id;
+    document.getElementById('tab-'+g).classList.toggle('active', g===id);
+  }
+  document.getElementById('rule').textContent = id==='daily'
+    ? '日常群：掌舵人主持看全局。默认只看、有情况才报、@成员才回话。'
+    : '开发群：专走开发通讯。默认只看、有情况才报、@成员才回话。';
+}
+</script>
+</body>
+</html>

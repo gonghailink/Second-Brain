@@ -1,0 +1,142 @@
+[
+ {
+  "path": "mesh/design/prototypes-20261227/evac-shadow-attr-20261227.md",
+  "bytes": 2799,
+  "sha256": "187071218c3f5964d814eeef6ddc49a0ab033ac8ca810c80bf70add65b00024e"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/evac_shadow_attr.py",
+  "bytes": 7853,
+  "sha256": "8947ac5411ced5cc88b1e713b32b314c00f9807a202630d995f2578019e9e807"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/evac-rollback-drill-20261227.md",
+  "bytes": 3187,
+  "sha256": "d4f0febdf5d38fdbcd40819a8ec618913aa8948646222fec0750943a20b56077"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/evac_rollback_drill.py",
+  "bytes": 11548,
+  "sha256": "7af062675f3728769c1a700bf0dd19ba0e24aaf3112e4acb0584121b4b6e23e0"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/cockpit-mock-loop-20261227.md",
+  "bytes": 3004,
+  "sha256": "7e34c4c6b8965a3a786f6d8d282af2066e9cd1bd87dd35ab84e7ba140eb6ea4c"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/cockpit-mock-loop-20261227.html",
+  "bytes": 4812,
+  "sha256": "74795f757762e39bba40778ec72e72b5ce6499adf7cf242ec5eafda2fe4e1eb1"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/cockpit_mock_loop.mjs",
+  "bytes": 7684,
+  "sha256": "eace799486bef96f27407a0eaaa04e04f29a8d445a57cd3a52468053df72752d"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/withdraw-check-20261227.md",
+  "bytes": 2295,
+  "sha256": "1e1526dc897ef89907f7df7b9c85132876f0e3c51651ff11861ba0dc234fc181"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/withdraw_check.py",
+  "bytes": 5989,
+  "sha256": "58f73a37d42349a8dd3d41d9c10351214ba117afa517d9751a4d7ab50222535b"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/groups-proto-20261227.md",
+  "bytes": 2207,
+  "sha256": "ace9b4ebdb93e8553cc27dd33fcb169938d25a9849498577054c375a3006c3b5"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/groups-proto-20261227.html",
+  "bytes": 3761,
+  "sha256": "32462637500bb0883f443f1902a0741fa98fd3ff81de3d0901927a14885904a6"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/groups_proto.mjs",
+  "bytes": 6610,
+  "sha256": "2ad45e55d39b45fbe3d4f7d0c4c6c839f4f1fece1acccdd63d66d5275a69db3b"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/groups-rules-check-20261227.md",
+  "bytes": 2657,
+  "sha256": "15f1d1dae2eb70cd7c571b4edf1e62a7c3ec2b3eb98872c1686b9e950278708f"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/groups_rules_check.mjs",
+  "bytes": 8135,
+  "sha256": "90fe0e6a9d2527239cae344ca67223c15975449db8c07930ee10742bd2bec3b1"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/taskcenter-proto-20261227.md",
+  "bytes": 3002,
+  "sha256": "5318c78e7cb81965d88789877f5db6b615826de5a1d78985d832cbbc4568812b"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/taskcenter-proto-20261227.html",
+  "bytes": 2496,
+  "sha256": "b36cd65110aca13b873c2c0aa1c58f5df0555a21c6b20ff5fa69cb52bd8e832d"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/taskcenter_proto.mjs",
+  "bytes": 7339,
+  "sha256": "a33101cbd3590804d1d8116b2912ce8eead0bd026c4d29a5cc1dd6dd8fa6dd98"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/workbench-refresh-proto-20261227.md",
+  "bytes": 3143,
+  "sha256": "3aff7c91fe7c804fcb21d49e518c979937dd324da104876b24dfa30167c817f3"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/workbench_refresh_proto.py",
+  "bytes": 10512,
+  "sha256": "4d8bdc5280c31d301c0000141ee5e8f76ff8560a00dabff2699191179968825e"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/dualproto-proto-20261227.md",
+  "bytes": 2804,
+  "sha256": "4a4efbcf833f571f77e7e68e7f32b84e8cdb31f300d883bbe2e5a7ea09a845ac"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/dualproto-proto-20261227.html",
+  "bytes": 5233,
+  "sha256": "46693824d3536db4ed367ae20ef64b38b8a372bcf0b63fa5ab2c60ed465ca532"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/dualproto_proto.mjs",
+  "bytes": 5261,
+  "sha256": "74a4e8b1697363d6a2b8d59da8116ca1882521b52e961d677771a01ee84652d7"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/byokey-audit-20261227.md",
+  "bytes": 2424,
+  "sha256": "7abe8a68df7035f53df689b87f0f66708be566287bec1a2bc515d05eca0e9718"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/byokey_audit.mjs",
+  "bytes": 6478,
+  "sha256": "e896bb586ab496dc916d39f41f5d7d960037c034e2c0aaffdaf8596f48842d2f"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/model-registry-proto-20261227.md",
+  "bytes": 3077,
+  "sha256": "4436b29f321706ae1db795eeae006681443a2db2fe3d0b3212191fb92e38d7a6"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/model_registry_proto.mjs",
+  "bytes": 8912,
+  "sha256": "4bc345ec222441eddf7a0b0b2fc5fa1f824bbb67c1849c522071e179840bca63"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/warehouse-lifecycle-20261227.md",
+  "bytes": 3344,
+  "sha256": "74d84b24f9ec254880f03b79a94fcd92cd8b7672da42060e150d5cb05629eadd"
+ },
+ {
+  "path": "mesh/design/prototypes-20261227/scripts/warehouse_lifecycle.mjs",
+  "bytes": 10112,
+  "sha256": "39bd21767c5268914d0f62e8d65dc4a9ac5d59bbe264e5367eacf82b4c317dba"
+ }
+]

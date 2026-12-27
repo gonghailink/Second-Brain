@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- 任务中心本地样机 S5 liudi-taskcenter-proto-s5-1227: 门牌+容器+五态列表, 不接后端不部署, sellable=0 price=null -->
+<html lang="zh"><head><meta charset="utf-8"><title>我的任务中心（本地样机）</title>
+<style>body{font-family:system-ui;margin:2rem}section{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:.5rem 0}button{margin-left:.4rem}.msg{color:#666}</style></head>
+<body>
+<nav><a href="#cockpit-membership-task-center-head">任务中心</a></nav>
+<h4 id="cockpit-membership-task-center-head">我的任务中心</h4>
+<div id="cockpit-membership-task-center"></div>
+<p class="msg" id="cockpit-membership-task-center-msg">本地样机 · 档位口径待指挥官裁（free 默认开 vs advanced/medium/draft 双报）· price=null · sellable=0</p>
+<input id="new-title" placeholder="新建任务标题"><button id="add">添加</button>
+<script>
+// 与 scripts/taskcenter_proto.mjs 同形五态/流转 (样机内联, 本体施工照施工单抽 membership-task-center.js)
+const STATES=["todo","doing","review","done","blocked"];
+const LABELS={todo:"待办",doing:"在制",review:"待验收",done:"已完成",blocked:"卡点"};
+const NEXT={todo:["doing","blocked"],doing:["review","blocked","todo"],review:["done","doing","blocked"],done:["todo"],blocked:["todo","doing"]};
+let seq=0; const tasks=[];
+function render(){
+  const box=document.getElementById("cockpit-membership-task-center"); box.innerHTML="";
+  for(const st of STATES){
+    const sec=document.createElement("section"); const list=tasks.filter(t=>t.state===st);
+    sec.innerHTML=`<strong>${LABELS[st]}（${list.length}）</strong>`;
+    for(const t of list){
+      const row=document.createElement("div"); row.textContent=t.title;
+      for(const nx of NEXT[st]){const b=document.createElement("button");b.textContent="→"+LABELS[nx];b.onclick=()=>{t.state=nx;render();};row.appendChild(b);}
+      const d=document.createElement("button");d.textContent="删除";d.onclick=()=>{tasks.splice(tasks.indexOf(t),1);render();};row.appendChild(d);
+      sec.appendChild(row);
+    }
+    box.appendChild(sec);
+  }
+}
+document.getElementById("add").onclick=()=>{
+  const v=document.getElementById("new-title").value.trim(); if(!v)return;
+  tasks.push({id:"t"+(++seq),title:v,state:"todo"}); document.getElementById("new-title").value=""; render();
+};
+tasks.push({id:"t"+(++seq),title:"示例：等指挥官裁档位口径",state:"blocked"});
+render();
+</script></body></html>

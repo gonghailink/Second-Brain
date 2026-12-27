@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双协议单框样机（本地，未接总线）</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 34rem; padding: 0 1rem; }
+  .byo-key { border: 1px solid #8884; border-radius: 12px; padding: 1rem 1.25rem; }
+  label { display: block; margin: .6rem 0 .25rem; font-weight: 600; }
+  input[type=password], select { width: 100%; box-sizing: border-box; padding: .55rem .7rem; font-size: 1rem; }
+  #byoHint { min-height: 1.4em; margin: .6rem 0; }
+  fieldset { border: 1px dashed #8888; border-radius: 8px; }
+  fieldset label { font-weight: 400; }
+  button { margin-top: .8rem; padding: .55rem 1.1rem; font-size: 1rem; }
+  .note { color: #666; font-size: .9rem; }
+</style>
+</head>
+<body>
+<!-- 双协议单框本地样机 2026-12-27 S4: 单 Key 框+框内 placeholder+粘贴即识别四态
+     整 Key 只留用户层, 只显示 7 字符前缀, 开关默认关, 保存≠启用; 未接总线/未部署/不收真 Key -->
+<div class="byo-key">
+  <label for="byoKey">模型 Key</label>
+  <input id="byoKey" type="password" autocomplete="off" spellcheck="false"
+         placeholder="填 Claude / OpenAI 的 Key，系统自动识别">
+  <label for="byoModelFamily">模型类型（选填，用于冲突核对）</label>
+  <select id="byoModelFamily">
+    <option value="">自动（不指定）</option>
+    <option value="claude">Claude 模型</option>
+    <option value="gpt">OpenAI 模型</option>
+  </select>
+  <p id="byoHint" role="status" aria-live="polite"></p>
+  <fieldset id="byoChoice" hidden>
+    <legend>请选择模型类型（认不出/冲突时点名确认，不猜）</legend>
+    <label><input type="radio" name="proto" value="claude-native"> Claude 原生</label>
+    <label><input type="radio" name="proto" value="openai-compatible"> OpenAI 兼容</label>
+  </fieldset>
+  <label><input id="byoSwitch" type="checkbox" disabled> 启用开关（默认关，保存≠启用；会员开关验票后才开）</label>
+  <button id="byoSave" disabled>保存到用户层（开关默认关）</button>
+  <p id="byoResult" class="note" role="status"></p>
+  <p class="note">本地样机：整 Key 只留用户层，不进总线/日志/聊天；登记只带 7 字符前缀+协议。未接总线、未部署、sellable=0，请勿填真 Key 试生产。</p>
+</div>
+<script>
+  // 与 wiki/scripts/dualproto_proto.mjs 同形纯逻辑（样机页内联，不引外部文件）
+  var PREFIX_LEN = 7;
+  function label(p){ return p==='claude-native'?'Claude 原生协议':p==='openai-compatible'?'OpenAI 兼容协议':''; }
+  function detectProtocol(rawKey, modelName){
+    var key = (rawKey || '').trim();
+    if (!key) return { state:'empty', protocol:null, prefix:'', hint:'' };
+    var prefix = key.slice(0, PREFIX_LEN);
+    var protocol = null;
+    if (/^sk-ant-/.test(key)) protocol = 'claude-native';
+    else if (/^sk-(proj-|svcacct-|live-|test-)?[A-Za-z0-9]/.test(key)) protocol = 'openai-compatible';
+    var m = (modelName || '').toLowerCase();
+    var modelProto = /claude/.test(m) ? 'claude-native' : /(gpt|o[134]|chatgpt)/.test(m) ? 'openai-compatible' : null;
+    if (protocol && modelProto && protocol !== modelProto)
+      return { state:'conflict', protocol:protocol, prefix:prefix,
+        hint:'信号冲突：Key 看起来是'+label(protocol)+'，但模型名像'+label(modelProto)+'，请点名确认选哪个' };
+    if (protocol) return { state:'recognized', protocol:protocol, prefix:prefix, hint:'已识别：'+label(protocol) };
+    return { state:'unknown', protocol:null, prefix:prefix, hint:'认不出这个 Key 的协议，请选模型类型（不猜）' };
+  }
+  function canSave(r, chosen){
+    if (!r || r.state==='empty') return false;
+    if (r.state==='recognized') return true;
+    return chosen==='claude-native' || chosen==='openai-compatible';
+  }
+  var keyEl=document.getElementById('byoKey'), famEl=document.getElementById('byoModelFamily'),
+      hint=document.getElementById('byoHint'), choice=document.getElementById('byoChoice'),
+      save=document.getElementById('byoSave'), result=document.getElementById('byoResult');
+  function chosen(){ var c=document.querySelector('input[name=proto]:checked'); return c?c.value:null; }
+  function refresh(){
+    var r=detectProtocol(keyEl.value, famEl.value);
+    hint.textContent=r.hint;
+    choice.hidden=!(r.state==='unknown'||r.state==='conflict');
+    save.disabled=!canSave(r, chosen());
+    save.dataset.state=r.state;
+    save.dataset.protocol=r.state==='recognized'?r.protocol:(chosen()||'');
+    save.dataset.prefix=r.prefix; // 只登记前缀, 整 Key 不进 dataset/日志
+  }
+  keyEl.addEventListener('input',refresh);
+  famEl.addEventListener('change',refresh);
+  choice.addEventListener('change',refresh);
+  save.addEventListener('click',function(){
+    // 样机保存: 只回显前缀+协议+开关默认关, 不落盘、不发网络、不显示整 Key
+    result.textContent='已保存（样机）：前缀 '+save.dataset.prefix+'…，协议 '+label(save.dataset.protocol)+'，开关=off（保存≠启用）';
+  });
+  refresh();
+</script>
+</body>
+</html>

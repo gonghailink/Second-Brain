@@ -184,13 +184,15 @@ assert.strictEqual(m.marketPanel({commissionPct:-1,freezeDays:7,source:'x'}).com
 assert.strictEqual(m.marketPanel({commissionPct:10,freezeDays:1.5,source:'x'}).freezeDays,null);
 assert.strictEqual(m.marketPanel({commissionPct:10,freezeDays:7}).configSource,null);
 
-assert.strictEqual(m.postGroup('office','deeprhys','hello').helmsmanVisible,true);
-assert.strictEqual(m.postGroup('dev','liudi','build').from,'liudi');
+assert.strictEqual(m.postGroup('office','deeprhys','hello').reason,'watch_only');
+assert.strictEqual(m.postGroup('office','helmsman','hello').helmsmanVisible,true);
+assert.strictEqual(m.postGroup('dev','liudi','build',{dispatchedBy:'deeprhys'}).from,'liudi');
 assert.strictEqual(m.postGroup('office','outsider','x'),null);
 assert.strictEqual(m.postGroup('junk','deeprhys','x'),null);
 assert.strictEqual(m.postGroup('office','deeprhys','  '),null);
 assert.strictEqual(m.groupMessages('office').length,1);
 assert.strictEqual(m.groupMessages('dev').length,1);
+assert.strictEqual(m.groupBoard('office').messageCount,1);
 assert.strictEqual(m.assignRole('liudi','operations-lead','dev').role,'operations-lead');
 assert.strictEqual(m.assignRole('ghost','x'),null);
 assert.strictEqual(m.rememberFor('deeprhys','direction note'),true);
@@ -581,6 +583,7 @@ ck('media_honest_source','media_source_required' in js and 'waiting for media so
 ck('erp_honest_source','erp_source_required' in js and 'waiting for ERP source' in js and "workorder:'semi-auto'" not in js)
 ck('workbench_adaptive','adaptive:true' in js and 'waiting_for_real_work' in js and 'board_full' not in js and 'capacity:7' not in js)
 ck('erp_workorder_authz','helmsman_only_approval' in js and "by||'helmsman'" not in js)
+ck('group_watch_only_unified','postInternal(groupId,from,t,opts||{})' in js and 'state.teamGroups.office.messages' not in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

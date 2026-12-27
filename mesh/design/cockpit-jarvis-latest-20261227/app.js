@@ -321,10 +321,13 @@ state.teamGroups={office:{id:'office',members:['helmsman','deeprhys','liudi'],me
 state.aiMembers={deeprhys:{role:'commander',scope:'direction',memory:[]},
  liudi:{role:'vice-commander',scope:'operations',memory:[]}};
 state.chartPref=state.chartPref||{type:state.chart,source:state.chartSource,remembered:'local'};
-function postGroup(groupId,from,text){const g=state.teamGroups[groupId];const t=String(text||'').trim();
+// legacy face unified into internal two groups: same watch-only gate, one message store
+function postGroup(groupId,from,text,opts){const g=state.internalGroups&&state.internalGroups[groupId];
+ const t=String(text||'').trim();
  if(!g||!t||!g.members.includes(from))return null;
- const m={from,text:t,helmsmanVisible:true,at:new Date().toISOString()};g.messages.push(m);return m;}
-function groupMessages(groupId){const g=state.teamGroups[groupId];return g?g.messages.slice():[];}
+ return postInternal(groupId,from,t,opts||{});}
+function groupMessages(groupId){const g=state.internalGroups&&state.internalGroups[groupId];
+ return g?g.messages.slice():[];}
 function assignRole(aiId,role,scope){const a=state.aiMembers[aiId];if(!a||!role)return null;
  a.role=String(role);if(scope)a.scope=String(scope);return {aiId,role:a.role,scope:a.scope};}
 function rememberFor(aiId,note){const a=state.aiMembers[aiId];if(!a||!note)return false;
@@ -342,7 +345,7 @@ function setChartPref(type,source){const id=typeof type==='string'?type.trim():(
 function chartTags(freshness){const f=['fresh','stale','unknown'].includes(freshness)?freshness:'unknown';
  return {baweiColour:f==='fresh'?'green':f==='stale'?'amber':'grey',freshness:f,sourceLabel:true};}
 function renderTeam(){const b=document.getElementById('teamBox');if(!b)return;
- b.textContent='Office '+state.teamGroups.office.messages.length+' · Dev '+state.teamGroups.dev.messages.length
+ b.textContent='Office '+state.internalGroups.office.messages.length+' · Dev '+state.internalGroups.dev.messages.length
   +' · roles: '+Object.keys(state.aiMembers).map(id=>id+'='+state.aiMembers[id].role).join(', ');}
 if(typeof module!=='undefined')Object.assign(module.exports,{postGroup,groupMessages,assignRole,rememberFor,memoryOf,memoriesSeparate,setChartPref,chartTags});
 

@@ -507,12 +507,12 @@ if(typeof module!=='undefined')Object.assign(module.exports,
 // original terms + language labels preserved, evidence ranked with freshness
 // and contradiction flags; a missing expected signal is reported as 待补,
 // never fabricated. Local preview only, not wired to gw/Aladdin yet.
-const LANG_GATEWAY=[
+const LANG_GATEWAY=Object.freeze([
  {code:'en',weight:100,entry:true},{code:'zh',weight:95,entry:true},
  {code:'es',weight:60,entry:true},{code:'de',weight:40,entry:true},
  {code:'fr',weight:38,entry:true},{code:'ja',weight:35,entry:true},
- {code:'ko',weight:25,entry:true}];
-const TERM_GATEWAY={
+ {code:'ko',weight:25,entry:true}].map(Object.freeze)); // remaining_constant_alias_gate: gateway/junshi/true-numbers/display/lang/presence constants frozen, no forged langs/charts/counts
+const TERM_GATEWAY=Object.freeze({
  '八维':{en:'eight dimensions',zh:'八维',point:'bawei'},
  'bawei':{en:'bawei',zh:'八维',point:'bawei'},
  '军师':{en:'strategist',zh:'军师',point:'junshi'},
@@ -520,7 +520,7 @@ const TERM_GATEWAY={
  'membership':{en:'membership',zh:'会员',point:'membership'},
  '会员':{en:'membership',zh:'会员',point:'membership'},
  'charts':{en:'charts',zh:'线图',point:'charts'},
- '线图':{en:'charts',zh:'线图',point:'charts'}};
+ '线图':{en:'charts',zh:'线图',point:'charts'}});Object.values(TERM_GATEWAY).forEach(Object.freeze);
 state.meaning={lastQuery:null,lastVerdict:null,wiredToBus:false,localPreview:true};
 function expandQuery(query,lang){
  const q=typeof query==='string'?query.trim():'';
@@ -562,11 +562,11 @@ if(typeof module!=='undefined')Object.assign(module.exports,
 // only, never public; local preview, not wired to bus/engines yet).
 // Every number needs a source tag; untagged numbers are rejected, missing
 // evidence yields verdict 待补 instead of a fabricated conclusion.
-const JUNSHI_LAYERS=[
+const JUNSHI_LAYERS=Object.freeze([
  {id:'personal',label:'个人判官',scope:'person'},
  {id:'company',label:'普通公司',scope:'company'},
  {id:'listed',label:'上市公司',scope:'listed'},
- {id:'nation',label:'国家八维',scope:'nation'}];
+ {id:'nation',label:'国家八维',scope:'nation'}].map(Object.freeze));
 state.junshi={teamInternal:true,public:false,wiredToBus:false,localPreview:true,lastVerdict:null};
 function junshiLayers(){return JUNSHI_LAYERS.map(l=>Object.assign({},l));}
 function junshiAssess(layerId,evidence){
@@ -628,8 +628,8 @@ if(typeof module!=='undefined')Object.assign(module.exports,
 // cold backup face). Honest gate: recorded numbers are not current truth;
 // without a sourced snapshot (source + observed_at via bus) every figure
 // reads unknown, never dressed as live status.
-const TRUE_NUMBERS={membership:{done:0,total:15},junshi:{done:0,total:31},
- semantic:{done:0,total:68},backup:{done:0,total:4}};
+const TRUE_NUMBERS=Object.freeze({membership:Object.freeze({done:0,total:15}),junshi:Object.freeze({done:0,total:31}),
+ semantic:Object.freeze({done:0,total:68}),backup:Object.freeze({done:0,total:4})});
 state.status={wiredToBus:false,localPreview:true,sellable:0,charging:false,snapshot:null};
 function statusFreshness(s,nowMs){if(!s)return 'unknown';
  const now=Number.isFinite(nowMs)?nowMs:Date.now();
@@ -702,12 +702,12 @@ if(typeof module!=='undefined')Object.assign(module.exports,
  {TRUE_NUMBERS,trueNumbers,aladdinStatus,backupStatus,statusBoard,setStatusSnapshot});
 
 // v15: fix 9 deviations vs blueprint screenshot (照图纸).
-const CATEGORIES=[{id:'browse',zh:'浏览',en:'BROWSE',count:2},{id:'bookmarks',zh:'收藏记忆',en:'BOOKMARKS',count:1},{id:'tools',zh:'数据工具',en:'TOOLS',count:1},{id:'extensions',zh:'扩展商店',en:'EXTENSIONS',count:2},{id:'account',zh:'团队账号',en:'ACCOUNT',count:2},{id:'settings',zh:'设置显示',en:'SETTINGS',count:4}];
-const CHART_TIERS=['free','entry','medium','advanced'];
-const RAIL_CHARTS=[{id:'nodes',zh:'知识节点',value:1284,free:true},{id:'links',zh:'知识链接',value:3517,free:true},{id:'growth',zh:'成长趋势',free:false},{id:'group',zh:'群聊活跃',free:false},{id:'tasks',zh:'任务完成',free:false},{id:'market',zh:'市场',free:false}];
-const DISPLAY_CARDS=['theme','nebula','lightflow','control'];
-const CHART_SLOTS=[1,2,3,4,5,6].map(n=>({slot:n,locked:n>2}));
-const DISPLAY_TEMPLATES=['crystal','clear','glass','nebula','aurora','solid'];
+const CATEGORIES=Object.freeze([{id:'browse',zh:'浏览',en:'BROWSE',count:2},{id:'bookmarks',zh:'收藏记忆',en:'BOOKMARKS',count:1},{id:'tools',zh:'数据工具',en:'TOOLS',count:1},{id:'extensions',zh:'扩展商店',en:'EXTENSIONS',count:2},{id:'account',zh:'团队账号',en:'ACCOUNT',count:2},{id:'settings',zh:'设置显示',en:'SETTINGS',count:4}].map(Object.freeze));
+const CHART_TIERS=Object.freeze(['free','entry','medium','advanced']);
+const RAIL_CHARTS=Object.freeze([{id:'nodes',zh:'知识节点',value:1284,free:true},{id:'links',zh:'知识链接',value:3517,free:true},{id:'growth',zh:'成长趋势',free:false},{id:'group',zh:'群聊活跃',free:false},{id:'tasks',zh:'任务完成',free:false},{id:'market',zh:'市场',free:false}].map(Object.freeze));
+const DISPLAY_CARDS=Object.freeze(['theme','nebula','lightflow','control']);
+const CHART_SLOTS=Object.freeze([1,2,3,4,5,6].map(n=>Object.freeze({slot:n,locked:n>2})));
+const DISPLAY_TEMPLATES=Object.freeze(['crystal','clear','glass','nebula','aurora','solid']);
 state.display={template:'crystal',density:100,category:'settings',tier:'free'};
 function selectCategory(id){if(!CATEGORIES.some(c=>c.id===id))return{ok:false,error:'unknown_category'};state.display.category=id;return{ok:true,category:id};}
 function railCharts(tier){if(!CHART_TIERS.includes(tier))return{ok:false,error:'unknown_tier'};const rank=CHART_TIERS.indexOf(tier);return{ok:true,tier,charts:RAIL_CHARTS.map(c=>({...c,unlocked:c.free||rank>0}))};}
@@ -721,7 +721,7 @@ if(typeof document!=='undefined'){document.querySelectorAll('.cat').forEach(b=>b
 if(typeof module!=='undefined')Object.assign(module.exports,{CATEGORIES,CHART_TIERS,RAIL_CHARTS,DISPLAY_CARDS,CHART_SLOTS,DISPLAY_TEMPLATES,selectCategory,railCharts,setDisplayTemplate,setDensity,blueprintCheck});
 
 // v16: 全息贾维斯 (hologram Jarvis) — 照图纸, centre brain never swapped.
-const HOLO_LAYERS=[{id:'core',zh:'大脑核心',depth:0},{id:'stars',zh:'知识点星层',depth:1},{id:'panels',zh:'玻璃面板层',depth:2},{id:'dock',zh:'输入坞层',depth:3}];
+const HOLO_LAYERS=Object.freeze([{id:'core',zh:'大脑核心',depth:0},{id:'stars',zh:'知识点星层',depth:1},{id:'panels',zh:'玻璃面板层',depth:2},{id:'dock',zh:'输入坞层',depth:3}].map(Object.freeze));
 state.hologram={on:true,depth:60,scanlines:true,rotation:0,intensity:100,gesture:'idle',voiceWake:false};
 function setHologram(on){if(typeof on!=='boolean')return{ok:false,error:'bad_switch',on:state.hologram.on,centreBrain:'never_swapped'};state.hologram.on=on;return{ok:true,on:state.hologram.on,centreBrain:'never_swapped'};}
 function setHoloDepth(v){const f=cleanFinite(v);if(f===null)return{ok:false,error:'bad_depth',depth:state.hologram.depth};const n=Math.max(0,Math.min(100,f));state.hologram.depth=n;
@@ -746,7 +746,7 @@ if(typeof module!=='undefined')Object.assign(module.exports,
 
 
 // v17: 全息贾维斯续 — centre brain rotating, seven languages, daily reminder auto-trigger.
-const LANGS12=['en','zh','ja','ko','de','fr','es','it','pt','nl','sv','pl'];const LANGS7=['en','zh','es','de','fr','ja','ko'];
+const LANGS12=Object.freeze(['en','zh','ja','ko','de','fr','es','it','pt','nl','sv','pl']);const LANGS7=Object.freeze(['en','zh','es','de','fr','ja','ko']);
 function setLanguage12(lang){if(!LANGS12.includes(lang))return{ok:false,error:'unknown_language',langs:LANGS12.slice()};state.lang=lang;if(typeof initI18n==='function')initI18n(lang);return{ok:true,lang,store:cockpitT('store'),langs:LANGS12.slice()};}
 function setLanguage7(lang){if(!LANGS7.includes(lang))return{ok:false,error:'unknown_language',langs:LANGS7.slice()};
  state.lang=lang;if(typeof initI18n==='function')initI18n(lang);return{ok:true,lang,store:cockpitT('store'),langs:LANGS7.slice()};}
@@ -785,8 +785,8 @@ state.groupRules={defaultMode:'watch-only',reportOnSituation:true,mentionReply:t
  memberListWithPresence:true,helmsmanVisibleBoth:true,helmsmanCanSpeakBoth:true,
  bothBrothersInBoth:true,groupsSeparate:true,publicVisible:false};
 state.sedimentQueue=[];
-const PRESENCE=['online','busy','offline','unknown'];
-const MSG_LEVELS=['P0','deviation','daily'];
+const PRESENCE=Object.freeze(['online','busy','offline','unknown']);
+const MSG_LEVELS=Object.freeze(['P0','deviation','daily']);
 state.presenceEvidence=state.presenceEvidence||{};
 function setPresence(member,status,evidence){if(!PRESENCE.includes(status)||!(typeof member==='string'&&Object.prototype.hasOwnProperty.call(state.presence,member)))return null;
  if(status==='unknown'){state.presence[member]='unknown';delete state.presenceEvidence[member];
@@ -869,7 +869,7 @@ if(typeof module!=='undefined')Object.assign(module.exports,{setPresence,parseMe
  internalGroupsBoard,canSpeakInternal,postInternal,resolveResponder,claimWorkorder,sedimentConclusion});
 
 // v19 ERP semi-auto workorders three tiers (internal only, blueprint)
-const ERP_TIERS=['auto','semi-auto','manual'];
+const ERP_TIERS=Object.freeze(['auto','semi-auto','manual']);
 state.erpWorkorders={defaultTier:'semi-auto',orders:{},seq:0,helmsmanOverride:false};
 function setErpTier(tier,by){if(!ERP_TIERS.includes(tier))return{ok:false,error:'unknown_tier'};
  if(tier==='auto'&&by!=='helmsman')return{ok:false,error:'helmsman_only_full_auto'};

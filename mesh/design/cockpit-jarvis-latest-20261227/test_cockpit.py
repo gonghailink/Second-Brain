@@ -1064,6 +1064,7 @@ ck('group_post_text_gate','group_post_text_gate' in js and "typeof text==='strin
 ck('settings_restore_alias_gate','settings_restore_alias_gate' in js and 'cleanPersonText(v.owner,24)' in js and 'return Object.assign({},state.skin)' in js and 'String(day||' not in js and 'COCKPIT_LANGS.includes(patch.lang)' in js)
 ck('presence_source_text_gate','presence_source_text_gate' in js and 'cleanPersonText(ev.source,200)' in js and 'cleanPersonText(o.source,200)' in js and '!g.members.includes(member))return null' in js and 'source.length>200' not in js)
 ck('blueprint_alias_gate','blueprint_alias_gate' in js and 'Object.freeze(BLUEPRINT_ITEMS)' in js and 'MODE_GROUP=Object.freeze' in js)
+ck('remaining_constant_alias_gate','remaining_constant_alias_gate' in js and 'LANG_GATEWAY=Object.freeze' in js and 'TRUE_NUMBERS=Object.freeze' in js and 'RAIL_CHARTS=Object.freeze' in js and 'LANGS12=Object.freeze' in js and 'PRESENCE=Object.freeze' in js)
 ck('core_constant_alias_gate','core_constant_alias_gate' in js and 'COCKPIT_LANGS=Object.freeze' in js and 'Object.freeze(POINTS)' in js and 'STORAGE=Object.freeze' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)

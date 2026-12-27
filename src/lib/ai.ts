@@ -1198,6 +1198,17 @@ export async function chatComplete(
   // shipped caller sends plain {role, content} objects.
   const messages: ChatMessage[] = Array.from(rawMessages, m => ({ role: m?.role as string, content: m?.content as string }));
   if (messages.some(m => (m.role !== "system" && m.role !== "user" && m.role !== "assistant") || typeof m.content !== "string" || m.content.trim() === "")) throw new Error("chatComplete: messages must not be blank and roles must be system, user or assistant");
+  // Brain blueprint body106: body105 refused lone-surrogate embed
+  // input, but chat message content was never checked — prompts are
+  // built from stored rows (digest slices row content, recall joins
+  // whole memories), so a slice splitting an astral character, or a
+  // note carrying a JSON "\ud800" escape, rode upstream where the
+  // first UTF-8 encode silently rewrote the half-character to
+  // U+FFFD: the model answered about text the note never contained
+  // and the caller digested it as finished (or a strict upstream
+  // rejected the whole call and burned it). Refuse before any call
+  // on both faces; whole astral characters pass untouched.
+  if (messages.some(m => hasLoneSurrogate(m.content))) throw new Error("chatComplete: refusing to send message content with a lone surrogate");
   // Brain blueprint body27: count/total-size ceiling (see constants).
   if (messages.length > MAX_CHAT_MESSAGES || messages.reduce((sum, m) => sum + m.content.length, 0) > MAX_CHAT_MESSAGE_CHARS) throw new Error(`chatComplete: messages must be at most ${MAX_CHAT_MESSAGES} totalling ${MAX_CHAT_MESSAGE_CHARS} chars`);
   if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > MAX_CHAT_MAX_TOKENS) throw new Error(`chatComplete: maxTokens must be a positive integer up to ${MAX_CHAT_MAX_TOKENS}`);

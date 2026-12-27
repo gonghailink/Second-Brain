@@ -1176,4 +1176,18 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     await expect(chatComplete(env, EXTERNAL, OPTS)).resolves.toBe("ok");
     expect(fn).toHaveBeenCalledTimes(2);
   });
+
+  it("brain body106: refuses lone-surrogate message content before any call, whole astral text passes", async () => {
+    const fetchMock = stubChatFetch("ok");
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    const bad = (content: string) => ({ ...OPTS, messages: [{ role: "user", content }] });
+    await expect(chatComplete(env, EXTERNAL, bad("note \ud800 tail"))).rejects.toThrow(/lone surrogate/);
+    await expect(chatComplete(env, EXTERNAL, bad("\udc00"))).rejects.toThrow(/lone surrogate/);
+    // Workers face refuses the same way, before the binding is touched.
+    await expect(chatComplete(env, DEFAULTS, bad("bad\ud800"))).rejects.toThrow(/lone surrogate/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    // A whole astral character is not a lone surrogate: it sends.
+    await expect(chatComplete(env, EXTERNAL, bad("emoji \u{1f600} ok"))).resolves.toBe("ok");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

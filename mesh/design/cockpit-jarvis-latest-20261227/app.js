@@ -241,9 +241,9 @@ const STORAGE=Object.freeze({free:'4M',entry:'300M',medium:'1G',advanced:'10G'})
 state.personal={owner:state.owner,tier:'free',storage:STORAGE.free,plan:'free',tierSource:null,tierObservedAt:null};
 state.dataSources=[]; // user-added, view/analyse only, keys user-layer
 state.erp={internalOnly:true,visibleTo:['office','dev'],workorder:null,source:null,observedAt:null};
-function cleanPersonText(v,max){ // personal_source_gate: real strings only, no coercion/control/overlong
+function cleanPersonText(v,max){ // personal_source_gate: real strings only, no coercion/control/overlong; invisible_text_gate: zero-width/format-only text never registers as owner/reminder/notify/memory/source
  if(typeof v!=='string')return null;const n=v.trim();
- if(!n||n.length>max||/[\u0000-\u001f\u007f]/.test(n))return null;return n;}
+ if(!n||n.length>max||/[\u0000-\u001f\u007f]/.test(n)||!personTextKey(n))return null;return n;}
 function personTextKey(v){return v.normalize('NFKC').replace(/[\u00ad\u034f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g,'').trim().replace(/\s+/g,' ').toLowerCase();} // identity_variant_gate: zero-width/fullwidth/case dressing never forges a reserved role or duplicates a data source, invisible names never register
 function setOwnerName(name){const n=cleanPersonText(name,24);if(!n)return null;
  state.owner=n;state.personal.owner=n;

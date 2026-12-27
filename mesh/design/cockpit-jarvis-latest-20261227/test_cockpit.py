@@ -522,6 +522,12 @@ assert.strictEqual(m.createWorkorder('office','撤退总线会员','deeprhys').e
 assert.strictEqual(m.createWorkorder('office','撤退\u200b总线会员','deeprhys').error,'duplicate_active_workorder');
 assert.strictEqual(m.createWorkorder('office','\u200b','liudi'),null);
 const woVar=m.createWorkorder('dev','变体异名工单','liudi');assert.strictEqual(woVar.status,'awaiting_approval');
+assert.strictEqual(m.setOwnerName('\u200b\ufeff'),null);assert.strictEqual(m.setOwnerName('主人'),'主人');
+assert.strictEqual(m.addReminder('\u200b'),null);assert.ok(m.addReminder('真提醒83').id>=1);
+const unread83=m.unreadCount();assert.strictEqual(m.notify('info','\u2060'),null);assert.strictEqual(m.notify('\u200b','真通知83'),null);assert.strictEqual(m.unreadCount(),unread83);assert.ok(m.notify('info','真通知83').id>=1);
+assert.strictEqual(m.rememberFor('liudi','\u200b','liudi'),false);assert.strictEqual(m.rememberFor('liudi','真记忆83','liudi'),true);
+assert.strictEqual(m.assignRole('liudi','副指挥官','\u200b','helmsman'),null);
+assert.strictEqual(m.addTask('隐形负责人83','M','\u200b').error,'owner_bad');
 assert.strictEqual(m.createWorkorder('office','x'.repeat(201),'liudi').error,'title_too_long');
 assert.strictEqual(m.completeWorkorder(wo.id,'fake.md').error,'operator_only_completion');
 assert.strictEqual(m.completeWorkorder(wo.id,'fake.md','mallory').error,'operator_only_completion');
@@ -1126,6 +1132,7 @@ ck('status_time_gate','status_time_gate' in js and 'evidenceTimeGate(snap.observ
 ck('junshi_source_variant_gate','junshi_source_variant_gate' in js and 'junshiSourceKey(e.source)' in js and "normalize('NFKC')" in js)
 ck('identity_variant_gate','identity_variant_gate' in js and 'personTextKey(r)' in js and 'personTextKey(s.name)' in js)
 ck('task_title_variant_gate','task_title_variant_gate' in js and 'personTextKey(x.title)===norm' in js and 'personTextKey(o.title)===personTextKey(t)' in js)
+ck('invisible_text_gate','invisible_text_gate' in js and 'personTextKey(n)' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

@@ -449,4 +449,25 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe("ok done");
   });
+
+  it("rejects non-message SSE event frames beside partial text (brain body96)", async () => {
+    for (const lines of [
+      ['data: {"response":"partial"}\n', "event: error\n", "data: upstream exploded\n"],
+      ["event: error\n", 'data: {"response":"partial"}\n'],
+      ['data: {"response":"ok"}\n', "data: [DONE]\n", "event: error\n"],
+      ['data: {"response":"partial"}\n', "thinking: poison\n"],
+    ]) {
+      await expect(readStreamText(streamFromStrings(lines))).rejects.toThrow(/incomplete.*invalid_event/);
+    }
+    const normal = streamFromStrings([
+      ": keep-alive\n",
+      "id: 1\n",
+      "retry: 1000\n",
+      "event: message\n",
+      'data: {"response":"ok"}\n',
+      "\n",
+      "data: [DONE]\n",
+    ]);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
 });

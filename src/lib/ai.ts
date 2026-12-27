@@ -535,7 +535,24 @@ function hasDuplicateKeys(text: string): boolean {
 }
 
 function consumeSseLine(line: string, onText: (chunk: string) => void, state: { done: boolean; stopped: boolean; expectedModel?: string; identity?: Record<string, unknown> }): string | null {
-  if (!line.startsWith("data:")) return null;
+  // Brain blueprint body96: every non-data line was silently ignored,
+  // so an SSE `event: error` frame (whose data payload may be plain
+  // text the JSON gate then drops as malformed) beside partial text
+  // returned that partial text as a finished answer. Blank lines and
+  // `:` comments are SSE keep-alive framing and pass, as do id/retry
+  // fields and the default `event: message`; any other event type or
+  // unknown field fails closed. The shipped Workers stream sends
+  // data lines only.
+  if (!line.startsWith("data:")) {
+    const field = line.replace(/\r$/, "");
+    if (field === "" || field.startsWith(":")) return null;
+    const colon = field.indexOf(":");
+    const name = colon === -1 ? field : field.slice(0, colon);
+    const value = colon === -1 ? "" : field.slice(colon + 1).replace(/^ /, "");
+    if (name === "event" && (value === "" || value === "message")) return null;
+    if (name === "id" || name === "retry") return null;
+    return "invalid_event";
+  }
   // SSE permits exactly one optional space after the field colon.
   const payload = line.slice(line.startsWith("data: ") ? 6 : 5);
   // The completion sentinel is the WHOLE payload, never a substring of one —

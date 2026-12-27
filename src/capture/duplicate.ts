@@ -11,6 +11,7 @@ import {
   VECTORIZE_WORKSPACE_FILTER_UNSUPPORTED_KV_KEY,
 } from "../constants";
 import { chatComplete, embed } from "../lib/ai";
+import { sliceWholeRange } from "../text/chunk";
 import { excludeHeld } from "../quarantine/tags";
 import { nearestParents } from "../vectorize/parents";
 import { queryVectorizeScoped, singleWorkspaceFilter } from "../vectorize/scope";
@@ -34,10 +35,10 @@ export type MergeAction =
 export function getDuplicateCheckSample(content: string): string {
   if (content.length <= 1500) return content;
 
-  const start = content.slice(0, 500);
+  const start = sliceWholeRange(content, 0, 500);
   const midIndex = Math.floor(content.length / 2);
-  const middle = content.slice(midIndex - 250, midIndex + 250);
-  const end = content.slice(-500);
+  const middle = sliceWholeRange(content, midIndex - 250, midIndex + 250);
+  const end = sliceWholeRange(content, content.length - 500, content.length);
 
   return `${start}\n...\n${middle}\n...\n${end}`;
 }

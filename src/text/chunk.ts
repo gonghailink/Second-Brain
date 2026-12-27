@@ -30,6 +30,19 @@ export function sliceWholeChars(text: string, maxChars: number): string {
   return text.slice(0, splitsPair(text, maxChars) ? maxChars - 1 : maxChars);
 }
 
+// Brain blueprint body110: the duplicate-check sample cuts three
+// windows out of a long note (head/middle/tail) with raw slice — an
+// astral character straddling any window edge left a lone surrogate
+// in the sample, which body105's embed gate now refuses outright,
+// killing duplicate detection (and the capture awaiting it) over one
+// emoji at a boundary. A split start moves past the pair, a split
+// end pulls back before it; pairs wholly inside are kept intact.
+export function sliceWholeRange(text: string, start: number, end: number): string {
+  const s = splitsPair(text, start) ? start + 1 : start;
+  const e = splitsPair(text, end) ? end - 1 : end;
+  return text.slice(s, Math.max(s, e));
+}
+
 export function chunkText(text: string, maxChars = CHUNK_MAX_CHARS, overlapChars = CHUNK_OVERLAP_CHARS): string[] {
   if (text.length <= maxChars) return [text];
 

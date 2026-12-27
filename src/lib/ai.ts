@@ -162,8 +162,16 @@ function invalidIdentity(d: any): boolean {
   // body32/34 non-ASCII mirror, on the identity claim). A
   // present id or fingerprint must be plain ASCII; absent/null
   // passes.
+  // Brain blueprint body79: body64/76/77/78 gated the identity
+  // claims' types, blankness, clock and charset, but their length
+  // was never read — a multi-kilobyte id or fingerprint beside a
+  // clean answer or vector batch was digested as complete on all
+  // four faces and pinned across batches, an identity declaration
+  // no log line or index key can carry (the MAX_MODEL_CHARS mirror,
+  // on the identity claim). A present id or fingerprint must fit
+  // 256 chars; absent/null passes.
   const blankClaim = (v: unknown) =>
-    typeof v !== "string" || v.trim() === "" || /\s/.test(v) || CONTROL_CHARS.test(v) || NON_ASCII.test(v);
+    typeof v !== "string" || v.length > 256 || v.trim() === "" || /\s/.test(v) || CONTROL_CHARS.test(v) || NON_ASCII.test(v);
   if (d.id !== undefined && d.id !== null && blankClaim(d.id)) return true;
   // Brain blueprint body77: body64/76 gated the identity claims'
   // types and blankness, but created was never read against the

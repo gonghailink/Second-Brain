@@ -770,6 +770,25 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
     await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/identity/);
   });
 
+  it("brain body79: oversized identity claim fails closed on both chat faces", async () => {
+const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    for (const bad of [{ id: "chatcmpl-" + "x".repeat(300) }, { system_fingerprint: "fp_" + "x".repeat(300) }]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        ...bad, choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/identity/);
+    }
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      id: "chatcmpl-" + "x".repeat(100), system_fingerprint: "fp_123", choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } })));
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    const workers = makeTestEnv();
+    workers.AI.run = vi.fn().mockImplementation(async () => new Response(
+      `data: ${JSON.stringify({ id: "chatcmpl-" + "x".repeat(300), response: "ok", finish_reason: "stop" })}\n\ndata: [DONE]\n\n`,
+    ).body) as any;
+    await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/identity/);
+  });
+
   it("brain body65: usage detail sub-claims contradicting themselves fail closed on both chat faces", async () => {
     const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
     for (const usage of [

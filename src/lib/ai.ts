@@ -282,7 +282,12 @@ export async function chatComplete(
   // nothing, and the external base must be a clean https URL before fetch.
   if (config.CHAT_PROVIDER !== "workers-ai" && config.CHAT_PROVIDER !== "external") throw new Error("chatComplete: CHAT_PROVIDER must be workers-ai or external");
   if (typeof opts.model !== "string" || opts.model.trim() === "" || typeof opts.externalModel !== "string" || opts.externalModel.trim() === "") throw new Error("chatComplete: model must not be blank");
-  if (!Array.isArray(opts.messages) || opts.messages.length === 0 || opts.messages.some(m => typeof m?.role !== "string" || m.role.trim() === "" || typeof m?.content !== "string" || m.content.trim() === "")) throw new Error("chatComplete: messages must not be blank");
+  // Brain blueprint body21: body7 only refused a blank role — any other
+  // string ("tool", "developer", a typo, injected text) was forwarded
+  // upstream to burn a call on a shape no shipped caller uses. Every
+  // caller sends system/user only; assistant stays allowed for a future
+  // few-shot caller. Anything else fails closed before any call.
+  if (!Array.isArray(opts.messages) || opts.messages.length === 0 || opts.messages.some(m => (m?.role !== "system" && m?.role !== "user" && m?.role !== "assistant") || typeof m?.content !== "string" || m.content.trim() === "")) throw new Error("chatComplete: messages must not be blank and roles must be system, user or assistant");
   if (!Number.isInteger(opts.maxTokens) || opts.maxTokens < 1 || opts.maxTokens > MAX_CHAT_MAX_TOKENS) throw new Error(`chatComplete: maxTokens must be a positive integer up to ${MAX_CHAT_MAX_TOKENS}`);
   if (config.CHAT_PROVIDER === "external" && !opts.externalModel.startsWith("@cf/")) {
     let base: URL;

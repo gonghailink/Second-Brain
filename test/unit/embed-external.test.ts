@@ -446,4 +446,12 @@ const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
     expect(fetchMock).not.toHaveBeenCalled();
     await embedMany(["a"], env, EXTERNAL);
   });
+  it("brain body45: duplicate JSON keys in the external embeddings response fail closed", async () => {
+    const raw = '{"data":[{"index":0,"embedding":[0,1,0]}],"data":[{"index":0,"embedding":[1,0,0]}]}';
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response(raw, { status: 200, headers: { "Content-Type": "application/json" } })));
+    const env = makeTestEnv(undefined, { EMBEDDING_API_KEY: "test-key" });
+    await expect(embedMany(["a"], env, EXTERNAL)).rejects.toThrow(/duplicate keys/);
+    stubEmbeddingsFetch([{ index: 0, embedding: [3, 4, 99] }]);
+    await embedMany(["a"], env, EXTERNAL);
+  });
 });

@@ -270,4 +270,18 @@ describe("readStreamText()", () => {
     await expect(readStreamText(stream, 0)).rejects.toThrow(/timeoutMs must be positive/);
     await expect(readStreamText(streamFromStrings([]), Number.NaN)).rejects.toThrow(/timeoutMs must be positive/);
   });
+  it("rejects duplicate JSON keys instead of letting the last value win (brain body45)", async () => {
+    const dup = streamFromStrings([
+      'data: {"response":"partial","finish_reason":"length","finish_reason":"stop"}\n',
+    ]);
+    await expect(readStreamText(dup)).rejects.toThrow(/incomplete.*duplicate_keys/);
+    const alias = streamFromStrings([
+      'data: {"response":"partial","finish_reason":"length","\\u0066inish_reason":"stop"}\n',
+    ]);
+    await expect(readStreamText(alias)).rejects.toThrow(/incomplete.*duplicate_keys/);
+    const normal = streamFromStrings([
+      'data: {"response":"see {\\"finish_reason\\":\\"length\\"} here","finish_reason":"stop"}\n',
+    ]);
+    expect(await readStreamText(normal)).toBe('see {"finish_reason":"length"} here');
+  });
 });

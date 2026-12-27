@@ -472,4 +472,12 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
   });
+  it("brain body45: duplicate JSON keys in the external chat response fail closed", async () => {
+    const raw = '{"choices":[{"message":{"content":"partial"},"finish_reason":"length"}],"choices":[{"message":{"content":"ok"},"finish_reason":"stop"}]}';
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response(raw, { status: 200, headers: { "Content-Type": "application/json" } })));
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/duplicate keys/);
+    stubChatFetch("ok");
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+  });
 });

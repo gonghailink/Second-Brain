@@ -85,6 +85,57 @@ function incompleteReason(d: any): string | null {
   return null;
 }
 
+// Brain blueprint body45: JSON.parse silently lets a duplicate key's last
+// value win, so an upstream payload carrying both
+// "finish_reason":"length" and "finish_reason":"stop" (or two "choices" /
+// "data" members, one truncated/poisoned and one clean) passed every
+// parsed-field gate above as a finished answer / clean vector batch —
+// the duplicate-key mirror of the variant-claim holes. Scan the raw text
+// (string escapes decoded, so a "\u0066inish_reason" alias counts as the
+// same key; braces/quotes inside string values do not) and fail closed
+// on any duplicate key at any depth, on the stream and both external
+// faces. Same-named keys in sibling objects are not duplicates.
+function hasDuplicateKeys(text: string): boolean {
+  const stack: { obj: boolean; keys?: Set<string>; state?: string }[] = [];
+  const afterValue = () => {
+    const top = stack[stack.length - 1];
+    if (top?.obj) top.state = "comma";
+  };
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (c === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') {
+        if (text[j] === "\\") j++;
+        j++;
+      }
+      let key: string;
+      try { key = JSON.parse(text.slice(i, j + 1)); } catch { return true; }
+      const top = stack[stack.length - 1];
+      if (top?.obj && top.state === "key") {
+        if (top.keys!.has(key)) return true;
+        top.keys!.add(key);
+        top.state = "colon";
+      } else afterValue();
+      i = j + 1;
+      continue;
+    }
+    if (c === "{") stack.push({ obj: true, keys: new Set(), state: "key" });
+    else if (c === "[") stack.push({ obj: false });
+    else if (c === "}" || c === "]") { stack.pop(); afterValue(); }
+    else if (c === ":") {
+      const top = stack[stack.length - 1];
+      if (top?.obj) top.state = "value";
+    } else if (c === ",") {
+      const top = stack[stack.length - 1];
+      if (top?.obj) top.state = "key";
+    }
+    i++;
+  }
+  return false;
+}
+
 function consumeSseLine(line: string, onText: (chunk: string) => void): string | null {
   if (!line.startsWith("data:")) return null;
   // SSE permits exactly one optional space after the field colon.
@@ -93,6 +144,7 @@ function consumeSseLine(line: string, onText: (chunk: string) => void): string |
   // an answer may legitimately contain the text "[DONE]". trimEnd() tolerates
   // the trailing \r a CRLF stream leaves after splitting on \n.
   if (payload.trimEnd() === "[DONE]") return null;
+  if (hasDuplicateKeys(payload)) return "duplicate_keys";
   try {
     const d = JSON.parse(payload);
     const text = extractChunkText(d);
@@ -555,9 +607,12 @@ async function readJsonCapped(response: Response, maxBytes: number, label: strin
     throw new Error(`${label}: response too large (over ${maxBytes} bytes)`);
   }
   if (!response.body) {
-    // No stream to count (e.g. a 204-style empty body): fall back to json()
-    // only when nothing was declared over the cap.
-    return response.json();
+    // No stream to count (e.g. a 204-style empty body): read the text so
+    // the duplicate-key gate below still applies, only when nothing was
+    // declared over the cap.
+    const text = await response.text();
+    if (hasDuplicateKeys(text)) throw new Error(`${label}: duplicate keys in response`);
+    return JSON.parse(text);
   }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -578,7 +633,9 @@ async function readJsonCapped(response: Response, maxBytes: number, label: strin
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return JSON.parse(new TextDecoder().decode(merged));
+  const text = new TextDecoder().decode(merged);
+  if (hasDuplicateKeys(text)) throw new Error(`${label}: duplicate keys in response`);
+  return JSON.parse(text);
 }
 
 // Brain blueprint body12: external calls had no timeout — a hung gw/NVIDIA

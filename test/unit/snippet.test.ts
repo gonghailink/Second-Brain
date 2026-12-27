@@ -166,6 +166,39 @@ describe("queryRelevantWindow", () => {
     expect(window.endsWith("。")).toBe(true);
     expect(window.length).toBeLessThanOrEqual(400);
   });
+
+  // Brain blueprint body113: window/budget cuts are raw UTF-16 offsets, so an
+  // astral character straddling an edge was split into a lone surrogate that
+  // UTF-8 encoding silently rewrites to U+FFFD in recall output.
+  const hasLoneSurrogate = (s: string) =>
+    /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(s);
+
+  it("drops an astral character straddling the budget cut whole (body113)", () => {
+    const window = queryRelevantWindow("x".repeat(399) + "😀" + "y".repeat(100), ["zebra"], 400);
+    expect(hasLoneSurrogate(window)).toBe(false);
+    expect(window).toBe("x".repeat(399));
+  });
+
+  it("keeps an astral character wholly inside the budget (body113)", () => {
+    const window = queryRelevantWindow("x".repeat(398) + "😀" + "y".repeat(100), ["zebra"], 400);
+    expect(window).toBe("x".repeat(398) + "😀");
+  });
+
+  it("drops astral characters straddling the match-window start and end whole (body113)", () => {
+    // Window backs up 60 chars from the match: place the pair across that
+    // start edge, and another across the start+400 end edge.
+    const startEdge = "x".repeat(439) + "😀" + "x".repeat(59) + "needle" + "x".repeat(500);
+    const w1 = queryRelevantWindow(startEdge, ["needle"], 400);
+    expect(hasLoneSurrogate(w1)).toBe(false);
+    expect(w1).toContain("needle");
+    expect(w1).not.toContain("😀");
+
+    const endEdge = "needle" + "x".repeat(393) + "😀" + "y".repeat(100);
+    const w2 = queryRelevantWindow(endEdge, ["needle"], 400);
+    expect(hasLoneSurrogate(w2)).toBe(false);
+    expect(w2).toContain("needle");
+    expect(w2).not.toContain("😀");
+  });
 });
 
 describe("truncationNote", () => {

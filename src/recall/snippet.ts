@@ -21,6 +21,7 @@
 // Per-match ceiling for the leading matches. Even a "full" result is capped:
 // a single multi-thousand-character memory should never eat the whole budget.
 import { DEFAULTS, type Config } from "../config";
+import { sliceWholeChars, sliceWholeRange } from "../text/chunk";
 
 export const FULL_MATCH_MAX_CHARS = 4000;
 // Per-match ceiling for everything after the leading matches.
@@ -150,7 +151,14 @@ function bestMatchWindow(text: string, tokens: string[], width: number): string 
   // match. Unspaced scripts have none, and stripping to the first space would
   // delete the passage the window was chosen for.
   const start = Math.max(0, best.start - Math.floor(width * 0.15));
-  const window = text.slice(start, start + width);
+  // Brain blueprint body113: the backed-up start and the width end are raw
+  // UTF-16 offsets — an astral character (emoji, CJK ext) straddling either
+  // edge was split into a lone surrogate in the returned window, which any
+  // UTF-8 encode silently rewrites to U+FFFD: recall output (and the rerank
+  // passage cut by queryRelevantWindow) showed text the memory never held.
+  // Whole-char range: a split start moves past the pair, a split end pulls
+  // back before it; pairs wholly inside are kept intact.
+  const window = sliceWholeRange(text, start, start + width);
   const startsInsideWord = start > 0 && /\S/.test(text[start - 1]) && /\S/.test(text[start]);
   if (!startsInsideWord) return window;
   const firstSpace = window.search(/\s/);
@@ -177,7 +185,9 @@ function latestUpdateBlock(text: string): string | null {
 function cutOnBoundary(text: string, budget: number): string {
   const t = text.trim();
   if (t.length <= budget) return t;
-  const slice = t.slice(0, budget);
+  // Body113: same split at the budget cut itself when no sentence/space
+  // boundary rescues it (unspaced runs) — pull a split cut back whole.
+  const slice = sliceWholeChars(t, budget);
   const floor = Math.floor(budget * 0.5); // do not cut back so far that the snippet says nothing
   const sentence = Math.max(
     slice.lastIndexOf(". "), slice.lastIndexOf(".\n"),

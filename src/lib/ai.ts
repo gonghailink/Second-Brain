@@ -103,6 +103,22 @@ function incompleteReason(d: any): string | null {
       if (holder.tool_calls !== undefined && holder.tool_calls !== null && (!Array.isArray(holder.tool_calls) || holder.tool_calls.length > 0)) return "invalid_channel";
       if (holder.function_call !== undefined && holder.function_call !== null) return "invalid_channel";
       if (holder.audio !== undefined && holder.audio !== null) return "invalid_channel";
+      // Brain blueprint body50: body48 gated holder-level non-text
+      // channels, but non-text content PARTS beside a text part
+      // (image_url / input_audio / file / audio, or a typeless part
+      // hiding a second text) were silently dropped by contentText
+      // while the text passed as the finished answer — we never
+      // request media/file parts, and a hidden second text is the
+      // body49 contradiction in parts clothing. Present parts must
+      // be text/output_text (refusal parts keep body16 behaviour:
+      // they simply never join the text).
+      if (Array.isArray(holder.content)) {
+        for (const part of holder.content) {
+          if (typeof part === "string") continue;
+          const t = part?.type;
+          if (t !== "text" && t !== "output_text" && t !== "refusal") return "invalid_channel";
+        }
+      }
     }
     // Brain blueprint body49: body48 gated non-text channels, but two
     // TEXT channels could still contradict each other — a top-level

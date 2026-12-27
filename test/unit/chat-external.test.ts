@@ -528,4 +528,19 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
     stubChatFetch("ok");
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
   });
+  it("brain body50: non-text content parts beside text fail closed", async () => {
+const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    for (const content of [
+      [{ type: "text", text: "ok" }, { type: "file", file: { file_id: "f1" } }],
+      [{ type: "text", text: "ok" }, { type: "audio", audio: { id: "a1" } }],
+      [{ type: "text", text: "ok" }, { text: "poison" }],
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        choices: [{ finish_reason: "stop", message: { role: "assistant", content } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    stubChatFetch("ok");
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+  });
 });

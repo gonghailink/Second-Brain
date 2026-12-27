@@ -342,4 +342,17 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe("ok");
   });
+  it("rejects non-text content parts beside text (brain body50)", async () => {
+    for (const line of [
+      'data: {"choices":[{"delta":{"content":[{"type":"text","text":"ok"},{"type":"image_url","image_url":{"url":"https://x/y.png"}}]},"finish_reason":"stop"}]}\n',
+      'data: {"choices":[{"delta":{"content":[{"type":"text","text":"ok"},{"type":"input_audio","input_audio":{"data":"AA"}}]},"finish_reason":"stop"}]}\n',
+      'data: {"choices":[{"delta":{"content":[{"type":"text","text":"ok"},{"text":"poison"}]},"finish_reason":"stop"}]}\n',
+    ]) {
+      await expect(readStreamText(streamFromStrings([line]))).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    const normal = streamFromStrings([
+      'data: {"choices":[{"delta":{"content":[{"type":"text","text":"ok"},{"type":"refusal","refusal":"no"}]},"finish_reason":"stop"}]}\n',
+    ]);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
 });

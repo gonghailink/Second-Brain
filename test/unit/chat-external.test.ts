@@ -726,6 +726,31 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
     expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
   });
 
+  it("brain body77: future created claim fails closed on both chat faces", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
+    const future = Math.floor(Date.now() / 1000) + 7 * 86400;
+    for (const created of [future, 1798376252000, 999999999999]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        created, choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/identity/);
+    }
+    for (const created of [Math.floor(Date.now() / 1000), 0, null]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        created, choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    }
+    const workers = makeTestEnv();
+    const streamOf = (created: unknown) => new Response(
+      `data: ${JSON.stringify({ created, response: "ok", finish_reason: "stop" })}\n\ndata: [DONE]\n\n`,
+    ).body;
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf(future)) as any;
+    await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/identity/);
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf(Math.floor(Date.now() / 1000))) as any;
+    expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
+  });
+
   it("brain body65: usage detail sub-claims contradicting themselves fail closed on both chat faces", async () => {
     const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
     for (const usage of [

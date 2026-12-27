@@ -155,7 +155,18 @@ function invalidIdentity(d: any): boolean {
   const blankClaim = (v: unknown) =>
     typeof v !== "string" || v.trim() === "" || /\s/.test(v) || CONTROL_CHARS.test(v);
   if (d.id !== undefined && d.id !== null && blankClaim(d.id)) return true;
-  if (d.created !== undefined && d.created !== null && (!Number.isInteger(d.created) || d.created < 0)) return true;
+  // Brain blueprint body77: body64/76 gated the identity claims'
+  // types and blankness, but created was never read against the
+  // clock — a result claiming it was created next week, or with a
+  // millisecond epoch (year ~59000) in the seconds field, beside a
+  // clean answer or vector batch was digested as complete on all
+  // four faces, an identity declaration from the future. A present
+  // created must be a non-negative integer epoch no more than a
+  // day ahead of now (wide clock-skew headroom); absent/null and
+  // past epochs pass.
+  if (d.created !== undefined && d.created !== null &&
+      (!Number.isInteger(d.created) || d.created < 0 ||
+       d.created > Math.floor(Date.now() / 1000) + 86400)) return true;
   if (d.system_fingerprint !== undefined && d.system_fingerprint !== null && blankClaim(d.system_fingerprint)) return true;
   return false;
 }

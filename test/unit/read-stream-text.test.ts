@@ -355,4 +355,17 @@ describe("readStreamText()", () => {
     ]);
     expect(await readStreamText(normal)).toBe("ok");
   });
+  it("rejects extra channels hidden in text parts / annotations (brain body51)", async () => {
+    for (const line of [
+      'data: {"choices":[{"delta":{"content":[{"type":"text","text":"ok","audio":{"id":"a1"}}]},"finish_reason":"stop"}]}\n',
+      'data: {"choices":[{"delta":{"content":[{"type":"output_text","text":"ok","annotations":[{"type":"url_citation"}]}]},"finish_reason":"stop"}]}\n',
+      'data: {"choices":[{"delta":{"content":"ok","annotations":[{"type":"url_citation"}]},"finish_reason":"stop"}]}\n',
+    ]) {
+      await expect(readStreamText(streamFromStrings([line]))).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    const normal = streamFromStrings([
+      'data: {"choices":[{"delta":{"content":[{"type":"text","text":"ok"}],"annotations":[]},"finish_reason":"stop"}]}\n',
+    ]);
+    expect(await readStreamText(normal)).toBe("ok");
+  });
 });

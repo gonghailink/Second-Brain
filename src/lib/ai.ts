@@ -112,11 +112,28 @@ function incompleteReason(d: any): string | null {
       // body49 contradiction in parts clothing. Present parts must
       // be text/output_text (refusal parts keep body16 behaviour:
       // they simply never join the text).
+      // Brain blueprint body51: body50 gated part TYPES, but a text
+      // part could still hide a second channel in extra fields
+      // ({type:"text",text:"ok",image_url:{...}} / refusal:"poison" /
+      // annotations:[url_citation]) and a holder could carry
+      // annotations beside plain text — all silently dropped while
+      // the text passed as the finished answer. We never request
+      // citations/media; present non-empty extra part fields and
+      // holder annotations fail closed, empty placeholders pass.
+      if (holder.annotations !== undefined && holder.annotations !== null &&
+          (!Array.isArray(holder.annotations) || holder.annotations.length > 0)) return "invalid_channel";
       if (Array.isArray(holder.content)) {
         for (const part of holder.content) {
           if (typeof part === "string") continue;
           const t = part?.type;
           if (t !== "text" && t !== "output_text" && t !== "refusal") return "invalid_channel";
+          const allowed = t === "refusal" ? ["type", "refusal"] : ["type", "text"];
+          for (const [k, v] of Object.entries(part)) {
+            if (allowed.includes(k)) continue;
+            if (v === undefined || v === null || v === "") continue;
+            if (Array.isArray(v) && v.length === 0) continue;
+            return "invalid_channel";
+          }
         }
       }
     }

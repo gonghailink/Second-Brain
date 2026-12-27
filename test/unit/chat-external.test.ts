@@ -543,4 +543,19 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
     stubChatFetch("ok");
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
   });
+  it("brain body51: extra channels hidden in text parts / annotations fail closed", async () => {
+const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    for (const message of [
+      { role: "assistant", content: [{ type: "text", text: "ok", image_url: { url: "https://x/y.png" } }] },
+      { role: "assistant", content: [{ type: "text", text: "ok", refusal: "poison" }] },
+      { role: "assistant", content: "ok", annotations: [{ type: "url_citation", url: "https://x" }] },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        choices: [{ finish_reason: "stop", message }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/incomplete.*invalid_channel/);
+    }
+    stubChatFetch("ok");
+    expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+  });
 });

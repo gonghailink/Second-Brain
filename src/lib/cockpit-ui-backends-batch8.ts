@@ -14,6 +14,7 @@ import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
 import { buildTaskCenter, TASK_CENTER_FEATURE, type TaskOrder } from "./task-center-core";
 import { membershipCanUseMany } from "./cockpit-ui-backends-batch10";
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 
 type Ctx = { session: CockpitSession };
 
@@ -95,7 +96,8 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
         return { ok: false, reason: "当前状态不能这样流转" };
       let assignee = assigneePrev;
       if (action === "assign") {
-        assignee = typeof args[1] === "string" ? args[1].trim().slice(0, 120) : "";
+        const rawAssignee = typeof args[1] === "string" ? args[1].trim() : "";
+        assignee = hasLoneSurrogate(rawAssignee) ? "" : sliceWholeChars(rawAssignee, 120);
         if (!assignee) return { ok: false, reason: "指派须具名接单人" };
         if (session.role !== "admin" && creator !== session.userId)
           return { ok: false, reason: "只有建单人或管理员能指派" };

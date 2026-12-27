@@ -118,7 +118,7 @@ import {
 } from "./membership-dev-assistant-core";
 import { planMemberCenterFace } from "./membership-member-center-face-core";
 import { planMemberAccountsFace, scanMatches, memberAccountStatus, MEMBER_STATUS_FILTERS } from "./membership-accounts-face-core";
-import { sliceWholeChars } from "../text/chunk";
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 import { decideGraceAction } from "./membership-grace-readonly-core";
 import { planRefundReclaim, refundCoveredByOtherOrder } from "./membership-refund-reclaim-core";
 import type { AccountRecordEvent } from "./membership-account-record-core";
@@ -212,7 +212,15 @@ function ctxOf(args: unknown[]): Ctx {
   return last;
 }
 function str(v: unknown, max = 80): string {
-  return typeof v === "string" ? v.trim().slice(0, max) : "";
+  // Source text carrying a lone surrogate (JSON "\ud800" escape) is
+  // not the text its author sent — the first UTF-8 encode downstream
+  // rewrites it to U+FFFD — so it reads as empty and each face walks
+  // its own invalid/empty reason; the cap cuts whole characters so
+  // an astral character straddling it is dropped whole, never split
+  // into a lone high surrogate bound for the ledger (batch11 shape).
+  if (typeof v !== "string") return "";
+  const t = v.trim();
+  return hasLoneSurrogate(t) ? "" : sliceWholeChars(t, max);
 }
 function clamp(v: unknown, def: number, max: number): number {
   const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : def;

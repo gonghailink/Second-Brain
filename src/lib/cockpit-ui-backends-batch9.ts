@@ -28,6 +28,7 @@
 import type { Env } from "../env";
 import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
+import { hasLoneSurrogate } from "../text/chunk";
 
 type Ctx = { session: CockpitSession };
 
@@ -49,6 +50,18 @@ const FORBIDDEN_SCOPES = new Set([
   "credentials",
   "user_raw_data",
 ]);
+
+// Identity fields are never truncated: slicing a dev/application id
+// to the cap makes distinct ids sharing the prefix collide on one
+// ledger identity, and a cut through an astral pair leaves a lone
+// surrogate that UTF-8-encodes onto the replacement-char id. An
+// over-cap or lone-surrogate id reads as absent — dev faces fall
+// back to the session user, review faces walk invalid_args.
+function identityArg(v: unknown, max: number): string {
+  if (typeof v !== "string") return "";
+  const t = v.trim();
+  return t.length > max || hasLoneSurrogate(t) ? "" : t;
+}
 
 export function buildCockpitBackendsBatch9(env: Env): UiBackends {
   const db = env.DB;
@@ -110,10 +123,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
     "developer-ecosystem": {
       apply: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const devId =
-          typeof args[0] === "string" && args[0].trim()
-            ? args[0].trim().slice(0, 80)
-            : session.userId;
+        const devId = identityArg(args[0], 80) || session.userId;
         const capabilityOk = args[1] === true;
         const complianceOk = args[2] === true;
         const scopes = Array.isArray(args[3])
@@ -186,10 +196,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
       },
       call_interface: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const devId =
-          typeof args[0] === "string" && args[0].trim()
-            ? args[0].trim().slice(0, 80)
-            : session.userId;
+        const devId = identityArg(args[0], 80) || session.userId;
         const scope = typeof args[1] === "string" ? args[1] : "";
         if (FORBIDDEN_SCOPES.has(scope)) {
           return {
@@ -305,7 +312,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
         if (session.role !== "admin") {
           return { ok: false, reason: "admin_only", price: null };
         }
-        const applicationId = typeof args[0] === "string" ? args[0].trim().slice(0, 120) : "";
+        const applicationId = identityArg(args[0], 120);
         const decision = typeof args[1] === "string" ? args[1] : "";
         if (!applicationId || !["approve", "reject", "suspend"].includes(decision)) {
           return { ok: false, reason: "invalid_args", price: null };
@@ -405,7 +412,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
         if (session.role !== "admin") {
           return { ok: false, reason: "admin_only", price: null };
         }
-        const applicationId = typeof args[0] === "string" ? args[0].trim().slice(0, 120) : "";
+        const applicationId = identityArg(args[0], 120);
         const action = typeof args[1] === "string" ? args[1] : "";
         if (!applicationId || !["open", "close"].includes(action)) {
           return { ok: false, reason: "invalid_args", price: null };

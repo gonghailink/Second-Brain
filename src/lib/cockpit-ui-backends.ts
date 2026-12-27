@@ -63,6 +63,7 @@ import { planMothershipAcceptanceCloseout } from "./mothership-acceptance-closeo
 import { planMothershipTotalAcceptance } from "./mothership-total-acceptance-core";
 import { buildCockpitBackendsBatch11 } from "./cockpit-ui-backends-batch11";
 import { fetchWeather } from "./weather-core";
+import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 import { fetchChartSource } from "./chart-source-fetch-core";
 import { getSoundPref, setSoundPref } from "./sound-pref-core";
 import {
@@ -333,7 +334,8 @@ export function buildCockpitBackends(env: Env): UiBackends {
     "semantic-column": {
       search: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const q = typeof args[0] === "string" ? args[0].trim() : "";
+        const rawQ = typeof args[0] === "string" ? args[0].trim() : "";
+        const q = hasLoneSurrogate(rawQ) ? "" : sliceWholeChars(rawQ, 128);
         if (!q) throw new Error("empty_query");
         const limit = clampLimit(args[1], 20, 50);
         const like = `%${q.replace(/[%_\\]/g, "\\$&")}%`;
@@ -361,17 +363,24 @@ export function buildCockpitBackends(env: Env): UiBackends {
           query: q,
           degraded: "embedding_degraded_keyword_fallback",
           model_hops: 0,
-          hits: results.map((r) => ({
-            id: r.id,
-            title:
-              (r.content ?? "")
-                .split("\n")
-                .map((l) => l.replace(/^#+\s*/, "").trim())
-                .find((l) => l)
-                ?.slice(0, 120) ?? "(untitled)",
-            source: r.source,
-            created_at: r.created_at,
-          })),
+          hits: results.map((r) => {
+            const line = (r.content ?? "")
+              .split("\n")
+              .map((l) => l.replace(/^#+\s*/, "").trim())
+              .find((l) => l);
+            return {
+              id: r.id,
+              // Stored title: drop stored half-characters and cap on
+              // whole characters — a raw slice split an astral pair
+              // at the 120 cut into a lone surrogate (U+FFFD on
+              // encode), and stored lone surrogates rode out raw.
+              title: line
+                ? sliceWholeChars(stripLoneSurrogates(line), 120)
+                : "(untitled)",
+              source: r.source,
+              created_at: r.created_at,
+            };
+          }),
           count: results.length,
           scope: "session_workspaces",
         };
@@ -472,8 +481,11 @@ export function buildCockpitBackends(env: Env): UiBackends {
           return { ok: false, reason: "admin_only", price: null };
         }
         const action = typeof args[0] === "string" ? args[0].trim() : "";
+        const rawTarget = typeof args[1] === "string" ? args[1].trim() : "";
+        // Identity target is never truncated (prefix collision) and
+        // a lone-surrogate target reads as absent -> invalid_target.
         const target =
-          typeof args[1] === "string" ? args[1].trim().slice(0, 80) : "";
+          rawTarget.length > 80 || hasLoneSurrogate(rawTarget) ? "" : rawTarget;
         const opts =
           args[2] && typeof args[2] === "object" && !Array.isArray(args[2])
             ? (args[2] as Record<string, unknown>)
@@ -494,8 +506,10 @@ export function buildCockpitBackends(env: Env): UiBackends {
         if (action === "set_quota" && quota === null) {
           return { ok: false, reason: "invalid_quota", action, target, price: null };
         }
-        const reason =
-          typeof opts.reason === "string" ? opts.reason.trim().slice(0, 200) : "";
+        const rawReason = typeof opts.reason === "string" ? opts.reason.trim() : "";
+        const reason = hasLoneSurrogate(rawReason)
+          ? ""
+          : sliceWholeChars(rawReason, 200);
         const eventId = crypto.randomUUID();
         await db
           .prepare(

@@ -328,10 +328,13 @@ function postGroup(groupId,from,text,opts){const g=state.internalGroups&&state.i
  return postInternal(groupId,from,t,opts||{});}
 function groupMessages(groupId){const g=state.internalGroups&&state.internalGroups[groupId];
  return g?g.messages.slice():[];}
-function assignRole(aiId,role,scope){const a=state.aiMembers[aiId];if(!a||!role)return null;
- a.role=String(role);if(scope)a.scope=String(scope);return {aiId,role:a.role,scope:a.scope};}
-function rememberFor(aiId,note){const a=state.aiMembers[aiId];if(!a||!note)return false;
- a.memory.push(String(note));return true;}
+function assignRole(aiId,role,scope,by){const a=state.aiMembers[aiId];const r=String(role||'').trim().slice(0,40);
+ if(!a||!r||by!=='helmsman'||r.toLowerCase()==='helmsman')return null;
+ const sc=scope===undefined||scope===null||scope===''?a.scope:String(scope).trim().slice(0,40);
+ if(!sc)return null;a.role=r;a.scope=sc;return {aiId,role:a.role,scope:a.scope};}
+function rememberFor(aiId,note,by){const a=state.aiMembers[aiId];const n=String(note||'').trim().slice(0,500);
+ if(!a||!n||(by!==aiId&&by!=='helmsman'))return false;
+ a.memory.push(n);return true;}
 function memoryOf(aiId){const a=state.aiMembers[aiId];return a?a.memory.slice():[];}
 function memoriesSeparate(){const ids=Object.keys(state.aiMembers);
  return ids.every(id=>ids.every(o=>o===id||state.aiMembers[id].memory!==state.aiMembers[o].memory));}

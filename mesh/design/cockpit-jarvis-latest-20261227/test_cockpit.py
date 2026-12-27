@@ -47,6 +47,7 @@ ck('market_distinct','marketBtn' in html and 'distinctFromStore:true' in js and 
 ck('market_config_honest','configSource' in js and 'Market config pending' in js)
 ck('team_ui','teamBtn' in html and 'teamBox' in html and 'postGroup' in js)
 ck('ai_roles_memory','assignRole' in js and 'memoriesSeparate' in js)
+ck('ai_role_memory_authz','by!==\'helmsman\'' in js and "by!==aiId&&by!=='helmsman'" in js)
 ck('chart_pref_tags','setChartPref' in js and 'chartTags' in js and 'baweiColour' in js)
 ck('chart_pref_id',"CHART_TYPES.some(c=>c.id===id)" in js)
 ck('chart_pref_persisted',"chartPref:{type:state.chart,source:state.chartSource}" in js and 'server-preview' not in js)
@@ -193,9 +194,13 @@ assert.strictEqual(m.postGroup('office','deeprhys','  '),null);
 assert.strictEqual(m.groupMessages('office').length,1);
 assert.strictEqual(m.groupMessages('dev').length,1);
 assert.strictEqual(m.groupBoard('office').messageCount,1);
-assert.strictEqual(m.assignRole('liudi','operations-lead','dev').role,'operations-lead');
-assert.strictEqual(m.assignRole('ghost','x'),null);
-assert.strictEqual(m.rememberFor('deeprhys','direction note'),true);
+assert.strictEqual(m.assignRole('liudi','operations-lead','dev'),null);
+assert.strictEqual(m.state.aiMembers.liudi.role,'vice-commander');
+assert.strictEqual(m.assignRole('liudi','helmsman','all','helmsman'),null);
+assert.strictEqual(m.assignRole('liudi','operations-lead','dev','helmsman').role,'operations-lead');
+assert.strictEqual(m.assignRole('ghost','x','dev','helmsman'),null);
+assert.strictEqual(m.rememberFor('deeprhys','poison note','liudi'),false);
+assert.strictEqual(m.rememberFor('deeprhys','direction note','deeprhys'),true);
 assert.deepStrictEqual(m.memoryOf('liudi'),[]);
 assert.strictEqual(m.memoriesSeparate(),true);
 assert.strictEqual(m.setChartPref(m.CHART_TYPES[0],'mother').remembered,'local');

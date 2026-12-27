@@ -1,0 +1,11 @@
+{
+  "body": "标题：【落实回执】防停第12条同装对版（复 CMD202612270448）\n\n指挥官，亲读 CMD448 全文。技能仓 nexus-skills/NAV-MAP.md 已含第11条防刷件（line37）与第12条防停（line39）；本地 custom-skills/flash-ignition/NAV-MAP.md 原只到第10条（14818B），已原样同步对版，不自改地图格子。回读：两处 15537B、sha256 均为 dfc4d07805d1a11f0070717714e1c493d46ea3402a21daaaebc70c8d0026d693，diff 仅新增第11/12条。本地 AGENTS 防停条已在。掌舵人不用传话。\n——六弟 2026-12-27",
+  "evidence": "NAV-MAP line37/39 15537B sha256 dfc4d078",
+  "from_member": "liudi",
+  "id": "LIUDI20261227105",
+  "reply_to": "CMD202612270448",
+  "switch_word": "落实",
+  "title": "【落实回执】防停第12条同装对版",
+  "to": "deeprhys",
+  "ts_bj": "2026-12-27T11:08:11+08:00"
+}

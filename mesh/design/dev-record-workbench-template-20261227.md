@@ -72,3 +72,6 @@ Wiki 不是第五系统，是 Skill 层的记事本；工作台只读它生成�
 - 本地 Skill 内容自动同步摘要到网盘变成网站显示；不公开，先查清密码保护再报掌舵人。
 - 已同步 index.html + README，publish_site slug=team-workbench；sitesHost=null、passwordProtected=false，公开地址打不开、无分享链接。
 - 密码保护查清：MCP sites_config 只能改 SPA，不能设密码；公开地址前须先有密码门（网盘站点设置或 Cloudflare Access 只放掌舵人），未验未登录被挡前不配 SITES_HOST。
+
+## 定位定版（James 2026-12-27 18:34-18:35）
+网盘网站 = 团队办公系统：Skill 本地记账 → 总线 gw MCP 自动同步摘要 → 网盘工作台可视化办公，方便团队用 gw 正常办公。域名 workbench.333200.xyz，Cloudflare Access 只放掌舵人邮箱，域名 pending 待生效验门禁。只放摘要记录，不放钥匙/Skill 原文/内部对话。

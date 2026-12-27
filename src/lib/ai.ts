@@ -500,6 +500,17 @@ export function embedBatchSize(model: string): number {
 // it. Anything above fails closed before any call.
 export const MAX_EMBEDDING_DIM = 4096;
 
+// Brain blueprint body28: body23/body4 checked the container and each
+// text, but neither the count nor the total size — the embeddings mirror
+// of body27's chat ceiling. A caller handing embedMany an unbounded
+// chunk list (or one megabyte text via embed()) burned batch after
+// batch of quota before any upstream limit refused it. Shipped callers
+// pass chunks of CHUNK_MAX_CHARS=1600 (a 128KB note is ~80 chunks) or
+// one/two query texts, so 1024 texts totalling 2M chars is wide
+// headroom; anything above fails closed before any call.
+export const MAX_EMBED_TEXTS = 1024;
+export const MAX_EMBED_TEXT_CHARS = 2 * 1024 * 1024;
+
 export async function embedMany(texts: readonly string[], env: Env, config: Readonly<Config> = DEFAULTS, kind: EmbedKind = "passage"): Promise<number[][]> {
   // Brain blueprint body23: body4 checked each text, but not the container
   // itself — a bare string is iterable, so embedMany("abc") silently
@@ -514,6 +525,8 @@ export async function embedMany(texts: readonly string[], env: Env, config: Read
   for (const text of texts) {
     if (typeof text !== "string" || text.trim() === "") throw new Error("embedMany: refusing to embed blank text");
   }
+  // Brain blueprint body28: count/total-size ceiling (see constants).
+  if (texts.length > MAX_EMBED_TEXTS || texts.reduce((sum, t) => sum + t.length, 0) > MAX_EMBED_TEXT_CHARS) throw new Error(`embedMany: texts must be at most ${MAX_EMBED_TEXTS} totalling ${MAX_EMBED_TEXT_CHARS} chars`);
   // Brain blueprint body5: config/kind are validated before any call, not
   // after quota is burned. A non-positive or fractional EMBEDDING_DIM would
   // truncate external vectors to an empty/short prefix (silent recall

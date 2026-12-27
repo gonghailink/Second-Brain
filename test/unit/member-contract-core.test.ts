@@ -2191,3 +2191,44 @@ describe("member contract unicode-normalisation identity gate (body98)", () => {
     expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r98ok", amountCents: 1500 }, 110).ok).toBe(true);
   });
 });
+
+describe("member contract homoglyph identity gate (body99)", () => {
+  it("confusable-script and default-ignorable id variants fail every face, genuine ids still work", () => {
+    // "e1"/"u1" respelled with Cyrillic/Greek homoglyphs, a
+    // variation selector, a combining grapheme joiner and a tag
+    // character — each reads as an existing identity yet dedups
+    // and looks up as a different string here (body61 shut the
+    // common invisible format characters, body98 shut
+    // decomposed/compatibility spellings).
+    const variants = ["\u04351", "u\u0430", "\u03bf1", "u1\ufe0f", "u1\u034f", "u1\udb40\udc67"];
+    for (const bad of variants) {
+      expect(createMemberOrder(open, { userId: bad, tier: "entry", period: "month", idempotencyKey: "k99a" }).ok).toBe(false);
+      expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: bad }).ok).toBe(false);
+      const wr = applyMemberWebhook(cfg, empty,
+        { id: bad, type: "payment_succeeded", userId: "u2", tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+      expect(wr.ok).toBe(false);
+      expect(wr.next.subscriptions.size).toBe(0);
+      const wr2 = applyMemberWebhook(cfg, empty,
+        { id: "w99", type: "payment_succeeded", userId: bad, tier: "entry", amountCents: 1500, paidThroughDay: 130 }, true, 100);
+      expect(wr2.ok).toBe(false);
+      expect(wr2.next.subscriptions.size).toBe(0);
+      expect(memberEntitlement(cfg, paid, bad, "data1", false, 100)).toBe(false);
+      expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: bad, idempotencyKey: "k99r" }, 110).ok).toBe(false);
+      expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: bad, amountCents: 1500 }, 110).ok).toBe(false);
+    }
+    // a ledger carrying a homoglyph id/key is malformed whole
+    const badLedger: MemberLedger = { seenEventIds: new Set(["\u04351"]), subscriptions: paid.subscriptions };
+    expect(memberEntitlement(cfg, badLedger, "u1", "data1", false, 100)).toBe(false);
+    expect(createMemberRenewal(open, badLedger, { userId: "u1", mandateToken: "tok", idempotencyKey: "k99d" }, 110).ok).toBe(false);
+    const badSubs: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([["u\u0430",
+      { tier: "entry", status: "active" as const, paidThroughDay: 130 }]]) };
+    expect(memberEntitlement(cfg, badSubs, "u\u0430", "data1", false, 100)).toBe(false);
+    // genuine ids (incl. single-script non-Latin) still work
+    expect(createMemberOrder(open, { userId: "u1", tier: "entry", period: "month", idempotencyKey: "k99ok" }).ok).toBe(true);
+    expect(createMemberOrder(open, { userId: "\u7528\u62371", tier: "entry", period: "month", idempotencyKey: "k99ok2" }).ok).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", false, 100)).toBe(true);
+    expect(memberEntitlement(cfg, paid, "u1", "data1", true, 100)).toBe(true);
+    expect(createMemberRenewal(open, paid, { userId: "u1", mandateToken: "tok", idempotencyKey: "k99okr" }, 110).ok).toBe(true);
+    expect(applyMemberRefund(cfg, paid, { userId: "u1", eventId: "r99ok", amountCents: 1500 }, 110).ok).toBe(true);
+  });
+});

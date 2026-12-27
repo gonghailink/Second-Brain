@@ -70,8 +70,25 @@ const INVISIBLE_RE = /[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff
  *  Genuine canonical ids (composed Unicode included) pass. */
 const LONE_SURROGATE_RE =
   /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+/** Identity carries no homoglyph or default-ignorable
+ *  respelling either (body99): body61 shut the common
+ *  invisible format characters and body98 shut decomposed /
+ *  compatibility spellings, yet a Cyrillic/Greek homoglyph
+ *  ("\u04351" reading as "e1", "u\u0430" as "ua"), a variation
+ *  selector, a combining grapheme joiner or a tag character
+ *  still ordered, activated a shadow subscription, entitled,
+ *  renewed and refunded — it reads as an existing identity
+ *  to every human and log review yet dedups and looks up as
+ *  a different string here. No folding into validity: the
+ *  caller sends the exact id or fails closed. Genuine ids
+ *  (single-script non-Latin included) are untouched. */
+const HOMOGLYPH_RE =
+  /[\u0391\u0392\u0395\u0397\u0399\u039a\u039c\u039d\u039f\u03a1\u03a4\u03a7\u03b1\u03b5\u03b9\u03ba\u03bd\u03bf\u03c1\u03c4\u03c5\u03c7\u03c9\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0425\u0430\u0435\u043e\u0440\u0441\u0443\u0445\u0454\u0455\u0456\u0458\u04bb\u0501\u0578\u057d\u0585]/;
+const DEFAULT_IGNORABLE_RE =
+  /[\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180d\u3164\ufe00-\ufe0f\uffa0\ufff0-\ufff8\u{1bca0}-\u{1bca3}\u{1d173}-\u{1d182}\u{e0000}-\u{e0fff}]/u;
 const canonicalText = (v: string): boolean =>
-  v === v.normalize("NFKC") && !LONE_SURROGATE_RE.test(v);
+  v === v.normalize("NFKC") && !LONE_SURROGATE_RE.test(v) &&
+  !HOMOGLYPH_RE.test(v) && !DEFAULT_IGNORABLE_RE.test(v);
 const cleanId = (v: unknown): v is string =>
   typeof v === "string" && v.length > 0 && v.length <= 128 &&
   v === v.trim() && !/[\u0000-\u001f\u007f]/.test(v) &&

@@ -15,11 +15,11 @@ const deps = (sellable: 0 | 1, charging: boolean) => ({
   intentLimiter: { check: () => true },
   newIntentId: () => "intent-1",
 });
-const call = (sellable: 0 | 1, charging: boolean) =>
+const call = (sellable: 0 | 1, charging: boolean, period?: string) =>
   handleMembershipSessionRoute(
     new Request("https://x/cockpit/api/membership/intent", {
       method: "POST",
-      body: JSON.stringify({ package_id: "entry" }),
+      body: JSON.stringify({ package_id: "entry", ...(period ? { period } : {}) }),
     }),
     new URL("https://x/cockpit/api/membership/intent"),
     session,
@@ -45,5 +45,17 @@ describe("membership intent pay-organ shadow wire", () => {
       pay_organ: "stripeflare.checkout", pay_shadow: true,
       pay_reconciled: true, sellable: 0, charging: false,
     });
+    });
+  it("period ladder reaches contract+shadow, default month", async () => {
+    const y = await call(1, true, "year");
+    expect(y?.status).toBe(201);
+    expect(await y?.json()).toMatchObject({ period: "year", sellable: 0, charging: false });
+    const m = await call(1, true);
+    expect(await m?.json()).toMatchObject({ period: "month" });
+  });
+  it("bad period refused, never silently month", async () => {
+    const r = await call(1, true, "weekly");
+    expect(r?.status).toBe(400);
+    expect(await r?.json()).toMatchObject({ ok: false, error: "bad_period" });
   });
 });

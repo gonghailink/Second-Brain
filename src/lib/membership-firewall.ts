@@ -105,7 +105,17 @@ export function validateIntentBody(body: unknown): string | null {
     return "bad_body";
   }
   for (const key of Object.keys(body as Record<string, unknown>)) {
-    if (key !== "package_id") return `unknown_field:${key}`;
+    if (key !== "package_id" && key !== "period") return `unknown_field:${key}`;
+  }
+  // Billing period (month/quarter/half/year, blueprint pay-upfront
+  // ladder): optional, defaults month in the route; anything else
+  // is refused here so a typo can never mint a month intent the
+  // user did not confirm.
+  const period = (body as Record<string, unknown>).period;
+  if (period !== undefined &&
+    period !== "month" && period !== "quarter" &&
+    period !== "half" && period !== "year") {
+    return "bad_period";
   }
   const packageId = (body as Record<string, unknown>).package_id;
   if (typeof packageId !== "string" || packageId.length === 0 || packageId.length > 128) {

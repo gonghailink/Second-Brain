@@ -23,7 +23,7 @@ import {
   validateIntentBody,
 } from "./membership-firewall";
 import { RESERVED_SWITCHES } from "./membership-tier-switch-core";
-import { createMemberOrder, type MemberContractConfig } from "./member-contract-core";
+import { createMemberOrder, type MemberContractConfig, type MemberPeriod } from "./member-contract-core";
 import { shadowMemberPayWire, type PayWireResult } from "./member-pay-wire-core";
 
 function maxBodyBytes(kind: string): number {
@@ -540,7 +540,7 @@ export async function handleMembershipSessionRoute(
   if (isIntent) {
     const raw = await readBodyCapped(request, maxBodyBytes("intent"));
     if (raw === null) return json(413, { ok: false, error: "body_too_large" });
-    let body: { package_id?: unknown };
+    let body: { package_id?: unknown; period?: unknown };
     try {
       body = JSON.parse(raw) as typeof body;
     } catch {
@@ -552,6 +552,9 @@ export async function handleMembershipSessionRoute(
     const invalid = validateIntentBody(body);
     if (invalid) return json(400, { ok: false, error: invalid });
     const packageId = body.package_id as string;
+    // Period validated by the firewall whitelist; default month
+    // keeps old cockpit clients working unchanged.
+    const period = (body.period ?? "month") as MemberPeriod;
     // Contract face judges the order: route catalogue price alone
     // must never mint an intent the member contract would refuse
     // (sellable=0 / charging=false / reserved or hard-off switch
@@ -571,8 +574,8 @@ export async function handleMembershipSessionRoute(
       contractOrder = createMemberOrder(contract, {
         userId: effective.userId,
         tier: packageId,
-        period: "month",
-        idempotencyKey: `intent:${effective.userId}:${packageId}`,
+        period,
+        idempotencyKey: `intent:${effective.userId}:${packageId}:${period}`,
       });
       if (!contractOrder.ok) {
         const status = contractOrder.reason === "unknown_tier" ? 404 : 503;
@@ -588,8 +591,8 @@ export async function handleMembershipSessionRoute(
       payWire = shadowMemberPayWire(contract, {
         userId: effective.userId,
         tier: packageId,
-        period: "month",
-        idempotencyKey: `intent:${effective.userId}:${packageId}`,
+        period,
+        idempotencyKey: `intent:${effective.userId}:${packageId}:${period}`,
       });
       if (!payWire.ok) {
         return json(503, {
@@ -645,6 +648,7 @@ export async function handleMembershipSessionRoute(
       ok: true,
       intent_id: cleanIntentId,
       package_id: entry.packageId,
+      period,
       features: entry.features,
       channel: channels[0],
       granted: false,

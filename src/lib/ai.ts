@@ -3,7 +3,15 @@ import { DEFAULTS, type Config } from "../config";
 import { EMBEDDING_MODEL } from "../constants";
 
 export function graceMs(env: Env): number {
-  return parseInt(env.VECTORIZE_GRACE_MS ?? "300000", 10) || 300000;
+  // Brain blueprint body11: parseInt(...) || default swallowed an explicit
+  // "0" (tests/eval set it to mean no grace) back to five minutes, let a
+  // negative value push the cutoff into the future (every pending row
+  // eligible at once, grace bypassed), and read "60000ms" as 60000. Only a
+  // clean non-negative integer is honoured; anything else is the default.
+  const raw = env.VECTORIZE_GRACE_MS?.trim();
+  if (!raw) return 300000;
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : 300000;
 }
 
 /**

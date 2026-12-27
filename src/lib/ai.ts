@@ -69,8 +69,15 @@ function extractChunkText(d: any): string {
 // content_filter / tool_calls / function_call / error finish reasons and a
 // mid-stream error payload all mean the text so far is NOT a finished
 // answer; only "stop" (or no reason yet) may pass as complete.
-function incompleteReason(d: any): string | null {
+function incompleteReason(d: any, expectedModel?: string): string | null {
   if (d?.error) return "error";
+  // Brain blueprint body62: body61 gated the model claim on both
+  // embedding faces, but both chat faces allowed the model field
+  // without reading it — an answer claiming a different model beside
+  // clean text was digested as the requested model's finished answer,
+  // a model swap no caller could see. A present model must name the
+  // requested model; absent/null passes (not every model reports it).
+  if (expectedModel !== undefined && d?.model !== undefined && d?.model !== null && d.model !== expectedModel) return "invalid_model";
   // Brain blueprint body46: the finish/error gates never checked the
   // answer's identity claims — a message/delta carrying role "user"
   // (echoed prompt, not the model's answer), a choice claiming
@@ -295,7 +302,7 @@ function hasDuplicateKeys(text: string): boolean {
   return false;
 }
 
-function consumeSseLine(line: string, onText: (chunk: string) => void, state: { done: boolean; stopped: boolean }): string | null {
+function consumeSseLine(line: string, onText: (chunk: string) => void, state: { done: boolean; stopped: boolean; expectedModel?: string }): string | null {
   if (!line.startsWith("data:")) return null;
   // SSE permits exactly one optional space after the field colon.
   const payload = line.slice(line.startsWith("data: ") ? 6 : 5);
@@ -316,7 +323,7 @@ function consumeSseLine(line: string, onText: (chunk: string) => void, state: { 
   try {
     const d = JSON.parse(payload);
     const text = extractChunkText(d);
-    const reason = incompleteReason(d);
+    const reason = incompleteReason(d, state.expectedModel);
     if (state.stopped) return reason ?? (text ? "data_after_terminal" : null);
     if (text) onText(text);
     if (!reason && (d?.finish_reason === "stop" || d?.choices?.[0]?.finish_reason === "stop")) state.stopped = true;
@@ -374,7 +381,7 @@ async function withWorkersTimeout<T>(call: Promise<T>, timeoutMs: number, label:
   }
 }
 
-export async function readStreamText(stream: ReadableStream, timeoutMs: number = STREAM_TIMEOUT_MS): Promise<string> {
+export async function readStreamText(stream: ReadableStream, timeoutMs: number = STREAM_TIMEOUT_MS, expectedModel?: string): Promise<string> {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error("readStreamText: timeoutMs must be positive");
   const reader = stream.getReader();
   const decoder = new TextDecoder();
@@ -382,7 +389,7 @@ export async function readStreamText(stream: ReadableStream, timeoutMs: number =
   let buffer = "";
   let total = 0;
   let incomplete: string | null = null;
-  const streamState = { done: false, stopped: false };
+  const streamState = { done: false, stopped: false, expectedModel };
   const deadline = Date.now() + timeoutMs;
   try {
   while (true) {
@@ -434,6 +441,7 @@ export async function readStreamText(stream: ReadableStream, timeoutMs: number =
   // The stream may end without a trailing newline after its last line —
   // process whatever is left in the buffer rather than dropping it.
   if (buffer) incomplete = consumeSseLine(buffer, chunk => { text += chunk; }, streamState) ?? incomplete;
+  if (incomplete === "invalid_model") throw new Error("readStreamText: AI stream model does not match the requested model");
   if (incomplete === "length") throw new Error("readStreamText: AI stream was truncated (finish_reason length)");
   if (incomplete) throw new Error(`readStreamText: AI stream ended incomplete (finish_reason ${incomplete})`);
   return text;
@@ -749,7 +757,7 @@ export async function chatComplete(
     max_tokens: maxTokens,
     stream: true,
   }), WORKERS_CHAT_TIMEOUT_MS, "chatComplete");
-  const text = await readStreamText(stream as ReadableStream);
+  const text = await readStreamText(stream as ReadableStream, STREAM_TIMEOUT_MS, model);
   // Brain blueprint body9: same blank-answer contract as the external path
   // (body8). A stream of only reasoning/blank chunks is no answer — callers
   // JSON.parse or digest the result as finished text, so fail closed here
@@ -884,6 +892,11 @@ async function chatExternal(
   // Brain blueprint body15: reuse the stream gate so a top-level
   // finish_reason (previously ignored here) and a non-string reason
   // fail closed exactly as on the Workers stream path.
+  // Brain blueprint body62: same model-claim gate as the Workers
+  // stream face above.
+  if (payload?.model !== undefined && payload?.model !== null && payload.model !== opts.externalModel) {
+    throw new Error("chatComplete: external chat response model does not match the requested model");
+  }
   const incomplete = incompleteReason(payload);
   if (incomplete === "length") throw new Error("chatComplete: external chat response was truncated (finish_reason length)");
   if (incomplete) throw new Error(`chatComplete: external chat response ended incomplete (finish_reason ${incomplete})`);

@@ -628,4 +628,29 @@ const env = makeTestEnv(undefined, { CHAT_API_KEY: "k" });
     stubChatFetch("ok");
     expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
   });
+  it("brain body62: chat model claim must name the requested model on both faces", async () => {
+    const env = makeTestEnv(undefined, { CHAT_API_KEY: "test-key" });
+    for (const model of ["nvidia/other-model", "", 42]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        model, choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      await expect(chatComplete(env, EXTERNAL, OPTS)).rejects.toThrow(/model does not match/);
+    }
+    for (const model of [OPTS.externalModel, null, undefined]) {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+        model, choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+      }), { status: 200, headers: { "Content-Type": "application/json" } })));
+      expect(await chatComplete(env, EXTERNAL, OPTS)).toBe("ok");
+    }
+    const workers = makeTestEnv();
+    const streamOf = (model: unknown) => new Response(
+      `data: ${JSON.stringify({ model, response: "ok", finish_reason: "stop" })}\n\ndata: [DONE]\n\n`,
+    ).body;
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf("@cf/other/model")) as any;
+    await expect(chatComplete(workers, DEFAULTS, OPTS)).rejects.toThrow(/model does not match/);
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf(OPTS.model)) as any;
+    expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
+    workers.AI.run = vi.fn().mockImplementation(async () => streamOf(null)) as any;
+    expect(await chatComplete(workers, DEFAULTS, OPTS)).toBe("ok");
+  });
 });

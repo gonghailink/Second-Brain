@@ -665,3 +665,25 @@ describe("member contract webhook reclaim polluted/expired active gate (body51)"
     expect(memberEntitlement(cfg, lateFailure.next, "u1", "data1", false, 207)).toBe(true);
   });
 });
+
+describe("member contract ended-row rejoin gate (body52)", () => {
+  const ended: MemberLedger = { seenEventIds: new Set(), subscriptions: new Map([[ "u1",
+    { tier: "high", status: "ended" as const, paidThroughDay: 400 } ]]) };
+  it("ended row stale paid-through day never blocks shorter lower-tier rejoin", () => {
+    const r = applyMemberWebhook(cfg, ended,
+      { id: "r52a", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 142 }, true, 112);
+    expect(r.ok).toBe(true);
+    expect(r.next.subscriptions.get("u1")).toEqual({ tier: "entry", status: "active", paidThroughDay: 142 });
+    expect(memberEntitlement(cfg, r.next, "u1", "data1", false, 130)).toBe(true);
+    expect(memberEntitlement(cfg, r.next, "u1", "api", false, 130)).toBe(false);
+  });
+  it("rejoin after ended cannot jump beyond one year from today using the stale paid-through day", () => {
+    const jump = applyMemberWebhook(cfg, ended,
+      { id: "r52b", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 500 }, true, 112);
+    expect(jump.ok).toBe(false);
+    expect(jump.next.subscriptions.get("u1")?.status).toBe("ended");
+    const year = applyMemberWebhook(cfg, ended,
+      { id: "r52c", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, paidThroughDay: 478 }, true, 112);
+    expect(year.ok).toBe(true);
+  });
+});

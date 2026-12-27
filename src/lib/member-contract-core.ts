@@ -299,19 +299,26 @@ export function applyMemberWebhook(
     const refundedGrace = !!cur && cur.status === "grace" &&
       validDay(cur.paidThroughDay) && validDay(cur.graceUntilDay) &&
       (cur.graceUntilDay as number) < (cur.paidThroughDay as number);
+    // An ended row entitles nothing and cannot renew or refund:
+    // its stale paid-through day is a dead record, so like the
+    // refunded period it must neither block rejoining at a lower
+    // tier/shorter period nor lend a horizon base for a jump
+    // beyond one year from today in a single payment.
+    const endedRow = !!cur && cur.status === "ended";
+    const deadRecord = refundedGrace || endedRow;
     // One payment buys at most the longest period (year): a
     // far-future paid-through day would mint near-eternal
     // entitlement from a single period price. Stacked renewal
     // may extend one year beyond the day already on record,
     // never jump further in one event.
-    const horizonBase = refundedGrace ? todayDay : Math.max(
+    const horizonBase = deadRecord ? todayDay : Math.max(
       todayDay,
       cur && validDay(cur.paidThroughDay) ? cur.paidThroughDay : todayDay,
     );
     if (
       !validDay(event.paidThroughDay) || event.paidThroughDay < todayDay ||
       event.paidThroughDay > horizonBase + 366 ||
-      (!refundedGrace && cur && validDay(cur.paidThroughDay) &&
+      (!deadRecord && cur && validDay(cur.paidThroughDay) &&
         event.paidThroughDay < cur.paidThroughDay)
     ) {
       return { ok: false, reason: "bad_event", dedup: false, ledgerFirst: true, next: { seenEventIds: seen, subscriptions: subs } };

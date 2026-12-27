@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handleInternalOrgansRoute, parseInternalOrgan } from "../../src/lib/internal-organs-route-core";
+import { handleInternalOrgansRoute, internalOrgansDefaultLimiter, parseInternalOrgan } from "../../src/lib/internal-organs-route-core";
 const admin = { userId: "u1", role: "admin" as const, exp: 9999999999 };
 const member = { userId: "u2", role: "member" as const, exp: 9999999999 };
 const req = (organ: string, m = "GET") => new Request(`https://x/cockpit/api/internal/${organ}`, { method: m });
@@ -41,5 +41,11 @@ describe("internal organs route", () => {
     expect((await handleInternalOrgansRoute(req("matrix"), url("matrix"), admin))!.status).toBe(404);
     expect((await handleInternalOrgansRoute(req("audit", "POST"), url("audit"), admin))!.status).toBe(405);
     expect((await handleInternalOrgansRoute(req("audit"), url("audit"), admin, { limiter: { check: () => false } }))!.status).toBe(429);
+  });
+  it("default limiter keys bounded, 60/min still enforced", () => {
+    for (let i = 0; i < 10_050; i++) internalOrgansDefaultLimiter.check(`bound-${i}`);
+    expect(internalOrgansDefaultLimiter.size).toBeLessThanOrEqual(10_000);
+    for (let i = 0; i < 60; i++) expect(internalOrgansDefaultLimiter.check("bound-hot")).toBe(true);
+    expect(internalOrgansDefaultLimiter.check("bound-hot")).toBe(false);
   });
 });

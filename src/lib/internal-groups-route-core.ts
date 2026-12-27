@@ -9,7 +9,7 @@
 // permission inside the team; the admin gate here is the external
 // boundary (public/member accounts stay out), not a team-internal one.
 import type { CockpitSession } from "./cockpit-gate-core";
-import { readBodyCapped } from "./membership-firewall";
+import { MembershipRateLimiter, readBodyCapped } from "./membership-firewall";
 
 export const INTERNAL_GROUPS_MESSAGES_PATH = "/cockpit/api/groups/messages";
 
@@ -44,17 +44,12 @@ export interface InternalGroupsRouteDeps {
   ) => Promise<{ id: string }>;
 }
 
-const buckets = new Map<string, number[]>();
-const defaultLimiter = {
-  check(key: string): boolean {
-    const now = Date.now();
-    const hits = (buckets.get(key) ?? []).filter((t) => now - t < 60_000);
-    if (hits.length >= 60) return false;
-    hits.push(now);
-    buckets.set(key, hits);
-    return true;
-  },
-};
+// Bounded per-user brake (60/min): the old hand-rolled buckets Map
+// grew one entry per distinct userId forever in a long-lived
+// isolate. MembershipRateLimiter caps keys (expired first, then
+// oldest) like the weather/API faces.
+export const internalGroupsDefaultLimiter = new MembershipRateLimiter(60);
+const defaultLimiter = internalGroupsDefaultLimiter;
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {

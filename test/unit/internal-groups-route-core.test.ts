@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handleInternalGroupsRoute } from "../../src/lib/internal-groups-route-core";
+import { handleInternalGroupsRoute, internalGroupsDefaultLimiter } from "../../src/lib/internal-groups-route-core";
 const admin = { userId: "u1", role: "admin" as const, exp: 9999999999 };
 const member = { userId: "u2", role: "member" as const, exp: 9999999999 };
 const req = (m="GET") => new Request("https://x/cockpit/api/groups/messages", { method: m });
@@ -19,4 +19,10 @@ describe("internal groups route", () => {
   it("POST null/array payload 400 not 500", async () => { for (const b of [null, [], "x", 1]) { const r = await handleInternalGroupsRoute(post(b), url, admin, { sendMessage: async () => ({id:"1"}) }); expect(r!.status).toBe(400); } });
   it("PUT 405", async () => { const r = await handleInternalGroupsRoute(req("PUT"), url, admin); expect(r!.status).toBe(405); });
   it("limiter 429", async () => { const r = await handleInternalGroupsRoute(req(), url, admin, { limiter: { check: () => false } }); expect(r!.status).toBe(429); });
+  it("default limiter keys bounded, 60/min still enforced", () => {
+    for (let i = 0; i < 10_050; i++) internalGroupsDefaultLimiter.check(`bound-${i}`);
+    expect(internalGroupsDefaultLimiter.size).toBeLessThanOrEqual(10_000);
+    for (let i = 0; i < 60; i++) expect(internalGroupsDefaultLimiter.check("bound-hot")).toBe(true);
+    expect(internalGroupsDefaultLimiter.check("bound-hot")).toBe(false);
+  });
 });

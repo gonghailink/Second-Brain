@@ -341,6 +341,21 @@ const sb=m.statusBoard();assert.strictEqual(sb.verdict,'待补');
 assert.strictEqual(sb.embeddingDegraded,true);
 assert.strictEqual(m.runCommand('status').panel,'statusBox');
 assert.ok(m.commandPalette('status').includes('status'));
+const snapBase=()=>({source:'bus',observed_at:'2026-12-27T15:00:00+08:00',parts:{membership:{done:0,total:15},junshi:{done:0,total:31},semantic:{done:23,total:68},backup:{done:0,total:4}},aladdinSources:89,backupProofsDone:0,backupProofsTotal:4,embeddingDegraded:true});
+const snapNow=Date.parse('2026-12-27T16:00:00+08:00');
+let sp=snapBase();sp.observed_at='2999-01-01T00:00:00Z';assert.strictEqual(m.setStatusSnapshot(sp,snapNow).ok,false);
+sp=snapBase();sp.observed_at='Dec 27, 2026';assert.strictEqual(m.setStatusSnapshot(sp,snapNow).ok,false);
+sp=snapBase();sp.parts.semantic={done:9999,total:9999};assert.strictEqual(m.setStatusSnapshot(sp,snapNow).ok,false);
+sp=snapBase();sp.parts.backup={done:4,total:4};assert.strictEqual(m.setStatusSnapshot(sp,snapNow).ok,false);
+sp=snapBase();sp.source='x'.repeat(201);assert.strictEqual(m.setStatusSnapshot(sp,snapNow).ok,false);
+sp=snapBase();sp.aladdinSources=999999999;assert.strictEqual(m.setStatusSnapshot(sp,snapNow).ok,false);
+assert.strictEqual(m.trueNumbers(snapNow).label,'23/118');
+assert.strictEqual(m.trueNumbers(snapNow).freshness,'fresh');
+assert.strictEqual(m.statusBoard(snapNow+90000000).freshness,'stale');
+sp=snapBase();sp.parts.evil={done:1,total:1};sp.parts.semantic.extra='x';
+assert.strictEqual(m.setStatusSnapshot(sp,snapNow).ok,true);
+assert.deepStrictEqual(Object.keys(m.state.status.snapshot.parts),['membership','junshi','semantic','backup']);
+assert.deepStrictEqual(m.state.status.snapshot.parts.semantic,{done:23,total:68});
 
 const hb=m.hologramBoard();assert.strictEqual(hb.on,true);
 assert.strictEqual(hb.centreBrain,'never_swapped');
@@ -718,6 +733,7 @@ ck('time_evidence_gate','validTimeEvidence' in js and 'reminderNextId' in js and
 ck('event_responder_gate','duplicate_pending_sediment' in js and 'payload_bad' in js and 'unifiedEventSeq' in js)
 ck('meaning_honesty_gate','local_preview_unwired' in js and 'original_untranslated' in js and "hits.length?'过'" not in js)
 ck('junshi_honesty_gate','triangulationReady' in js and "sources.length>=3?'过'" not in js and 'no_tagged_evidence' in js)
+ck('status_snapshot_gate','statusFreshness' in js and 'stale snapshot, not current truth' in js and 'TRUE_NUMBERS[k].total' in js)
 for n, v in checks: print(n, 'PASS' if v else 'FAIL')
 ok = sum(v for _, v in checks)
 print(f"{ok}/{len(checks)}")

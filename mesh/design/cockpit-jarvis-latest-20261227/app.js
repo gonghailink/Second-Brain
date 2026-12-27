@@ -589,31 +589,41 @@ if(typeof module!=='undefined')Object.assign(module.exports,
 const TRUE_NUMBERS={membership:{done:0,total:15},junshi:{done:0,total:31},
  semantic:{done:0,total:68},backup:{done:0,total:4}};
 state.status={wiredToBus:false,localPreview:true,sellable:0,charging:false,snapshot:null};
-function setStatusSnapshot(snap){
+function statusFreshness(s,nowMs){if(!s)return 'unknown';
+ const now=Number.isFinite(nowMs)?nowMs:Date.now();
+ return now-Date.parse(s.observed_at)>86400000?'stale':'fresh';}
+function setStatusSnapshot(snap,nowMs){
  const bad={ok:false,error:'status_snapshot_source_required'};
- if(!snap||typeof snap.source!=='string'||!snap.source.trim())return bad;
- if(typeof snap.observed_at!=='string'||isNaN(Date.parse(snap.observed_at)))return bad;
- const parts=snap.parts;if(!parts||typeof parts!=='object')return bad;
+ if(!snap||typeof snap!=='object'||Array.isArray(snap))return bad;
+ if(typeof snap.source!=='string'||!snap.source.trim()||snap.source.trim().length>200)return bad;
+ if(!validTimeEvidence(snap.observed_at))return bad;
+ const now=Number.isFinite(nowMs)?nowMs:Date.now();
+ if(Date.parse(snap.observed_at.trim())-now>300000)return bad;
+ const parts=snap.parts;if(!parts||typeof parts!=='object'||Array.isArray(parts))return bad;
+ const clean={};
  for(const k of Object.keys(TRUE_NUMBERS)){const v=parts[k];
-  if(!v||!Number.isInteger(v.done)||!Number.isInteger(v.total)||v.done<0||v.total<0||v.done>v.total)return bad;}
- if(!Number.isInteger(snap.aladdinSources)||snap.aladdinSources<0)return bad;
- if(!Number.isInteger(snap.backupProofsDone)||!Number.isInteger(snap.backupProofsTotal)
-  ||snap.backupProofsDone<0||snap.backupProofsDone>snap.backupProofsTotal)return bad;
+  if(!v||typeof v!=='object'||!Number.isInteger(v.done)||v.total!==TRUE_NUMBERS[k].total
+   ||v.done<0||v.done>v.total)return bad;
+  clean[k]={done:v.done,total:v.total};}
+ if(!Number.isInteger(snap.aladdinSources)||snap.aladdinSources<0||snap.aladdinSources>1000000)return bad;
+ if(snap.backupProofsDone!==clean.backup.done||snap.backupProofsTotal!==clean.backup.total)return bad;
  if(typeof snap.embeddingDegraded!=='boolean')return bad;
- state.status.snapshot={source:snap.source.trim(),observed_at:snap.observed_at,
-  parts:JSON.parse(JSON.stringify(parts)),aladdinSources:snap.aladdinSources,
+ state.status.snapshot={source:snap.source.trim(),observed_at:snap.observed_at.trim(),
+  parts:clean,aladdinSources:snap.aladdinSources,
   backupProofsDone:snap.backupProofsDone,backupProofsTotal:snap.backupProofsTotal,
   embeddingDegraded:snap.embeddingDegraded};
  state.status.wiredToBus=true;
- return {ok:true,source:state.status.snapshot.source,observed_at:snap.observed_at,sellable:0,charging:false};}
-function trueNumbers(){const s=state.status.snapshot;
+ return {ok:true,source:state.status.snapshot.source,observed_at:state.status.snapshot.observed_at,
+  freshness:statusFreshness(state.status.snapshot,now),sellable:0,charging:false};}
+function trueNumbers(nowMs){const s=state.status.snapshot;
  if(!s)return {parts:null,done:null,total:null,label:'\u2014',source:null,observed_at:null,
-  sellable:0,charging:false,deployed:false,localPreview:true};
+  freshness:'unknown',sellable:0,charging:false,deployed:false,localPreview:true};
  const parts=Object.keys(TRUE_NUMBERS).map(k=>
   ({id:k,done:s.parts[k].done,total:s.parts[k].total}));
  const done=parts.reduce((a,p)=>a+p.done,0);
  const total=parts.reduce((a,p)=>a+p.total,0);
  return {parts,done,total,label:done+'/'+total,source:s.source,observed_at:s.observed_at,
+  freshness:statusFreshness(s,nowMs),
   sellable:0,charging:false,deployed:false,localPreview:true};}
 function aladdinStatus(){const s=state.status.snapshot;
  return {sources:s?s.aladdinSources:null,edges:null,alchemyMetrics:null,
@@ -627,11 +637,12 @@ function backupStatus(){const s=state.status.snapshot;
  flashNotesExcluded:true,source:s?s.source:null,observed_at:s?s.observed_at:null,
  note:'four proofs owed: sync/decrypt/keep-2/version',
  wiredToBus:!!s,localPreview:true};}
-function statusBoard(){const s=state.status.snapshot;
- return {trueNumbers:trueNumbers(),
+function statusBoard(nowMs){const s=state.status.snapshot;
+ return {trueNumbers:trueNumbers(nowMs),
  aladdin:aladdinStatus(),backup:backupStatus(),
  embeddingDegraded:s?s.embeddingDegraded:null,brainWritesBlocked:s?s.embeddingDegraded:null,
  source:s?s.source:null,observed_at:s?s.observed_at:null,
+ freshness:statusFreshness(s,nowMs),
  verdict:'\u5f85\u8865',localPreview:true};}
 COMMANDS.push({id:'status',label:'Open Status (true numbers)'});
 function renderStatus(){const b=document.getElementById('statusBox');if(!b)return;
@@ -641,7 +652,7 @@ function renderStatus(){const b=document.getElementById('statusBox');if(!b)retur
    +' \u00b7 Aladdin registry '+s.aladdin.sources+' sources (not ignited)'
    +' \u00b7 backup proofs '+s.backup.proofsDone+'/'+s.backup.proofsTotal
    +' \u00b7 embedding '+(s.embeddingDegraded?'degraded, brain writes blocked':'ok')
-   +' \u00b7 '+s.source+' '+s.observed_at)
+   +' \u00b7 '+s.source+' '+s.observed_at+(s.freshness==='stale'?' \u00b7 stale snapshot, not current truth':''))
   :'Status \u2014 \u00b7 sellable 0 \u00b7 charging off \u00b7 waiting for bus snapshot';}
 if(typeof document!=='undefined'){const sb=document.getElementById('statusBtn');
  if(sb)sb.onclick=()=>{renderStatus();showPanel('','','statusBox');};}

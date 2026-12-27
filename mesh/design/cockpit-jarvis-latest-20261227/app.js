@@ -23,7 +23,7 @@ function cleanCataloguePrices(d){ // catalogue_price_gate: whole payload honest 
   if(!Number.isSafeInteger(x.price_cents)||x.price_cents<0||x.price_cents>1000000000)return null;
   out[x.tier]=x.price_cents/100;}
  return out;}
-async function loadCatalogue(){try{const r=await fetch('/cockpit/api/membership/catalogue',{credentials:'same-origin'});if(!r.ok)throw new Error('catalogue_unavailable');const d=await r.json();cataloguePrices=cleanCataloguePrices(d)||{};}catch(e){cataloguePrices={};}return cataloguePrices;}
+async function loadCatalogue(){try{const r=await fetch('/cockpit/api/membership/catalogue',{credentials:'same-origin'});if(!r.ok)throw new Error('catalogue_unavailable');const d=await r.json();cataloguePrices=cleanCataloguePrices(d)||{};}catch(e){cataloguePrices={};}return Object.assign({},cataloguePrices);} // catalogue_alias_gate: loaded prices never handed out live, mutating the return cannot forge tier prices
 function tierPrice(id){return TIERS.some(t=>t.id===id)&&cataloguePrices[id]!==undefined?cataloguePrices[id]:'—';}
 function tierPriceLabel(id){const p=tierPrice(id);return typeof p==='number'?'$'+p:'—';}
 const state={lang:'en',owner:'主人',mode:'meeting',previewTier:null,

@@ -117,7 +117,7 @@ import {
   DEV_BASIC_KINDS, DEV_KIND_ZH, planDevAssistant,
 } from "./membership-dev-assistant-core";
 import { planMemberCenterFace } from "./membership-member-center-face-core";
-import { planMemberAccountsFace, scanTierMatches } from "./membership-accounts-face-core";
+import { planMemberAccountsFace, scanMatches, memberAccountStatus, MEMBER_STATUS_FILTERS } from "./membership-accounts-face-core";
 import { decideGraceAction } from "./membership-grace-readonly-core";
 import { planRefundReclaim, refundCoveredByOtherOrder } from "./membership-refund-reclaim-core";
 import type { AccountRecordEvent } from "./membership-account-record-core";
@@ -1931,15 +1931,20 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         // cheaply, then verdicts only for the matched page.
         const tierFilter = ["free", "entry", "medium", "advanced"].includes(args[3] as string)
           ? args[3] as string : null;
+        // Status filter (opened/not/grace/expired) also runs
+        // server-side over ALL members: admin follow-up on
+        // grace/expired members must not stop at page 1.
+        const statusFilter = (MEMBER_STATUS_FILTERS as readonly string[]).includes(args[4] as string)
+          ? args[4] as string : null;
         const like = "%" + query.replace(/[\\%_]/g, "\\$&") + "%";
         const tierSwitchConfig = await tierSwitchConfigOrNull(db);
         let users: { user_id: string; name: string | null }[];
         let hasMore: boolean;
-        if (tierFilter) {
+        if (tierFilter || statusFilter) {
           // Chunked scan with no total cap: members past any
           // fixed cap must stay reachable by tier filter, and
           // has_more must end when matches end (no empty pages).
-          const scan = await scanTierMatches<{ user_id: string; name: string | null }>(
+          const scan = await scanMatches<{ user_id: string; name: string | null }>(
             async (scanOffset, chunkSize) => (await db.prepare(query
               ? `SELECT id AS user_id, name FROM users
                  WHERE id LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\'
@@ -1951,11 +1956,28 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
               : [chunkSize, scanOffset]))
               .all<{ user_id: string; name: string | null }>()).results ?? [],
             async (u) => {
+              const nowMs = Date.now();
               const c: any = await planMemberCenterFace(
-                db, session, u.user_id, {} as any, Date.now(), tierSwitchConfig);
-              return c.current_tier ?? null;
+                db, session, u.user_id, {} as any, nowMs, tierSwitchConfig);
+              if (tierFilter && c.current_tier !== tierFilter) return false;
+              if (!statusFilter) return true;
+              const expires = c.tier_expires_at ?? null;
+              const grace = c.grace_until ?? null;
+              // Expiry/grace decide alone; verdicts only when
+              // opened-vs-not is the remaining question.
+              let status = memberAccountStatus(expires, grace, 1, nowMs);
+              if (status === "active") {
+                const subject = { ...session, userId: u.user_id, role: "member" as const };
+                const verdicts = await membershipCanUseMany(env, subject, [
+                  ...MEMBERSHIP_BASIC_FEATURES, ...MEMBERSHIP_ADVANCED_FEATURES,
+                ]);
+                const on = Object.values(verdicts as any)
+                  .filter((v: any) => v && v.allowed === true).length;
+                status = memberAccountStatus(expires, grace, on, nowMs);
+              }
+              return status === statusFilter;
             },
-            tierFilter, offset, limit);
+            offset, limit);
           hasMore = scan.has_more;
           users = scan.users;
         } else {
@@ -1988,7 +2010,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             tier_switches: center.tier_switches ?? null,
           });
         }
-        return planMemberAccountsFace(session, rows, Date.now(), { offset, limit, has_more: hasMore, query, tier_filter: tierFilter });
+        return planMemberAccountsFace(session, rows, Date.now(), { offset, limit, has_more: hasMore, query, tier_filter: tierFilter, status_filter: statusFilter });
       },
 
       // Skill center face （技能中心）: own AI skills list /

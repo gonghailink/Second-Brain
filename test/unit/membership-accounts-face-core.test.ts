@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planMemberAccountsFace, scanTierMatches } from "../../src/lib/membership-accounts-face-core";
+import { planMemberAccountsFace, scanTierMatches, scanMatches, memberAccountStatus } from "../../src/lib/membership-accounts-face-core";
 const admin = { userId: "root", role: "admin" };
 const member = { userId: "u1", role: "member" };
 const rows = [
@@ -98,5 +98,36 @@ describe("tier filter chunked scan", () => {
     const r = await scanTierMatches(counting, async () => "free", "free", 0, 50, 500);
     expect(r.users.length).toBe(50); expect(r.has_more).toBe(true);
     expect(fetches).toBe(1); expect(r.scanned).toBe(51);
+  });
+});
+
+describe("status filter over all members", () => {
+  const now = Date.parse("2026-12-27T00:00:00Z");
+  it("one status derivation: active/inactive/grace/expired", () => {
+    expect(memberAccountStatus(null, null, 1, now)).toBe("active");
+    expect(memberAccountStatus(null, null, 0, now)).toBe("inactive");
+    expect(memberAccountStatus("2026-12-20T00:00:00Z", "2026-12-30T00:00:00Z", 3, now)).toBe("grace");
+    expect(memberAccountStatus("2026-12-20T00:00:00Z", "2026-12-25T00:00:00Z", 3, now)).toBe("expired");
+    expect(memberAccountStatus("2027-01-01T00:00:00Z", null, 0, now)).toBe("inactive");
+  });
+  it("status_filter echoes whitelist only, counts all four", () => {
+    const r: any = planMemberAccountsFace(admin, rows, now, { status_filter: "grace" });
+    expect(r.status_filter).toBe("grace");
+    expect(r.active_count).toBe(1); expect(r.inactive_count).toBe(1);
+    expect(r.expired_count).toBe(1); expect(r.grace_count).toBe(0);
+    expect(r.accounts.map((a: any) => a.status)).toEqual(["inactive", "active", "expired"]);
+    const bad: any = planMemberAccountsFace(admin, rows, now, { status_filter: "vip" } as any);
+    expect(bad.status_filter).toBeNull();
+  });
+  it("grace members past page 1 stay reachable, has_more ends", async () => {
+    const all = Array.from({ length: 2500 }, (_, i) => ({ user_id: "u" + i }));
+    const fetchChunk = async (off: number, size: number) => all.slice(off, off + size);
+    const isGrace = async (u: any) => Number(u.user_id.slice(1)) >= 2450;
+    const page1 = await scanMatches(fetchChunk, isGrace, 0, 50, 500);
+    expect(page1.users.length).toBe(50);
+    expect(page1.users[0].user_id).toBe("u2450");
+    expect(page1.has_more).toBe(false);
+    const past = await scanMatches(fetchChunk, isGrace, 50, 50, 500);
+    expect(past.users).toEqual([]); expect(past.has_more).toBe(false);
   });
 });

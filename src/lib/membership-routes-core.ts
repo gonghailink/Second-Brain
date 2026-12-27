@@ -79,10 +79,18 @@ export interface MembershipRouteDeps {
   resolveEffectiveSession?: (
     session: CockpitSession,
   ) => Promise<CockpitSession | null>;
+  /** Own tasks only, session-scoped by the backend itself. Absent =
+   *  honest empty list (skeleton), never fabricated tasks. */
+  listTasks?: (
+    session: CockpitSession,
+  ) => Promise<readonly { id: string; title: string; status: string }[]>;
+  /** Per-user tasks brake; default shared 60/min like status. */
+  tasksLimiter?: { check(key: string): boolean };
 }
 
 const defaultIntentLimiter = new MembershipRateLimiter(10);
 const defaultStatusLimiter = new MembershipRateLimiter(60);
+const defaultTasksLimiter = new MembershipRateLimiter(60);
 
 /** Payment channels the mother actually knows how to settle. The env
  *  hot-plug list is operator-typed: a typo or a stale name must not be
@@ -181,7 +189,8 @@ export async function handleMembershipSessionRoute(
   const path = url.pathname.toLowerCase();
   const isStatus = path === `${MEMBERSHIP_PREFIX}/status` && request.method === "GET";
   const isIntent = path === `${MEMBERSHIP_PREFIX}/intent` && request.method === "POST";
-  if (!isStatus && !isIntent) return null;
+  const isTasks = path === `${MEMBERSHIP_PREFIX}/tasks` && request.method === "GET";
+  if (!isStatus && !isIntent && !isTasks) return null;
 
   // Per-user brake BEFORE the account-row re-read below: that re-read is
   // itself a backend (D1) read, so a brake checked after it protects
@@ -191,7 +200,9 @@ export async function handleMembershipSessionRoute(
   // still comes from the row re-read, never the snapshot.
   const limiter = isStatus
     ? (deps.statusLimiter ?? defaultStatusLimiter)
-    : (deps.intentLimiter ?? defaultIntentLimiter);
+    : isTasks
+      ? (deps.tasksLimiter ?? defaultTasksLimiter)
+      : (deps.intentLimiter ?? defaultIntentLimiter);
   if (!limiter.check(session.userId)) {
     return json(429, { ok: false, error: "rate_limited" });
   }
@@ -239,6 +250,31 @@ export async function handleMembershipSessionRoute(
       channels: sanitizeEnabledChannels(deps.enabledChannels),
       price: null,
     });
+  }
+
+  if (isTasks) {
+    // Membership switch decides: task_center off locks the face
+    // fail-closed (empty + locked), never leaks titles.
+    let verdict: unknown;
+    try {
+      verdict = await deps.canUse("task_center", effective);
+    } catch {
+      return json(503, { ok: false, error: "membership_backend_unavailable" });
+    }
+    const allowed =
+      verdict === true ||
+      (typeof verdict === "object" && verdict !== null &&
+        (verdict as { allowed?: unknown }).allowed === true);
+    if (!allowed) return json(200, { ok: true, locked: true, tasks: [] });
+    let tasks: readonly { id: string; title: string; status: string }[] = [];
+    if (deps.listTasks) {
+      try {
+        tasks = await deps.listTasks(effective);
+      } catch {
+        return json(503, { ok: false, error: "membership_backend_unavailable" });
+      }
+    }
+    return json(200, { ok: true, locked: false, tasks });
   }
 
   if (isIntent) {

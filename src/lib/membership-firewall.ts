@@ -22,7 +22,7 @@ export const MEMBERSHIP_PREFIX = "/cockpit/api/membership";
 export interface MembershipRoute {
   method: string;
   path: string;
-  kind: "intent" | "status" | "webhook";
+  kind: "intent" | "status" | "webhook" | "tasks";
   maxBodyBytes: number;
 }
 
@@ -30,6 +30,7 @@ export const MEMBERSHIP_ROUTES: readonly MembershipRoute[] = [
   { method: "POST", path: `${MEMBERSHIP_PREFIX}/intent`, kind: "intent", maxBodyBytes: 16_384 },
   { method: "GET", path: `${MEMBERSHIP_PREFIX}/status`, kind: "status", maxBodyBytes: 0 },
   { method: "POST", path: `${MEMBERSHIP_PREFIX}/webhook`, kind: "webhook", maxBodyBytes: 262_144 },
+  { method: "GET", path: `${MEMBERSHIP_PREFIX}/tasks`, kind: "tasks", maxBodyBytes: 0 },
 ];
 
 /** Fields a client may never supply: the server catalogue decides grants.

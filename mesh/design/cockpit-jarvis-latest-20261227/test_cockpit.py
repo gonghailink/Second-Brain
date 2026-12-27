@@ -3,6 +3,7 @@ import pathlib, subprocess
 H = pathlib.Path(__file__).parent
 html = (H/'index.html').read_text()
 js = (H/'app.js').read_text()
+i18n_js = (H.parents[2]/'public/js/i18n.js').read_text() if (H.parents[2]/'public/js/i18n.js').exists() else ''
 checks = []
 def ck(name, cond): checks.append((name, bool(cond)))
 ck('centre_brain', 'Living brain' in html and 'neverSwapped:true' in js)
@@ -60,6 +61,7 @@ ck('true_numbers','TRUE_NUMBERS' in js and 'sellable:0' in js)
 ck('aladdin_registry','aladdinStatus' in js and 'weeklyIgnited:false' in js)
 ck('backup_face','backupStatus' in js and 'proofsDone:0' in js)
 node = subprocess.run(['node','-e',"""
+const fs=require('fs'),vm=require('vm');vm.runInThisContext(fs.readFileSync(process.argv[2],'utf8'));globalThis.t=t;globalThis.initI18n=initI18n;
 const m=require(process.argv[1]);const assert=require('assert');
 assert.strictEqual(m.POINTS.length,8);
 assert.deepStrictEqual(m.togglePin('junshi'),['junshi']);
@@ -427,7 +429,7 @@ assert.strictEqual(dcb27.pendingBrainWrite,1);assert.strictEqual(dcb27.call,'off
 assert.strictEqual(dcb27.charged,false);assert.strictEqual(dcb27.deployed,false);
 assert.ok(m.commandPalette('groupannounce').includes('groupannounce'));
 console.log('node ok');
-""", str(H/'app.js')], capture_output=True, text=True)
+""", str(H/'app.js'), str(H.parents[2]/'public/js/i18n.js')], capture_output=True, text=True)
 if node.returncode != 0:
     print(node.stdout); print(node.stderr)
 ck('brain_spin','brainSpin' in html and 'brainSpin 24s' in html and '@keyframes brainSpin' in html)
@@ -451,7 +453,7 @@ ck('blueprint_review_logic','BLUEPRINT_ITEMS' in js and 'blueprintReviewBoard' i
 ck('admin_entry_ui','adminEntry' in html and '管理员入口' in html and '超集同界面' in html)
 ck('admin_entry_logic','adminEntryBoard' in js and 'callForAdmin:false' in js)
 ck('weather_honest','weatherFace' in html and '诚实占位' in html and 'not_wired' in js)
-ck('byo_session_wording','session only' in js and '刷新即丢' in js and 'byoKeySessionNote' in js)
+ck('byo_session_wording','session only' in i18n_js and '刷新即丢' in i18n_js and 'byoKeySessionNote' in js)
 ck('group_search_ui','groupSearchFace' in html and '内部两群检索' in html)
 ck('group_search_logic','groupSearch' in js and 'mixed:false' in js)
 ck('group_pins_ui','groupPinsFace' in html and '内部两群置顶' in html and '不经掌舵人转话' in html)

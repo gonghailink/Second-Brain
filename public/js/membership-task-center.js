@@ -16,7 +16,7 @@
   }
   function load(){
     if(typeof fetch!=='function'){ render([]); return Promise.resolve([]); }
-    return fetch('/api/membership/tasks',{credentials:'same-origin'})
+    return fetch('/cockpit/api/membership/tasks',{credentials:'same-origin'})
       .then(function(r){ if(!r.ok) throw new Error('http '+r.status); return r.json(); })
       .then(function(d){ var tasks=(d&&d.tasks)||[]; render(tasks); return tasks; })
       .catch(function(){ render([]); return []; });

@@ -2,9 +2,9 @@
 // 定版: Jarvis x dynamic glass x living brain; centre never swapped; stars = knowledge points, no decorative rings.
 // v8: media face, reminders, general settings, market!=store. v7: personal centre, user-added data sources (view-only), ERP internal. v6: 12 chart types x two sources (mother/user-added), BYO-Key one-input (user layer, masked, never to bus), admin superset check. v5: pinned stars, two groups, help, export. v4: star search/filter + relationship links, conversation (own brain first, private by default),
 // membership same-origin panel, persisted skin/lang, Esc + "/" shortcuts, responsive.
-const I18N={
- en:{ask:'Ask your brain first… (private by default)',store:'Store',send:'Send',settings:'Settings',close:'Close',glass:'Glass',light:'Light',rotation:'Rotation',search:'Search knowledge points…',unlock:'Matrix social is locked. Unlock in Store.',reminder:'Daily reminder: matrix social can be unlocked in Store.',membership:'Membership',chargingOff:'Charging is off — preview only.',brainReply:'Your brain (private, local preview): ',noStar:'No knowledge point matches.',voice:'Voice input is a reserved preview in local dev.',meeting:'Meeting',development:'Development',neighbours:'Linked knowledge',preview:'Preview tier (charging off)',clear:'Clear chat',groups:'Groups',office:'Office group',devGroup:'Development group',pin:'Pin star',unpin:'Unpin star',help:'Keyboard: / search, arrows select star, Esc close, ? help',exportChat:'Export chat',charts:'Charts',motherCharts:'Mother charts',userCharts:'My data charts',byoKey:'My AI Key',keyHint:'Paste a Claude or OpenAI-compatible key. Stored in your layer only, never sent to the bus.',keySaved:'Key held for this session only in your layer (masked, not persisted).',keyCleared:'Key cleared.',save:'Save',clearKey:'Clear key',adminNote:'Admin = all user features + management.'},
- zh:{ask:'先问自家大脑…（默认私密）',store:'商店',send:'发送',settings:'设置',close:'关闭',glass:'玻璃',light:'光效',rotation:'旋转',search:'搜索知识点…',unlock:'矩阵社交已锁，在商店解锁。',reminder:'每日提醒：矩阵社交可在商店解锁。',membership:'会员',chargingOff:'收费未开 — 仅预览。',brainReply:'自家大脑（私密，本地预览）：',noStar:'没有匹配的知识点。',voice:'语音输入为本地开发预留预览。',meeting:'会议',development:'开发',neighbours:'关联知识点',preview:'预览档位（收费未开）',clear:'清空对话',groups:'群组',office:'办公群',devGroup:'开发群',pin:'钉住星',unpin:'取消钉住',help:'键盘：/ 搜索，方向键选星，Esc 关闭，? 帮助',exportChat:'导出对话',charts:'线图',motherCharts:'母体线图',userCharts:'我的数据线图',byoKey:'我的AI钥匙',keyHint:'粘贴 Claude 或 OpenAI 兼容钥匙。只存你的层，永不进总线。',keySaved:'钥匙仅本会话存你的层（已打码，刷新即丢）。',keyCleared:'钥匙已清除。',save:'保存',clearKey:'清除钥匙',adminNote:'管理员=用户全部功能+管理面。'}};
+const COCKPIT_LANGS=['en','zh','ja','ko','de','fr','es','it','pt','nl','sv','pl'];
+function cockpitT(key){if(typeof t==='function'){const v=t('cockpit.'+key);if(v&&v!=='cockpit.'+key)return v;}return key;}
+function cockpitDict(){return new Proxy({},{get:(_,k)=>cockpitT(k)});}
 const TIERS=[{id:'free'},{id:'entry'},{id:'medium'},{id:'advanced'}];
 let cataloguePrices={};
 async function loadCatalogue(){try{const r=await fetch('/api/membership/catalogue');const d=await r.json();cataloguePrices={};(d.tiers||[]).forEach(x=>{cataloguePrices[x.id]=x.price_cents/100;});}catch(e){cataloguePrices={};}return cataloguePrices;}
@@ -34,14 +34,14 @@ function relationshipLinks(){const out=[];const idx={};POINTS.forEach((p,i)=>idx
  return out;}
 function askBrain(text){const q=String(text||'').trim();if(!q)return null;
  const hit=filterPoints(q)[0]||POINTS.find(p=>p.id===state.selectedStar)||null;
- const reply={role:'brain',private:true,text:I18N[state.lang].brainReply+q,star:hit?hit.id:null};
+ const reply={role:'brain',private:true,text:cockpitT('brainReply')+q,star:hit?hit.id:null};
  state.chat.push({role:'owner',text:q},reply);return reply;}
 
 function neighbours(id){const p=POINTS.find(x=>x.id===id);if(!p)return[];
  const out=new Set(p.links||[]);POINTS.forEach(x=>{if((x.links||[]).includes(id))out.add(x.id);});
  return [...out].map(x=>POINTS.find(p2=>p2.id===x)).filter(Boolean);}
 function setMode(mode){state.mode=(mode==='development')?'development':'meeting';
-if(typeof document!=='undefined'){document.getElementById('modeBtn').textContent=I18N[state.lang][state.mode];
+if(typeof document!=='undefined'){document.getElementById('modeBtn').textContent=cockpitT(state.mode);
   document.body.dataset.mode=state.mode;}
  return state.mode;}
 function previewTier(id){const t=TIERS.find(x=>x.id===id);if(!t)return null;
@@ -56,7 +56,7 @@ function togglePin(id){if(!POINTS.find(p=>p.id===id))return null;const i=state.p
  return state.pinned.slice();}
 function groupList(){return state.groups.map(g=>({id:g.id,members:g.members.slice(),visible:g.visible}));}
 function exportChat(){return state.chat.map(m=>m.role+': '+m.text).join('\n');}
-function helpText(){return I18N[state.lang].help;}
+function helpText(){return cockpitT('help');}
 
 const CHART_TYPES=[{id:'line',zh:'折线'},{id:'bar',zh:'柱状'},{id:'donut',zh:'环图'},{id:'scatter',zh:'散点'},{id:'heatmap',zh:'热力'},{id:'candlestick',zh:'K线'},{id:'bawei-radar',zh:'八维雷达'},{id:'sankey',zh:'桑基'},{id:'map-heat',zh:'地图热区'},{id:'network',zh:'关系网络'},{id:'calendar-heat',zh:'日历热力'},{id:'funnel',zh:'漏斗'}];
 function selectChart(id){const c=CHART_TYPES.find(x=>x.id===id);if(!c)return null;state.chart=c.id;
@@ -75,15 +75,15 @@ function adminSuperset(){const admin=USER_FEATURES.concat(ADMIN_EXTRAS);
  return {superset:missing.length===0,missing:missing,user:USER_FEATURES.slice(),admin:admin};}
 function renderCharts(){if(typeof document==='undefined')return;const box=document.getElementById('chartBox');box.innerHTML='';
  const src=document.createElement('div');
- [['mother',I18N[state.lang].motherCharts],['user',I18N[state.lang].userCharts]].forEach(pair=>{const b=document.createElement('button');b.textContent=pair[1];b.onclick=()=>{setChartSource(pair[0]);renderCharts();};if(state.chartSource===pair[0])b.className='selected';src.appendChild(b);});
+ [['mother',cockpitT('motherCharts')],['user',cockpitT('userCharts')]].forEach(pair=>{const b=document.createElement('button');b.textContent=pair[1];b.onclick=()=>{setChartSource(pair[0]);renderCharts();};if(state.chartSource===pair[0])b.className='selected';src.appendChild(b);});
  box.appendChild(src);
  CHART_TYPES.forEach(c=>{const b=document.createElement('button');b.className='chartBtn'+(state.chart===c.id?' selected':'');b.dataset.id=c.id;b.textContent=state.lang==='zh'?c.zh:c.id;b.onclick=()=>selectChart(c.id);box.appendChild(b);});}
 function persist(storage){try{const s=storage||(typeof localStorage!=='undefined'?localStorage:null);if(!s)return false;
  s.setItem('nexus-cockpit',JSON.stringify({lang:state.lang,skin:state.skin,pinned:state.pinned,mode:state.mode,chart:state.chart,chartSource:state.chartSource,owner:state.owner}));return true;}catch(e){return false;}}
 function restore(storage){try{const s=storage||(typeof localStorage!=='undefined'?localStorage:null);if(!s)return false;
  const raw=s.getItem('nexus-cockpit');if(!raw)return false;const v=JSON.parse(raw);
- if(I18N[v.lang])state.lang=v.lang;if(v.skin)Object.assign(state.skin,v.skin);if(Array.isArray(v.pinned))state.pinned=v.pinned.filter(id=>POINTS.find(p=>p.id===id));if(v.mode)state.mode=v.mode==='development'?'development':'meeting';if(CHART_TYPES.find(c=>c.id===v.chart))state.chart=v.chart;if(v.chartSource)state.chartSource=v.chartSource==='user'?'user':'mother';if(typeof v.owner==='string'&&v.owner.trim()){state.owner=v.owner.slice(0,24);if(state.personal)state.personal.owner=state.owner;}return true;}catch(e){return false;}}
-function applyLang(lang){state.lang=I18N[lang]?lang:'en';const t=I18N[state.lang];
+ if(COCKPIT_LANGS.includes(v.lang))state.lang=v.lang;if(v.skin)Object.assign(state.skin,v.skin);if(Array.isArray(v.pinned))state.pinned=v.pinned.filter(id=>POINTS.find(p=>p.id===id));if(v.mode)state.mode=v.mode==='development'?'development':'meeting';if(CHART_TYPES.find(c=>c.id===v.chart))state.chart=v.chart;if(v.chartSource)state.chartSource=v.chartSource==='user'?'user':'mother';if(typeof v.owner==='string'&&v.owner.trim()){state.owner=v.owner.slice(0,24);if(state.personal)state.personal.owner=state.owner;}return true;}catch(e){return false;}}
+function applyLang(lang){state.lang=COCKPIT_LANGS.includes(lang)?lang:'en';if(typeof initI18n==='function')initI18n(state.lang);const t=cockpitDict();
  if(typeof document==='undefined')return t;
  document.documentElement.lang=state.lang==='zh'?'zh-CN':state.lang;const lb=document.getElementById('langBtn');const NAMES={en:'English',zh:'中文',ja:'日本語',ko:'한국어',de:'Deutsch',fr:'Français',es:'Español',it:'Italiano',pt:'Português',nl:'Nederlands',sv:'Svenska',pl:'Polski'};if(lb)lb.textContent='🌐 '+(NAMES[state.lang]||state.lang);document.querySelectorAll('#langMenu [data-lang]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.lang===state.lang)));
  document.getElementById('q').placeholder=t.ask;
@@ -102,7 +102,7 @@ function showPanel(title,body,boxId){if(typeof document==='undefined')return;
  panel.hidden=false;}
 function selectStar(p){state.selectedStar=p.id;
 if(typeof document!=='undefined'){showPanel(p.title,'Knowledge point: '+p.title,null);
-  document.querySelectorAll('.star').forEach(el=>el.classList.toggle('selected',el.dataset.id===p.id));const nb=document.getElementById('neighbours');nb.innerHTML='';const h=document.createElement('p');h.textContent=I18N[state.lang].neighbours;nb.appendChild(h);neighbours(p.id).forEach(n=>{const b=document.createElement('button');b.className='nb';b.textContent=n.title;b.onclick=()=>selectStar(n);nb.appendChild(b);});const pin=document.createElement('button');pin.textContent=state.pinned.includes(p.id)?I18N[state.lang].unpin:I18N[state.lang].pin;pin.onclick=()=>{togglePin(p.id);selectStar(p);};nb.appendChild(pin);}
+  document.querySelectorAll('.star').forEach(el=>el.classList.toggle('selected',el.dataset.id===p.id));const nb=document.getElementById('neighbours');nb.innerHTML='';const h=document.createElement('p');h.textContent=cockpitT('neighbours');nb.appendChild(h);neighbours(p.id).forEach(n=>{const b=document.createElement('button');b.className='nb';b.textContent=n.title;b.onclick=()=>selectStar(n);nb.appendChild(b);});const pin=document.createElement('button');pin.textContent=state.pinned.includes(p.id)?cockpitT('unpin'):cockpitT('pin');pin.onclick=()=>{togglePin(p.id);selectStar(p);};nb.appendChild(pin);}
  return p;}
 function applySkin(s){Object.assign(state.skin,s||{});
 if(typeof document!=='undefined'){const core=document.getElementById('core');
@@ -121,10 +121,10 @@ function sendQuestion(){if(typeof document==='undefined')return null;const input
 function renderMembership(){if(typeof document==='undefined')return;const box=document.getElementById('membershipBox');box.innerHTML='';
  TIERS.forEach(t=>{const row=document.createElement('div');row.className='tier';
   const a=document.createElement('span');a.textContent=t.id;const b=document.createElement('span');
-  b.textContent='$'+t.price;const pv=document.createElement('button');pv.textContent=I18N[state.lang].preview;pv.onclick=()=>{const r=previewTier(t.id);document.getElementById('panelBody').textContent=r.tier+' $'+r.price+' — '+I18N[state.lang].chargingOff;};row.append(a,b,pv);box.appendChild(row);});
- const note=document.createElement('p');note.textContent=I18N[state.lang].chargingOff;box.appendChild(note);}
+  b.textContent='$'+t.price;const pv=document.createElement('button');pv.textContent=cockpitT('preview');pv.onclick=()=>{const r=previewTier(t.id);document.getElementById('panelBody').textContent=r.tier+' $'+r.price+' — '+cockpitT('chargingOff');};row.append(a,b,pv);box.appendChild(row);});
+ const note=document.createElement('p');note.textContent=cockpitT('chargingOff');box.appendChild(note);}
 function renderGroups(){if(typeof document==='undefined')return;const box=document.getElementById('groupsBox');box.innerHTML='';
- groupList().forEach(g=>{const d=document.createElement('div');d.className='grp';d.textContent=(g.id==='office'?I18N[state.lang].office:I18N[state.lang].devGroup)+' · '+g.members.join(', ');box.appendChild(d);});}
+ groupList().forEach(g=>{const d=document.createElement('div');d.className='grp';d.textContent=(g.id==='office'?cockpitT('office'):cockpitT('devGroup'))+' · '+g.members.join(', ');box.appendChild(d);});}
 if(typeof document!=='undefined'){
  restore();
  const b=document.getElementById('brain');const svg=document.getElementById('links');
@@ -150,13 +150,13 @@ if(typeof document!=='undefined'){
  tick();setInterval(tick,1000);
  document.getElementById('modeBtn').onclick=()=>setMode(state.mode==='meeting'?'development':'meeting');
  const langBtn=document.getElementById('langBtn'),langMenu=document.getElementById('langMenu');langBtn.onclick=()=>{langMenu.hidden=!langMenu.hidden;langBtn.setAttribute('aria-expanded',String(!langMenu.hidden));};langMenu.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{applyLang(b.dataset.lang);persist();langMenu.hidden=true;langBtn.setAttribute('aria-expanded','false');});
- document.getElementById('matrix').onclick=()=>showPanel('👥',I18N[state.lang].unlock+' '+I18N[state.lang].reminder,null);
- document.getElementById('store').onclick=()=>{renderMembership();showPanel(I18N[state.lang].membership,I18N[state.lang].chargingOff,'membershipBox');};
- document.getElementById('groupsBtn').onclick=()=>{renderGroups();showPanel(I18N[state.lang].groups,'','groupsBox');};
- document.getElementById('chartsBtn').onclick=()=>{renderCharts();showPanel(I18N[state.lang].charts,state.chartSource+' / '+state.chart,'chartBox');};
- document.getElementById('keyBtn').onclick=()=>showPanel(I18N[state.lang].byoKey,I18N[state.lang].keyHint+(state.byoKey.set?' '+state.byoKey.masked:''),'keyBox');
- document.getElementById('keySave').onclick=()=>{const r=setByoKey(document.getElementById('keyInput').value);document.getElementById('keyInput').value='';document.getElementById('panelBody').textContent=r?I18N[state.lang].keySaved+' '+r.masked+' ('+r.kind+')':I18N[state.lang].keyHint;};
- document.getElementById('keyClear').onclick=()=>{clearByoKey();document.getElementById('panelBody').textContent=I18N[state.lang].keyCleared;};
+ document.getElementById('matrix').onclick=()=>showPanel('👥',cockpitT('unlock')+' '+cockpitT('reminder'),null);
+ document.getElementById('store').onclick=()=>{renderMembership();showPanel(cockpitT('membership'),cockpitT('chargingOff'),'membershipBox');};
+ document.getElementById('groupsBtn').onclick=()=>{renderGroups();showPanel(cockpitT('groups'),'','groupsBox');};
+ document.getElementById('chartsBtn').onclick=()=>{renderCharts();showPanel(cockpitT('charts'),state.chartSource+' / '+state.chart,'chartBox');};
+ document.getElementById('keyBtn').onclick=()=>showPanel(cockpitT('byoKey'),cockpitT('keyHint')+(state.byoKey.set?' '+state.byoKey.masked:''),'keyBox');
+ document.getElementById('keySave').onclick=()=>{const r=setByoKey(document.getElementById('keyInput').value);document.getElementById('keyInput').value='';document.getElementById('panelBody').textContent=r?cockpitT('keySaved')+' '+r.masked+' ('+r.kind+')':cockpitT('keyHint');};
+ document.getElementById('keyClear').onclick=()=>{clearByoKey();document.getElementById('panelBody').textContent=cockpitT('keyCleared');};
  document.getElementById('meBtn').onclick=()=>{renderPersonal();showPanel('Me','','meBox');};
  document.getElementById('sourcesBtn').onclick=()=>{renderSources();showPanel('Sources','','sourcesBox');};
  document.getElementById('erpBtn').onclick=()=>{renderErp();showPanel('ERP','','erpBox');};
@@ -165,11 +165,11 @@ if(typeof document!=='undefined'){
  document.getElementById('teamBtn').onclick=()=>{renderTeam();showPanel('Team','','teamBox');};
  document.getElementById('marketBtn').onclick=()=>{renderMarket();showPanel('Market','','marketBox');};
  document.getElementById('helpBtn').onclick=()=>showPanel('?',helpText(),null);
- document.getElementById('settingsBtn').onclick=()=>showPanel(I18N[state.lang].settings,'','settingsBox');
+ document.getElementById('settingsBtn').onclick=()=>showPanel(cockpitT('settings'),'','settingsBox');
  document.getElementById('panelClose').onclick=()=>document.getElementById('panel').hidden=true;
  document.getElementById('send').onclick=sendQuestion;
  document.getElementById('q').onkeydown=e=>{if(e.key==='Enter')sendQuestion();};
- document.getElementById('voice').onclick=()=>showPanel('🎙',I18N[state.lang].voice,null);
+ document.getElementById('voice').onclick=()=>showPanel('🎙',cockpitT('voice'),null);
  document.getElementById('setGlass').oninput=e=>applySkin({glass:+e.target.value});
  document.getElementById('setLight').oninput=e=>applySkin({light:+e.target.value});
  document.getElementById('setRotation').onchange=e=>applySkin({rotation:e.target.checked});
@@ -231,7 +231,7 @@ function dueReminders(nowIso){return state.reminders.filter(r=>!r.read&&(!r.at||
 function markReminderRead(id){const r=state.reminders.find(x=>x.id===id);if(!r)return false;r.read=true;return true;}
 function matrixDailyReminder(day){const d=String(day||'').slice(0,10);if(!d)return null;
  if(state.lastMatrixReminderDay===d)return null;state.lastMatrixReminderDay=d;
- return addReminder(I18N[state.lang].reminder,d);}
+ return addReminder(cockpitT('reminder'),d);}
 function generalSettings(){return {lang:state.lang,skin:Object.assign({},state.skin),
  mode:state.mode,owner:state.owner,entry:'general-settings'};}
 function setGeneral(patch){if(!patch||typeof patch!=='object')return generalSettings();
@@ -253,7 +253,7 @@ function renderReminders(){const b=document.getElementById('remindBox');b.innerH
 function renderMarket(){const b=document.getElementById('marketBox');const m=marketPanel();
  b.textContent='Market preview · commission '+m.commissionPct+'% · freeze '+m.freezeDays+'d · charging off';}
 
-if(typeof module!=='undefined')module.exports={state,I18N,POINTS,TIERS,starPos,filterPoints,relationshipLinks,askBrain,persist,restore,applyLang,selectStar,applySkin,neighbours,setMode,previewTier,clearChat,nextStar,togglePin,groupList,exportChat,helpText,CHART_TYPES,selectChart,setChartSource,setByoKey,clearByoKey,adminSuperset,USER_FEATURES,STORAGE,setOwnerName,personalCentre,setPersonalTier,addDataSource,removeDataSource,erpPanel,MEDIA_KINDS,selectMedia,toggleMediaPlay,addReminder,dueReminders,markReminderRead,matrixDailyReminder,generalSettings,setGeneral,marketPanel};
+if(typeof module!=='undefined')module.exports={state,cockpitT,COCKPIT_LANGS,POINTS,TIERS,starPos,filterPoints,relationshipLinks,askBrain,persist,restore,applyLang,selectStar,applySkin,neighbours,setMode,previewTier,clearChat,nextStar,togglePin,groupList,exportChat,helpText,CHART_TYPES,selectChart,setChartSource,setByoKey,clearByoKey,adminSuperset,USER_FEATURES,STORAGE,setOwnerName,personalCentre,setPersonalTier,addDataSource,removeDataSource,erpPanel,MEDIA_KINDS,selectMedia,toggleMediaPlay,addReminder,dueReminders,markReminderRead,matrixDailyReminder,generalSettings,setGeneral,marketPanel};
 
 // v9: two internal groups (office/dev, helmsman sees both), per-AI role/scope + separate memory,
 // chart preference remembered + bawei colour/freshness tags. Local preview only.
@@ -537,20 +537,9 @@ if(typeof module!=='undefined')Object.assign(module.exports,
 
 // v17: 全息贾维斯续 — centre brain rotating, seven languages, daily reminder auto-trigger.
 const LANGS12=['en','zh','ja','ko','de','fr','es','it','pt','nl','sv','pl'];const LANGS7=['en','zh','es','de','fr','ja','ko'];
-const LANG_LABEL={es:{store:'Tienda',settings:'Ajustes',send:'Enviar',membership:'Membresía'},
- de:{store:'Shop',settings:'Einstellungen',send:'Senden',membership:'Mitgliedschaft'},
- fr:{store:'Boutique',settings:'Réglages',send:'Envoyer',membership:'Abonnement'},
- ja:{store:'ストア',settings:'設定',send:'送信',membership:'メンバーシップ'},
- ko:{store:'스토어',settings:'설정',send:'보내기',membership:'멤버십'},
- it:{store:'Negozio',settings:'Impostazioni',send:'Invia',membership:'Abbonamento'},
- pt:{store:'Loja',settings:'Definições',send:'Enviar',membership:'Assinatura'},
- nl:{store:'Winkel',settings:'Instellingen',send:'Verzenden',membership:'Lidmaatschap'},
- sv:{store:'Butik',settings:'Inställningar',send:'Skicka',membership:'Medlemskap'},
- pl:{store:'Sklep',settings:'Ustawienia',send:'Wyślij',membership:'Członkostwo'}};
-LANGS12.forEach(l=>{if(!I18N[l])I18N[l]=Object.assign({},I18N.en,LANG_LABEL[l]||{});});
-function setLanguage12(lang){if(!LANGS12.includes(lang))return{ok:false,error:'unknown_language',langs:LANGS12.slice()};state.lang=lang;return{ok:true,lang,store:I18N[lang].store,langs:LANGS12.slice()};}
+function setLanguage12(lang){if(!LANGS12.includes(lang))return{ok:false,error:'unknown_language',langs:LANGS12.slice()};state.lang=lang;if(typeof initI18n==='function')initI18n(lang);return{ok:true,lang,store:cockpitT('store'),langs:LANGS12.slice()};}
 function setLanguage7(lang){if(!LANGS7.includes(lang))return{ok:false,error:'unknown_language',langs:LANGS7.slice()};
- state.lang=lang;return{ok:true,lang,store:I18N[lang].store,langs:LANGS7.slice()};}
+ state.lang=lang;if(typeof initI18n==='function')initI18n(lang);return{ok:true,lang,store:cockpitT('store'),langs:LANGS7.slice()};}
 state.brainSpin={on:true,secondsPerTurn:24};
 function setBrainSpin(on,seconds){state.brainSpin.on=!!on;
  if(seconds!==undefined)state.brainSpin.secondsPerTurn=Math.max(4,Math.min(120,Number(seconds)||24));

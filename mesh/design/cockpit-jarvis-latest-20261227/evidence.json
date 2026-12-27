@@ -9,20 +9,20 @@
    "sha256": "978dd045d5d4d9a9669bacfe8ed783ce3c3be5b1e789af1802a5accae7806ffa"
   },
   "app.js": {
-   "bytes": 83171,
-   "sha256": "789e55338d90b9332120c8c06088fcb29f703567cf526d1dfecc7a622c54c140"
+   "bytes": 80088,
+   "sha256": "4ad471a70a4ebe9228144d9370e287fded68ed9dfa661e0b12ee26a2dd64cc62"
   },
   "index.html": {
-   "bytes": 19570,
-   "sha256": "ea108a4e30d3de7a8998c41636640da0714c16b6d996239b6bfd1cf38029431a"
+   "bytes": 19605,
+   "sha256": "2942b7b8dc8267c9447b9e98ccfc2b4e09da595c7e32d34ec6215eda6b86cfb2"
   },
   "screenshot.png": {
    "bytes": 194181,
    "sha256": "04a6c601f8790bd6771bea8a598000d2d7993bcade76c54f6c8cc5b1640fca62"
   },
   "test_cockpit.py": {
-   "bytes": 32447,
-   "sha256": "a2bfeed136b28401fba17196f4af9c26310104ddbc9099994376ebe0e2f11879"
+   "bytes": 32754,
+   "sha256": "31d5398632b6c5c013c9b53b77273920e36ab685e1262a370cfd497e4f4e0a6e"
   },
   "verify.py": {
    "bytes": 743,

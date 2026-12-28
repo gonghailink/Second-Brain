@@ -21,7 +21,7 @@ import type {
 } from "./framework";
 import { ItemMapDeltas, loadIntegration, updateIntegration } from "./framework";
 import { isPublicHttpsUrl } from "../lib/public-https-url";
-import { sliceWholeChars } from "../text/chunk";
+import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 // ── Tunable constants ──────────────────────────────────────────────────────
 const DAY_MS = 86_400_000;
@@ -47,6 +47,20 @@ export const SYNC_EVENT_BATCH = 10;
 export const MAX_OCCURRENCES_PER_EVENT = 200;
 const MAX_ITER = 100_000;                     // guards pathological RRULEs. Note: ev.iterator() walks from DTSTART, so this budget is also spent reaching the window; 100k covers realistic old/frequent series (e.g. hourly for ~10y, daily for centuries). Sub-hourly rules running many years may exhaust it and yield no occurrences — acceptable.
 const MAX_DESCRIPTION_CHARS = 4000;
+// Brain145: the feed is untrusted and capped only at 10MiB whole — summary,
+// location, uid and version rode unbounded into mirrored memory, the item
+// map and the embedding (one 9MB SUMMARY became the memory), and cleanText
+// String()-coerced whatever ical.js handed it. Producer shape: titles and
+// locations are short lines, UIDs are ids. Cap text whole-char, reject an
+// out-of-shape uid outright (never truncate it into another event's key).
+const MAX_SUMMARY_CHARS = 1000;
+const MAX_LOCATION_CHARS = 1000;
+const MAX_UID_CHARS = 512;
+const MAX_VERSION_CHARS = 128;
+// Raw description bound before the conferencing strip: generous past the
+// 4000-char final cap so a long dial-in block cannot spend the allowance,
+// bounded so a feed-sized description is not regex-scanned whole per event.
+const MAX_RAW_DESCRIPTION_CHARS = 64 * 1024;
 
 // A single concrete calendar occurrence (a non-recurring event, or one expanded
 // instance of a recurring one).
@@ -63,9 +77,15 @@ export interface Occurrence {
   version: string;    // change marker; instances append their occurrence start
 }
 
-function cleanText(s: unknown): string {
-  if (s == null) return "";
-  return String(s).replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+function cleanText(s: unknown, maxChars: number): string {
+  if (typeof s !== "string") return "";
+  const cleaned = stripLoneSurrogates(s).replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  return sliceWholeChars(cleaned, maxChars);
+}
+
+function isProducerUid(uid: unknown): uid is string {
+  return typeof uid === "string" && uid.length > 0 && uid.length <= MAX_UID_CHARS
+    && !/[\s\u0000-\u001f\u007f]/.test(uid) && !hasLoneSurrogate(uid);
 }
 
 // Where a conferencing block starts.
@@ -111,10 +131,11 @@ export function stripConferencingBlock(description: string): string {
 function eventVersion(ev: any): string {
   const c = ev.component;
   const lm = c.getFirstPropertyValue("last-modified");
-  if (lm) return lm.toString();
+  if (lm) return sliceWholeChars(stripLoneSurrogates(String(lm.toString())), MAX_VERSION_CHARS);
   const ds = c.getFirstPropertyValue("dtstamp");
-  if (ds) return ds.toString();
-  return String(c.getFirstPropertyValue("sequence") ?? "0");
+  if (ds) return sliceWholeChars(stripLoneSurrogates(String(ds.toString())), MAX_VERSION_CHARS);
+  const seq = c.getFirstPropertyValue("sequence");
+  return typeof seq === "number" && Number.isSafeInteger(seq) && seq >= 0 ? String(seq) : "0";
 }
 
 function isCancelled(ev: any): boolean {
@@ -122,7 +143,7 @@ function isCancelled(ev: any): boolean {
 }
 
 function pushSingle(ev: any, startMs: number, endMs: number, out: Occurrence[]): void {
-  if (!ev.uid || isCancelled(ev)) return;
+  if (!isProducerUid(ev.uid) || isCancelled(ev)) return;
   const s = ev.startDate.toJSDate().getTime();
   const e = (ev.endDate ?? ev.startDate).toJSDate().getTime();
   if (e < startMs || s > endMs) return; // no overlap with the window
@@ -130,12 +151,12 @@ function pushSingle(ev: any, startMs: number, endMs: number, out: Occurrence[]):
     key: ev.uid,
     uid: ev.uid,
     isRecurring: false,
-    summary: cleanText(ev.summary) || "(no title)",
+    summary: cleanText(ev.summary, MAX_SUMMARY_CHARS) || "(no title)",
     start: s,
     end: e,
     allDay: ev.startDate.isDate === true,
-    location: cleanText(ev.location),
-    description: sliceWholeChars(stripConferencingBlock(cleanText(ev.description)), MAX_DESCRIPTION_CHARS),
+    location: cleanText(ev.location, MAX_LOCATION_CHARS),
+    description: sliceWholeChars(stripConferencingBlock(cleanText(ev.description, MAX_RAW_DESCRIPTION_CHARS)), MAX_DESCRIPTION_CHARS),
     version: eventVersion(ev),
   });
 }
@@ -192,7 +213,7 @@ function seriesReachMs(ev: any, exceptions: any[]): number {
 }
 
 function expandRecurring(ev: any, startMs: number, endMs: number, out: Occurrence[], reachMs: number): void {
-  if (!ev.uid) return;
+  if (!isProducerUid(ev.uid)) return;
   const it = ev.iterator();
   let next: any;
   let iter = 0;
@@ -221,12 +242,12 @@ function expandRecurring(ev: any, startMs: number, endMs: number, out: Occurrenc
       key: `${ev.uid}::${startISO}`,
       uid: ev.uid,
       isRecurring: true,
-      summary: cleanText(details.item.summary) || "(no title)",
+      summary: cleanText(details.item.summary, MAX_SUMMARY_CHARS) || "(no title)",
       start: s,
       end: e,
       allDay: details.startDate.isDate === true,
-      location: cleanText(details.item.location),
-      description: sliceWholeChars(stripConferencingBlock(cleanText(details.item.description)), MAX_DESCRIPTION_CHARS),
+      location: cleanText(details.item.location, MAX_LOCATION_CHARS),
+      description: sliceWholeChars(stripConferencingBlock(cleanText(details.item.description, MAX_RAW_DESCRIPTION_CHARS)), MAX_DESCRIPTION_CHARS),
       version: `${eventVersion(details.item)}::${startISO}`,
     });
     if (++emitted >= MAX_OCCURRENCES_PER_EVENT) break;
@@ -369,7 +390,7 @@ export function parseAndExpand(icsText: string, windowStartMs: number, windowEnd
   const groups = new Map<string, { master: any; exceptions: any[] }>();
   for (const ve of root.getAllSubcomponents("vevent")) {
     const uid = ve.getFirstPropertyValue("uid");
-    if (typeof uid !== "string" || !uid) continue;
+    if (!isProducerUid(uid)) continue;
     let g = groups.get(uid);
     if (!g) { g = { master: null, exceptions: [] }; groups.set(uid, g); }
     if (ve.hasProperty("recurrence-id")) g.exceptions.push(ve);

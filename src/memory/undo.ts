@@ -6,7 +6,7 @@ import { assertCanMutateEntry, getReadableEntry } from "../lib/entry-access";
 import { ensureTenantBootstrap } from "../lib/tenancy";
 import { getStatus, withStatus } from "./status";
 import { withUserEditMarker } from "../tags/system";
-import { isHeld, isRecognizedHoldTag, parseStoredTags, QUARANTINE_TAG_PREFIX, type HoldReason } from "../quarantine/tags";
+import { isHeld, isHoldReasonValue, isRecognizedHoldTag, parseStoredTags, QUARANTINE_TAG_PREFIX, type HoldReason } from "../quarantine/tags";
 import { heldTagsFor } from "../quarantine/hold";
 import { deleteEntryVectors } from "../vectorize/batch";
 import { discardUpload, upsertEntryVectors, type StoredEntry } from "../capture/store";
@@ -67,16 +67,87 @@ const ENTRY_COLUMNS = "id, workspace_id, actor_id, content, tags, source, vector
  * a merge's incoming is re-created at most once, ever, so nothing here needs to describe the row —
  * only find it again (or find that it was already handled) without a byte of duplicated text. */
 interface RecordedIncoming { id: string; merge_seq: number }
+const cleanStoredText = (v: unknown, max: number): v is string =>
+  typeof v === "string" && v.length <= max && !/[\uD800-\uDFFF\uFFFD\u0000-\u001F\u007F]/.test(v.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ""));
 const isRecordedIncoming = (v: unknown): v is RecordedIncoming =>
-  !!v && typeof v === "object" && typeof (v as Record<string, unknown>).id === "string" && typeof (v as Record<string, unknown>).merge_seq === "number";
-const asRecordedIncoming = (v: unknown): RecordedIncoming[] => Array.isArray(v) ? v.filter(isRecordedIncoming) : [];
+  !!v && typeof v === "object" && cleanStoredText((v as Record<string, unknown>).id, 128)
+  && Number.isSafeInteger((v as Record<string, unknown>).merge_seq) && ((v as Record<string, unknown>).merge_seq as number) >= 0;
+const asRecordedIncoming = (v: unknown): RecordedIncoming[] =>
+  Array.isArray(v) ? v.slice(0, 1024).filter(isRecordedIncoming).map(e => ({ id: e.id, merge_seq: e.merge_seq })) : [];
+
+/**
+ * Brain178: a version row's meta/state columns were bare JSON.parse casts in undo -- a corrupt
+ * meta threw the whole undo away, an oversized blob parsed whole on every hop of the chain, and
+ * planted fields rode straight into the restore: string/Infinity when_at and valid_until bound
+ * into the UPDATE, unvalidated hold reasons threw inside heldTagsFor (or published held text),
+ * unbounded recreated_incoming ids echoed into reports and re-stamped forever. Rebuild only the
+ * producer shapes undo actually reads; anything unverifiable reads absent, never guessed. A hold
+ * marker with no verifiable reason still holds (generic reason), never publishes.
+ */
+export interface StoredVersionMeta {
+  hold?: { reasons: HoldReason[] };
+  recreated_incoming?: RecordedIncoming[];
+  when?: true;
+  validity?: true;
+  incoming?: string;
+  incomingTags?: string[];
+  incomingSource?: string;
+  incomingTruncated?: true;
+  event_id?: string;
+}
+export function parseStoredVersionMeta(raw: string | null | undefined): StoredVersionMeta {
+  if (typeof raw !== "string" || raw.length > 2_000_000) return {};
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw || "{}"); } catch { return {}; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+  const o = parsed as Record<string, unknown>;
+  const out: StoredVersionMeta = {};
+  if (o.hold && typeof o.hold === "object" && !Array.isArray(o.hold)) {
+    const reasons = Array.isArray((o.hold as Record<string, unknown>).reasons)
+      ? ((o.hold as Record<string, unknown>).reasons as unknown[]).filter((r): r is HoldReason => typeof r === "string" && isHoldReasonValue(r))
+      : [];
+    out.hold = { reasons: reasons.length ? [...new Set(reasons)] : ["jev"] };
+  } else if (o.hold) {
+    out.hold = { reasons: ["jev"] };
+  }
+  const recreated = asRecordedIncoming(o.recreated_incoming);
+  if (recreated.length) out.recreated_incoming = recreated;
+  if (o.when === true) out.when = true;
+  if (o.validity === true) out.validity = true;
+  if (o.incomingTruncated === true) out.incomingTruncated = true;
+  if (cleanStoredText(o.incoming, VERSION_ROW_BUDGET_BYTES)) out.incoming = o.incoming;
+  if (Array.isArray(o.incomingTags)) {
+    const tags = parseStoredTags(JSON.stringify(o.incomingTags));
+    if (tags) out.incomingTags = tags;
+  }
+  if (cleanStoredText(o.incomingSource, 512)) out.incomingSource = o.incomingSource;
+  if (cleanStoredText(o.event_id, 128)) out.event_id = o.event_id;
+  return out;
+}
+export function parseStoredVersionState(raw: string | null | undefined): StateChange {
+  if (typeof raw !== "string" || raw.length > 8192) return {};
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw || "{}"); } catch { return {}; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+  const o = parsed as Record<string, unknown>;
+  const out: StateChange = {};
+  for (const k of ["when_at", "valid_from", "valid_until"] as const) {
+    const v = o[k];
+    if (v === null || (Number.isSafeInteger(v) && Math.abs(v as number) <= 8.64e15)) out[k] = v as number | null;
+  }
+  for (const k of ["when_kind", "when_source", "when_label"] as const) {
+    const v = o[k];
+    if (v === null || cleanStoredText(v, 512)) out[k] = v as string | null;
+  }
+  return out;
+}
 
 const sortedTagJson = (tags: string[]) => JSON.stringify([...new Set(tags)].sort());
 /** A `reason: "status"` version whose meta records a hold (5.4) — D4.1 means there is at most one
  * per unbroken held streak, since an already-held row is never rescored. */
 function isHoldVersion(v: Pick<VersionRow, "reason" | "meta">): boolean {
   if (v.reason !== "status") return false;
-  try { return !!(JSON.parse(v.meta || "{}") as Record<string, unknown>).hold; } catch { return false; }
+  return !!parseStoredVersionMeta(v.meta).hold;
 }
 const whenEqual = (a: WhenChange, b: WhenChange) =>
   (a.when_at ?? null) === (b.when_at ?? null)
@@ -387,9 +458,8 @@ export async function revertEntry(
   // would publish the held text with clean tags. An implicit undo (toVersion === undefined)
   // landing on the hold version is deliberately different: that already means "release" (the
   // common case, handled above), so this only fires when toVersion was actually given.
-  const targetHoldMeta = toVersion !== undefined && isHoldVersion(target)
-    ? (JSON.parse(target.meta || "{}") as { hold?: { reasons: HoldReason[] } }).hold
-    : null;
+  const targetMeta = parseStoredVersionMeta(target.meta);
+  const targetHoldMeta = toVersion !== undefined && isHoldVersion(target) ? targetMeta.hold ?? null : null;
   const targetTags = parseStoredTags(target.tags);
   if (targetTags === null) return { status: "stale" };
   const restoredTagsRaw: string[] = targetHoldMeta
@@ -397,8 +467,7 @@ export async function revertEntry(
     : targetTags;
   const restoredTags = isPerson ? withUserEditMarker(restoredTagsRaw) : restoredTagsRaw;
 
-  const targetState = JSON.parse(target.state || "{}") as StateChange;
-  const targetMeta = JSON.parse(target.meta || "{}") as Record<string, unknown>;
+  const targetState = parseStoredVersionState(target.state);
 
   /**
    * Whether this merge's incoming row has already been re-created, anywhere in the visible chain,
@@ -409,9 +478,7 @@ export async function revertEntry(
   function findRecordedIncoming(mergeSeq: number): RecordedIncoming | undefined {
     for (const r of chain.rows) {
       if (r.reason !== "revert") continue;
-      let m: Record<string, unknown>;
-      try { m = JSON.parse(r.meta || "{}"); } catch { continue; }
-      const hit = asRecordedIncoming(m.recreated_incoming).find(s => s.merge_seq === mergeSeq);
+      const hit = asRecordedIncoming(parseStoredVersionMeta(r.meta).recreated_incoming).find(s => s.merge_seq === mergeSeq);
       if (hit) return hit;
     }
     return undefined;
@@ -423,14 +490,13 @@ export async function revertEntry(
   // or replace gets its own re-created row — unless it was already re-created at some point, in which
   // case it is left exactly alone (never resurrected, never duplicated) and reported as kept.
   const mergesInRange = chain.rows.filter(r => r.seq >= target.seq && r.seq <= newest.seq && (r.reason === "merge" || r.reason === "replace"));
-  const mergesToCreate: { merge: VersionRow; meta: Record<string, unknown>; id: string }[] = [];
+  const mergesToCreate: { merge: VersionRow; meta: StoredVersionMeta; id: string }[] = [];
   const keptIncoming: { id: string; reason: string }[] = [];
   let anyIncomingTruncated = false;
   for (const merge of mergesInRange) {
     const already = findRecordedIncoming(merge.seq);
     if (already) { keptIncoming.push({ id: already.id, reason: "already recreated" }); continue; }
-    let mergeMeta: Record<string, unknown>;
-    try { mergeMeta = JSON.parse(merge.meta || "{}"); } catch { mergeMeta = {}; }
+    const mergeMeta = parseStoredVersionMeta(merge.meta);
     if (mergeMeta.incomingTruncated === true) { anyIncomingTruncated = true; continue; }
     if (!("incoming" in mergeMeta)) continue;
     mergesToCreate.push({ merge, meta: mergeMeta, id: crypto.randomUUID() });
@@ -836,8 +902,8 @@ type MemberVerdict =
   | { kind: "changed_since" }
   | { kind: "not_found" };
 
-function parseVersionMeta(r: ChainRow): Record<string, unknown> {
-  try { return JSON.parse(r.meta || "{}"); } catch { return {}; }
+function parseVersionMeta(r: ChainRow): StoredVersionMeta {
+  return parseStoredVersionMeta(r.meta);
 }
 
 /**

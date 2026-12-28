@@ -861,6 +861,30 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       ? n : 0;
   }
 
+
+  // Workspace lookup for the four creation faces: the bare
+  // ORDER BY workspace_id LIMIT 1 let an empty or unbounded
+  // polluted membership row sort first and receive the new
+  // entry, hiding the true workspace. Producer workspace ids
+  // are bounded, so only 1..128-char ids are selectable, in
+  // both the wanted and the default branch.
+  async function memberWorkspaceId(userId: string, wantedWs: string) {
+    const row = await db.prepare(
+      wantedWs
+        ? `SELECT workspace_id FROM memberships
+            WHERE user_id = ? AND workspace_id = ?
+              AND length(workspace_id) BETWEEN 1 AND 128`
+        : `SELECT workspace_id FROM memberships
+            WHERE user_id = ?
+              AND length(workspace_id) BETWEEN 1 AND 128
+            ORDER BY workspace_id LIMIT 1`,
+    ).bind(userId, ...(wantedWs ? [wantedWs] : []))
+      .first<{ workspace_id: string }>();
+    const ws = row?.workspace_id;
+    return typeof ws === "string" && ws.length >= 1 && ws.length <= 128
+      ? ws : null;
+  }
+
   async function shopAdsAction(action: "open_shop" | "place_ad", args: unknown[]) {
     const { session } = ctxOf(args);
     const graceRefusal = await graceWriteRefusal(session);
@@ -1847,15 +1871,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           return { ok: false, reason: "content_too_large", price: null };
         }
         const wantedWs = str(args[3], 120);
-        const member = await db.prepare(
-          wantedWs
-            ? `SELECT workspace_id FROM memberships
-                WHERE user_id = ? AND workspace_id = ?`
-            : `SELECT workspace_id FROM memberships
-                WHERE user_id = ? ORDER BY workspace_id LIMIT 1`,
-        ).bind(session.userId, ...(wantedWs ? [wantedWs] : []))
-          .first<{ workspace_id: string }>();
-        if (!member) {
+        const memberWs = await memberWorkspaceId(session.userId, wantedWs);
+        if (!memberWs) {
           return { ok: false, reason: "no_user_repo", price: null };
         }
         const id = crypto.randomUUID();
@@ -1867,14 +1884,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
            VALUES (?, ?, ?, 'document_creation', ?, '[]', ?, ?)`,
         ).bind(id, `# ${title}\n\n${content}`,
           JSON.stringify(["document_creation", verdict.kind]),
-          Date.now(), member.workspace_id, session.userId).run();
+          Date.now(), memberWs, session.userId).run();
         await writeEvent(session.userId, session.userId,
-          member.workspace_id, "document_created", {
+          memberWs, "document_created", {
             entry_id: id, kind: verdict.kind, title, price: null,
           });
         return {
           ok: true, id, kind: verdict.kind, kind_zh: verdict.kind_zh,
-          tier: verdict.tier, workspace_id: member.workspace_id,
+          tier: verdict.tier, workspace_id: memberWs,
           stored_in: "user_repo", price: null, purchasable: false,
         };
       },
@@ -1926,15 +1943,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           return { ok: false, reason: "content_too_large", price: null };
         }
         const wantedWs = str(args[3], 120);
-        const member = await db.prepare(
-          wantedWs
-            ? `SELECT workspace_id FROM memberships
-                WHERE user_id = ? AND workspace_id = ?`
-            : `SELECT workspace_id FROM memberships
-                WHERE user_id = ? ORDER BY workspace_id LIMIT 1`,
-        ).bind(session.userId, ...(wantedWs ? [wantedWs] : []))
-          .first<{ workspace_id: string }>();
-        if (!member) {
+        const memberWs = await memberWorkspaceId(session.userId, wantedWs);
+        if (!memberWs) {
           return { ok: false, reason: "no_user_repo", price: null };
         }
         const id = crypto.randomUUID();
@@ -1946,14 +1956,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
            VALUES (?, ?, ?, 'dev_assistant', ?, '[]', ?, ?)`,
         ).bind(id, `# ${title}\n\n${content}`,
           JSON.stringify(["dev_assistant", "code", verdict.kind]),
-          Date.now(), member.workspace_id, session.userId).run();
+          Date.now(), memberWs, session.userId).run();
         await writeEvent(session.userId, session.userId,
-          member.workspace_id, "code_created", {
+          memberWs, "code_created", {
             entry_id: id, kind: verdict.kind, title, price: null,
           });
         return {
           ok: true, id, kind: verdict.kind, kind_zh: verdict.kind_zh,
-          tier: verdict.tier, workspace_id: member.workspace_id,
+          tier: verdict.tier, workspace_id: memberWs,
           stored_in: "user_repo", price: null, purchasable: false,
         };
       },
@@ -1988,15 +1998,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           return { ok: false, reason: "content_too_large", price: null };
         }
         const wantedWs = str(args[3], 120);
-        const member = await db.prepare(
-          wantedWs
-            ? `SELECT workspace_id FROM memberships
-                WHERE user_id = ? AND workspace_id = ?`
-            : `SELECT workspace_id FROM memberships
-                WHERE user_id = ? ORDER BY workspace_id LIMIT 1`,
-        ).bind(session.userId, ...(wantedWs ? [wantedWs] : []))
-          .first<{ workspace_id: string }>();
-        if (!member) {
+        const memberWs = await memberWorkspaceId(session.userId, wantedWs);
+        if (!memberWs) {
           return { ok: false, reason: "no_user_repo", price: null };
         }
         const id = crypto.randomUUID();
@@ -2008,14 +2011,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
            VALUES (?, ?, ?, 'design_creation', ?, '[]', ?, ?)`,
         ).bind(id, `# ${title}\n\n${content}`,
           JSON.stringify(["design_creation", verdict.kind, "page"]),
-          Date.now(), member.workspace_id, session.userId).run();
+          Date.now(), memberWs, session.userId).run();
         await writeEvent(session.userId, session.userId,
-          member.workspace_id, "design_created", {
+          memberWs, "design_created", {
             entry_id: id, kind: verdict.kind, title, price: null,
           });
         return {
           ok: true, id, kind: verdict.kind, kind_zh: verdict.kind_zh,
-          tier: verdict.tier, workspace_id: member.workspace_id,
+          tier: verdict.tier, workspace_id: memberWs,
           stored_in: "user_repo", price: null, purchasable: false,
         };
       },
@@ -2049,15 +2052,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           return { ok: false, reason: "content_too_large", price: null };
         }
         const wantedWs = str(args[3], 120);
-        const member = await db.prepare(
-          wantedWs
-            ? `SELECT workspace_id FROM memberships
-                WHERE user_id = ? AND workspace_id = ?`
-            : `SELECT workspace_id FROM memberships
-                WHERE user_id = ? ORDER BY workspace_id LIMIT 1`,
-        ).bind(session.userId, ...(wantedWs ? [wantedWs] : []))
-          .first<{ workspace_id: string }>();
-        if (!member) {
+        const memberWs = await memberWorkspaceId(session.userId, wantedWs);
+        if (!memberWs) {
           return { ok: false, reason: "no_user_repo", price: null };
         }
         const id = crypto.randomUUID();
@@ -2069,14 +2065,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
            VALUES (?, ?, ?, 'image_creation', ?, '[]', ?, ?)`,
         ).bind(id, `# ${title}\n\n${content}`,
           JSON.stringify(["image_creation", verdict.kind, "image"]),
-          Date.now(), member.workspace_id, session.userId).run();
+          Date.now(), memberWs, session.userId).run();
         await writeEvent(session.userId, session.userId,
-          member.workspace_id, "image_created", {
+          memberWs, "image_created", {
             entry_id: id, kind: verdict.kind, title, price: null,
           });
         return {
           ok: true, id, kind: verdict.kind, kind_zh: verdict.kind_zh,
-          tier: verdict.tier, workspace_id: member.workspace_id,
+          tier: verdict.tier, workspace_id: memberWs,
           stored_in: "user_repo", price: null, purchasable: false,
         };
       },

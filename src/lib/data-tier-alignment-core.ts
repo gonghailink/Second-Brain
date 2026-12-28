@@ -41,7 +41,13 @@ export function alignDataTier(input: unknown = {}) {
   const snap = ownSnap(input);
   if (!snap) return { ok: false as const, reason: "invalid_tier_alignment_input", sellable: 0 as const };
   const four = snap.four_tier;
-  if (typeof four !== "string" || !(four in PACKAGE_FOUR_TIER_FEATURES)) {
+  // Own-key gate only: `in` would let prototype names
+  // ("toString"/"constructor"/"__proto__") impersonate a tier
+  // and then blow up on features.includes — fail closed named.
+  if (
+    typeof four !== "string" ||
+    !Object.prototype.hasOwnProperty.call(PACKAGE_FOUR_TIER_FEATURES, four)
+  ) {
     return { ok: false as const, reason: "unknown_four_tier", sellable: 0 as const };
   }
   const tier = four as PackageFourTierName;

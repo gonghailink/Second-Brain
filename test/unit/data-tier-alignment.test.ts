@@ -30,4 +30,14 @@ describe("data tier alignment T4", () => {
     expect(alignDataTier(evil).ok).toBe(false);
     expect(calls).toBe(0);
   });
+  it("prototype names cannot impersonate a tier, never throws", () => {
+    for (const name of ["toString", "constructor", "__proto__", "hasOwnProperty", "valueOf"]) {
+      const r = alignDataTier({ four_tier: name });
+      expect(r.ok).toBe(false);
+      expect(!r.ok && r.reason).toBe("unknown_four_tier");
+      expect(r.sellable).toBe(0);
+    }
+    // Real tiers still align after the own-key gate.
+    expect(alignDataTier({ four_tier: "advanced" }).ok).toBe(true);
+  });
 });

@@ -31,7 +31,10 @@ const STATE_ZH = { active: "生效中", expired: "已到期", revoked: "已回�
 // a polluted row outside that shape must not crash the face
 // (null payload TypeError, huge expiry RangeError in the
 // summary) or fake a permanent grant (string expiry read as
-// no expiry). Null/absent expiry stays a permanent grant.
+// no expiry). The only data-pack grant producer (paid
+// fulfilment plan) always writes a numeric expires_at, so
+// a null/absent/far-future expiry grant is polluted:
+// verdict "invalid", skipped here, never permanent.
 const MAX_PAYLOAD_CHARS = 16 * 1024;
 const DATE_MAX_MS = 8640000000000000;
 
@@ -109,7 +112,7 @@ export async function planDataCenterFace(
     if (!pack || seen.has(pack)) continue;
     seen.add(pack);
     const v = dataPackGrantVerdict(payload, nowMs);
-    if (v.state === "none") continue;
+    if (v.state === "none" || v.state === "invalid") continue;
     packs.push({
       pack,
       state: v.state,

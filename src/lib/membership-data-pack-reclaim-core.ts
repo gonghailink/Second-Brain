@@ -11,10 +11,12 @@
 // notification ack ledger real read state; a renewal moves
 // expiry, so a later reclaim is a fresh id. price=null,
 // sellable=0: reclaim + notify only, no charge, no auto-renew.
+import { hasLoneSurrogate } from "../text/chunk";
 import {
   dataPackFeature,
   dataPackGrantVerdict,
   packKeyOfSku,
+  validDataPackEpochMs,
 } from "./membership-data-pack-grant-core";
 
 export type DataPackReclaimPlan = {
@@ -31,7 +33,7 @@ export function planDataPackReclaims(
   rows: Array<Record<string, unknown>>,
   nowMs: number,
 ): DataPackReclaimPlan[] {
-  if (!Array.isArray(rows) || !Number.isFinite(nowMs) || nowMs <= 0)
+  if (!Array.isArray(rows) || !validDataPackEpochMs(nowMs))
     return [];
   const latest = new Map<string, Record<string, unknown>>();
   for (const row of rows) {
@@ -52,7 +54,12 @@ export function planDataPackReclaims(
       pack,
       feature: dataPackFeature(pack),
       expires_at: v.expires_at,
+      // Producer order ids are short clean strings; a polluted
+      // unbounded / lone-surrogate id is dropped, never echoed
+      // into the revoke payload and account ledger.
       order_id: typeof row.order_id === "string" && row.order_id
+          && row.order_id.length <= 128
+          && !hasLoneSurrogate(row.order_id)
         ? row.order_id : null,
       notification_id: `data-pack-reclaimed:${pack}:${v.expires_at}`,
       summary_zh: `数据包「${pack}」已到期回收（到期 ${expiresIso.slice(0, 10)}），续购可恢复`,
@@ -70,13 +77,23 @@ export function dataPackReclaimNotice(
   payload: Record<string, unknown>,
   createdAt: number,
 ) {
-  if (payload.source !== "data_pack_expired_reclaim" ||
+  // Producer shape only: the sweep writes notification_id
+  // deterministically from (pack, reclaimed expiry) at a
+  // created_at at/after that expiry. A polluted row with an
+  // arbitrary/unbounded id, an extreme finite expiry (which
+  // crashed toISOString), a future expiry impersonating a
+  // reclaim that never happened, or a garbage created_at is
+  // not a producer notice — null, never an invented one.
+  if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+      payload.source !== "data_pack_expired_reclaim" ||
       payload.action !== "revoke" ||
-      typeof payload.notification_id !== "string" ||
       typeof payload.pack !== "string" ||
       !packKeyOfSku("pack:" + payload.pack) ||
-      typeof payload.reclaimed_expires_at !== "number" ||
-      !Number.isFinite(payload.reclaimed_expires_at))
+      !validDataPackEpochMs(payload.reclaimed_expires_at) ||
+      !validDataPackEpochMs(createdAt) ||
+      payload.reclaimed_expires_at > createdAt + 60_000 ||
+      payload.notification_id !==
+        `data-pack-reclaimed:${payload.pack}:${payload.reclaimed_expires_at}`)
     return null;
   const pack = payload.pack;
   const expiresIso = new Date(payload.reclaimed_expires_at).toISOString();

@@ -10,6 +10,25 @@
 export const DATA_PACK_FEATURE_PREFIX = "data_pack:";
 const PACK_KEY_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
+// Stored-row horizon: one grant term is at most 12 months and
+// renewals stack from the live expiry, so a producer expiry
+// can legitimately sit years out — but not centuries. A
+// polluted row (old writer, hand-edited DB) with a year-9999
+// or missing expiry used to read "active" forever in can_use
+// and a renewal extended from that fake expiry. Ten years of
+// stacked max terms is the generous producer bound; beyond
+// it the row is not producer-shaped and fails closed.
+export const DATA_PACK_MAX_HORIZON_MS = 10 * 366 * 86_400_000;
+// Largest epoch ms still inside the 4-digit-year ISO range
+// every face formats with toISOString (which throws beyond
+// the Date range on extreme finite polluted values).
+export const DATA_PACK_MAX_EPOCH_MS = 253_402_300_799_999;
+
+export function validDataPackEpochMs(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v)
+    && v > 0 && v <= DATA_PACK_MAX_EPOCH_MS;
+}
+
 export function dataPackFeature(pack: string): string {
   return DATA_PACK_FEATURE_PREFIX + pack;
 }
@@ -57,16 +76,24 @@ export function planDataPackGrant(input: {
   if (!Number.isSafeInteger(term) || (term as number) < 1 || (term as number) > 12) {
     return { ok: false, reason: "term_months_invalid" };
   }
-  if (!Number.isFinite(input.nowMs) || input.nowMs <= 0) {
+  if (!validDataPackEpochMs(input.nowMs)) {
     return { ok: false, reason: "now_invalid" };
   }
+  // Extend only a producer-shaped live expiry; a polluted
+  // far-future existing expiry is ignored (fresh term from
+  // now) rather than extended into a near-permanent grant,
+  // and never blocks a paid fulfilment either.
   const existing =
-    typeof input.existingExpiresAt === "number" &&
-    Number.isFinite(input.existingExpiresAt) &&
-    input.existingExpiresAt > input.nowMs
+    validDataPackEpochMs(input.existingExpiresAt) &&
+    input.existingExpiresAt > input.nowMs &&
+    input.existingExpiresAt <= input.nowMs + DATA_PACK_MAX_HORIZON_MS
       ? input.existingExpiresAt
       : null;
   const starts = existing ?? input.nowMs;
+  const expires = addMonthsUtc(starts, term as number);
+  if (!validDataPackEpochMs(expires) || expires <= starts) {
+    return { ok: false, reason: "now_invalid" };
+  }
   return {
     ok: true,
     pack,
@@ -74,22 +101,35 @@ export function planDataPackGrant(input: {
     term_months: term as number,
     configured_monthly_cents: cents as number,
     starts_at: starts,
-    expires_at: addMonthsUtc(starts, term as number),
+    expires_at: expires,
     extends_existing: existing !== null,
   };
 }
 
-/** Expiry reclaim verdict over the latest entitlement row. */
+/** Expiry reclaim verdict over the latest entitlement row.
+ * A producer grant always carries a numeric expires_at
+ * within the stacked-term horizon; a grant row without one
+ * (null/string/extreme/far-future) is polluted, not a
+ * permanent grant — "invalid" fails closed in can_use and
+ * never reclaims (no revoke row invented for garbage). */
 export function dataPackGrantVerdict(
   latest: { action?: unknown; expires_at?: unknown } | null,
   nowMs: number,
-): { state: "none" | "active" | "expired" | "revoked"; expires_at: number | null } {
-  if (!latest) return { state: "none", expires_at: null };
+): {
+  state: "none" | "active" | "expired" | "revoked" | "invalid";
+  expires_at: number | null;
+} {
+  if (!latest || typeof latest !== "object") {
+    return { state: "none", expires_at: null };
+  }
   if (latest.action !== "grant") return { state: "revoked", expires_at: null };
-  const exp =
-    typeof latest.expires_at === "number" && Number.isFinite(latest.expires_at)
-      ? latest.expires_at
-      : null;
-  if (exp !== null && exp <= nowMs) return { state: "expired", expires_at: exp };
+  if (!validDataPackEpochMs(nowMs) || !validDataPackEpochMs(latest.expires_at)) {
+    return { state: "invalid", expires_at: null };
+  }
+  const exp = latest.expires_at;
+  if (exp > nowMs + DATA_PACK_MAX_HORIZON_MS) {
+    return { state: "invalid", expires_at: null };
+  }
+  if (exp <= nowMs) return { state: "expired", expires_at: exp };
   return { state: "active", expires_at: exp };
 }

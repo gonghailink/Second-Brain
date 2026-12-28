@@ -95,15 +95,20 @@ describe("data center cockpit face", () => {
     const r: any = await planDataCenterFace(dbOf(ledger(), grants) as any,
       { userId: "u1", role: "member" }, undefined, NOW);
     expect(r.ok).toBe(true);
+    // Null-expiry "perm" grant is polluted (the paid-plan
+    // producer always writes numeric expires_at): invalid,
+    // skipped, never a permanent grant.
     expect(r.packs.map((p: any) => [p.pack, p.state])).toEqual([
-      ["energy", "active"], ["perm", "active"],
+      ["energy", "active"],
     ]);
-    expect(r.summary_zh).toContain("生效中2个");
+    expect(r.summary_zh).toContain("生效中1个");
     expect(JSON.stringify(r)).not.toContain("�");
     const nanClock: any = await planDataCenterFace(
       dbOf(ledger(), [grant("energy", "grant", Date.parse("2028-01-01T00:00:00Z"), 300)]) as any,
       { userId: "u1", role: "member" }, undefined, NaN);
     expect(nanClock.ok).toBe(true);
+    // Face sanitizes a garbage clock to Date.now(); the
+    // 2028 grant is then honestly active.
     expect(nanClock.packs[0].state).toBe("active");
     const badId: any = await planDataCenterFace(dbOf(ledger(), []) as any,
       { userId: "u\ud800", role: "member" }, undefined, NOW);

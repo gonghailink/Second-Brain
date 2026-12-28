@@ -52,6 +52,7 @@ export function planPackageFinalAcceptance() {
     terms: term.terms,
     pending: ["final_price", "payment_opening", "deployment"] as const,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }

@@ -57,6 +57,7 @@ export function planPackageScreenshotPrep(input: PackageScreenshotPrepInput = {}
         `--viewport=${s.viewport} --theme=${theme} --wait='${wait}' ` +
         `--script="document.getElementById('${s.anchor_id}').scrollIntoView()"`,
       price: null,
+      sellable: 0 as const,
       purchasable: false as const,
     }));
   return {
@@ -67,6 +68,7 @@ export function planPackageScreenshotPrep(input: PackageScreenshotPrepInput = {}
     screenshot_taken: false as const,
     deployed: false as const,
     price: null,
+    sellable: 0 as const,
     purchasable: false as const,
   };
 }

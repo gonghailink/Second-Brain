@@ -53,6 +53,7 @@ export function evaluatePackageCopyAcceptance(page: unknown, table: unknown, acc
     checks,
     cost_exposed: false,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }

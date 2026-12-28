@@ -46,6 +46,7 @@ export function planPackageRecord() {
     checks,
     cost_exposed: false,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }

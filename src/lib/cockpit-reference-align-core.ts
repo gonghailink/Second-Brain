@@ -7,23 +7,57 @@
 // and right marketplace + stores panels as in-face button
 // columns, dark glass thin-cyan-border panels, colorful
 // hologram background (never monochrome). Pure config core.
-// price=null, not deployed.
+// price=null, sellable=0, not deployed.
+
+// Own-face snapshot: only own enumerable data properties count
+// as declared options. Inherited/hidden density/motion/width
+// read absent (never impersonate a declared option), accessors
+// are never invoked, and ghost/symbol keys reject the whole
+// input by name.
+const ALIGN_OPTION_KEYS = new Set([
+  "density", "motion", "reducedMotion", "viewportWidth",
+]);
+function snapshotAlignOpts(opts: unknown):
+  | { ok: true; values: Record<string, unknown> }
+  | { ok: false } {
+  if (opts === undefined) return { ok: true, values: Object.create(null) };
+  if (typeof opts !== "object" || opts === null || Array.isArray(opts))
+    return { ok: false };
+  const values: Record<string, unknown> = Object.create(null);
+  for (const key of Reflect.ownKeys(opts)) {
+    if (typeof key !== "string" || !ALIGN_OPTION_KEYS.has(key))
+      return { ok: false }; // ghost / symbol key
+    const desc = Object.getOwnPropertyDescriptor(opts, key);
+    if (!desc) continue;
+    if (!desc.enumerable) continue; // hidden reads absent
+    if (!("value" in desc)) return { ok: false }; // accessor
+    if (desc.value !== undefined) values[key] = desc.value;
+  }
+  return { ok: true, values };
+}
+
 export function planCockpitReferenceAlign(opts: {
   density?: "luxury" | "basic"; motion?: boolean; reducedMotion?: boolean;
   viewportWidth?: number;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = snapshotAlignOpts(opts);
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_reference_align_input",
+      price: null, sellable: 0 as const };
+  const o = snap.values;
+  const density = o.density ?? "luxury";
   if (density !== "luxury" && density !== "basic")
-    return { ok: false as const, reason: "unknown_density", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
-    return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
-    return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
-  const w = opts.viewportWidth ?? 1440;
+    return { ok: false as const, reason: "unknown_density", price: null, sellable: 0 as const };
+  if (o.motion !== undefined && typeof o.motion !== "boolean")
+    return { ok: false as const, reason: "motion_must_be_boolean", price: null, sellable: 0 as const };
+  if (o.reducedMotion !== undefined && typeof o.reducedMotion !== "boolean")
+    return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null, sellable: 0 as const };
+  const w = (o.viewportWidth as number | undefined) ?? 1440;
   if (typeof w !== "number" || !Number.isFinite(w) || w < 280 || w > 7680)
-    return { ok: false as const, reason: "viewport_width_out_of_range", price: null };
+    return { ok: false as const, reason: "viewport_width_out_of_range", price: null, sellable: 0 as const };
   const luxury = density === "luxury";
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+  const motionEnabled = ((o.motion as boolean | undefined) ?? true) &&
+    !((o.reducedMotion as boolean | undefined) ?? false);
   const narrow = w < 768;
   return {
     ok: true as const,
@@ -243,6 +277,6 @@ export function planCockpitReferenceAlign(opts: {
     motion_enabled: motionEnabled,
     asset_source: "procedural" as const, external_assets: [] as string[],
     summary_zh: `照参考图对齐 · ${luxury ? "奢侈" : "基础"} · 顶中标题搜索 · 中央发光大脑 · 无图谱翼 · 玻璃侧边栏点击收张 · 绚丽多彩`,
-    price: null, purchasable: false,
+    price: null, purchasable: false, sellable: 0 as const,
   };
 }

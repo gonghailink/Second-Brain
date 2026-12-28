@@ -19,7 +19,7 @@ describe("cockpit-extend-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentExtendSubscriptionClaim();
     expect(validateExtendSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(extendSubscriptionLayout(c)).toHaveLength(4);
     expect(extendSubscriptionSummary(c)).toContain("无订阅可延长");

@@ -76,6 +76,20 @@ function storedLabel(v: unknown, max: number): string {
   const t = v.trim();
   return t.length > 0 && t.length <= max && !hasLoneSurrogate(t) ? t : "";
 }
+// Own-enumerable snapshot, read once: an inherited or
+// hidden role:"admin" must not impersonate an admin session
+// nobody authenticated (this face serves every member's
+// switch rows and pricing/numeric change reasons), and
+// accessor properties are never invoked.
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return undefined;
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v) ? v : null;
+}
 function storedReason(v: unknown): string | null {
   if (typeof v !== "string") return null;
   const t = sliceWholeChars(stripLoneSurrogates(v), 500);
@@ -96,10 +110,15 @@ export async function planAdminAuditFace(
   session: { userId: string; role: string },
   limitRaw?: number,
 ) {
-  if (session.role !== "admin") {
+  const snap = {
+    userId: cleanCode(ownData(session, "userId"), 128),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+  if (snap.role !== "admin" || !snap.userId) {
     return { ok: false as const, reason: "admin_only", price: null };
   }
   const limit = Math.min(200, Math.max(1, Math.floor(limitRaw ?? 50) || 50));
+  const nowMs = Date.now();
   const rows: AuditRow[] = [];
   const corrupt: string[] = [];
 
@@ -111,9 +130,11 @@ export async function planAdminAuditFace(
         `SELECT actor_id, target_user_id, event, payload, created_at
            FROM admin_events
           WHERE event IN (${SWITCH_EVENTS.map(() => "?").join(",")})
+            AND created_at > 0 AND created_at <= ?
+            AND length(payload) BETWEEN 1 AND 16384
           ORDER BY created_at DESC, rowid DESC LIMIT ?`,
       )
-      .bind(...SWITCH_EVENTS, limit)
+      .bind(...SWITCH_EVENTS, nowMs + 60_000, limit)
       .all<{ actor_id: string; target_user_id: string; event: string; payload: string; created_at: number }>()
       .then((r) => r.results ?? []),
   ]);
@@ -134,28 +155,31 @@ export async function planAdminAuditFace(
     summary_zh: `价格 ${a.field} ${a.old_value ?? "待定"} 改为 ${a.new_value ?? "待定"}，理由：${a.reason}`,
   });
 
-  const nowMs = Date.now();
   for (const r of switchRows) {
-    if (!(SWITCH_EVENTS as readonly string[]).includes(r.event)) continue;
-    const actor = storedActor(r.actor_id);
+    const event = ownData(r, "event");
+    if (typeof event !== "string" ||
+        !(SWITCH_EVENTS as readonly string[]).includes(event)) continue;
+    const actor = storedActor(ownData(r, "actor_id"));
     if (!actor) continue;
     // Producer stamps Date.now(); a future stamp (beyond a
     // minute of clock skew) is not a change that happened.
-    if (!Number.isFinite(r.created_at) || r.created_at <= 0 ||
-        r.created_at > nowMs + 60_000) continue;
-    if (typeof r.payload !== "string" || r.payload.length > 16_384) continue;
+    const createdAt = ownData(r, "created_at");
+    if (typeof createdAt !== "number" || !Number.isFinite(createdAt) ||
+        createdAt <= 0 || createdAt > nowMs + 60_000) continue;
+    const payloadRaw = ownData(r, "payload");
+    if (typeof payloadRaw !== "string" || payloadRaw.length > 16_384) continue;
     let payload: Record<string, unknown> = {};
-    try { payload = JSON.parse(r.payload) ?? {}; } catch { continue; }
+    try { payload = JSON.parse(payloadRaw) ?? {}; } catch { continue; }
     if (typeof payload !== "object" || Array.isArray(payload)) continue;
-    const feature = storedLabel(payload.feature, 128);
-    const action = storedLabel(payload.action, 64);
-    const target = storedLabel(r.target_user_id, 128);
+    const feature = storedLabel(ownData(payload, "feature"), 128);
+    const action = storedLabel(ownData(payload, "action"), 64);
+    const target = storedLabel(ownData(r, "target_user_id"), 128);
     rows.push({
       kind: "switch", kind_zh: KIND_ZH.switch, actor,
-      field: feature || r.event,
-      old_value: null, new_value: null, at_ms: r.created_at,
-      reason: storedReason(payload.reason),
-      summary_zh: switchSummary(r.event, feature, action, target),
+      field: feature || event,
+      old_value: null, new_value: null, at_ms: createdAt,
+      reason: storedReason(ownData(payload, "reason")),
+      summary_zh: switchSummary(event, feature, action, target),
     });
   }
 

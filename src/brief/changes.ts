@@ -119,9 +119,26 @@ export function safeClient(rawClient: unknown, cfg: Readonly<Config>): string | 
   return result.hold ? null : name;
 }
 
-function parsePayload(raw: string): Record<string, unknown> {
+export function storedChangePayload(raw: string): Record<string, unknown> {
   // body124: never parse an unbounded stored payload whole.
   if (typeof raw !== "string" || raw.length > 16_384) return {};
+  // Brain208: the 16Ki cap bounds bytes, not nesting -- a polluted payload
+  // nested thousands deep in an unknown field reached JSON.parse whole,
+  // though classify only reads shallow fields (client/reasons/status/
+  // trash/flags, ~2 deep). Scan bracket depth outside strings first;
+  // over-deep reads as no payload, exactly like a corrupt column.
+  let depth = 0; let inString = false; let escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") { if (++depth > 32) return {}; }
+    else if (ch === "}" || ch === "]") depth--;
+  }
   try {
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
@@ -203,7 +220,7 @@ function classify(row: RawRow, identity: Identity, cfg: Readonly<Config>): Class
   const actorId = storedChangeId(row.actor_id);
   if (!entryId || !eventId || !actorId) return null;
   if (!Number.isSafeInteger(row.created_at) || row.created_at <= 0) return null;
-  const payload = parsePayload(row.payload);
+  const payload = storedChangePayload(row.payload);
   const client = safeClient(payload.client, cfg);
   // Mirrors trash-list.ts's trashRestoreClauseFor / Q10: admin, their own personal workspace, or
   // the row's own author -- "held" being visible workspace-wide (the outer actor/author OR below)

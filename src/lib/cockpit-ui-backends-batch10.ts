@@ -320,14 +320,11 @@ type EventRow = {
 };
 
 function parsePayload(raw: string): Record<string, unknown> {
-  try {
-    const v = JSON.parse(raw) as unknown;
-    return v && typeof v === "object" && !Array.isArray(v)
-      ? (v as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
+  // Bounded producer-shape parse (same face as latestTrial):
+  // an oversized polluted payload must not be parsed whole on
+  // every entitlement/shop/device/source/storage read, and a
+  // non-object payload reads {} instead of being cast through.
+  return parseStoredPayload(raw) ?? {};
 }
 
 type EntitlementLatest = { row: EventRow; payload: Record<string, unknown> } | null;
@@ -432,20 +429,32 @@ function canUseVerdict(
       reason: "switch_off", price: null,
     };
   }
+  // Producer expires_at is finite epoch ms or null (no expiry).
+  // A polluted string/Infinity/negative value used to read as
+  // null-or-forever and grant permanently; only null/absent
+  // means no expiry, anything else malformed voids the grant.
+  const rawExpiry = latest?.payload.expires_at;
   const expiresAt =
-    typeof latest?.payload.expires_at === "number"
-      ? latest.payload.expires_at
+    typeof rawExpiry === "number" && Number.isFinite(rawExpiry) &&
+    rawExpiry > 0
+      ? rawExpiry
       : null;
+  const expiryMalformed =
+    rawExpiry !== null && rawExpiry !== undefined && expiresAt === null;
   if (
-    latest?.payload.action === "grant" &&
+    latest?.payload.action === "grant" && !expiryMalformed &&
     (expiresAt === null || expiresAt > Date.now())
   ) {
+    const rawQuota = latest.payload.quota;
     return {
       allowed: true,
       feature,
       tier: "advanced_entitlement",
       expires_at: expiresAt,
-      quota: latest.payload.quota ?? null,
+      quota: typeof rawQuota === "number" && Number.isFinite(rawQuota) &&
+        rawQuota >= 0
+        ? Math.floor(rawQuota)
+        : null,
       price: null,
     };
   }
@@ -814,7 +823,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const connected = new Set<string>();
         for (const r of rows.results ?? []) {
           const id = parsePayload(r.payload)["device_id"];
-          if (typeof id === "string" && id) connected.add(id);
+          if (typeof id === "string" && id && id.length <= 80 &&
+              !hasLoneSurrogate(id)) connected.add(id);
         }
         const decision = decideIotDeviceConnect({
           role: session.role, entitlements,
@@ -880,6 +890,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         for (const r of rows.results ?? []) {
           const pl = parsePayload(r.payload);
           if (typeof pl["source_id"] === "string" && pl["source_id"] &&
+              pl["source_id"].length <= 80 &&
+              !hasLoneSurrogate(pl["source_id"]) &&
               (pl["source_kind"] === "own" || pl["source_kind"] === "platform")) {
             selected.add(`${pl["source_kind"]}:${pl["source_id"]}`);
           }
@@ -1299,6 +1311,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             const trialRow = current === "advanced" ? await latestTrial(session.userId) : null;
             const trialLive = trialRow !== null &&
               typeof trialRow.payload.expires_at === "number" &&
+              Number.isFinite(trialRow.payload.expires_at) &&
               trialRow.payload.expires_at > Date.now();
             if (trialLive) {
               const prior = trialRow.payload.prior_tier;

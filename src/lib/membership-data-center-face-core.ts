@@ -46,20 +46,48 @@ function storedAccountId(value: unknown): string | null {
     : null;
 }
 
+// Own-enumerable snapshot, read once: an inherited
+// role:"admin" / userId must not impersonate an admin
+// session nobody authenticated (admin audits any target
+// and buys as superset), accessor properties are never
+// invoked (a flipping getter could pass the gate and
+// vanish at dispatch).
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    return undefined;
+  }
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v)
+    ? v : null;
+}
+function snapshotSession(
+  session: { userId: string; role: string } | null | undefined,
+) {
+  return {
+    userId: storedAccountId(ownData(session, "userId")),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+}
+
 export async function planDataCenterFace(
   db: DataCenterDb,
   session: { userId: string; role: string },
   targetUserId?: string,
   nowMs: number = Date.now(),
 ) {
-  const accountId = storedAccountId(targetUserId || session.userId);
+  const snap = snapshotSession(session);
+  const accountId = storedAccountId(targetUserId || snap.userId);
   if (accountId === null) {
     return { ok: false as const, reason: "account_id_invalid", price: null };
   }
   if (!Number.isFinite(nowMs) || nowMs <= 0 || nowMs > DATE_MAX_MS) {
     nowMs = Date.now();
   }
-  if (session.role !== "admin" && accountId !== session.userId) {
+  if (snap.role !== "admin" && accountId !== snap.userId) {
     return { ok: false as const, reason: "cannot_read_other_user", price: null };
   }
   // Latest row per data_pack feature, newest first (rowid
@@ -76,22 +104,25 @@ export async function planDataCenterFace(
            ) AS rn
              FROM admin_events
             WHERE target_user_id = ? AND event = 'membership_entitlement_set'
+              AND created_at > 0 AND created_at <= ?
+              AND length(payload) BETWEEN 1 AND 16384
               AND CASE WHEN json_valid(payload)
                        THEN json_extract(payload, '$.feature') END LIKE 'data_pack:%'
          ) WHERE rn = 1
          ORDER BY created_at DESC LIMIT 200`,
       )
-      .bind(accountId)
+      .bind(accountId, nowMs + 60000)
       .all<{ payload: string; created_at: number }>()
   ).results;
   const seen = new Set<string>();
   const packs = [];
   for (const row of Array.isArray(rows) ? rows : []) {
-    if (!row || typeof row.payload !== "string"
-      || row.payload.length > MAX_PAYLOAD_CHARS) continue;
+    const rawPayload = ownData(row, "payload");
+    if (typeof rawPayload !== "string"
+      || rawPayload.length > MAX_PAYLOAD_CHARS) continue;
     let payload: Record<string, unknown>;
     try {
-      payload = JSON.parse(row.payload);
+      payload = JSON.parse(rawPayload);
     } catch {
       continue;
     }
@@ -136,17 +167,19 @@ export async function planDataCenterFace(
     .sort((a, b) => a - b)[0] ?? null;
 
   const record: any = await planAccountRecordFace(
-    db as never, session, targetUserId, new Date(nowMs).toISOString());
+    db as never,
+    { userId: snap.userId ?? "", role: snap.role ?? "" },
+    targetUserId, new Date(nowMs).toISOString());
   const summary = record.ok ? record.summary : null;
   const tier = summary
     ? (summary.tier_effective_now ?? summary.tier)
     : null;
-  const isAdmin = session.role === "admin";
+  const isAdmin = snap.role === "admin";
   const canBuy = isAdmin ? true : tier === null ? null : tier !== "free";
   return {
     ok: true as const,
     account_id: accountId,
-    scope: isAdmin && accountId !== session.userId ? "admin_panel" : "session_user",
+    scope: isAdmin && accountId !== snap.userId ? "admin_panel" : "session_user",
     current_tier: tier,
     current_tier_zh: record.ok ? record.current_tier_zh : "档位未知",
     can_buy_packs: canBuy,

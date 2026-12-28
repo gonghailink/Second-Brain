@@ -47,3 +47,8 @@
   - tsc 复红：typecheck 清红到 0 后新面叠加复红（CMD024 清 18 红、CMD027 冻结清红），清红优先于叠新面是本方式的现行约束，未闭合前不说已根治。
   - 首 tick 未证：统一单 cron 落仓后 2026-12-28 17:13 首个 schedule 运行未出现（17:52 复查运行总数 0），自动首跑未证，不手动冒充。
   - 真数未翻：sellable=0、三锁 0/19、备份四证 0/4、embedding DEGRADED、书办 268 未闭合。工作方式稳定运转不等于产品真数翻动，两本账分开记。
+
+## CMD029 补漏指针（2026-12-28）
+
+- Wiki 摘要落仓件：主仓 `mesh/design/triad-adaptive-work-method-wiki-summary-20261228.md`（与本地 wiki 件逐字同版，1841B，md5 9432a746f820aade6e08ceea8dac08e6），主席席可回读；与本正本、私仓 `seat-baseline/triad/README.md` 三处互指。
+- 四处漏项施工记录（零件登记册扩册/心跳哨具名退役/补给哨等牌/主席形态逐件清单与两席对照/wiki-records 两件入册）：主仓 `mesh/design/triad-omissions-cmd029-20261228.md`。

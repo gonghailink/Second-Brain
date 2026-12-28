@@ -34,6 +34,18 @@ function str(v: unknown, max = 80): string {
   if (typeof v !== "string" || hasLoneSurrogate(v)) return "";
   return sliceWholeChars(v.trim(), max);
 }
+// Identity args are never truncated: str() caps by slicing, so an
+// overlong channel/group/order/user/workspace id used to be cut to
+// its prefix and then pass ID_RE / membership / self checks as a
+// different object (prefix collision — the admin_action target
+// face already refuses this shape). Overlong or lone-surrogate
+// identity reads as absent and the caller refuses; names and free
+// text keep the slicing str() above.
+function idStr(v: unknown, max: number): string {
+  if (typeof v !== "string" || hasLoneSurrogate(v)) return "";
+  const t = v.trim();
+  return t.length <= max ? t : "";
+}
 function clamp(v: unknown, def: number, max: number): number {
   const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : def;
   return Math.min(Math.max(n, 1), max);
@@ -159,7 +171,7 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
 
   async function readOwnEntry(...args: unknown[]) {
     const { session } = ctxOf(args);
-    const id = str(args[0], 120);
+    const id = idStr(args[0], 120);
     if (!id) return { ok: false, reason: "invalid_id", price: null };
     const row = await db
       .prepare(
@@ -194,7 +206,7 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
   const collabWrite = (event: string, needText: boolean) =>
     async (...args: unknown[]) => {
       const { session } = ctxOf(args);
-      const channelId = str(args[0]);
+      const channelId = idStr(args[0], 80);
       if (!ID_RE.test(channelId)) {
         return { ok: false, reason: "invalid_channel_id", price: null };
       }
@@ -260,9 +272,9 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
       const { session } = ctxOf(args);
       const gate = await matrixGate(session);
       if (gate) return gate;
-      const groupId = str(args[0]);
+      const groupId = idStr(args[0], 80);
       if (!ID_RE.test(groupId)) return { ok: false, reason: "invalid_group_id", price: null };
-      const target = str(args[1], 120);
+      const target = idStr(args[1], 120);
       if (needTarget && !target) return { ok: false, reason: "invalid_target", price: null };
       const text = str(args[1], 500);
       if (needText && !text) return { ok: false, reason: "empty_text", price: null };
@@ -281,7 +293,7 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
       if (adminOnly && session.role !== "admin") {
         return { ok: false, reason: "admin_only", price: null };
       }
-      const orderId = str(args[0]);
+      const orderId = idStr(args[0], 80);
       if (!ID_RE.test(orderId)) return { ok: false, reason: "invalid_order_id", price: null };
       const latest = await latestLedger("erp_order_", "order_id", orderId);
       if (!latest) return { ok: false, reason: "order_not_found", price: null };
@@ -351,7 +363,7 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
       },
       authorize: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const column = str(args[0]);
+        const column = idStr(args[0], 80);
         if (!UI_COLUMNS.includes(column)) {
           return { ok: false, allowed: false, reason: "unknown_column", column, price: null };
         }
@@ -539,7 +551,11 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
     notification: {
       notify: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const target = str(args[0], 120) || session.userId;
+        const rawTarget = typeof args[0] === "string" ? args[0].trim() : "";
+        if (rawTarget && !idStr(args[0], 120)) {
+          return { ok: false, reason: "invalid_target", price: null };
+        }
+        const target = idStr(args[0], 120) || session.userId;
         if (target !== session.userId && session.role !== "admin") {
           return { ok: false, reason: "self_only", price: null };
         }
@@ -552,7 +568,7 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
       },
       ack: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const ackId = str(args[0], 120);
+        const ackId = idStr(args[0], 120);
         if (!ackId) return { ok: false, reason: "invalid_id", price: null };
         const eventId = await ledger(session, "notification_ack", {
           ack_event_id: ackId, price: null,
@@ -575,7 +591,7 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
     "user-data-sovereignty": {
       put: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const workspaceId = str(args[0], 120);
+        const workspaceId = idStr(args[0], 120);
         const content = typeof args[1] === "string" && !hasLoneSurrogate(args[1])
           ? sliceWholeChars(args[1], 8000)
           : "";

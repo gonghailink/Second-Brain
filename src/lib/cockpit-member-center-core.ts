@@ -4,7 +4,8 @@
 // 不写死、会员系统灵活设置; price=null 未定价未开卖). Pure logic,
 // no bindings. Facade is NOT finished: facade_ready pinned strictly
 // false — 未完成不冒充. accepted=false, price=null, purchasable=
-// false until Commander acceptance / James pricing. Not deployed.
+// false, sellable=0 until Commander acceptance / James pricing.
+// Not deployed.
 export const MEMBER_TIER_IDS = ["free", "entry", "mid", "high"] as const;
 export type MemberTierId = (typeof MEMBER_TIER_IDS)[number];
 
@@ -43,12 +44,15 @@ export interface MemberCenterClaim {
   facade_ready: boolean;
   accepted: boolean;
   purchasable: boolean;
+  sellable: 0;
   price: number | null;
 }
 
 export interface MemberCenterVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
+  purchasable: false;
   defects: string[];
 }
 
@@ -68,7 +72,7 @@ function foldKey(k: string): string {
 const ALLOWED_KEYS = new Set([
   "enabled", "current_tier", "tiers", "billing_cycle",
   "show_upgrade_hint", "membership_in_payment", "columns",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "sellable", "price",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "badge_count", "locked", "configurable",
@@ -105,7 +109,8 @@ function checkKeys(
  *  billing_cycle 四周期白名单; membership_in_payment 恒严格
  *  true (会员在支付系统内衍生, 声称独立外露拒); columns 整数
  *  1..4; 字符串数/NaN/Infinity/boolean 冒充数拒; facade_ready/
- *  accepted/purchasable 恒严格 false; price 恒 null.
+ *  accepted/purchasable 恒严格 false; sellable 恒严格 0 硬闸;
+ *  price 恒 null.
  *  Fail-closed, 不抛错. */
 export function validateMemberCenterClaim(
   input: unknown,
@@ -114,6 +119,8 @@ export function validateMemberCenterClaim(
   const done = (): MemberCenterVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
+    purchasable: false,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -206,6 +213,9 @@ export function validateMemberCenterClaim(
   if ("purchasable" in rec && rec.purchasable !== false) {
     defects.push("purchasable-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
@@ -232,6 +242,7 @@ export function currentMemberCenterClaim(): MemberCenterClaim {
     facade_ready: false,
     accepted: false,
     purchasable: false,
+    sellable: 0,
     price: null,
   };
 }
@@ -266,7 +277,8 @@ export function planCockpitMemberCenter(opts: {
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+       sellable: 0 as const, purchasable: false as const, price: null });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -305,7 +317,8 @@ export function planCockpitMemberCenter(opts: {
     facade_ready: false as const,
     accepted: false as const,
     price: null,
-    purchasable: false,
+    purchasable: false as const,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? memberCenterSummary(claim)
       : "会员中心静止（减少动态）",

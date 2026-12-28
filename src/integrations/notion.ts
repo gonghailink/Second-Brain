@@ -178,7 +178,9 @@ export async function notionListPages(token: string): Promise<{ pages: NotionPag
 // parent database; standalone pages use "title").
 export function extractPageTitle(page: any): string {
   const props = page?.properties ?? {};
-  for (const key of Object.keys(props)) {
+  // Brain214: scan at most 1024 property keys — a flood of non-title
+  // properties previously iterated every key in the 8MiB reply.
+  for (const key of Object.keys(props).slice(0, 1024)) {
     const prop = props[key];
     if (prop?.type === "title" && Array.isArray(prop.title)) {
       const text = cleanBounded(
@@ -203,9 +205,13 @@ function blockText(block: any): string {
 // Flatten Notion blocks to plain text for embedding. Nested children (attached
 // as `_children` by notionFetchPageText) indent one level per depth.
 export function flattenBlocks(blocks: any[], depth = 0): string {
+  // Brain214: _children recursion and the block scan were unbounded for
+  // any caller handing in a crafted tree; legitimate fetches attach one
+  // level and ≤200 blocks. Cap both, truncate rather than stack-overflow.
+  if (depth > 32) return "";
   const indent = "  ".repeat(depth);
   const lines: string[] = [];
-  for (const block of blocks ?? []) {
+  for (const block of (blocks ?? []).slice(0, 1000)) {
     const text = blockText(block);
     let line = "";
     switch (block?.type) {

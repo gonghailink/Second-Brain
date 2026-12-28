@@ -74,3 +74,63 @@
 - Skill：flash-ignition/REPO-REGISTRY.md为仓库登记册本体，WORK-CHECKLIST指针；本地与nexus-skills双份同版，指挥官回读待验不冒充同版。
 - 大脑指针：炼金91b7698e/阿拉丁主档fa70e15b只引用；核心篇待embedding恢复指挥官亲写，不冒充已入脑。
 - 工作清单：四系统+仓库登记册+数据源全链指针齐，醒来读清单→拉仓头→核实物。
+
+## 数据类型售卖链与三表（2026-12-28 掌舵人定，CMD014–CMD018 整批记录）
+
+### 掌舵人原话（逐字入节）
+- 17:04「数据统一了定时触发，剩下的就是数据分类，这样以后不管添加多少数据源也能归类好」
+- 17:05「然后我们根据数据类型变成不同的能力也可以分类好给用户接入」
+- 17:08「兄弟，数据类型是卖的，我们根据之前的会员等级给用户选择」
+- 17:09「如果我们不卖数据，我们就没有价值了」
+- 17:10「嗯，数据是接总线，然后再接到会员等级里面，让用户选择」
+- 17:12「这个要不要记录到数据源的仓里面还有Wiki里面」；17:13「我们要把这个数据分类和数据链的方式和对应的会员等级都记录好」；17:14「数据源在哪个仓库开始分类的都记录好」；17:16–17:17「我们现在有没有教育类的数据啊？」「是不是都是发达国家的？还是怎样的」「嗯，我们要全球都有」「这样方便我们以后拓展市场」；17:18「嗯，到时我们还要在驾驶舱搞一个知识教学的栏目的」
+
+### 链（CMD013 钉死）
+统一单 cron 采集（采集 schedule=1）→ CMD010 分类闸（四字段必填＋桥接或具名保留二选一，未分类=0，加多少源都能归类）→ 登记册 19 行数据类型（桥 200/214，余 14 具名保留）→ 数据接总线 gw（神经与供给口，不直连用户、不另开平行通道）→ 总线接到会员等级（判定在会员系统、总线只拉线核验 can_use，四档定 quota/depth，价格保留掌舵人）→ 用户按等级选择数据类型（卖的单位是数据类型，5 能力包只做目录分组，超 quota 具名拒，单类加购只留开关位）。
+禁项：绕总线直供、判定回总线、按源碎卖、能力包整包强卖皆不许；INTERNAL_ONLY 11 卡／HOLD 3 卡不进链，军师 API 不卖，通话／矩阵社交 OFF_RESERVED 不进链，用户钥匙存用户层。硬闸：sellable=0、charging=false、price=null、purchasable=false、supply_ready 恒 false、三锁 0/19（分母照 CMD009 对账，主体提交 550816110）、真数 0/118 不翻，未部署不开卖不收费。
+
+### 表一 数据分类对应表（卡主类 17 闭集 → 登记册 19 行数据类型，带出处）
+分类正本仓＝gonghailink/Second-Brain；卡面路径＝executor/semantic/*-catalogue-card.json（213 件单卡）＋ executor/semantic/catalogue-card.json 内嵌 cards[]（arxiv-api 漏检教训：内嵌卡也须分类，补齐提交 19f762dfc）；起始提交 ac64e7a20（2026-12-28，213 卡写 category_primary/category_secondary/geo_code/level 四字段，未分类 213→0）；台账重算 574ef150a（214 卡→127 源、冲突 0、127/127 源已分类）；登记册 src/lib/data-category-registry-core.ts（17 行扩 19 行提交 b2a15b1aa，seq18 corporate_registry／seq19 environment_climate）；桥 src/lib/data-card-tier-bridge-core.ts。
+
+| 卡主类 | 登记册行（seq） | 卡数 | 桥提交（出处） |
+|---|---|---:|---|
+| 政府公共 | governance（17） | 160 | B1 34d7bc44a（portal 卡封顶 headline，不冒充主题深数据） |
+| 教育科研 | education（9） | 9 | B2 7c2d54b9 |
+| 经济财政 | gdp_per_capita（7） | 7 | B3 63bdb5d3 |
+| 劳动就业 | gdp_per_capita（7，带来源标签） | 2 | B11 ff0185354 |
+| 健康医药 | health（8） | 5 | B4 b3c952ac |
+| 人口社会 | population（10） | 4 | B5 15a0d04f |
+| 能源 | energy（11） | 3 | B6 a4c2aa7d |
+| 农业食品 | food（12） | 2 | B7 0f1035f8 |
+| 贸易 | trade（13） | 2 | B8 8d106331 |
+| 企业法人 | corporate_registry（18） | 4 | B9 b2a15b1aa |
+| 环境气候 | environment_climate（19） | 2 | B10 d74de0990 |
+| 小计已桥 | 10 行有卡供料 | 200 | B1–B11 |
+
+具名保留 14 卡不进可售面（理由＋放行条件）：INTERNAL_ONLY 11——人道灾害 3、地理空间 3、文化图书 3、通用知识图谱/网页语料 2：只作内部底座／信号，不作售卖引用（引用分级拟表随 B9 批，待指挥官落字）；放行须指挥官落字扩行或改判＋许可与三锁过闸。HOLD 3——生物生态 2、新闻事件 1：许可／新鲜度／引用分级未定先扣住；放行须许可亲核＋分级落字。次类只暴露不授权（CMD005/010），不靠改次类蹭行。
+登记册余 9 行无卡供料具名标 gap 不垫数：ai_compute（1）、sovereign_credit（2）、wealth_migration（3）、livability（4）、happiness（5）、freedom（6，带 us_perspective 标签）、military_spending（14，SIPRI license_blocked，封顶 headline 不可供）、innovation_patents（15）、cross_border_finance_debt（16）。19 行恰一售卖单位，5 能力包只分组（经济金融／贸易产业／资源环境／社会民生／治理安全，映射出处 src/lib/data-type-sale-unit-core.ts，CMD012 提交 54d176d09）。
+闭合式：200 已桥＋14 具名保留＝214 卡；未分类=0；新源过 CMD010 四字段闸（主类 17 闭集内、次类 null 或闭集内且≠主类、geo_code 合式、level 三选一）桥到行即自动入表，拒绝的卡不入台账不计数不进桥。
+
+跨仓出处审计（CMD016，2026-12-28 亲核）：照 REPO-REGISTRY 六仓逐仓核 git 树路径（catalogue-card／classification／category-registry／card-tier-bridge 关键词）——octafuse-gateway、nexus-skills、nexus-membership、Davflare、aladdin-data 五仓均无分类正本或分类副本路径命中，具名结论「无分类正本，仅指针/消费」；分类正本只在 Second-Brain。Skill 仓 skills/flash-ignition/WORK-CHECKLIST.md 只记指针不记正本，Wiki 只记摘要指回正本：一处正本、多处指针。
+
+### 表二 数据链对应表（每段载体／判定方／具名 blocker／出处）
+| 段 | 载体（仓/路径） | 判定方 | 具名 blocker | 出处 |
+|---|---|---|---|---|
+| 采集 | Second-Brain `.github/workflows/aladdin-collect.yml` 单 cron `13 * * * *` 内部分轮（adsb 每小时、daily 12h 窗约北京 08:13/20:13） | 统一点火器 | 首 schedule 运行未证不冒充（17:13 首 tick 三核照 CMD008） | 提交 b51e21e67（同提交删 adsb/daily 旧两条；GBA weekly 已删、数据源取消不记录大湾区） |
+| 分类闸 | Second-Brain `src/lib/data-source-card-classification-core.ts`＋桥 `data-card-tier-bridge-core.ts` | 分类闸 | 未分类／未桥／静默未桥具名拒 | CMD010（mesh/events/2026/12/28/CMD20261228010.json） |
+| 数据类型 | 登记册 19 行 `src/lib/data-category-registry-core.ts` | 登记册 | gap 行／license_blocked 行可展示不可售 | CMD011 分组／CMD012 售卖单位（信件同目录 011/012） |
+| 接总线 | 总线 gw（octafuse-gateway）供给口，只拉线核验 can_use，不判 quota | 总线只供给核验 | 绕总线直供禁 | CMD013 链（信件 013） |
+| 会员等级 | 会员系统判定 quota/depth，配置驱动不写死 | 会员系统 | 超 quota 具名拒／等级不足 | CMD012，配置面 `src/lib/data-type-sale-unit-core.ts`（54d176d09） |
+| 用户选择 | 驾驶舱按等级选数据类型，5 包只分组 | 用户 | 单类加购只留开关位 price=null | CMD012/013 |
+
+### 表三 会员等级对应表（quota/depth 配置驱动，价格保留掌舵人）
+| 档 | quota | depth | 出处 |
+|---|---|---|---|
+| free | 全 19 类目录 | headline | `data-type-sale-unit-core.ts` DATA_TYPE_TIER_DEFAULTS（54d176d09） |
+| entry | 选 1 类 | deep | 同上 |
+| medium | 选 5 类 | deep | 同上 |
+| advanced | 全 19 类 | deep_api（MCP/API 面） | 同上 |
+superset 含低档所选；超 quota 具名拒，单类加购只留开关位；价格栏只写保留——price=null、purchasable=false、charging=false，首收须掌舵人放行＋法律审查，表内不落价目。quota/depth 数值配置可调不写死（掌舵人可改）。
+
+### 驾驶舱知识教学栏目预留（CMD017，掌舵人 17:18 令）
+栏目位「知识教学」预留灰显 OFF_RESERVED，管理员同灰显不走后门，点开只显「筹备中」具名 blocker（knowledge_teaching_off_reserved／education_supply_not_ready／three_locks_0_of_19／true_numbers_0_of_118／cockpit_not_deployed），无假课程假数据。供料只走既定链：education 行→总线 gw 供给→会员等级 can_use→用户按等级选择；三槽：教育统计（UNESCO UIS＋P0 补源）、科研文献 8 卡、国家级 EMIS（补到再入不垫数），每槽带来源/新鲜度/geo、gap 具名。会员对应照表三（free headline、entry 选教育 deep、medium/advanced 照 quota/depth）。实物：src/lib/cockpit-knowledge-teaching-core.ts＋test/unit/cockpit-knowledge-teaching-core.test.ts，提交 3520bfe6e，测试 8/8；未部署不开卖，开关保留掌舵人。教育 P0 全球补源（CMD018）设计与覆盖实数见 mesh/design/education-p0-global-coverage-20261228.md（整批交付信带实数，未交付不冒充全球已覆盖）。

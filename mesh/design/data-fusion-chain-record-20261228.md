@@ -34,3 +34,35 @@
 - 数据炼金映射 S5e：mesh/design/data-alchemy-fusion-20261228.md
 - 三定时器合一 S5f：mesh/design/three-timer-merge-20261228.md
 - 定时器仓位核查 S5g：wiki timer-merge-repo-check-20261228.md
+
+## 更新（2026-12-28 11:49，掌舵人令完善整理并应用）
+
+### 一主一备一哨（定时定版）
+1. **主定时第一**：Cloudflare Cron Triggers 挂总线 gw Worker，唯一总闹钟，分钟级触发秒级抖动，准时点火、带 round_id 进融合层；免费档全账号 5 个 trigger 只占 1 个内部分轮次。落地前须亲核生产触发器真在跑（cron_run_logs），triggers 配置入仓防部署冲掉。
+2. **兜底第二**：GitHub 官方 schedule 保留低频每日对账（应到 vs 实到、缺轮补采标 late），不再承担主点火；官方明说高负载可延迟、排队可丢弃无痕，本仓实测延迟 3h40m–5h41m，兜底不求准时求不漏。
+3. **哨兵第三**：本地脚本只盯 cron_run_logs 新鲜度敲人，不直接点火，防双主打架（机器轮换即停，2026-12-10 整席停摆 39 分钟实证）。幂等键 (round_id, source) 上生产后三路才敢叠。
+
+### 三合一定时器冲突审计八解法（缺一不切换）
+1. cron 时刻重叠（周一 daily 约 70 分钟窗内必落 adsb+weekly）现役已存在非合并产生：三 cron 原样，round_id 按计划节拍、迟到标 late。
+2. concurrency 真冲突：全局一组会让每小时 adsb 排队等 daily 约 70 分钟毁节拍 → 按轮次分组 `aladdin-igniter-${round}`。
+3. secret 无冲突：仅 GH_PAT、ALADDIN_TOKEN 两件同名同义，零迁移不扩散注入面。
+4. push heartbeat 冲突面：路由首判 event_name=push 只放行 heartbeat job，验收须有其余三轮全 skipped 的 run 证据，防误触发全量烧 D1。
+5. FAIL 语义三套不同（daily always 不 exit / weekly exit 非零+20 分钟超时 / adsb 无 FAIL 旗）：逐 job 原样搬运，不统一语义。
+6. 私仓 commit 竞态真冲突已实证（2026-11-28 run 46142959063 push 被拒）：两边 rebase-retry 3 次原样保留，禁止把 adsb 串到 harvest 后消竞态。
+7. ingest 并发：源清单不重叠（gba_* 永不进 daily），源清单逐字不变 + round_id×source 幂等 + 批次账记起止时刻，防 D1 行读叠加。
+8. 额度：条件跳过 job 不计费，真风险是 heartbeat 误触发与新旧 schedule 同挂双点火 → 单 commit 切换、禁同挂超一轮、旧文件 disable 观察一周后删。
+硬前置不变：GBA 自动首轮 schedule 证据落账（2026-12-28 16:00 复查）前 weekly 原文件一字不动；取消旧定时器施工前报掌舵人确认。
+
+### CF 免费额度量化（不烧额度）
+- 新融合方式朴素实现日增约 1,700 次调用，占 Workers 10 万次/天的 1.7%（每分钟 tick 1,440 次为最大项，三轮 ingest 约 75 次/天）；省额度设计用精确 cron 表达式替代每分钟 tick 可压到约 100 次/天（0.1%）。
+- D1 基线：2026-12-27 读 987,693（19.8%）、写 8,273（8.3%）；融合增量读约 28,800 行/天（0.58%）、写数百行/天（<1%），可忽略。KV 写仅 1,000/天，热状态禁用 KV。
+- 真大头是现役工作室 2 分钟同步约 9,400–14,400 次/天（9–14%），为融合新增 6–8 倍；瘦身（publish 源树移出全量备份、无变化不 publish）可压到约 1,500 次/天，改同步结构须掌舵人点头，未动。
+- 省额度六件：精确 cron、一轮一包 ingest 哈希未变不写、判定器四结论物化落表供数口只读 1 行+边缘缓存、同步瘦身、KV 不做热状态、供数口按类边缘缓存。
+
+### 增源四步（新加采集源适用本方案）
+新源只做四件事，不改定时器/融合层/四系统：①源账加一行；②分类三轴填好（主题类×ISO 地理×层级）；③三源三角锁验真；④挂到对应轮次与会员档位。判定器自动算可采/可供/可售/可研判四结论。承 2026-12-25 自动化获取律：增源只改队列，不逐源手工派单；源数增长只多入库调用，额度已算过吃得下。首装首抓、付费源仍归掌舵人放行。
+
+### 分件报告索引补充
+- 定时稳定性对比 S5h：mesh/design/timer-stability-compare-20261228.md（f70a7db98）
+- 三合一冲突审计 S5j：mesh/design/three-timer-merge-conflict-audit-20261228.md（0221efa54）
+- CF 免费额度量化 S5k：mesh/design/cf-free-quota-quantify-20261228.md（223c19d81）

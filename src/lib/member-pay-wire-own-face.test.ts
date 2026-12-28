@@ -44,15 +44,11 @@ describe("member pay wire own face (sellable=0 on the wire)", () => {
     expect(reads).toBe(0);
   });
 
-  it("clean producer shape still shadow-reconciles, never charges", () => {
-    const r = shadowMemberPayWire(open(), req);
-    expect(r.ok).toBe(true);
-    if (r.ok) {
-      expect(r.request.amount_total).toBe(1500);
-      expect(r.request.sellable).toBe(0);
-      expect(r.request.charging).toBe(false);
-      expect(r.request.shadow).toBe(true);
-    }
+  it("clean producer shape flip refused by charging hard gate", () => {
+    expect(shadowMemberPayWire(open(), req)).toEqual({
+      ok: false, reason: "charging_hard_closed", granted: false,
+      sellable: 0, charging: false, price: null, purchasable: false,
+    });
     expect(shadowMemberPayWire({ ...open(), sellable: 0 }, req)).toMatchObject({
       ok: false, reason: "sellable_closed",
     });

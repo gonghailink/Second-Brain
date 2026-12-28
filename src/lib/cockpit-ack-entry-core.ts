@@ -10,7 +10,7 @@
 // Pure logic, no bindings, no real metering/billing.
 // Facade NOT finished: facade_ready pinned strictly false —
 // 未完成不冒充. accepted=false, price=null,
-// purchasable=false until Commander acceptance. Not deployed.
+// purchasable=false, sellable=0 until Commander acceptance. Not deployed.
 export const ACK_ENTRY_SECTION_IDS = [
   "overview", "system", "team", "ack",
 ] as const;
@@ -104,12 +104,14 @@ export interface AckEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface AckEntryVerdict {
   ok: boolean;
   facade_ready: false;
   defects: string[];
+  sellable: 0;
 }
 
 const FOLD: Record<string, string> = {
@@ -147,7 +149,7 @@ const ALLOWED_KEYS = new Set([
   "review_window_days",
   "email_sending_opened", "sms_sending_opened",
   "push_sending_opened", "columns",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "available", "badge_count",
@@ -211,7 +213,7 @@ function checkIntRange(
  *  false, 未建仓时全部计数恒 0 且不许启用回执;
  *  columns 整数 1..4; 冒充数拒;
  *  facade/accepted/purchasable 恒严格 false;
- *  price 恒 null. Fail-closed. */
+ *  price 恒 null; sellable 恒 0 (翻转/缺失拒). Fail-closed. */
 export function validateAckEntryClaim(
   input: unknown,
 ): AckEntryVerdict {
@@ -220,6 +222,7 @@ export function validateAckEntryClaim(
     ok: defects.length === 0,
     facade_ready: false,
     defects,
+    sellable: 0,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object");
@@ -429,6 +432,9 @@ export function validateAckEntryClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -492,6 +498,7 @@ export function currentAckEntryClaim(): AckEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -540,7 +547,7 @@ export function planCockpitAckEntry(opts: {
   columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -580,6 +587,7 @@ export function planCockpitAckEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? ackEntrySummary(claim)
       : "回执静止（减少动态）",

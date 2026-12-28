@@ -69,6 +69,9 @@ export const DEGRADED_VISUAL_METHODS: readonly string[] = [
   "cockpit_console_zero",
   "cockpit_recurrence_guard",
 ] as const;
+// Registry is frozen: an importer must never push a data-bearing
+// method into the degraded list or rewrite the plan face.
+Object.freeze(DEGRADED_VISUAL_METHODS);
 
 const DEGRADED_SET = new Set(DEGRADED_VISUAL_METHODS);
 
@@ -87,10 +90,16 @@ export function isDegradedVisualMethod(
  *  user: handlers on the degraded list read no session data,
  *  and the id can never collide with a minted user id. */
 export function degradedGuestSession(nowSec: number): CockpitSession {
+  // Fail closed on an unverifiable clock: Infinity would mint a
+  // never-expiring guest session, NaN an uncomparable one. Only a
+  // safe-integer epoch second earns the 300s guest window;
+  // anything else is already expired.
+  const exp =
+    Number.isSafeInteger(nowSec) && nowSec > 0 ? nowSec + 300 : 0;
   return {
     userId: "guest-degraded-render",
     role: "member",
-    exp: nowSec + 300,
+    exp,
   };
 }
 
@@ -118,7 +127,8 @@ export function planCockpitDegradedRender(): CockpitDegradedRenderPlan {
     session: "none",
     particle_brain_in_frame: true,
     colorful_in_frame: true,
-    methods: DEGRADED_VISUAL_METHODS,
+    // Copy, never the live registry reference a caller can mutate.
+    methods: [...DEGRADED_VISUAL_METHODS],
     method_count: DEGRADED_VISUAL_METHODS.length,
     data_methods_degraded: false,
     visual_401_zero: true,

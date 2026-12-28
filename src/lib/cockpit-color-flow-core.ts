@@ -38,7 +38,38 @@ export interface ColorFlowClaim {
 export interface ColorFlowVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
+  purchasable: false;
   defects: string[];
+}
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// symbol/hidden/accessor keys reject the whole input.
+type OwnSnap = { fields: Map<string, unknown>; bad: boolean };
+function ownSnapshot(input: object): OwnSnap {
+  const fields = new Map<string, unknown>();
+  let bad = false;
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { bad = true; continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) { bad = true; continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, bad };
+}
+function cleanKeyEcho(k: string): boolean {
+  if (k.length > 64) return false;
+  for (let i = 0; i < k.length; i++) {
+    const c = k.charCodeAt(i);
+    if (c === 0xfffd || c < 0x20 || c === 0x7f) return false;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = k.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return false;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return false;
+  }
+  return true;
 }
 
 // 同形字折叠: 西里尔/希腊/全角/零宽伪装键名一律规范化后比对.
@@ -77,24 +108,29 @@ export function validateColorFlowClaim(input: unknown): ColorFlowVerdict {
   const done = (): ColorFlowVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
+    purchasable: false,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input);
+  if (snap.bad) defects.push("invalid-claim-input");
+  const rec = snap.fields;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of rec.keys()) {
     const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
+    if (k !== folded || !ALLOWED_KEYS.has(k))
+      defects.push(cleanKeyEcho(k) ? `bad-key:${k}` : "bad-key");
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!rec.has(k)) defects.push(`missing:${k}`);
   }
-  if ("enabled" in rec && typeof rec.enabled !== "boolean") {
+  if (rec.has("enabled") && typeof rec.get("enabled") !== "boolean") {
     defects.push("enabled-not-boolean");
   }
   const ranged: Array<[string, number, number]> = [
@@ -110,7 +146,8 @@ export function validateColorFlowClaim(input: unknown): ColorFlowVerdict {
       COLOR_FLOW_LIMITS.lightness_max],
   ];
   for (const [k, lo, hi] of ranged) {
-    if (k in rec && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
+    const v = rec.get(k);
+    if (rec.has(k) && (!isFiniteNumber(v) || v < lo || v > hi)) {
       defects.push(`${k}-out-of-range`);
     }
   }
@@ -120,23 +157,24 @@ export function validateColorFlowClaim(input: unknown): ColorFlowVerdict {
     ["stops", COLOR_FLOW_LIMITS.stops_min, COLOR_FLOW_LIMITS.stops_max],
   ];
   for (const [k, lo, hi] of intRanged) {
-    if (k in rec && (!isFiniteNumber(rec[k]) ||
-        !Number.isInteger(rec[k]) || rec[k] < lo || rec[k] > hi)) {
+    const v = rec.get(k);
+    if (rec.has(k) && (!isFiniteNumber(v) ||
+        !Number.isInteger(v) || v < lo || v > hi)) {
       defects.push(`${k}-out-of-range`);
     }
   }
-  if ("direction" in rec &&
+  if (rec.has("direction") &&
       !(COLOR_FLOW_DIRECTIONS as readonly string[]).includes(
-        rec.direction as string)) {
+        rec.get("direction") as string)) {
     defects.push("direction-not-allowed");
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (rec.has("facade_ready") && rec.get("facade_ready") !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (rec.has("accepted") && rec.get("accepted") !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (rec.has("price") && rec.get("price") !== null) {
     defects.push("price-claimed");
   }
   return done();
@@ -166,7 +204,8 @@ export function currentColorFlowClaim(): ColorFlowClaim {
  *  conic-gradient, linear-x/y 出 linear-gradient. */
 export function colorFlowGradient(claim: unknown): string {
   if (!validateColorFlowClaim(claim).ok) return "";
-  const c = claim as ColorFlowClaim;
+  const f = ownSnapshot(claim as object).fields;
+  const c = Object.fromEntries(f) as unknown as ColorFlowClaim;
   if (!c.enabled || c.opacity === 0) return "";
   const sign = c.direction === "ccw" ? -1 : 1;
   const parts: string[] = [];
@@ -197,7 +236,8 @@ export function planCockpitColorFlow(opts: {
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+       price: null, sellable: 0 as const, purchasable: false as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -205,32 +245,44 @@ export function planCockpitColorFlow(opts: {
     "enabled", "hueStart", "hueSpan", "periodMs", "stops", "opacity",
     "saturation", "lightness", "direction", "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
+  const snap = ownSnapshot(opts);
+  if (snap.bad) return fail("invalid_color_flow_input");
+  const f = snap.fields;
+  for (const k of f.keys()) {
     // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
     if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
+      return fail(cleanKeyEcho(k) ? `bad-key:${k}` : "bad-key");
     }
   }
-  if (opts.enabled !== undefined && typeof opts.enabled !== "boolean") {
+  const enabled = f.get("enabled");
+  if (enabled !== undefined && typeof enabled !== "boolean") {
     return fail("enabled-must-be-boolean");
   }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const reducedMotion = f.get("reducedMotion");
+  if (reducedMotion !== undefined && typeof reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
+  const pick = <T,>(k: string) => f.get(k) as T | undefined;
+  const hueStart = pick<number>("hueStart");
+  const hueSpan = pick<number>("hueSpan");
+  const periodMs = pick<number>("periodMs");
+  const stops = pick<number>("stops");
+  const opacity = pick<number>("opacity");
+  const saturation = pick<number>("saturation");
+  const lightness = pick<number>("lightness");
+  const direction = pick<string>("direction");
   const claim: ColorFlowClaim = {
     ...currentColorFlowClaim(),
-    ...(opts.enabled !== undefined ? { enabled: opts.enabled } : {}),
-    ...(opts.hueStart !== undefined ? { hue_start: opts.hueStart } : {}),
-    ...(opts.hueSpan !== undefined ? { hue_span: opts.hueSpan } : {}),
-    ...(opts.periodMs !== undefined ? { period_ms: opts.periodMs } : {}),
-    ...(opts.stops !== undefined ? { stops: opts.stops } : {}),
-    ...(opts.opacity !== undefined ? { opacity: opts.opacity } : {}),
-    ...(opts.saturation !== undefined
-      ? { saturation: opts.saturation } : {}),
-    ...(opts.lightness !== undefined ? { lightness: opts.lightness } : {}),
-    ...(opts.direction !== undefined ? { direction: opts.direction } : {}),
-    ...(opts.reducedMotion === true ? { enabled: false } : {}),
+    ...(enabled !== undefined ? { enabled } : {}),
+    ...(hueStart !== undefined ? { hue_start: hueStart } : {}),
+    ...(hueSpan !== undefined ? { hue_span: hueSpan } : {}),
+    ...(periodMs !== undefined ? { period_ms: periodMs } : {}),
+    ...(stops !== undefined ? { stops } : {}),
+    ...(opacity !== undefined ? { opacity } : {}),
+    ...(saturation !== undefined ? { saturation } : {}),
+    ...(lightness !== undefined ? { lightness } : {}),
+    ...(direction !== undefined ? { direction } : {}),
+    ...(reducedMotion === true ? { enabled: false } : {}),
   };
   const verdict = validateColorFlowClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
@@ -241,6 +293,7 @@ export function planCockpitColorFlow(opts: {
     facade_ready: false as const,
     accepted: false as const,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
     summary_zh: claim.enabled
       ? `光流开 · ${claim.direction} · 色相 ${claim.hue_start}+${claim.hue_span} · ${claim.period_ms}ms 一圈`

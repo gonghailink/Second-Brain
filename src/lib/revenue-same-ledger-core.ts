@@ -12,6 +12,19 @@
 // numbers. Cash identity must hold every month; drift fails
 // loudly in failed_checks, garbage throws. Relative units,
 // price=null, pending final_price/payment/deployment reserved.
+//
+// Own-face: the evaluator reads an own-enumerable snapshot,
+// each declared field exactly once. Counts used to be read by
+// the prepaid aggregate and then again per cohort, so a
+// flipping count getter booked one cash mix and simulated
+// another; refund period/subscribers/at_month were re-read
+// across the cohort and month loops; prototype-inherited
+// counts/refund/burn impersonated a book nobody declared,
+// ghost keys (sellable/price) were silently swallowed, a
+// throwing getter crashed unnamed, and an infinite burn
+// passed the >0 check. Inherited fields never enter the
+// snapshot; undeclared, non-enumerable or symbol keys and
+// throwing getters throw the named bad-input error.
 import { BILLING_PERIODS } from "./billing-period-ladder-core";
 import { aggregatePrepaidCashflow } from "./prepaid-cashflow-core";
 import { evaluateCashflowSurvival } from "./cashflow-survival-core";
@@ -45,6 +58,28 @@ export interface RevenueSameLedgerInput {
   platform_share_of_agent_pct: number;
 }
 
+/** Own-enumerable declared-field snapshot, read once. Inherited
+ * fields are absent, never impersonating a declared book;
+ * undeclared / non-enumerable / symbol keys, arrays and
+ * throwing getters throw the named bad-input error. */
+function snapshotOwn<T extends object>(input: T, fields: readonly string[]): T {
+  if (!input || typeof input !== "object" || Array.isArray(input)) bad();
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string" || !fields.includes(key)) bad();
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) bad();
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch (e) {
+    if (e instanceof Error && e.message === "bad_revenue_same_ledger_input")
+      throw e;
+    bad();
+  }
+  return out as T;
+}
+
 const CANONICAL: RevenueSameLedgerInput = {
   counts: { annual: 10, semiannual: 4, quarterly: 6, monthly: 5 },
   monthly_burn_units: 1,
@@ -53,32 +88,57 @@ const CANONICAL: RevenueSameLedgerInput = {
   platform_share_of_agent_pct: 65,
 };
 
-export function evaluateRevenueSameLedger(input: RevenueSameLedgerInput) {
-  if (!input || typeof input !== "object" || !input.counts || typeof input.counts !== "object") bad();
+export function evaluateRevenueSameLedger(rawInput: RevenueSameLedgerInput) {
+  const input = snapshotOwn(rawInput, [
+    "counts",
+    "monthly_burn_units",
+    "refund",
+    "agent_channel_share_of_recognized",
+    "platform_share_of_agent_pct",
+  ]);
+  if (!input.counts || typeof input.counts !== "object") bad();
+  // One counts snapshot feeds the prepaid aggregate AND the
+  // cohort simulation, so cash and months judge the same mix.
+  const counts = snapshotOwn(
+    input.counts,
+    BILLING_PERIODS.map((p) => p.period),
+  );
+  const refund =
+    input.refund === undefined
+      ? undefined
+      : snapshotOwn(input.refund, ["period", "subscribers", "at_month"]);
   const agentShare = input.agent_channel_share_of_recognized;
   const platformPct = input.platform_share_of_agent_pct;
   if (typeof agentShare !== "number" || !Number.isFinite(agentShare) || agentShare < 0 || agentShare > 1) bad();
   if (typeof platformPct !== "number" || !Number.isFinite(platformPct) || platformPct < 0 || platformPct > 100) bad();
-  if (typeof input.monthly_burn_units !== "number" || !(input.monthly_burn_units > 0)) bad();
-  const agg = aggregatePrepaidCashflow(input.counts);
+  // Burn is relative units (producer shape 1); the 1e12 cap
+  // matches the income-allocation unit bound and keeps the
+  // survival arithmetic finite (Infinity used to pass >0).
+  if (
+    typeof input.monthly_burn_units !== "number" ||
+    !Number.isFinite(input.monthly_burn_units) ||
+    input.monthly_burn_units <= 0 ||
+    input.monthly_burn_units > 1e12
+  )
+    bad();
+  const agg = aggregatePrepaidCashflow(counts);
   const cash = agg.cash_collected_units;
 
   let refundExpected = 0;
   const cohorts = BILLING_PERIODS.map((p) => {
-    const n = input.counts[p.period] ?? 0;
+    const n = counts[p.period] ?? 0;
     let refunders = 0;
     let refundAt = 0;
-    if (input.refund && input.refund.period === p.period) {
-      const r = input.refund;
-      if (!Number.isInteger(r.subscribers) || r.subscribers <= 0 || r.subscribers > n) bad();
-      if (!Number.isInteger(r.at_month) || r.at_month < 1 || r.at_month > p.months_granted) bad();
-      refunders = r.subscribers;
-      refundAt = r.at_month;
+    if (refund && refund.period === p.period) {
+      if (!Number.isInteger(refund.subscribers) || refund.subscribers <= 0 || refund.subscribers > n) bad();
+      if (!Number.isInteger(refund.at_month) || refund.at_month < 1 || refund.at_month > p.months_granted) bad();
+      refunders = refund.subscribers;
+      refundAt = refund.at_month;
       refundExpected = refunders * (p.months_paid - (p.months_paid / p.months_granted) * refundAt);
     }
     return { ...p, n, refunders, refundAt, perMonth: p.months_paid / p.months_granted };
   });
-  if (input.refund && !BILLING_PERIODS.some((p) => p.period === input.refund!.period)) bad();
+  if (refund && !BILLING_PERIODS.some((p) => p.period === refund.period)) bad();
 
   const months = [];
   let cumRecognized = 0;
@@ -97,7 +157,7 @@ export function evaluateRevenueSameLedger(input: RevenueSameLedgerInput) {
           ? 0
           : c.refunders * (c.months_paid - c.perMonth * elapsedRefunders));
     }
-    if (input.refund && m === input.refund.at_month) cumRefunded += refundExpected;
+    if (refund && m === refund.at_month) cumRefunded += refundExpected;
     cumRecognized += recognizedMonth;
     months.push({
       month: m,

@@ -1871,10 +1871,11 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
     if (extraChannel(row, ["index", "embedding", "object", "error"])) {
       throw new Error("embedMany: external embeddings response row carries an extra channel field");
     }
-    if (!Number.isInteger(row.index) || row.index < 0 || row.index >= batch.length || seen.has(row.index)) {
+    const rowIndex = row.index;
+    if (rowIndex === undefined || !Number.isInteger(rowIndex) || rowIndex < 0 || rowIndex >= batch.length || seen.has(rowIndex)) {
       throw new Error("embedMany: external embeddings response has duplicate or out-of-range index");
     }
-    seen.add(row.index);
+    seen.add(rowIndex);
     if (!Array.isArray(row.embedding) || row.embedding.length < target.dim || !row.embedding.every(v => typeof v === "number" && Number.isFinite(v))) {
       throw new Error("embedMany: external embeddings response row has no finite embedding array");
     }
@@ -1890,7 +1891,7 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
       throw new Error("embedMany: external embeddings response has inconsistent vector dimension");
     }
   }
-  const ordered = [...rows].sort((a, b) => a.index - b.index);
+  const ordered = [...rows].sort((a, b) => (a.index as number) - (b.index as number));
   return ordered.map(row => truncateRenormalize(row.embedding as number[], target.dim));
 }
 

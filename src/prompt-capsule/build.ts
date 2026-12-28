@@ -8,7 +8,7 @@ import { STATUS_PREFIX } from "../memory/status";
 // finding 1 fixed elsewhere) instead of the shared exact-match notHeldInstrSql -- this file's own
 // query must avoid LIKE entirely (see the 64-character project id test), so it uses the instr()
 // twin of NOT_HELD_SQL, not NOT_HELD_SQL itself.
-import { notHeldInstrSql } from "../quarantine/tags";
+import { notHeldInstrSql, parseStoredTagsStrict } from "../quarantine/tags";
 import { readCachedPromptCapsule, writeCachedPromptCapsule } from "./cache";
 import { sha256Hex, strongEtag } from "./etag";
 import { selectPromptCapsuleEntries } from "./select";
@@ -61,13 +61,18 @@ export type PromptCapsuleBuildResult = {
   body: Record<string, unknown> & { ok: false; error: string };
 };
 
+/**
+ * Brain202: this hand-rolled parse returned any JSON value unbounded —
+ * the shared strict producer-shape rebuild (bounded blob, bounded clean
+ * string elements, whole column unverifiable on any dirty element) is
+ * the one gate every other stored-tags face uses. A non-string column
+ * stays null here (malformed), not the strict reader's null-column
+ * "no tags": a capsule candidate with no tags column is unverifiable,
+ * never silently ignored.
+ */
 function parseStoredTags(value: unknown): unknown {
   if (typeof value !== "string") return null;
-  try {
-    return JSON.parse(value) as unknown;
-  } catch {
-    return null;
-  }
+  return parseStoredTagsStrict(value);
 }
 
 function exactJsonTagNeedle(tag: string): string {

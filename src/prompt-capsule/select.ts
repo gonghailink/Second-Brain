@@ -10,9 +10,22 @@ import {
   type PromptCapsuleSlot,
 } from "./types";
 import { CAPSULE_TAG_PREFIX } from "../tags/system";
+import { hasLoneSurrogate } from "../text/chunk";
 
+/**
+ * Brain202: candidate tags were accepted as any string array — a canonical
+ * row carrying thousands of tags, a >512-char tag, or a lone-surrogate /
+ * U+FFFD / control-char tag (none of which a producer writes; stored tags
+ * cap at 512 clean chars) still defined a capsule slot, and the dirty tag
+ * was silently carried past selection. Rebuild to the producer shape:
+ * bounded count, bounded clean strings, anything else is malformed-tags,
+ * never a guessed slot definition.
+ */
 function normalizedTags(value: unknown): string[] | null {
-  if (!Array.isArray(value) || value.some(tag => typeof tag !== "string")) return null;
+  if (!Array.isArray(value) || value.length > 1024) return null;
+  for (const tag of value) {
+    if (typeof tag !== "string" || tag.length > 512 || hasLoneSurrogate(tag) || /[\u0000-\u001f\u007f\ufffd]/.test(tag)) return null;
+  }
   // Lowercase only: the SQL prefilter does not trim, so neither may this.
   return value.map(tag => tag.toLowerCase()).filter(Boolean);
 }

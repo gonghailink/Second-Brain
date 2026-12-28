@@ -7,6 +7,7 @@ import {
 import type { OwnedVectors } from "../vectorize/batch";
 import { standingTouched } from "../standing/cache";
 import { canonicalEmail } from "./email-alias-core";
+import { parseStoredTags } from "../quarantine/tags";
 
 /** Team membership, workspace, and offboarding operations. */
 
@@ -522,6 +523,24 @@ export interface RemovalProgress {
 }
 
 /**
+ * Brain204: offboarding read vector_ids with a bare unbounded JSON.parse
+ * cast — a string-form column ('"abc"') spread into single characters
+ * bound for Vectorize deletion, a number/object column crashed the
+ * flatMap, and dirty/oversized elements rode along unchecked. Rebuild
+ * to producer shape with the shared stored-tags parse (bounded, array
+ * only, clean bounded elements) every other vector face uses;
+ * unverifiable reads empty for this cleanup list, never characters.
+ */
+export function offboardingOwnedVectors(
+  rows: readonly { id: string; vector_ids: string }[],
+): OwnedVectors[] {
+  return rows.map((r) => ({
+    entryId: r.id,
+    vectorIds: (parseStoredTags(r.vector_ids) ?? []).filter((v) => v.length > 0 && !v.includes("\uFFFD")),
+  }));
+}
+
+/**
  * A member's data cleanup, chain-safe and resumable. History goes first, in bounded bottom-up
  * chunks (so no chain is ever left with a gap or an orphan); only when none remains does the
  * one final batch delete the rows themselves, the trash rows, the membership and the workspace.
@@ -598,9 +617,7 @@ export async function cleanupMemberData(
   const { results: vectorRows } = await env.DB.prepare(
     `SELECT id, vector_ids FROM entries WHERE workspace_id = ? AND vector_ids != '[]'`,
   ).bind(personalWid).all<{ id: string; vector_ids: string }>();
-  const ownedVectors: OwnedVectors[] = (vectorRows ?? []).map((r) => {
-    try { return { entryId: r.id, vectorIds: JSON.parse(r.vector_ids) as string[] }; } catch { return { entryId: r.id, vectorIds: [] }; }
-  });
+  const ownedVectors: OwnedVectors[] = offboardingOwnedVectors(vectorRows ?? []);
   const vectorIds = ownedVectors.flatMap((o) => [...o.vectorIds]);
 
   const count = await env.DB.prepare(

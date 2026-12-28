@@ -107,16 +107,62 @@ export interface BatchResult {
  */
 const NOT_DEPRECATED = INDEXABLE_SQL;
 
+/**
+ * Brain162: the ledger blob was a bare JSON.parse cast checked only for a
+ * string `model` — every other field was trusted. A planted future or
+ * string-form `cursorCreatedAt` (SQLite type ordering ranks text above
+ * every integer created_at) makes the next page empty, so runBatch writes
+ * `finishedAt` and reports done with remaining 0: the whole rebuild is
+ * silently skipped while the ledger claims it finished, and no other face
+ * can see the un-rebuilt entries (see the header). String counts likewise
+ * concatenated into the progress arithmetic. Producer shape only, rebuilt
+ * field by field; anything unverifiable reads absent, so the run restarts
+ * from the top — restarting costs neurons, a bad cursor loses the rebuild.
+ */
+export function parseStoredMigrationState(
+  raw: string | null,
+  now: number = Date.now(),
+): MigrationState | null {
+  if (!raw || raw.length > 4096) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+  const o = parsed as Record<string, unknown>;
+  const keys = Object.keys(o);
+  const declared = ["model", "startedAt", "cursorCreatedAt", "cursorId",
+    "processed", "failed", "totalAtStart"];
+  if (!declared.every((k) => keys.includes(k))
+    || !keys.every((k) => declared.includes(k) || k === "finishedAt")) return null;
+  const cleanText = (v: unknown, max: number): v is string =>
+    typeof v === "string" && v.length > 0 && v.length <= max
+    && !/[\u0000-\u001f\u007f]/.test(v)
+    && !/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(v);
+  const stamp = (v: unknown): v is number =>
+    typeof v === "number" && Number.isSafeInteger(v) && v > 0 && v <= now + 60_000;
+  const count = (v: unknown): v is number =>
+    typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 1_000_000_000;
+  if (!cleanText(o.model, 256) || !stamp(o.startedAt)) return null;
+  const cursorNull = o.cursorCreatedAt === null && o.cursorId === null;
+  const cursorSet = stamp(o.cursorCreatedAt) && cleanText(o.cursorId, 1024);
+  if (!cursorNull && !cursorSet) return null;
+  if (!count(o.processed) || !count(o.failed) || !count(o.totalAtStart)) return null;
+  if (o.finishedAt !== undefined
+    && (!stamp(o.finishedAt) || o.finishedAt < o.startedAt)) return null;
+  return {
+    model: o.model,
+    startedAt: o.startedAt,
+    cursorCreatedAt: cursorNull ? null : (o.cursorCreatedAt as number),
+    cursorId: cursorNull ? null : (o.cursorId as string),
+    processed: o.processed,
+    failed: o.failed,
+    totalAtStart: o.totalAtStart,
+    ...(o.finishedAt !== undefined ? { finishedAt: o.finishedAt as number } : {}),
+  };
+}
+
 export async function readMigration(env: Env): Promise<MigrationState | null> {
   try {
-    const raw = await env.OAUTH_KV.get(MIGRATION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as MigrationState;
-    // A blob written by an older shape, or hand-edited: treat as absent rather
-    // than trusting a cursor we cannot read. Restarting costs neurons; resuming
-    // from a bad cursor could skip entries silently, which is worse.
-    if (typeof parsed?.model !== "string") return null;
-    return parsed;
+    return parseStoredMigrationState(await env.OAUTH_KV.get(MIGRATION_KEY));
   } catch {
     return null;
   }

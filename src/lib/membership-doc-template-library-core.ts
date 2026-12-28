@@ -13,6 +13,33 @@ import { planAccountRecordFace } from "./membership-account-record-face-core";
 import {
   parseStoredPayload, validStoredCreatedAt,
 } from "./membership-stored-payload-core";
+import { hasLoneSurrogate } from "../text/chunk";
+
+// Own-enumerable snapshot, read once: an inherited
+// role:"admin" / userId must not impersonate an admin
+// session nobody authenticated, accessor properties are
+// never invoked (a flipping getter could pass the gate
+// and vanish at render), and the target is a bounded
+// clean code, never unbounded raw text downstream.
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return undefined;
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v) ? v : null;
+}
+function snapSession(session: unknown) {
+  return {
+    userId: cleanCode(ownData(session, "userId"), 128),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+}
+function cleanNow(nowMs: number): number {
+  return typeof nowMs === "number" && Number.isSafeInteger(nowMs) && nowMs > 0
+    ? nowMs : Date.now();
+}
 
 type TemplateDb = {
   prepare(sql: string): {
@@ -66,12 +93,14 @@ const tierRank = (t: string | null): number =>
 
 async function resolveTier(
   db: TemplateDb,
-  session: { userId: string; role: string },
+  snap: { userId: string | null; role: string | null },
   targetUserId: string | undefined,
   nowMs: number,
 ) {
   const record: any = await planAccountRecordFace(
-    db as never, session, targetUserId, new Date(nowMs).toISOString());
+    db as never,
+    { userId: snap.userId ?? "", role: snap.role ?? "" },
+    targetUserId, new Date(nowMs).toISOString());
   const summary = record.ok ? record.summary : null;
   const tier = summary ? (summary.tier_effective_now ?? summary.tier) : null;
   return { record, tier: typeof tier === "string" ? tier : null };
@@ -83,36 +112,53 @@ export async function planDocTemplateLibraryFace(
   targetUserId?: string,
   nowMs: number = Date.now(),
 ) {
-  const accountId = targetUserId || session.userId;
-  if (session.role !== "admin" && accountId !== session.userId) {
+  const snap = snapSession(session);
+  const target = cleanCode(targetUserId, 128);
+  if (targetUserId && !target) {
     return { ok: false as const, reason: "cannot_read_other_user", price: null };
   }
+  const accountId = target || snap.userId;
+  if (!accountId || (snap.role !== "admin" && accountId !== snap.userId)) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  const now = cleanNow(nowMs);
+  const ceiling = now + 60_000;
   const rows = (
     await db
       .prepare(
+        // Stored-face window + payload guard so future /
+        // text-time polluted rows cannot eat the LIMIT
+        // hiding real usage (JS filtering after cannot
+        // recover them); ceiling bind after account.
         `SELECT event, payload, created_at FROM admin_events
           WHERE target_user_id = ? AND event = 'doc_template_applied'
+            AND created_at > 0 AND created_at <= ?
+            AND length(payload) BETWEEN 1 AND 16384
           ORDER BY created_at ASC, rowid ASC LIMIT 5000`,
       )
-      .bind(accountId)
-      .all<{ event: string; payload: string; created_at: number }>()
+      .bind(accountId, ceiling)
+      .all<Record<string, unknown>>()
   ).results ?? [];
   const useByKey = new Map<string, { count: number; last: number }>();
   for (const row of rows) {
-    if (!validStoredCreatedAt(row.created_at, nowMs)) continue;
-    const p = parseStoredPayload(row.payload);
+    const createdAt = ownData(row, "created_at");
+    if (!validStoredCreatedAt(createdAt, now)) continue;
+    const payload = ownData(row, "payload");
+    const p = parseStoredPayload(
+      typeof payload === "string" ? payload : "");
     if (!p) continue;
     const key = typeof p.template_key === "string" ? p.template_key : "";
     if (!DOC_TEMPLATES.some((t) => t.template_key === key)) continue;
     const prev = useByKey.get(key);
     useByKey.set(key, {
       count: (prev?.count ?? 0) + 1,
-      last: Math.max(prev?.last ?? 0, row.created_at),
+      last: Math.max(prev?.last ?? 0, createdAt),
     });
   }
 
-  const { record, tier } = await resolveTier(db, session, targetUserId, nowMs);
-  const isAdmin = session.role === "admin";
+  const { record, tier } = await resolveTier(
+    db, snap, target ?? undefined, now);
+  const isAdmin = snap.role === "admin";
   const rank = tierRank(tier);
   const templates = DOC_TEMPLATES.map((t) => {
     const unlocked = isAdmin || (rank >= 0 && rank >= tierRank(t.min_tier));
@@ -149,7 +195,7 @@ export async function planDocTemplateLibraryFace(
   return {
     ok: true as const,
     account_id: accountId,
-    scope: isAdmin && accountId !== session.userId ? "admin_panel" : "session_user",
+    scope: isAdmin && accountId !== snap.userId ? "admin_panel" : "session_user",
     current_tier: tier,
     current_tier_zh: record.ok ? record.current_tier_zh : "档位未知",
     templates,
@@ -171,12 +217,15 @@ export async function planDocTemplateApply(
   templateKey: string,
   nowMs: number = Date.now(),
 ) {
-  const tpl = DOC_TEMPLATES.find((t) => t.template_key === templateKey);
+  const key = cleanCode(templateKey, 128);
+  const tpl = key
+    ? DOC_TEMPLATES.find((t) => t.template_key === key) : undefined;
   if (!tpl) {
     return { ok: false as const, reason: "unknown_template", price: null };
   }
-  const { tier } = await resolveTier(db, session, undefined, nowMs);
-  const isAdmin = session.role === "admin";
+  const snap = snapSession(session);
+  const { tier } = await resolveTier(db, snap, undefined, cleanNow(nowMs));
+  const isAdmin = snap.role === "admin";
   const rank = tierRank(tier);
   if (!isAdmin && rank < 0) {
     return { ok: false as const, reason: "tier_unknown", price: null };

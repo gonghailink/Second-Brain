@@ -109,17 +109,58 @@ function brainParticles(count: number, rand: () => number): BrainParticle[] {
   }
   return out;
 }
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+function cleanSeed(v: unknown): string | null {
+  if (v === undefined) return "nexus-glow-brain";
+  if (typeof v !== "string" || v.length > 128) return null;
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    if (c === 0xfffd || c < 0x20 || c === 0x7f) return null;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = v.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return null;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return null;
+  }
+  return v || "nexus-glow-brain";
+}
+
 export function planCockpitGlowBrain(opts: {
   density?: GlowDensity; motion?: boolean; reducedMotion?: boolean; seed?: string;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = ownSnapshot(opts,
+    new Set(["density", "motion", "reducedMotion", "seed"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_glow_brain_input", price: null };
+  const density = snap.fields.get("density") ?? "luxury";
   if (density !== "basic" && density !== "luxury")
     return { ok: false as const, reason: "unknown_density", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
+  const motion = snap.fields.get("motion");
+  if (motion !== undefined && typeof motion !== "boolean")
     return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
+  const reducedMotion = snap.fields.get("reducedMotion");
+  if (reducedMotion !== undefined && typeof reducedMotion !== "boolean")
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
-  const rand = rng(opts.seed || "nexus-glow-brain");
+  const seed = cleanSeed(snap.fields.get("seed"));
+  if (seed === null)
+    return { ok: false as const, reason: "invalid_seed", price: null };
+  const rand = rng(seed);
   const count = NEURONS[density];
   const neurons: Neuron[] = [];
   // Neurons inside a brain-shaped ellipse pair: two hemispheres
@@ -152,7 +193,7 @@ export function planCockpitGlowBrain(opts: {
       synapses.push({ from: n.id, to: m.id, strength: 0.35 + rand() * 0.65, pulse_speed: 0.15 + rand() * 0.3 });
     }
   }
-  const motionOn = opts.motion !== false && !opts.reducedMotion;
+  const motionOn = motion !== false && !reducedMotion;
   return {
     ok: true as const, price: null, density,
     center: { x: 0.5, y: 0.5, kind: "glowing_brain" as const, earth: false as const },

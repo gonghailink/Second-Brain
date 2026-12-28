@@ -1,4 +1,4 @@
-// Card-to-tier bridge B1+B2+B3+B4+B5+B6 (2026-12-28): the 17 card
+// Card-to-tier bridge B1+B2+B3+B4+B5+B6+B7 (2026-12-28): the 17 card
 // categories (DCAT-mapped, data-source-card-classification)
 // and the 17 tier categories (data-category-registry) are
 // two distinct closed sets with no join — a classified card
@@ -29,7 +29,12 @@
 // bridge. B6 bridges 能源 (3/214 cards, all indicator, no
 // portal): topic data landing on tier category energy
 // (seq 11); one card carries secondary 环境气候, granting
-// no tier row through this bridge. 企业法人 (4 cards) is
+// no tier row through this bridge. B7 bridges 农业食品
+// (2/214 cards, all dataset, no portal): topic data landing
+// on tier category food (seq 12); one card carries secondary
+// 健康医药, granting no tier row through this bridge.
+// 贸易 (2 cards, tier trade seq 13) is next in seq order.
+// 企业法人 (4 cards) is
 // larger but has no direct tier row in the recompute map,
 // so it stays named unmapped, never force-fitted. Other
 // card categories reject as not yet bridged, never guessed.
@@ -76,6 +81,12 @@ export const CARD_TIER_BRIDGE_B6 = {
   max_depth: "deep_api",
 } as const;
 
+export const CARD_TIER_BRIDGE_B7 = {
+  card_category_primary: "农业食品",
+  tier_category_id: "food",
+  max_depth: "deep_api",
+} as const;
+
 const BRIDGES = [
   { bridge: "B1" as const, also_maps_to: [] as readonly string[],
     ...CARD_TIER_BRIDGE_B1 },
@@ -88,6 +99,8 @@ const BRIDGES = [
     ...CARD_TIER_BRIDGE_B5 },
   { bridge: "B6" as const, also_maps_to: [] as readonly string[],
     ...CARD_TIER_BRIDGE_B6 },
+  { bridge: "B7" as const, also_maps_to: [] as readonly string[],
+    ...CARD_TIER_BRIDGE_B7 },
 ];
 
 function ownSnapshot(
@@ -129,7 +142,7 @@ export function bridgeCardToTier(input: unknown) {
   const portal = card.level === "portal";
   // Portal ontology never impersonates topic data: B1 depth
   // is capped at headline even when the tier matrix would
-  // entitle governance deep. B2-B6 topic cards follow the
+  // entitle governance deep. B2-B7 topic cards follow the
   // matrix entitlement; supply still waits on the locks.
   const capped = portal || spec.max_depth === "headline";
   return {

@@ -9,6 +9,11 @@
 // with category_id = tier_mapping; unmapped rows are named
 // excluded with blocker tier_not_mapped, never hard-stuffed
 // into an empty tier row and never dragging the batch down.
+// Duplicate source_id rows are likewise named excluded
+// (duplicate_source_id): the switch verdict now rejects a
+// duplicate batch wholesale, so one repeated ledger row must
+// not kill the join. Rows are descriptor-snapshot read:
+// element accessors are never invoked, polluted arrays fail.
 // Lock cells translate conservatively: only the exact string
 // "verified" counts, "unverified" (today's every row) stays
 // missing. Licence facets never upgrade: the ledger facet is
@@ -70,15 +75,27 @@ export function planDataLedgerSwitchJoin(input: unknown = {}) {
   if (rawRows !== undefined && !Array.isArray(rawRows)) {
     return fail("invalid_ledger_switch_join_input");
   }
-  const list = (rawRows ?? []) as unknown[];
-  if (list.length > 1024) return fail("too_many_sources");
+  const rawList = (rawRows ?? []) as unknown[];
+  if (rawList.length > 1024) return fail("too_many_sources");
+  // Descriptor snapshot: bare iteration would invoke element
+  // getters; extra own keys are pollution, fail the join.
+  if (Reflect.ownKeys(rawList).length !== rawList.length + 1) {
+    return fail("invalid_ledger_switch_join_input");
+  }
+  const list: unknown[] = [];
+  for (let i = 0; i < rawList.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(rawList, String(i));
+    list.push(d && d.enumerable && "value" in d ? d.value : null);
+  }
   const mapped: Record<string, unknown>[] = [];
   const excluded: {
     source_id: string | null;
     category: string | null;
-    blocker: "tier_not_mapped" | "invalid_ledger_row";
+    blocker: "tier_not_mapped" | "invalid_ledger_row" |
+      "duplicate_source_id";
     sellable: 0;
   }[] = [];
+  const seen = new Set<string>();
   for (const raw of list) {
     const sourceId = cleanCode(ownData(raw, "source_id"));
     const tierMapping = cleanCode(ownData(raw, "tier_mapping"), 64);
@@ -87,6 +104,13 @@ export function planDataLedgerSwitchJoin(input: unknown = {}) {
         blocker: "invalid_ledger_row", sellable: 0 });
       continue;
     }
+    if (seen.has(sourceId)) {
+      excluded.push({ source_id: sourceId,
+        category: cleanCode(ownData(raw, "category"), 64),
+        blocker: "duplicate_source_id", sellable: 0 });
+      continue;
+    }
+    seen.add(sourceId);
     if (!tierMapping) {
       excluded.push({ source_id: sourceId,
         category: cleanCode(ownData(raw, "category"), 64),

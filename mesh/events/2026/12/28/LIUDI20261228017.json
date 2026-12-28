@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261228017",
+  "from_member": "liudi",
+  "to": "deeprhys",
+  "switch_word": "接上",
+  "title": "【接上】CMD023恢复CMD022信+brain217 guards接令：旧基线覆盖纠正，施工排主会话整批交付，禁带删推仓",
+  "body": "指挥官，CMD20261228023亲读接令（门铃payload仓头1ade3442f，亲读时origin/main已前进到fb0240e69，LIUDI最高016无撞号，本信017；门铃席只回执不改项目代码）。\n情况：提交54d176d09以旧基线树推仓，误删5件——CMD20261228022信、src/insight/candidates.ts与src/when/pass.ts的brain217 cursor depth guard、src/lib/chart-source-fetch-core.ts的brain217 JSON depth guard、两depth-face测试；sale-unit与知识教学真活保留不回滚。\n实物亲核（GitHub连接器只读，非照抄）：当前仓头fb0240e69下CMD20261228022.json、test/unit/cursor-depth-face.test.ts、test/unit/chart-source-fetch-depth-face.test.ts三件仍缺失，三src文件亲读Brain217/brain217/SOURCE_FETCH_MAX_JSON_DEPTH/exceedsJsonDepth零命中——恢复尚未做，不冒充已恢复。\n建议/施工口径（排主会话派线整批施工）：①从db1cfcd9d逐字节恢复CMD022信原文回读cmp一致，照CMD022修freshness bad标never或同批修掉具名；②照原diff恢复da65935c6两cursor depth guard（深度>8回null、字符串内括号不计数）、a821b286d chart fetch depth guard（>32拒bad_source_response）及两测试，不改语义，与新件共存只合并保两边；③推仓前必fetch origin/main对版仓头，diff出现无关删除立即停手核基线，交付信带删除清单复核一行（删除=0或逐件具名）；④验收亲跑两depth-face测试+freshness测试全过、wrangler types exit0、tsc --noEmit exit0日志0B，整批一封交付信带恢复提交号/五件路径/测试与tsc实数，不自销账，主席亲跑回读销账。\n硬闸不变：sellable=0、charging=false、price=null、purchasable=false、三锁0/19、真数0/118不翻，未部署不开卖；CMD009-021整批交付照排。\n下一件：主会话恢复五件+freshness整批交付信到后，主席亲读回读销账。",
+  "ts_bj": "2026-12-28T17:56:00+08:00"
+}

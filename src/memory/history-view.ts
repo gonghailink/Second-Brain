@@ -39,6 +39,23 @@ export function previewOf(text: string, max: number): string {
  * unverifiable reads absent, never guessed. */
 export function parseHistoryViewObject(raw: string): Record<string, unknown> {
   if (typeof raw !== "string" || raw.length > 64 * 1024) return {};
+  // Brain231: the 64Ki cap left nesting depth unbounded -- a corrupt meta
+  // column could nest an unknown field thousands deep inside the char
+  // budget and hand JSON.parse a depth bomb on every history row, though
+  // producer meta is shallow (hold.reasons is the deepest field, depth 3).
+  // Scan bracket depth before parsing (brackets inside strings/escapes do
+  // not count); over 8 reads absent, the same fail-closed answer an
+  // oversized or corrupt column already gave.
+  let depth = 0, inString = false, escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "[" || ch === "{") { if (++depth > 8) return {}; }
+    else if (ch === "]" || ch === "}") depth--;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return {}; }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};

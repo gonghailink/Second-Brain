@@ -3,12 +3,12 @@
 // button panels inside the face, closed by default, one open
 // at a time. Renders backend config only
 // (cockpit_control_room_layout); tampered payloads rejected
-// whole. price=null prototype, not deployed.
+// whole. price=null, sellable=0, not deployed.
 (function () {
   "use strict";
   var PANEL_SECTIONS = ["cockpit-left-column", "cockpit-right-market", "cockpit-theme-skin", "cockpit-fleet-medal-rank", "cockpit-empty-nebula", "cockpit-evolution-interface"];
   function validControlRoomLayout(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
+    if (!r || r.ok !== true || r.price !== null || r.sellable !== 0 || r.purchasable !== false) return false;
     if (r.mode !== "single_face" || r.side_columns !== 0) return false;
     if (!r.outer_sidebar || r.outer_sidebar.collapsed !== true || r.outer_sidebar.width_px !== 0 || r.outer_sidebar.nav_location !== "in_face_topbar") return false;
     if (!r.center || r.center.section_id !== "cockpit-hologram-brain" || r.center.ratio !== 1) return false;

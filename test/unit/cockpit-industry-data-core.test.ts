@@ -19,7 +19,7 @@ describe("cockpit-industry-data-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentIndustryDataClaim();
     expect(validateIndustryDataClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, defects: [], sellable: 0,
     });
     expect(industryDataLayout(c)).toHaveLength(4);
     expect(industryDataSummary(c)).toContain("未开通未开卖");

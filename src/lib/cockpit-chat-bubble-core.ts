@@ -36,7 +36,27 @@ export interface ChatBubbleClaim {
 export interface ChatBubbleVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
+}
+
+// own-face 快照: 只认自有可枚举数据描述符, 单次读值. 继承字段读
+// 缺席 (不能冒充声明), accessor 具名拒且零调用, hidden/symbol 键
+// 整单拒. 校验/CSS/plan 共用同一快照, 不再回读原对象.
+function ownSnapshot(input: object): {
+  fields: Map<string, unknown>; defects: string[];
+} {
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k === "symbol") { defects.push("symbol-key"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d) continue;
+    if (!d.enumerable) { defects.push(`hidden-key:${k}`); continue; }
+    if (!("value" in d)) { defects.push(`accessor-key:${k}`); continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, defects };
 }
 
 // 同形字折叠: 西里尔/希腊/全角/零宽伪装键名一律规范化后比对.
@@ -73,24 +93,27 @@ export function validateChatBubbleClaim(input: unknown): ChatBubbleVerdict {
   const done = (): ChatBubbleVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input);
+  defects.push(...snap.defects);
+  const rec = Object.fromEntries(snap.fields) as Record<string, unknown>;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of snap.fields.keys()) {
     const folded = foldKey(k);
     if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!snap.fields.has(k)) defects.push(`missing:${k}`);
   }
-  if ("enabled" in rec && typeof rec.enabled !== "boolean") {
+  if (snap.fields.has("enabled") && typeof rec.enabled !== "boolean") {
     defects.push("enabled-not-boolean");
   }
   const ranged: Array<[string, number, number]> = [
@@ -100,25 +123,25 @@ export function validateChatBubbleClaim(input: unknown): ChatBubbleVerdict {
     ["opacity", CHAT_BUBBLE_LIMITS.opacity_min, CHAT_BUBBLE_LIMITS.opacity_max],
   ];
   for (const [k, lo, hi] of ranged) {
-    if (k in rec && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
+    if (snap.fields.has(k) && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
       defects.push(`${k}-out-of-range`);
     }
   }
-  if ("align" in rec &&
+  if (snap.fields.has("align") &&
       !(CHAT_BUBBLE_ALIGNS as readonly string[]).includes(rec.align as string)) {
     defects.push("align-not-allowed");
   }
-  if ("tint" in rec &&
+  if (snap.fields.has("tint") &&
       !(CHAT_BUBBLE_TINTS as readonly string[]).includes(rec.tint as string)) {
     defects.push("tint-not-allowed");
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (snap.fields.has("facade_ready") && rec.facade_ready !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (snap.fields.has("accepted") && rec.accepted !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (snap.fields.has("price") && rec.price !== null) {
     defects.push("price-claimed");
   }
   return done();
@@ -153,7 +176,8 @@ function hexToRgb(hex: string): [number, number, number] {
  *  (fail-closed). */
 export function chatBubbleCss(claim: unknown): string {
   if (!validateChatBubbleClaim(claim).ok) return "";
-  const c = claim as ChatBubbleClaim;
+  const c = Object.fromEntries(
+    ownSnapshot(claim as object).fields) as unknown as ChatBubbleClaim;
   if (!c.enabled || c.opacity === 0) return "";
   const [r, g, b] = hexToRgb(c.tint);
   const margin =
@@ -177,7 +201,8 @@ export function planCockpitChatBubble(opts: {
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+       sellable: 0 as const, price: null });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -185,25 +210,28 @@ export function planCockpitChatBubble(opts: {
     "maxWidthPct", "radiusPx", "paddingPx", "opacity", "align", "tint",
     "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
+  const snap = ownSnapshot(opts);
+  if (snap.defects.length) return fail(snap.defects[0]);
+  const o = Object.fromEntries(snap.fields) as typeof opts;
+  for (const k of snap.fields.keys()) {
     // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
     if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
       return fail(`bad-key:${k}`);
     }
   }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  if (o.reducedMotion !== undefined &&
+      typeof o.reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: ChatBubbleClaim = {
     ...currentChatBubbleClaim(),
-    enabled: !(opts.reducedMotion ?? false),
-    ...(opts.maxWidthPct !== undefined ? { max_width_pct: opts.maxWidthPct } : {}),
-    ...(opts.radiusPx !== undefined ? { radius_px: opts.radiusPx } : {}),
-    ...(opts.paddingPx !== undefined ? { padding_px: opts.paddingPx } : {}),
-    ...(opts.opacity !== undefined ? { opacity: opts.opacity } : {}),
-    ...(opts.align !== undefined ? { align: opts.align } : {}),
-    ...(opts.tint !== undefined ? { tint: opts.tint } : {}),
+    enabled: !(o.reducedMotion ?? false),
+    ...(o.maxWidthPct !== undefined ? { max_width_pct: o.maxWidthPct } : {}),
+    ...(o.radiusPx !== undefined ? { radius_px: o.radiusPx } : {}),
+    ...(o.paddingPx !== undefined ? { padding_px: o.paddingPx } : {}),
+    ...(o.opacity !== undefined ? { opacity: o.opacity } : {}),
+    ...(o.align !== undefined ? { align: o.align } : {}),
+    ...(o.tint !== undefined ? { tint: o.tint } : {}),
   };
   const verdict = validateChatBubbleClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
@@ -213,6 +241,7 @@ export function planCockpitChatBubble(opts: {
     css: chatBubbleCss(claim),
     facade_ready: false as const,
     accepted: false as const,
+    sellable: 0 as const,
     price: null,
     purchasable: false,
     summary_zh: claim.enabled

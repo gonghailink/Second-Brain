@@ -3,7 +3,8 @@
 // got plain-text Not found, res.json() threw, layers
 // silently never mounted. Registry = every client endpoint
 // verified against a real server route; anything outside
-// is a wrong address, named, never silent. price=null.
+// is a wrong address, named, never silent. price=null,
+// sellable=0 hard gate on every judge/plan return shape.
 // Registries frozen: an importer must not be able to push a
 // wrong address into the allowed set or ban a real route and
 // have the judge ratify it (plan already hands out copies).
@@ -34,34 +35,34 @@ function echoPath(path: string): string {
 }
 export function judgeEndpoint(raw: unknown) {
   if (typeof raw !== "string")
-    return { ok: false, named: "endpoint_not_path:" + typeof raw };
-  if (raw.length > 2048) return { ok: false, named: "endpoint_too_long" };
+    return { ok: false, named: "endpoint_not_path:" + typeof raw, sellable: 0 as const, purchasable: false as const };
+  if (raw.length > 2048) return { ok: false, named: "endpoint_too_long", sellable: 0 as const, purchasable: false as const };
   const path = raw.split(/[?#]/)[0].replace(/\/$/, "") || "/";
   if (!path.startsWith("/"))
-    return { ok: false, named: "endpoint_not_path:" + echoPath(path) };
+    return { ok: false, named: "endpoint_not_path:" + echoPath(path), sellable: 0 as const, purchasable: false as const };
   // Segment-clean gate: a dynamic tail must stay under its
   // registered prefix. Dot segments (raw or %2e-encoded), empty
   // segments, encoded separators, backslashes, controls/spaces
   // and lone surrogates are traversal/mangling shapes, never ids.
   if (/[\\\s\u0000-\u001f\u007f]/.test(path) || hasLoneSurrogate(path))
-    return { ok: false, named: "endpoint_malformed:" + echoPath(path) };
+    return { ok: false, named: "endpoint_malformed:" + echoPath(path), sellable: 0 as const, purchasable: false as const };
   for (const seg of path.split("/").slice(1)) {
     if (seg === "")
-      return { ok: false, named: "endpoint_malformed:" + echoPath(path) };
+      return { ok: false, named: "endpoint_malformed:" + echoPath(path), sellable: 0 as const, purchasable: false as const };
     let decoded: string;
     try { decoded = decodeURIComponent(seg); } catch {
-      return { ok: false, named: "endpoint_malformed:" + echoPath(path) };
+      return { ok: false, named: "endpoint_malformed:" + echoPath(path), sellable: 0 as const, purchasable: false as const };
     }
     if (decoded === "." || decoded === ".." || /[/\\]/.test(decoded))
-      return { ok: false, named: "endpoint_traversal:" + echoPath(path) };
+      return { ok: false, named: "endpoint_traversal:" + echoPath(path), sellable: 0 as const, purchasable: false as const };
   }
   if (Object.hasOwn(BANNED_ENDPOINTS, path))
-    return { ok: false, named: "endpoint_wrong:" + echoPath(path), rewrite: BANNED_ENDPOINTS[path] };
-  if (ALLOWED_ENDPOINTS.includes(path)) return { ok: true, path };
+    return { ok: false, named: "endpoint_wrong:" + echoPath(path), rewrite: BANNED_ENDPOINTS[path], sellable: 0 as const, purchasable: false as const };
+  if (ALLOWED_ENDPOINTS.includes(path)) return { ok: true, path, sellable: 0 as const, purchasable: false as const };
   // Dynamic tails under a registered prefix (ids, keys).
   if (ALLOWED_ENDPOINTS.some((a) => path.startsWith(a + "/")))
-    return { ok: true, path, dynamic_tail: true };
-  return { ok: false, named: "endpoint_unknown:" + echoPath(path) };
+    return { ok: true, path, dynamic_tail: true, sellable: 0 as const, purchasable: false as const };
+  return { ok: false, named: "endpoint_unknown:" + echoPath(path), sellable: 0 as const, purchasable: false as const };
 }
 export function planCockpitEndpointGuard(input: { silent?: unknown } = {}) {
   // Own-face snapshot, read once: inherited/hidden silent reads
@@ -85,5 +86,7 @@ export function planCockpitEndpointGuard(input: { silent?: unknown } = {}) {
     wrong_count: 0,
     silent: false,
     price: null,
+    sellable: 0 as const,
+    purchasable: false as const,
   };
 }

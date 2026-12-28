@@ -8,6 +8,46 @@
 // Read-only; ignition stays commander order; sellable=0.
 export const CADENCE_WINDOW_DAYS = 14;
 const DAY_MS = 86400_000;
+const MAX_ROWS = 4096;
+const MAX_ACTIVE_AT = 4096;
+const ROW_KEYS = ["source", "active_at"] as const;
+
+// Rows arrive from a stored/DB face: read each field and active
+// timestamp once from own-enumerable data descriptors. Inherited
+// fields cannot impersonate a producer row, accessors are refused
+// without being called, and hidden/symbol/ghost keys or polluted
+// arrays refuse the whole input instead of changing between
+// validation and the rhythm calculation.
+function snapshotArray(raw: unknown, max: number): unknown[] {
+  const bad = () => { throw new Error("bad_collection_cadence_input"); };
+  if (!Array.isArray(raw) || raw.length > max) bad();
+  const arr = raw as unknown[];
+  if (Reflect.ownKeys(arr).length !== arr.length + 1) bad();
+  const out: unknown[] = [];
+  for (let i = 0; i < arr.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(arr, String(i));
+    if (!d || !d.enumerable || !("value" in d)) bad();
+    out.push(d!.value);
+  }
+  return out;
+}
+
+function snapshotRow(raw: unknown): CollectionCadenceRow {
+  const bad = () => { throw new Error("bad_collection_cadence_input"); };
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad();
+  if (Reflect.ownKeys(raw as object).length !== ROW_KEYS.length) bad();
+  const out: Record<string, unknown> = {};
+  for (const k of ROW_KEYS) {
+    const d = Object.getOwnPropertyDescriptor(raw as object, k);
+    if (!d || !d.enumerable || !("value" in d)) bad();
+    out[k] = d!.value;
+  }
+  const source = out.source;
+  if (typeof source !== "string" || !source || source.length > 256 ||
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(source)) bad();
+  out.active_at = snapshotArray(out.active_at, MAX_ACTIVE_AT);
+  return out as CollectionCadenceRow;
+}
 
 export type CollectionCadenceRow = {
   source: string;
@@ -20,7 +60,6 @@ export function evaluateCollectionCadence(
   windowDays: number = CADENCE_WINDOW_DAYS,
 ) {
   if (
-    !Array.isArray(sources) ||
     !Number.isFinite(nowMs) ||
     nowMs <= 0 ||
     !Number.isInteger(windowDays) ||
@@ -28,20 +67,20 @@ export function evaluateCollectionCadence(
     windowDays > 90
   )
     throw new Error("bad_collection_cadence_input");
+  const snapped = snapshotArray(sources, MAX_ROWS).map(snapshotRow);
   const todayIdx = Math.floor(nowMs / DAY_MS);
   const firstIdx = todayIdx - windowDays + 1;
   const counts = { steady: 0, degraded: 0, not_steady: 0, no_data: 0 };
-  const rows = sources.map((s) => {
+  const seen = new Set<string>();
+  const rows = snapped.map((s) => {
     if (
-      !s ||
-      typeof s.source !== "string" ||
-      !s.source ||
-      !Array.isArray(s.active_at) ||
+      seen.has(s.source) ||
       s.active_at.some(
         (t) => !Number.isFinite(t) || t < 0 || t > nowMs,
       )
     )
       throw new Error("bad_collection_cadence_input");
+    seen.add(s.source);
     const active = new Set<number>();
     for (const t of s.active_at) {
       const idx = Math.floor(t / DAY_MS);

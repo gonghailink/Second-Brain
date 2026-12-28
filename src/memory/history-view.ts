@@ -11,6 +11,7 @@ import {
 } from "./versions";
 import { readEntryTimeline } from "./history";
 import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
+import { parseStoredTagsStrict } from "../quarantine/tags";
 
 /** BE-7/BE-11 (T-0101.1.1, T-0101.3.1): contract 4.1's unified history for one entry — the
  * dashboard's `GET /entry` and chat's `history` both read through this, so the two surfaces cannot
@@ -36,13 +37,12 @@ function parseJsonObject(raw: string): Record<string, unknown> {
   }
 }
 
-function parseTags(raw: string): string[] {
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === "string") : [];
-  } catch {
-    return [];
-  }
+/** Brain190: stored tags producer-shape rebuild (brain187/189 residual face).
+ * The lenient local parse filtered non-strings and passed oversized or
+ * lone-surrogate elements raw into version tags/status. Unverifiable
+ * columns read absent; held redaction stays textHeldAt's strict call. */
+export function parseHistoryViewTags(raw: string): string[] {
+  return parseStoredTagsStrict(raw) ?? [];
 }
 
 /** An event whose own type is superseded by a version once one exists to describe it (the merge
@@ -159,7 +159,7 @@ export async function buildEntryHistoryFromReads(
     const until = cause
       ? (isNewest ? (row.valid_until ?? null) : (parseJsonObject(chain.rows[i - 1].state).valid_until as number | null ?? null))
       : null;
-    const beforeTags = parseTags(r.tags);
+    const beforeTags = parseHistoryViewTags(r.tags);
     // Cloud re-review MAJOR (T-0102, on top of 0b970baa): text a LATER release (5.6) vouched for
     // reads as approved here too, even if the row was edited again since -- the same
     // wasReleasedContent rule as-of.ts's resolveAtT and readEntryVersionFromRow below now share.
@@ -292,7 +292,7 @@ export async function readEntryVersionFromRow(
   const labelMap = await lookupActorLabels(env,
     actorLabelNeedsLookup(target.actor_id, { viewerId: identity.userId }) ? [target.actor_id] : []);
   const meta = parseJsonObject(target.meta);
-  const tags = parseTags(target.tags);
+  const tags = parseHistoryViewTags(target.tags);
   // Cloud re-review MAJOR (T-0102, on top of 0b970baa): the same wasReleasedContent rule
   // buildEntryHistoryFromReads and as-of.ts's resolveAtT use.
   const held = textHeldAt(target) && !wasReleasedContent(chain, chain.text(target.seq));

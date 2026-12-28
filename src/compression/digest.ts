@@ -3,12 +3,12 @@ import { DEFAULTS, resolveConfig, type Config } from "../config";
 import { captureEntry } from "../capture/entry";
 import { DIGEST_MAX_TOKENS, LLM_MODEL, SYSTEM_SOURCE } from "../constants";
 import { chatComplete } from "../lib/ai";
-import { sliceWholeChars } from "../text/chunk";
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 import { TAG_LIKE_ESCAPE, tagLikePattern } from "../memory/tag-sql";
 import { MAX_PROJECT_PATTERNS, expandProjectFilter, projectFilterSql } from "../projects/filter";
 import type { ProjectRow } from "../projects/registry";
 import { PROJECT_TAG_PREFIX } from "../tags/system";
-import { excludeHeld } from "../quarantine/tags";
+import { excludeHeld, parseStoredTags } from "../quarantine/tags";
 import {
   compressionEligibilitySql,
   isTopicTag,
@@ -197,10 +197,16 @@ export function prepareHeldDigests(env: Env, workspaceId: string | null, indexed
 export function heldSetFrom(rows: readonly Record<string, unknown>[] | undefined): Set<string> {
   const held = new Set<string>();
   for (const row of rows ?? []) {
-    let tags: unknown;
-    try { tags = JSON.parse(String(row.tags ?? "[]")); } catch { continue; }
-    if (!Array.isArray(tags)) continue;
-    for (const t of tags) if (typeof t === "string") held.add(heldKey(String(row.workspace_id ?? ""), t));
+    // Body134: bare unbounded JSON.parse let a corrupt/oversized column
+    // whole-parse and poured unbounded or lone-surrogate elements into the
+    // held set, where a surrogate key can never match the clean tag it was
+    // meant to hold. Rebuild by producer shape; unverifiable rows add
+    // nothing, and a non-string workspace never coerces into a key.
+    const workspaceId = row.workspace_id;
+    if (typeof workspaceId !== "string" || workspaceId.length > 128 || hasLoneSurrogate(workspaceId)) continue;
+    const tags = parseStoredTags(row.tags as string | null | undefined);
+    if (tags === null) continue;
+    for (const t of tags) held.add(heldKey(workspaceId, t));
   }
   return held;
 }

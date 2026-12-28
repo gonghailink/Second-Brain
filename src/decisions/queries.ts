@@ -10,6 +10,7 @@ import { CONFIDENCE_TAG_PREFIX, CONFIDENCE_SOURCE_TAG_PREFIX, LEDGER_DECISION_TA
 import type { DecisionOutcome, DecisionOutcomeRow } from "./calibration";
 import { REVIEW_REARMS_TAG_PREFIX } from "../tags/t7";
 import { currentValidityAt } from "../memory/validity";
+import { parseStoredTags } from "../quarantine/tags";
 
 // Same instr(lower(tags), ...) shape idx_entries_ledger is defined on (Task 6,
 // db/schema.sql / src/db/init.ts), so the read stays index-eligible once that
@@ -71,12 +72,10 @@ export function calibrationQuery(scope: ScopeClause, actionable: ScopeClause): S
 }
 
 function parseTags(tagsJson: string): string[] {
-  try {
-    const parsed = JSON.parse(tagsJson);
-    return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === "string") : [];
-  } catch {
-    return [];
-  }
+  // Body134: bare unbounded JSON.parse whole-parsed an oversized corrupt
+  // column and passed unbounded/lone-surrogate elements into calibration
+  // tags. Producer-shape rebuild; unverifiable reads as no tags.
+  return parseStoredTags(tagsJson) ?? [];
 }
 
 export type DecisionState = "open" | "resolved" | "all";

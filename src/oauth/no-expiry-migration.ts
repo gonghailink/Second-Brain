@@ -96,7 +96,7 @@ export interface OAuthNoExpiryMigrationResult {
 }
 
 type ListedKey = { name: string; expiration?: number };
-type GrantRecord = { expiresAt?: number; refreshTokenId?: string };
+type GrantRecord = { expiresAt?: number; refreshTokenId?: string; [key: string]: unknown };
 
 async function* listKeys(kv: KVNamespace, prefix: string): AsyncGenerator<ListedKey> {
   let cursor: string | undefined;
@@ -112,13 +112,59 @@ async function* listKeys(kv: KVNamespace, prefix: string): AsyncGenerator<Listed
   } while (cursor);
 }
 
-function parseGrant(raw: string): GrantRecord | null {
-  try {
-    const v = JSON.parse(raw);
-    return v && typeof v === "object" ? v : null;
-  } catch {
-    return null; // not the provider's shape; not ours to fix
+/**
+ * Brain199: the grant blob was a bare unbounded JSON.parse cast — an array
+ * passed the typeof check, and a string/object `expiresAt` compared greater
+ * than nowSec, so a corrupt or planted record was rewritten permanent
+ * (expiresAt deleted, KV expiration dropped) instead of left to lapse; an
+ * oversized blob whole-parsed on both reads of every run. The producer
+ * writes one small object whose expiresAt is epoch seconds at most the
+ * 30-day refresh TTL out and whose refresh ids are short clean strings.
+ * Anything else is unverifiable and reads as no grant: left to expire,
+ * never made permanent. Other producer fields ride through untouched.
+ */
+const MAX_GRANT_CHARS = 256 * 1024;
+const MAX_GRANT_NODES = 10_000;
+const MAX_GRANT_DEPTH = 32;
+
+function cleanGrantId(x: unknown): boolean {
+  return typeof x === "string" && x.length > 0 && x.length <= 512
+    && x.trim() === x && !hasLoneSurrogate(x) && !/[\u0000-\u001f\u007f\ufffd]/.test(x);
+}
+
+export function parseStoredOAuthGrant(raw: string, now = Date.now()): GrantRecord | null {
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > MAX_GRANT_CHARS) return null;
+  let v: unknown;
+  try { v = JSON.parse(raw); } catch { return null; }
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  if (o.expiresAt !== undefined) {
+    const nowSec = Math.floor(now / 1000);
+    if (!Number.isSafeInteger(o.expiresAt) || (o.expiresAt as number) <= 0
+      || (o.expiresAt as number) > nowSec + 366 * 86_400) return null;
   }
+  if (o.refreshTokenId !== undefined && !cleanGrantId(o.refreshTokenId)) return null;
+  if (o.previousRefreshTokenId !== undefined && o.previousRefreshTokenId !== null
+    && !cleanGrantId(o.previousRefreshTokenId)) return null;
+  // Bounded deep scan: no planted nesting or dirty strings ride into the
+  // permanent rewrite.
+  let nodes = 0;
+  const stack: Array<[unknown, number]> = [[o, 0]];
+  while (stack.length) {
+    const [cur, depth] = stack.pop()!;
+    if (++nodes > MAX_GRANT_NODES || depth > MAX_GRANT_DEPTH) return null;
+    if (typeof cur === "string") {
+      if (hasLoneSurrogate(cur) || cur.includes("\ufffd")) return null;
+    } else if (Array.isArray(cur)) {
+      for (const item of cur) stack.push([item, depth + 1]);
+    } else if (cur && typeof cur === "object") {
+      for (const [k, val] of Object.entries(cur)) {
+        if (hasLoneSurrogate(k) || k.includes("\ufffd")) return null;
+        stack.push([val, depth + 1]);
+      }
+    }
+  }
+  return o as GrantRecord;
 }
 
 /**
@@ -150,7 +196,7 @@ export async function migrateOAuthRecordsToNoExpiry(env: Env, now = Date.now()):
           result.clients++;
           continue;
         }
-        const grant = parseGrant(raw);
+        const grant = parseStoredOAuthGrant(raw, now);
         if (!grant || grant.expiresAt === undefined) continue; // auth-code window, see module comment
         if (grant.expiresAt <= nowSec) { result.expiredGrantsSkipped++; continue; }
         budget--;
@@ -160,7 +206,7 @@ export async function migrateOAuthRecordsToNoExpiry(env: Env, now = Date.now()):
         // tool's current refresh token (see module comment).
         const freshRaw = await kv.get(key.name);
         if (freshRaw === null) continue;
-        const fresh = parseGrant(freshRaw);
+        const fresh = parseStoredOAuthGrant(freshRaw, now);
         if (!fresh) continue;
         if (fresh.refreshTokenId !== grant.refreshTokenId || fresh.expiresAt !== grant.expiresAt) {
           result.changedDuringRewrite++;

@@ -8,6 +8,33 @@ import { resolveConfig } from "../config";
 import { loadHistory, workspaceReadable } from "./versions";
 import { visibleTimeline } from "./history-visibility";
 import { buildEntryHistoryFromReads } from "./history-view";
+import { hasLoneSurrogate } from "../text/chunk";
+
+
+/**
+ * Brain185: entry_events.payload was a bare unbounded JSON.parse cast per
+ * timeline row -- a planted/legacy oversized blob whole-parsed on every
+ * history read and echoed verbatim into the timeline, and a string/array
+ * payload masqueraded as a record for the visibility cut below. Producer
+ * payloads are small move/share/audit records; rebuild by that shape:
+ * 64Ki chars, plain object only, deep-clean strings, node budget.
+ * Unverifiable reads absent ({}) -- the visibility cut then fails closed.
+ */
+export function parseStoredEventPayload(raw: unknown): Record<string, unknown> {
+  if (typeof raw !== "string" || raw.length > 65536) return {};
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw || "{}"); } catch { return {}; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+  let nodes = 0;
+  const clean = (v: unknown): boolean => {
+    if (++nodes > 10000) return false;
+    if (typeof v === "string") return !hasLoneSurrogate(v) && !v.includes("\uFFFD") && !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(v);
+    if (Array.isArray(v)) return v.every(clean);
+    if (v && typeof v === "object") return Object.entries(v as Record<string, unknown>).every(([k, val]) => clean(k) && clean(val));
+    return v === null || (typeof v === "number" && Number.isFinite(v)) || typeof v === "boolean";
+  };
+  return clean(parsed) ? (parsed as Record<string, unknown>) : {};
+}
 
 export interface TimelineEvent {
   event: string;
@@ -66,7 +93,7 @@ export async function readEntryTimeline(
     event: e.event,
     created_at: e.created_at,
     user_name: e.user_name,
-    payload: (() => { try { return JSON.parse(e.payload ?? "{}"); } catch { return {}; } })() as Record<string, unknown>,
+    payload: parseStoredEventPayload(e.payload),
   }));
 
   // The author sees every event; anyone else sees events from the move that brought the memory

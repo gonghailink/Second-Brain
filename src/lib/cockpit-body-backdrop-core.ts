@@ -10,6 +10,28 @@
 import { generateStars } from "./cockpit-starfield-core";
 import { COLORFUL_BACKGROUND, generateDeepSpace } from "./cockpit-deep-space-core";
 
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+function cleanSeed(v: unknown): v is string {
+  return typeof v === "string" && v.length <= 128 &&
+    !/[\uD800-\uDFFF\uFFFD\u0000-\u001F\u007F]/.test(
+      v.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ""));
+}
 export type BackdropDensity = "basic" | "luxury";
 const STAR_COUNT: Record<BackdropDensity, number> = { basic: 380, luxury: 900 };
 // Colorful stardust field (多彩星尘加密): fine grains in
@@ -27,7 +49,9 @@ function dustRng(seed: string) {
   return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; };
 }
 export function generateStardust(seed: string, count: number) {
-  const rand = dustRng(seed + ":stardust");
+  if (!Number.isSafeInteger(count) || count < 0) return [];
+  const rand = dustRng((typeof seed === "string" ? seed.slice(0, 128) : "") + ":stardust");
+  count = Math.min(count, 10000);
   return Array.from({ length: count }, () => {
     const x = rand();
     // Cluster near diagonal galactic band y = 0.85 - 0.7x.
@@ -74,16 +98,25 @@ export function planCockpitBodyBackdrop(opts: {
   density?: BackdropDensity; motion?: boolean;
   reducedMotion?: boolean; seed?: string;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = ownSnapshot(opts,
+    new Set(["density", "motion", "reducedMotion", "seed"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_body_backdrop_input", price: null };
+  const density = snap.fields.get("density") ?? "luxury";
   if (density !== "basic" && density !== "luxury")
     return { ok: false as const, reason: "unknown_density", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
+  const motionIn = snap.fields.get("motion");
+  if (motionIn !== undefined && typeof motionIn !== "boolean")
     return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
+  const reducedIn = snap.fields.get("reducedMotion");
+  if (reducedIn !== undefined && typeof reducedIn !== "boolean")
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
-  if (opts.seed !== undefined && typeof opts.seed !== "string")
+  const seedIn = snap.fields.get("seed");
+  if (seedIn !== undefined && typeof seedIn !== "string")
     return { ok: false as const, reason: "seed_must_be_string", price: null };
-  const seed = opts.seed || "nexus-body-backdrop";
+  if (typeof seedIn === "string" && seedIn !== "" && !cleanSeed(seedIn))
+    return { ok: false as const, reason: "invalid_seed", price: null };
+  const seed = (seedIn as string) || "nexus-body-backdrop";
   const stars = generateStars(seed, STAR_COUNT[density]);
   const stardust = generateStardust(seed, STARDUST_COUNT[density]);
   const deepRaw = generateDeepSpace(seed, density);
@@ -96,7 +129,7 @@ export function planCockpitBodyBackdrop(opts: {
     aurora: deepRaw.aurora.map((a) => ({ ...a, alpha: Math.min(0.05, a.alpha * 0.25) })),
   };
   const nebula = generateNebulaWash(seed, density);
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+  const motionEnabled = ((motionIn as boolean | undefined) ?? true) && !((reducedIn as boolean | undefined) ?? false);
   return {
     ok: true as const, density,
     layer: 1 as const, layer_name: "body_backdrop" as const,
@@ -269,7 +302,17 @@ export function validateBodyBackdropClaim(input: unknown): BodyBackdropVerdict {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input, ALLOWED_KEYS);
+  const rec: Record<string, unknown> = Object.create(null);
+  if (snap.ok) for (const [k, v] of snap.fields) rec[k] = v;
+  else {
+    // Inherited/hidden/accessor/ghost fields never count as declared:
+    // name every allowed field not own-enumerable-data as missing.
+    for (const k of Reflect.ownKeys(input)) {
+      if (typeof k !== "string" || !ALLOWED_KEYS.has(k))
+        defects.push(`bad-key:${String(k)}`);
+    }
+  }
   const seen = new Set<string>();
   for (const k of Object.keys(rec)) {
     const folded = foldKey(k);
@@ -345,7 +388,9 @@ function hexToRgb(hex: string): [number, number, number] {
  *  空串 (fail-closed). */
 export function bodyBackdropStack(claim: unknown): string {
   if (!validateBodyBackdropClaim(claim).ok) return "";
-  const c = claim as BodyBackdropClaim;
+  const snap = ownSnapshot(claim, ALLOWED_KEYS);
+  if (!snap.ok) return "";
+  const c = Object.fromEntries(snap.fields) as unknown as BodyBackdropClaim;
   if (!c.enabled || c.opacity === 0) return "";
   const [r, g, b] = hexToRgb(c.tint);
   const positions = ["20% 30%", "80% 20%", "65% 75%", "30% 85%", "50% 50%", "90% 60%"];
@@ -374,24 +419,21 @@ export function planCockpitBodyBackdropStrict(opts: {
   const allowed = new Set([
     "layers", "blurPx", "opacity", "saturation", "tint", "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
-    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
-  }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const snap = ownSnapshot(opts, allowed);
+  if (!snap.ok) return fail("invalid_body_backdrop_input");
+  const get = (k: string) => snap.fields.get(k);
+  if (get("reducedMotion") !== undefined &&
+      typeof get("reducedMotion") !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: BodyBackdropClaim = {
     ...currentBodyBackdropClaim(),
-    enabled: !(opts.reducedMotion ?? false),
-    ...(opts.layers !== undefined ? { layers: opts.layers } : {}),
-    ...(opts.blurPx !== undefined ? { blur_px: opts.blurPx } : {}),
-    ...(opts.opacity !== undefined ? { opacity: opts.opacity } : {}),
-    ...(opts.saturation !== undefined ? { saturation: opts.saturation } : {}),
-    ...(opts.tint !== undefined ? { tint: opts.tint } : {}),
+    enabled: !((get("reducedMotion") as boolean | undefined) ?? false),
+    ...(get("layers") !== undefined ? { layers: get("layers") as number } : {}),
+    ...(get("blurPx") !== undefined ? { blur_px: get("blurPx") as number } : {}),
+    ...(get("opacity") !== undefined ? { opacity: get("opacity") as number } : {}),
+    ...(get("saturation") !== undefined ? { saturation: get("saturation") as number } : {}),
+    ...(get("tint") !== undefined ? { tint: get("tint") as string } : {}),
   };
   const verdict = validateBodyBackdropClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);

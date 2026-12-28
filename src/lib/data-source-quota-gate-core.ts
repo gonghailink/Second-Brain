@@ -18,6 +18,7 @@
 import { defaultTierConfig, type TierConfig } from "./membership-tier-config-core";
 import {
   quotaFromConfig, quotaGateTier, quotaUsedCount,
+  snapshotQuotaInput,
 } from "./quota-gate-input-core";
 
 export function decideDataSourceSelect(input: {
@@ -28,15 +29,17 @@ export function decideDataSourceSelect(input: {
   /** Admin-persisted tier config; undefined = defaults. */
   config?: TierConfig | null;
 }) {
-  const tier = quotaGateTier(input);
+  const snap = snapshotQuotaInput(input,
+    ["role", "entitlements", "source_kind", "sources_used", "config"]);
+  const tier = snap ? quotaGateTier(snap) : null;
   const q = tier === null
     ? { ok: false as const, quota: 0 as const }
-    : quotaFromConfig(input?.config, tier, "data_source_quota",
+    : quotaFromConfig(snap!.config, tier, "data_source_quota",
         defaultTierConfig().tiers[tier].data_source_quota, true);
   const quota = q.quota;
-  const u = quotaUsedCount(input?.sources_used);
+  const u = quotaUsedCount(snap?.sources_used);
   const sourcesUsed = u.used;
-  const kind = input?.source_kind;
+  const kind = snap?.source_kind;
   const base = {
     tier: tier ?? "free", quota, sources_used: sourcesUsed,
     source_kind: kind === "own" || kind === "platform" ? kind : null,

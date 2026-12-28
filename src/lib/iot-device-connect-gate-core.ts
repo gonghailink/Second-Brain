@@ -11,6 +11,7 @@
 import { PACKAGE_FOUR_TIER_QUOTAS as Q } from "./package-four-tier-core";
 import {
   quotaFromConfig, quotaGateTier, quotaUsedCount,
+  snapshotQuotaInput,
 } from "./quota-gate-input-core";
 import type { TierConfig } from "./membership-tier-config-core";
 
@@ -21,13 +22,15 @@ export function decideIotDeviceConnect(input: {
   /** Admin-persisted tier config; undefined = defaults. */
   config?: TierConfig | null;
 }) {
-  const tier = quotaGateTier(input);
+  const snap = snapshotQuotaInput(input,
+    ["role", "entitlements", "devices_used", "config"]);
+  const tier = snap ? quotaGateTier(snap) : null;
   const q = tier === null
     ? { ok: false as const, quota: 0 as const }
-    : quotaFromConfig(input?.config, tier, "iot_device_quota",
+    : quotaFromConfig(snap!.config, tier, "iot_device_quota",
         Q[tier].iot_device_quota, false);
   const quota = q.quota ?? 0;
-  const u = quotaUsedCount(input?.devices_used);
+  const u = quotaUsedCount(snap?.devices_used);
   const devicesUsed = u.used;
   const base = { tier: tier ?? "free", quota,
     devices_used: devicesUsed, price: null as null };

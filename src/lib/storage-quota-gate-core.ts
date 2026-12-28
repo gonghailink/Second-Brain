@@ -15,6 +15,7 @@ import { PACKAGE_FOUR_TIER_QUOTAS as Q } from "./package-four-tier-core";
 import type { TierConfig } from "./membership-tier-config-core";
 import {
   quotaFromConfig, quotaGateTier, quotaUsedCount,
+  snapshotQuotaInput,
 } from "./quota-gate-input-core";
 
 export function decideStorageWrite(input: {
@@ -24,13 +25,15 @@ export function decideStorageWrite(input: {
   write_bytes?: unknown;
   config?: TierConfig | null;
 }) {
-  const tier = quotaGateTier(input);
+  const snap = snapshotQuotaInput(input,
+    ["role", "entitlements", "bytes_used", "write_bytes", "config"]);
+  const tier = snap ? quotaGateTier(snap) : null;
   const q = tier === null
     ? { ok: false as const, quota: 0 as const }
-    : quotaFromConfig(input?.config, tier, "storage_quota_bytes",
+    : quotaFromConfig(snap!.config, tier, "storage_quota_bytes",
         Q[tier].storage_quota_bytes, false);
   const quota = q.quota ?? 0;
-  const u = quotaUsedCount(input?.bytes_used);
+  const u = quotaUsedCount(snap?.bytes_used);
   const bytesUsed = u.used;
   const base = {
     tier: tier ?? "free", quota_bytes: quota, bytes_used: bytesUsed,
@@ -45,7 +48,7 @@ export function decideStorageWrite(input: {
     return { ...base, allowed: false as const, throttled: false,
       reason: "quota_used_invalid" as const };
   }
-  const w = input?.write_bytes;
+  const w = snap?.write_bytes;
   if (typeof w !== "number" || !Number.isSafeInteger(w) || w <= 0) {
     return { ...base, allowed: false as const, throttled: false, reason: "invalid_write_bytes" as const };
   }

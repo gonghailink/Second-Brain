@@ -9,7 +9,9 @@
 import { resolveTier, type TierName } from "./tier-access-core";
 import { PACKAGE_FOUR_TIER_QUOTAS as Q } from "./package-four-tier-core";
 import type { TierConfig } from "./membership-tier-config-core";
-import { quotaFromConfig, quotaUsedCount } from "./quota-gate-input-core";
+import {
+  quotaFromConfig, quotaUsedCount, snapshotQuotaInput,
+} from "./quota-gate-input-core";
 
 // Default group quotas from the four-tier single truth (basic =
 // free tier). Live faces pass the admin-persisted tier config
@@ -25,6 +27,16 @@ export function groupQuotasFromConfig(
   config?: TierConfig | null,
 ): Record<TierName, number> {
   if (!config) return GROUP_QUOTAS;
+  // Snapshot tiers/rows own-enumerable once: three separate
+  // quotaFromConfig reads let a flipping config judge each
+  // tier off a different retune, and inherited rows
+  // impersonated the admin's stored numbers.
+  const cfg = snapshotQuotaInput(config, ["tiers"], false);
+  const tiers = cfg && typeof cfg.tiers === "object" && cfg.tiers !== null
+      && !Array.isArray(cfg.tiers)
+    ? snapshotQuotaInput(cfg.tiers, ["free", "medium", "advanced"], false)
+    : null;
+  config = { tiers: tiers ?? {} } as TierConfig;
   // Corrupt stored quota (NaN/string/partial row) used to
   // crash here or read as unlimited headroom downstream;
   // an invalid tier quota fails closed to 0, never defaults
@@ -51,20 +63,34 @@ export function planGroupQuota(grants: {
   /** Where config came from (resolveTierConfig); default derives. */
   config_source?: "stored" | "default";
 } = {}) {
-  grants = grants && typeof grants === "object" ? grants : {};
-  const quotas = groupQuotasFromConfig(grants.config);
+  // Own-enumerable snapshot read once: inherited admin/iot/
+  // data grants impersonated a paid tier, ghost keys were
+  // swallowed, and config/version were re-read per face so
+  // a flipping getter could quota one retune and echo
+  // another. Ghost/hidden/symbol/throwing input refuses
+  // creation named; inherited grants read absent.
+  const snap = snapshotQuotaInput(grants,
+    ["iot_connect", "data_interface", "admin", "groups_used",
+     "config", "config_source"]);
+  const inputOk = snap !== null;
+  const g = snap ?? {};
+  const quotas = inputOk
+    ? groupQuotasFromConfig(g.config as TierConfig | null)
+    : { basic: 0, medium: 0, advanced: 0 };
   const currentTier = resolveTier({
-    iot_connect: grants.iot_connect === true,
-    data_interface: grants.data_interface === true,
-    admin: grants.admin === true,
+    iot_connect: g.iot_connect === true,
+    data_interface: g.data_interface === true,
+    admin: g.admin === true,
   });
   const quota = quotas[currentTier];
-  const u = quotaUsedCount(grants?.groups_used);
+  const u = quotaUsedCount(g.groups_used);
+  const cfgSnap = inputOk && g.config && typeof g.config === "object"
+    ? snapshotQuotaInput(g.config, ["version"], false) : null;
   const groupsUsed = u.used;
   const remaining = Math.max(0, quota - groupsUsed);
   // Corrupt used count refuses creation instead of resetting
   // to 0 and handing back the full group quota.
-  const canCreate = u.ok && remaining > 0;
+  const canCreate = inputOk && u.ok && remaining > 0;
   return {
     ok: true as const,
     state: "price_pending" as const,
@@ -84,10 +110,12 @@ export function planGroupQuota(grants: {
     // Source/version exposed like the storage face so the
     // frontend can tell admin-retuned numbers from defaults
     // and pin the version (数值不写死, 改数值不发版).
-    config_source: grants.config_source ?? (grants.config ? "stored" : "default"),
-    config_version: Number.isSafeInteger(grants.config?.version) &&
-      (grants.config?.version as number) >= 0
-      ? grants.config!.version : 0,
+    config_source: g.config_source === "stored" ||
+        g.config_source === "default"
+      ? g.config_source : (g.config ? "stored" : "default"),
+    config_version: Number.isSafeInteger(cfgSnap?.version) &&
+      (cfgSnap!.version as number) >= 0
+      ? cfgSnap!.version as number : 0,
     current_tier: currentTier,
     quota,
     groups_used: groupsUsed,
@@ -95,7 +123,8 @@ export function planGroupQuota(grants: {
     can_create: canCreate,
     ...(canCreate
       ? {}
-      : { reason: !u.ok ? "quota_used_invalid"
+      : { reason: !inputOk ? "quota_input_invalid"
+          : !u.ok ? "quota_used_invalid"
           : quota === 0 ? "group_quota_none" : "group_quota_full" }),
     price: null,
     purchasable: false,

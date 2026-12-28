@@ -89,7 +89,7 @@ export function planCockpitDataCategoryRender(input: unknown = {}) {
         ? UPGRADE_ZH[matrix.tier] : null,
       source_count: agg.n, suppliable_count: agg.sup,
       supply_ready: false,
-      price: null, purchasable: false,
+      sellable: 0, price: null, purchasable: false,
     };
   });
   const rows: string[][] = [];

@@ -139,11 +139,13 @@ export interface ExpireShareSubscriptionClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface ExpireShareSubscriptionVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -188,7 +190,7 @@ const ALLOWED_KEYS = new Set([
   "partner_count", "subscriber_count", "category_count",
   "published_category_count",
   "report_count", "min_cohort_size", "recovery_window_days",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const SECTION_KEYS = new Set(["id", "label_zh", "locked", "badge_count"]);
 
@@ -230,7 +232,7 @@ export function validateExpireShareSubscriptionClaim(
 ): ExpireShareSubscriptionVerdict {
   const defects: string[] = [];
   if (!isPlainObject(input)) {
-    return { ok: false, facade_ready: false, defects: ["not-plain-object"] };
+    return { ok: false, facade_ready: false, sellable: 0, defects: ["not-plain-object"] };
   }
   checkKeys(input, ALLOWED_KEYS, defects, "");
   const boolKeys = [
@@ -375,6 +377,7 @@ export function validateExpireShareSubscriptionClaim(
   if (input.accepted !== false) defects.push("accepted-claimed");
   if (input.purchasable !== false) defects.push("purchasable-claimed");
   if (input.price !== null) defects.push("price-not-null");
+  if (input.sellable !== 0) defects.push("sellable-claimed");
   if (input.recovery_window_days
     !== EXPIRE_SHARE_SUBSCRIPTION_LIMITS.recovery_window_days) {
     defects.push("recovery-window-not-30");
@@ -520,7 +523,7 @@ export function validateExpireShareSubscriptionClaim(
       defects.push("guest-report-count-claimed");
     }
   }
-  return { ok: defects.length === 0, facade_ready: false, defects };
+  return { ok: defects.length === 0, facade_ready: false, sellable: 0, defects };
 }
 
 export function currentExpireShareSubscriptionClaim(): ExpireShareSubscriptionClaim {
@@ -616,6 +619,7 @@ export function currentExpireShareSubscriptionClaim(): ExpireShareSubscriptionCl
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 

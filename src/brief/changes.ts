@@ -540,7 +540,24 @@ function fromBase64Url(key: string): string {
 export function decodeGroupKey(key: string): DecodedGroup | null {
   try {
     if (typeof key !== "string" || key.length === 0 || key.length > 1024) return null;
-    const parsed = JSON.parse(fromBase64Url(key)) as { f?: unknown; a?: unknown; c?: unknown; s?: unknown; e?: unknown };
+    const raw = fromBase64Url(key);
+    // Brain218: the 1024-char key cap left nesting depth unbounded — a
+    // crafted key could nest an unknown field hundreds deep inside the
+    // budget and hand JSON.parse a depth bomb, though the producer shape
+    // is one flat {f,a,c,s,e} object (depth 1). Scan bracket depth before
+    // parsing (brackets inside strings/escapes do not count); over 8 is
+    // no group, the same degrade as an overlong/unreadable key.
+    let depth = 0, inString = false, escaped = false;
+    for (const ch of raw) {
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inString = false;
+      } else if (ch === '"') inString = true;
+      else if (ch === "[" || ch === "{") { if (++depth > 8) return null; }
+      else if (ch === "]" || ch === "}") depth--;
+    }
+    const parsed = JSON.parse(raw) as { f?: unknown; a?: unknown; c?: unknown; s?: unknown; e?: unknown };
     if (typeof parsed.f !== "string" || !GROUP_FAMILIES.includes(parsed.f as ChangeFamily)) return null;
     const actorId = storedChangeId(parsed.a);
     if (!actorId) return null;

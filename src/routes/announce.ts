@@ -15,7 +15,8 @@ import type { Env } from "../env";
 import { json } from "../lib/http";
 import { requireIdentity } from "../lib/identity";
 import { checkAnnounceBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
-import { isHeld } from "../quarantine/tags";
+import { isHeld, parseStoredTagsStrict } from "../quarantine/tags";
+import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 const TEAM_WS = "ws-b0cbfb3e-d55e-49b9-a2a9-4dbad2eea9af";
 const ANNOUNCE_MEMBER_ID = "usr-e79a7487-9535-4627-9a44-2fb054c5cc0e";
@@ -98,30 +99,36 @@ function actorName(actorId: string | null): string {
   return ACTORS[actorId.slice(0, 12)] ?? `成员${actorId.slice(4, 12)}`;
 }
 
-function titleOf(content: string | null, tagsRaw?: string | null): string {
+// Brain157: this mask was a bare JSON.parse — a string-form column
+// ('" quarantine:instruction "') parsed to a bare string, a hold tag padded
+// past 512 chars was no producer shape at all, and a corrupt column
+// fell through the catch, all reading as not held and leaking the
+// held entry's title into the mesh broadcast. Brain152/153 sealed
+// the re-embed and MCP faces with the strict producer-shape parse;
+// the broadcast face was the remaining leak. Unverifiable held state
+// masks the title, same as a recognized hold. The title cut also
+// split astral pairs at 42 chars and shipped stored lone surrogates
+// to be rewritten U+FFFD downstream; whole-char slice + strip now.
+export function titleOf(content: string | null, tagsRaw?: string | null): string {
   // Held (quarantined) entries never leak their title to the broadcast:
   // the event verb and actor are announced, the content stays masked.
-  if (tagsRaw) {
-    try {
-      const tags = JSON.parse(tagsRaw) as unknown;
-      if (Array.isArray(tags) && isHeld(tags as string[])) return "（已搁置条目）";
-    } catch { /* fall through */ }
-  }
+  const tags = parseStoredTagsStrict(tagsRaw);
+  if (tags === null || isHeld(tags)) return "（已搁置条目）";
   if (!content) return "（已删除条目）";
   for (const line of content.split("\n")) {
-    const t = line.replace(/^#+\s*/, "").trim();
-    if (t) return t.slice(0, 42);
+    const t = stripLoneSurrogates(line.replace(/^#+\s*/, "").trim());
+    if (t) return sliceWholeChars(t, 42);
   }
   return "（无标题）";
 }
 
-function isTestEntry(tagsRaw: string | null): boolean {
-  if (!tagsRaw) return false;
-  try {
-    const tags = JSON.parse(tagsRaw) as unknown;
-    if (Array.isArray(tags)) return tags.some((t) => t === "smoke" || t === "test");
-  } catch { /* fall through */ }
-  return tagsRaw.includes('"smoke"') || tagsRaw.includes('"test"');
+export function isTestEntry(tagsRaw: string | null): boolean {
+  // Brain157: same bare parse, plus a substring fallback that let a
+  // planted '"smoke"' anywhere in a corrupt column suppress a real
+  // entry's announcement. Only a strict producer-shape tag list can
+  // mark an entry as test traffic; unverifiable announces (masked).
+  const tags = parseStoredTagsStrict(tagsRaw);
+  return tags !== null && tags.some((t) => t === "smoke" || t === "test");
 }
 
 interface Wm { rt: [number, string]; dg: [number, string] }

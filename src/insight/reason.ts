@@ -84,17 +84,17 @@ const RELATIONSHIP_TYPES: ReadonlySet<string> = new Set(["caused_by", "decided",
 // reply was also parsed unbounded. Rebuild both verdicts by producer
 // shape: bounded raw, plain object only, exact string fields, insight
 // text whole-char. Anything off-shape declines, never publishes.
-function parseVerdictObject(raw: string): Record<string, unknown> | null {
-  if (typeof raw !== "string" || raw.length > 64 * 1024) return null;
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) return null;
-  // Brain225: the 64Ki cap bounds bytes, not nesting — a runaway or
-  // planted reply could nest an unknown field thousands deep inside the
-  // budget and hand JSON.parse a depth bomb, though both producer
-  // verdicts are flat records. Scan bracket depth (outside strings)
-  // first; >8 deep declines like any other off-shape reply.
-  let depth = 0; let inString = false; let escaped = false;
-  for (const ch of match[0]) {
+// Brain225: the 64Ki cap left nesting depth unbounded -- a runaway or
+// planted reply could nest an unknown field thousands deep inside the
+// byte budget and hand JSON.parse a depth bomb, though both producer
+// verdicts (insight and relationship) are flat records. Scan bracket
+// depth before parsing (brackets inside strings/escapes do not count);
+// over-depth declines, the same safe fallback as an unreadable reply.
+function verdictTooDeep(raw: string): boolean {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (const ch of raw) {
     if (inString) {
       if (escaped) escaped = false;
       else if (ch === "\\") escaped = true;
@@ -102,9 +102,16 @@ function parseVerdictObject(raw: string): Record<string, unknown> | null {
       continue;
     }
     if (ch === '"') inString = true;
-    else if (ch === "{" || ch === "[") { if (++depth > 8) return null; }
+    else if (ch === "{" || ch === "[") { if (++depth > 8) return true; }
     else if (ch === "}" || ch === "]") depth--;
   }
+  return false;
+}
+
+function parseVerdictObject(raw: string): Record<string, unknown> | null {
+  if (typeof raw !== "string" || raw.length > 64 * 1024) return null;
+  const match = raw.match(/\{[\s\S]*\}/);
+  if (!match || verdictTooDeep(match[0])) return null;
   try {
     const parsed: unknown = JSON.parse(match[0]);
     return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)

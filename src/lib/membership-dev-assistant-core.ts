@@ -26,8 +26,10 @@ export const DEV_ADVANCED_CONTENT_MAX = 64000;
 export type DevAssistantVerdict =
   | { ok: true; kind: string; kind_zh: string;
       tier: "basic_free" | "advanced" | "admin";
-      quota: number | null; content_max: number; price: null }
-  | { ok: false; reason: string; price: null; guide_zh?: string };
+      quota: number | null; content_max: number; price: null;
+      sellable: 0; purchasable: false }
+  | { ok: false; reason: string; price: null;
+      sellable: 0; purchasable: false; guide_zh?: string };
 
 export function planDevAssistant(input: {
   kind: unknown;
@@ -47,7 +49,7 @@ export function planDevAssistant(input: {
     "kind", "advancedAllowed", "isAdmin", "usedThisMonth",
   ]);
   if (!snap) {
-    return { ok: false, reason: "dev_input_invalid", price: null };
+    return { ok: false, reason: "dev_input_invalid", price: null, sellable: 0, purchasable: false };
   }
   const kind = typeof snap.kind === "string"
     ? snap.kind.trim().toLowerCase() : "";
@@ -55,11 +57,11 @@ export function planDevAssistant(input: {
   const advancedKind =
     (DEV_ADVANCED_KINDS as readonly string[]).includes(kind);
   if (!basic && !advancedKind) {
-    return { ok: false, reason: "unknown_dev_kind", price: null };
+    return { ok: false, reason: "unknown_dev_kind", price: null, sellable: 0, purchasable: false };
   }
   if (advancedKind && snap.isAdmin !== true && snap.advancedAllowed !== true) {
     return {
-      ok: false, reason: "advanced_switch_off", price: null,
+      ok: false, reason: "advanced_switch_off", price: null, sellable: 0, purchasable: false,
       guide_zh: "项目/接口/自动化为高级开发开关，默认关闭，开通后可用",
     };
   }
@@ -73,16 +75,16 @@ export function planDevAssistant(input: {
   // 0 and hand back the full monthly quota.
   const u = quotaUsedCount(snap.usedThisMonth);
   if (!u.ok) {
-    return { ok: false, reason: "dev_used_invalid", price: null };
+    return { ok: false, reason: "dev_used_invalid", price: null, sellable: 0, purchasable: false };
   }
   const used = u.used;
   if (quota !== null && used >= quota) {
-    return { ok: false, reason: "dev_quota_exhausted", price: null };
+    return { ok: false, reason: "dev_quota_exhausted", price: null, sellable: 0, purchasable: false };
   }
   return {
     ok: true, kind, kind_zh: DEV_KIND_ZH[kind]!, tier, quota,
     content_max: tier === "basic_free"
       ? DEV_BASIC_CONTENT_MAX : DEV_ADVANCED_CONTENT_MAX,
-    price: null,
+    price: null, sellable: 0, purchasable: false,
   };
 }

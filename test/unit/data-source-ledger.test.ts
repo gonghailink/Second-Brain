@@ -34,6 +34,10 @@ describe("数据源源账 D1 (214卡导入复算对平, sellable=0不点火)", (
       classified_sources: 127,
       unclassified_sources: 0,
       category_conflict_sources: 0,
+      // duplicate49 冲突具名 (逐卡抽值口径): name 29 / official_gate 13;
+      // 逐源清单 18 为卡内全字段原始多值口径, 差 5 为同卡多字段分歧不入行值
+      field_conflict_sources: 36,
+      official_gate_conflict_sources: 13,
       categories_present: 17,
       // B1-B11 桥后: 113/127 源有档位映射, 14 源 INTERNAL_ONLY/HOLD 具名未映射
       tier_mapped_sources: 113,
@@ -140,6 +144,44 @@ describe("数据源源账 D1 (214卡导入复算对平, sellable=0不点火)", (
     expect(r.reconciliation.tier_mapped_sources).toBe(1);
     expect(r.reconciliation.tier_unmapped_sources).toBe(2);
     expect(JSON.stringify(r)).not.toContain("�");
+  });
+
+  it("field_conflicts: 单卡/同值不入列, name冲突留首值具名, official冲突置null具名, 嵌套door同值不误报", () => {
+    const r = importCatalogueCards([
+      { file: "a.json", card: { source_id: "single-src", name: "甲", official_gate: "g1" } },
+      { file: "b.json", card: { source_id: "same-src", name: "乙", official_gate: "g2" } },
+      { file: "c.json", card: { source_id: "same-src", name: "乙", official: { door: "g2" } } },
+      { file: "d.json", card: { source_id: "name-src", name: "丙一", official_gate: "g3" } },
+      { file: "e.json", card: { source_id: "name-src", name: "丙二", official_gate: "g3" } },
+      { file: "f.json", card: { source_id: "gate-src", name: "丁", official_gate: "g4a", endpoint: "e1" } },
+      { file: "g.json", card: { source_id: "gate-src", name: "丁", official_gate: "g4b", endpoint: "e2" } },
+    ]);
+    const byId = new Map(r.rows.map((row) => [row.source_id, row]));
+    expect(r.field_conflicts).toEqual([
+      { source_id: "gate-src", field: "official_gate", values: ["g4a", "g4b"], card_files: ["f.json", "g.json"] },
+      { source_id: "gate-src", field: "api_gate", values: ["e1", "e2"], card_files: ["f.json", "g.json"] },
+      { source_id: "name-src", field: "name", values: ["丙一", "丙二"], card_files: ["d.json", "e.json"] },
+    ]);
+    expect(byId.get("name-src")!.name).toBe("丙一");
+    expect(byId.get("gate-src")!.official_gate).toBeNull();
+    expect(byId.get("gate-src")!.api_gate).toBeNull();
+    expect(byId.get("same-src")!.official_gate).toBe("g2");
+    expect(r.reconciliation.field_conflict_sources).toBe(2);
+    expect(r.reconciliation.official_gate_conflict_sources).toBe(1);
+    expect(r.reconciliation.sellable).toBe(0);
+  });
+
+  it("真卡 field_conflicts 对版: name 29 / official 13 / api 0, official冲突行全null", () => {
+    const r = importCatalogueCards(loadRealCards());
+    const count = (f: string) => r.field_conflicts.filter((c) => c.field === f).length;
+    expect(count("name")).toBe(29);
+    expect(count("official_gate")).toBe(13);
+    expect(count("api_gate")).toBe(0);
+    const byId = new Map(r.rows.map((row) => [row.source_id, row]));
+    for (const c of r.field_conflicts.filter((x) => x.field === "official_gate")) {
+      expect(byId.get(c.source_id)!.official_gate).toBeNull();
+      expect(c.values.length).toBeGreaterThan(1);
+    }
   });
 
   it("DDL: 源账表 sellable CHECK=0, 主键 source_id, 分类索引", () => {

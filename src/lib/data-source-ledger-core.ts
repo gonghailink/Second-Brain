@@ -130,20 +130,48 @@ function snapshotCard(card: Record<string, unknown>): CardSnapshot {
   return snap;
 }
 
-function firstClean(cards: CardSnapshot[], fields: (keyof CardSnapshot)[]): string | null {
+// Per-card values in firstClean's exact extraction order
+// (field order + nested door + cleanStr), deduped in order.
+// firstClean is cleanValues[0] — extraction behavior unchanged;
+// multi-value disagreement is named via field_conflicts instead
+// of being silently represented by the first card.
+function cleanValues(cards: CardSnapshot[], fields: (keyof CardSnapshot)[], max = 2048): string[] {
+  const out: string[] = [];
   for (const card of cards) {
     for (const f of fields) {
       const nested = card[f];
-      const v = cleanStr(nested);
-      if (v) return v;
+      const v = cleanStr(nested, max);
+      if (v) {
+        if (!out.includes(v)) out.push(v);
+        break;
+      }
       if (nested && typeof nested === "object" && !Array.isArray(nested)) {
-        const door = cleanStr(ownData(nested, "door"));
-        if (door) return door;
+        const door = cleanStr(ownData(nested, "door"), max);
+        if (door) {
+          if (!out.includes(door)) out.push(door);
+          break;
+        }
       }
     }
   }
-  return null;
+  return out;
 }
+
+function firstClean(cards: CardSnapshot[], fields: (keyof CardSnapshot)[]): string | null {
+  return cleanValues(cards, fields)[0] ?? null;
+}
+
+export type LedgerConflictField =
+  | "name" | "official_gate" | "api_gate" | "licence_note" | "country" | "region";
+
+const CONFLICT_FIELDS: { field: LedgerConflictField; keys: (keyof CardSnapshot)[] }[] = [
+  { field: "name", keys: ["name"] },
+  { field: "official_gate", keys: ["official_gate", "official_door", "official"] },
+  { field: "api_gate", keys: ["endpoint", "api_gate", "api_door"] },
+  { field: "licence_note", keys: ["licence"] },
+  { field: "country", keys: ["country"] },
+  { field: "region", keys: ["region"] },
+];
 
 export function classifyLicenceFacet(licence: unknown): LicenceFacet {
   const s =
@@ -245,6 +273,9 @@ export function importCatalogueCards(inputs: CatalogueCardInput[]) {
   const duplicates: { source_id: string; card_count: number; card_files: string[] }[] = [];
   const unclassified: { source_id: string; card_files: string[]; reasons: string[] }[] = [];
   const categoryConflicts: { source_id: string; categories: string[]; card_files: string[] }[] = [];
+  const fieldConflicts: {
+    source_id: string; field: LedgerConflictField; values: string[]; card_files: string[];
+  }[] = [];
   // Unique-or-null across duplicate cards: disagreement or any
   // invalid card fails closed to null, named below.
   const uniqueOrNull = (vals: (string | null)[]): string | null => {
@@ -276,11 +307,29 @@ export function importCatalogueCards(inputs: CatalogueCardInput[]) {
     } else {
       unclassified.push({ source_id: sourceId, card_files: files, reasons });
     }
+    // Field conflicts named, never first-card-represented:
+    // gate fields (official/api) fail closed to null on
+    // disagreement; display/note fields keep first value but
+    // the conflict is listed for per-source ruling.
+    const conflicted = new Set<LedgerConflictField>();
+    if (files.length > 1) {
+      for (const { field, keys } of CONFLICT_FIELDS) {
+        const values = cleanValues(snaps, keys, 16384);
+        if (values.length > 1) {
+          conflicted.add(field);
+          fieldConflicts.push({ source_id: sourceId, field, values, card_files: files });
+        }
+      }
+    }
     rows.push({
       source_id: sourceId,
       name: firstClean(snaps, ["name"]),
-      official_gate: firstClean(snaps, ["official_gate", "official_door", "official"]),
-      api_gate: firstClean(snaps, ["endpoint", "api_gate", "api_door"]),
+      official_gate: conflicted.has("official_gate")
+        ? null
+        : firstClean(snaps, ["official_gate", "official_door", "official"]),
+      api_gate: conflicted.has("api_gate")
+        ? null
+        : firstClean(snaps, ["endpoint", "api_gate", "api_door"]),
       licence_facet: facet,
       licence_note: firstClean(snaps, ["licence"]),
       lock_official: "unverified",
@@ -312,6 +361,7 @@ export function importCatalogueCards(inputs: CatalogueCardInput[]) {
     rejected,
     unclassified,
     category_conflicts: categoryConflicts,
+    field_conflicts: fieldConflicts,
     reconciliation: {
       cards_in: cardsIn,
       cards_imported: accepted,
@@ -321,6 +371,10 @@ export function importCatalogueCards(inputs: CatalogueCardInput[]) {
       classified_sources: rows.filter((r) => r.category !== null).length,
       unclassified_sources: unclassified.length,
       category_conflict_sources: categoryConflicts.length,
+      field_conflict_sources: new Set(fieldConflicts.map((c) => c.source_id)).size,
+      official_gate_conflict_sources: fieldConflicts.filter(
+        (c) => c.field === "official_gate",
+      ).length,
       tier_mapped_sources: rows.filter((r) => r.tier_mapping !== null).length,
       tier_unmapped_sources: rows.filter((r) => r.tier_mapping === null).length,
       categories_present: new Set(

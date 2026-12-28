@@ -10,6 +10,7 @@
 // rejected by their own guards — no user data can leak.
 // Degraded answers are labelled degraded/session:"none" and
 // carry the plan at top level so visual clients mount as-is.
+// sellable=0 hard gate on the plan return shape.
 import type { CockpitSession } from "./cockpit-gate-core";
 
 export const DEGRADED_VISUAL_METHODS: readonly string[] = [
@@ -106,6 +107,7 @@ export function degradedGuestSession(nowSec: number): CockpitSession {
 export interface CockpitDegradedRenderPlan {
   ok: true;
   price: null;
+  sellable: 0;
   purchasable: false;
   degraded: true;
   session: "none";
@@ -122,6 +124,7 @@ export function planCockpitDegradedRender(): CockpitDegradedRenderPlan {
   return {
     ok: true,
     price: null,
+    sellable: 0,
     purchasable: false,
     degraded: true,
     session: "none",

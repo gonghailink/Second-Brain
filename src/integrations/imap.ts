@@ -26,6 +26,28 @@ const READ_TIMEOUT_MS = 12_000;
 export const MAX_IMAP_LINE_BYTES = 1024 * 1024;
 export const MAX_IMAP_LITERAL_BYTES = 2 * 1024 * 1024;
 const MAX_UNTAGGED_LINES = 10_000;
+// Brain186: the SEARCH reply face was a bare split/map(Number) — a 1MiB
+// line could name ~150k UIDs (duplicates, fractions, >uint32 included),
+// all joined into one unbounded FETCH command and header-fetched before
+// the caller's batch slice ever applied. Producer shape: IMAP UIDs are
+// uint32 >= 1; cap the set and fail closed past it (checkpoint does not
+// advance on a thrown sync, so nothing is silently dropped).
+export const MAX_IMAP_SEARCH_UIDS = 10_000;
+export function parseImapSearchUids(raw: string): number[] {
+  if (!raw) return [];
+  const out: number[] = [];
+  const seen = new Set<number>();
+  for (const tok of raw.split(/\s+/)) {
+    if (!tok) continue;
+    if (!/^[0-9]{1,10}$/.test(tok)) continue;
+    const n = Number(tok);
+    if (n < 1 || n > 4294967295 || seen.has(n)) continue;
+    seen.add(n);
+    out.push(n);
+    if (out.length > MAX_IMAP_SEARCH_UIDS) throw new Error("IMAP SEARCH result too large");
+  }
+  return out;
+}
 
 // ─── Low-level buffered socket reader ───────────────────────────────────────
 
@@ -220,7 +242,7 @@ export class ImapClient {
     const raw = (lines.map((l) => /^\* SEARCH([^\r\n]*)/i.exec(l)?.[1]).find((v) => v != null) ?? "").trim();
     // Number("") === 0, so an empty SEARCH (the common "no new mail" steady
     // state) must NOT become [0] — UID 0 is invalid and would break the FETCH.
-    return raw ? raw.split(/\s+/).map(Number).filter((n) => Number.isFinite(n) && n > 0) : [];
+    return parseImapSearchUids(raw);
   }
 
   // Literal-aware FETCH. Sends `UID FETCH <set> (UID <what>)` and returns one
@@ -260,6 +282,9 @@ export class ImapClient {
 
   async uidFetchHeaders(uids: number[], fields: string[]): Promise<FetchedMessage[]> {
     if (!uids.length) return [];
+    if (uids.length > MAX_IMAP_SEARCH_UIDS || uids.some((u) => !Number.isInteger(u) || u < 1 || u > 4294967295)) {
+      throw new Error("IMAP FETCH uid set invalid or too large");
+    }
     return this.uidFetch(uids.join(","), `RFC822.SIZE BODY.PEEK[HEADER.FIELDS (${fields.join(" ").toUpperCase()})]`, "headers");
   }
 

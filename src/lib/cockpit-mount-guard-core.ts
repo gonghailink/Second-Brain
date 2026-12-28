@@ -199,9 +199,9 @@ export function planCockpitMountGuard(opts: {
   // Tamper gate: a guard that may stay silent is no guard.
   if (silentOpt !== ABSENT && silentOpt !== undefined && silentOpt !== false)
     return { ok: false as const, reason: "mount_guard_never_silent", price: null, sellable: 0 as const, purchasable: false as const };
-  const deadline = deadlineOpt === ABSENT || deadlineOpt === undefined
+  const deadline: unknown = deadlineOpt === ABSENT || deadlineOpt === undefined
     ? 6000 : deadlineOpt;
-  if (!Number.isInteger(deadline) || deadline < 1000 || deadline > 30000)
+  if (typeof deadline !== "number" || !Number.isInteger(deadline) || deadline < 1000 || deadline > 30000)
     return { ok: false as const, reason: "deadline_out_of_band", price: null, sellable: 0 as const, purchasable: false as const };
   return {
     ok: true as const, price: null,

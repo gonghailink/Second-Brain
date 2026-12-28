@@ -40,7 +40,7 @@ describe("cockpit body starmap own face", () => {
     });
     expect(validateBodyStarmapClaim(claim).ok).toBe(false);
     const ghostNode = defaultBodyStarmapClaim();
-    (ghostNode.nodes[0] as Record<string, unknown>).glow = true;
+    (ghostNode.nodes[0] as unknown as Record<string, unknown>).glow = true;
     expect(validateBodyStarmapClaim(ghostNode).ok).toBe(false);
     const accLink = defaultBodyStarmapClaim();
     const pair: unknown[] = ["brain"];

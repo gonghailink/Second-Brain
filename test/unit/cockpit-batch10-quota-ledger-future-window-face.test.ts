@@ -48,7 +48,7 @@ function fakeEnv() {
               created_at: now - 1000,
             })) };
           }
-          if (sql.includes("FROM admin_events") && call.binds[1] in ledger) {
+          if (sql.includes("FROM admin_events") && (call.binds[1] as string) in ledger) {
             return { results: ledger[call.binds[1] as string] };
           }
           return { results: [] };

@@ -66,3 +66,11 @@
 - 定时稳定性对比 S5h：mesh/design/timer-stability-compare-20261228.md（f70a7db98）
 - 三合一冲突审计 S5j：mesh/design/three-timer-merge-conflict-audit-20261228.md（0221efa54）
 - CF 免费额度量化 S5k：mesh/design/cf-free-quota-quantify-20261228.md（223c19d81）
+
+### 记录对齐清单（2026-12-28 12:00 掌舵人令原文修改对齐）
+口径唯一：四系统（大脑/总线/会员/驾驶舱）不另起第五；GitHub非系统、仓库登记册进Skill；数据源大脑节（目录卡/炼金/指针/引用等级）+总线器官（源账/判定器/供数口）；一主一备一哨（CF主/GitHub兜底/本地哨）；分类17类三轴×炼金L0–L5双轴对接四档会员。
+- 仓库图纸：本件为全链正本；brain/bus/membership/cockpit四本蓝图各补数据源节对齐；分件报告S5–S5r索引见上。
+- Wiki：本件双份同版（md5对版），改记录先改仓库、Wiki同步同版，不许只改Wiki；Wiki是摘要索引非正本。
+- Skill：flash-ignition/REPO-REGISTRY.md为仓库登记册本体，WORK-CHECKLIST指针；本地与nexus-skills双份同版，指挥官回读待验不冒充同版。
+- 大脑指针：炼金91b7698e/阿拉丁主档fa70e15b只引用；核心篇待embedding恢复指挥官亲写，不冒充已入脑。
+- 工作清单：四系统+仓库登记册+数据源全链指针齐，醒来读清单→拉仓头→核实物。

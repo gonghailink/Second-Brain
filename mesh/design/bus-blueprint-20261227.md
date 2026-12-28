@@ -27,3 +27,9 @@
 - 唯一操作人：audit/backup/developer 接真源、erp/admin/collab 转发补全、生产切判部署回读截图。
 - 指挥官单队列验收回读；掌舵人管保留域，现不用动手。
 - sellable=0、charging=false。
+
+## 数据源融合器官（2026-12-28 对齐，掌舵人令）
+- 挂总线不另起第五系统：一本源账（127源一行一源，sellable硬闸0）+一个判定器（可采/可供/可售/可研判四结论同刻，锁缺一格全关）+一个供数口（过会员票，CLI挂data器官，军师API不卖）。
+- 同时采集同步：round_id批次账（应到/实到/缺谁/迟到/FAIL），(round_id,source)幂等；一主一备一哨：CF Cron主定时第一、GitHub低频对账兜底第二、本地脚本哨兵第三。GBA首轮落账前weekly不动，取消旧定时器报掌舵人。
+- GitHub不是第五系统：仓库登记册见Skill REPO-REGISTRY.md与mesh/design/repo-registry-20261228.md，新仓先登记再施工。
+- 全链正本：mesh/design/data-fusion-chain-record-20261228.md。

@@ -19,7 +19,7 @@ describe("cockpit-upgrade-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentUpgradeSubscriptionClaim();
     expect(validateUpgradeSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(upgradeSubscriptionLayout(c)).toHaveLength(4);
     expect(upgradeSubscriptionSummary(c)).toContain("无订阅可升级");

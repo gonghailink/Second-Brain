@@ -15,6 +15,19 @@
 // alive (covered_by_other_order, decided by the caller from
 // the orders ledger). price=null, sellable=0, no money moves
 // in the mother — provider refund stays reserved.
+//
+// Own-face: inputs are read as own-enumerable snapshots, each
+// declared field exactly once. A prototype-inherited sku used
+// to impersonate a tier refund (revoking switches and
+// downgrading a member nobody refunded), a null input or
+// throwing getter crashed the plan after the batch10 caller
+// had already flipped the order to refunded (half-applied
+// refund, no revoke, no audit), ghost keys (sellable/price)
+// were silently swallowed, and an inherited status/sku on a
+// covering-order row impersonated another paid order keeping
+// the entitlement alive. Inherited fields never enter the
+// snapshot; undeclared, non-enumerable or symbol keys make
+// the plan reclaim_unknown and reclaim nothing by name.
 import { packKeyOfSku, dataPackFeature } from "./membership-data-pack-grant-core";
 import { merchantFeatureOfSku } from "./virtual-shop-ads-core";
 import { hasLoneSurrogate } from "../text/chunk";
@@ -35,6 +48,39 @@ const ADVANCED_FEATURES = new Set([
   "virtual_ads", "iot_connect", "data_interface", "task_center",
 ]);
 
+const DECLARED = new Set(["sku", "feature_key"]);
+
+/** Own-enumerable declared-field snapshot, read once; null on
+ * any undeclared / non-enumerable / symbol key or a throwing
+ * getter. Inherited fields are absent, never impersonating. */
+function snapshotInput(
+  input: unknown,
+): Record<string, unknown> | null {
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    return null;
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string" || !DECLARED.has(key)) return null;
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) return null;
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch {
+    return null;
+  }
+  return out;
+}
+
+/** Read one field only if it is an own enumerable property;
+ * inherited or non-enumerable reads as absent. A throwing
+ * getter propagates for the caller to skip the row. */
+function ownField(obj: object, key: string): unknown {
+  const desc = Object.getOwnPropertyDescriptor(obj, key);
+  if (!desc || !desc.enumerable) return undefined;
+  return (obj as Record<string, unknown>)[key];
+}
+
 export function planRefundReclaim(input: {
   sku: unknown; feature_key?: unknown;
 }) {
@@ -42,12 +88,15 @@ export function planRefundReclaim(input: {
   // overlong or lone-surrogate values are not echoed back
   // (UTF-8 encoding would rewrite them to U+FFFD and
   // collide with a replacement-char sku) and reclaim
-  // nothing by name.
+  // nothing by name. A malformed input shape (null, ghost
+  // keys, throwing getter, inherited-only sku) likewise
+  // reclaims nothing and says reclaim_unknown.
   const boundedId = (v: unknown): string =>
     typeof v === "string" && v.length <= 128 && !hasLoneSurrogate(v)
       ? v : "";
-  const sku = boundedId(input.sku);
-  const featureKey = boundedId(input.feature_key);
+  const snap = snapshotInput(input);
+  const sku = snap ? boundedId(snap.sku) : "";
+  const featureKey = snap ? boundedId(snap.feature_key) : "";
   const base = {
     sku, price: null, sellable: 0 as const,
     data_deleted: false as const,
@@ -121,13 +170,46 @@ export function refundCoveredByOtherOrder(
   plan: ReturnType<typeof planRefundReclaim>,
   otherOrders: { sku?: unknown; feature_key?: unknown; status?: unknown }[],
 ): boolean {
-  if (plan.revoke_features.length === 0) return false;
-  return otherOrders.some((o) => {
-    if (o.status !== "paid" && o.status !== "fulfilled") return false;
-    const other = planRefundReclaim({
-      sku: o.sku, feature_key: o.feature_key,
-    });
-    return other.revoke_features.some((f) =>
-      plan.revoke_features.includes(f));
+  // The plan and each covering row are producer shapes read
+  // own-enumerable exactly once: a string revoke_features
+  // must not substring-match, an inherited status/sku must
+  // not impersonate a covering paid order, and a null row or
+  // throwing getter must not crash the refund after the
+  // order already flipped. The caller queries LIMIT 50;
+  // scan is capped well above that.
+  let revoke: string[];
+  try {
+    if (!plan || typeof plan !== "object" || Array.isArray(plan))
+      return false;
+    const raw = ownField(plan, "revoke_features");
+    if (!Array.isArray(raw) || raw.length === 0 || raw.length > 64)
+      return false;
+    revoke = [];
+    for (let i = 0; i < raw.length; i++) {
+      const desc = Object.getOwnPropertyDescriptor(raw, String(i));
+      if (!desc || !desc.enumerable) return false;
+      const f = raw[i];
+      if (typeof f !== "string" || !f || f.length > 128 ||
+          hasLoneSurrogate(f)) return false;
+      revoke.push(f);
+    }
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(otherOrders)) return false;
+  const rows = otherOrders.slice(0, 1000);
+  return rows.some((o) => {
+    try {
+      if (!o || typeof o !== "object" || Array.isArray(o)) return false;
+      const status = ownField(o, "status");
+      if (status !== "paid" && status !== "fulfilled") return false;
+      const other = planRefundReclaim({
+        sku: ownField(o, "sku"),
+        feature_key: ownField(o, "feature_key"),
+      });
+      return other.revoke_features.some((f) => revoke.includes(f));
+    } catch {
+      return false;
+    }
   });
 }

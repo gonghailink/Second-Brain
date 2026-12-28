@@ -6,7 +6,7 @@ import { assertCanMutateEntry, getReadableEntry } from "../lib/entry-access";
 import { ensureTenantBootstrap } from "../lib/tenancy";
 import { getStatus, withStatus } from "./status";
 import { withUserEditMarker } from "../tags/system";
-import { isHeld, isRecognizedHoldTag, QUARANTINE_TAG_PREFIX, type HoldReason } from "../quarantine/tags";
+import { isHeld, isRecognizedHoldTag, parseStoredTags, QUARANTINE_TAG_PREFIX, type HoldReason } from "../quarantine/tags";
 import { heldTagsFor } from "../quarantine/hold";
 import { deleteEntryVectors } from "../vectorize/batch";
 import { discardUpload, upsertEntryVectors, type StoredEntry } from "../capture/store";
@@ -148,7 +148,7 @@ async function releaseHeldAfterEdit(
   change: ChangeContext, config: Readonly<Config>, authorizedWorkspaceId: string,
 ): Promise<UndoResult> {
   const holdVersion = chain.rows.find(isHoldVersion);
-  const priorStatus = holdVersion ? getStatus(JSON.parse(holdVersion.tags)) : null;
+  const priorStatus = holdVersion ? getStatus(parseStoredTags(holdVersion.tags) ?? []) : null;
   // Codex review, T-0102, director follow-up: strips only a recognized hold tag, never a 3.7 tag
   // that merely shares the quarantine: prefix (isRecognizedHoldTag matches heldReason exactly).
   const strippedCurrent = currentTags.filter(t => !isRecognizedHoldTag(t));
@@ -326,7 +326,11 @@ export async function revertEntry(
     }
   }
 
-  const currentTagsList: string[] = JSON.parse(row.tags);
+  // Brain149: stored tags rebuild to producer shape; unverifiable held
+  // state refuses the undo untouched instead of crashing on a corrupt
+  // column or reading a string-form column as held/not-held by substring.
+  const currentTagsList = parseStoredTags(row.tags);
+  if (currentTagsList === null) return { status: "stale" };
   const wasHeld = isHeld(currentTagsList);
 
   // A connected mirror row (T-0089.6.6): the next sync would overwrite any revert, so this refuses
@@ -386,9 +390,11 @@ export async function revertEntry(
   const targetHoldMeta = toVersion !== undefined && isHoldVersion(target)
     ? (JSON.parse(target.meta || "{}") as { hold?: { reasons: HoldReason[] } }).hold
     : null;
+  const targetTags = parseStoredTags(target.tags);
+  if (targetTags === null) return { status: "stale" };
   const restoredTagsRaw: string[] = targetHoldMeta
-    ? heldTagsFor(JSON.parse(target.tags), targetHoldMeta.reasons)
-    : JSON.parse(target.tags);
+    ? heldTagsFor(targetTags, targetHoldMeta.reasons)
+    : targetTags;
   const restoredTags = isPerson ? withUserEditMarker(restoredTagsRaw) : restoredTagsRaw;
 
   const targetState = JSON.parse(target.state || "{}") as StateChange;
@@ -464,12 +470,12 @@ export async function revertEntry(
 
   const currentWhen: WhenChange = { when_at: row.when_at, when_kind: row.when_kind, when_source: row.when_source, when_label: row.when_label };
   const contentChanged = restoredContent !== row.content;
-  const tagsChanged = sortedTagJson(restoredTags) !== sortedTagJson(JSON.parse(row.tags));
+  const tagsChanged = sortedTagJson(restoredTags) !== sortedTagJson(currentTagsList);
   const whenChanged = restoreWhen && !whenEqual(nextWhen!, currentWhen);
   const validityChanged = restoreValidity && !validityEqual(nextValidity!, { valid_from: row.valid_from, valid_until: row.valid_until });
   if (!contentChanged && !tagsChanged && !whenChanged && !validityChanged) return { status: "no_change" };
 
-  const currentStatus = getStatus(JSON.parse(row.tags));
+  const currentStatus = getStatus(currentTagsList);
   const targetStatus = getStatus(restoredTagsRaw);
   const undeprecating = currentStatus === "deprecated" && targetStatus !== "deprecated";
   // 5.6: "re-embed when content changes, or when the row leaves deprecated OR HELD." willBeHeld
@@ -479,7 +485,7 @@ export async function revertEntry(
   const releasing = wasHeld && !willBeHeld;
   const needsReembed = targetStatus !== "deprecated" && !willBeHeld && (contentChanged || undeprecating || releasing);
   const embedCtx: WriteContext = { workspaceId: row.workspace_id, actorId: change.actorId || OWNER_WRITE_CONTEXT.actorId };
-  const oldVectorIds: string[] = JSON.parse(row.vector_ids ?? "[]");
+  const oldVectorIds: string[] = parseStoredTags(row.vector_ids ?? "[]") ?? [];
 
   let newVectorIds: string[] | null = null;
   if (needsReembed) {
@@ -560,7 +566,7 @@ export async function revertEntry(
   let deferredIncoming = 0;
   for (const create of mergesToCreate) {
     const incoming = String(create.meta.incoming ?? "");
-    const incomingTags: string[] = Array.isArray(create.meta.incomingTags) ? create.meta.incomingTags as string[] : [];
+    const incomingTags: string[] = Array.isArray(create.meta.incomingTags) ? (parseStoredTags(JSON.stringify(create.meta.incomingTags)) ?? []) : [];
     const incomingSource = String(create.meta.incomingSource ?? row.source);
     let vectorIds: string[] = [];
     // Only the first UNDO_MERGE_REEMBED_INLINE re-created rows are embedded in this request: a
@@ -693,7 +699,7 @@ export async function revertEntry(
   // Release (undo of a quarantine hold) also touches: spec 15 2.13 calls it out by name, and the
   // gate is the same either way — whatever this revert restores the row TO is what decides.
   if (ctx) {
-    const priorTags: string[] = (() => { try { return JSON.parse(row.tags); } catch { return []; } })();
+    const priorTags: string[] = currentTagsList;
     if (priorTags.includes("standing:active") || restoredTags.includes("standing:active")) {
       standingTouched(env, ctx, config, [row.workspace_id ?? ""]);
     }
@@ -774,7 +780,7 @@ async function resolveHeldGroup(
   const actionable = ids.filter(id => {
     const row = byId.get(id);
     if (!row) return false;
-    try { return isHeld(JSON.parse(row.tags) as string[]); } catch { return false; }
+    const tags = parseStoredTags(row.tags); return tags !== null && isHeld(tags);
   });
   const page = actionable.slice(0, UNDO_GROUP_PAGE);
 

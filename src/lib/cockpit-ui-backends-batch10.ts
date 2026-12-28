@@ -223,6 +223,20 @@ function str(v: unknown, max = 80): string {
   const t = v.trim();
   return hasLoneSurrogate(t) ? "" : sliceWholeChars(t, max);
 }
+// Identity args are never truncated: str() caps by slicing, so an
+// overlong shop/device/source/write-key id used to be cut to its
+// 80-char prefix before the dedup read and ledger write — two
+// distinct long ids sharing a prefix collided as one duplicate,
+// and the truncated identity (never the one named) landed in the
+// ledger; a 129-char order id likewise truncated onto an existing
+// 128-char order for cancel/referral/payment-event. Overlong or
+// lone-surrogate identity reads as absent and the caller refuses
+// (batch11 shape); names and free text keep the slicing str().
+function idStr(v: unknown, max: number): string {
+  if (typeof v !== "string") return "";
+  const t = v.trim();
+  return t.length <= max && !hasLoneSurrogate(t) ? t : "";
+}
 function clamp(v: unknown, def: number, max: number): number {
   const n = typeof v === "number" && Number.isFinite(v) ? Math.floor(v) : def;
   return Math.min(Math.max(n, 1), max);
@@ -747,7 +761,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
     const { session } = ctxOf(args);
     const graceRefusal = await graceWriteRefusal(session);
     if (graceRefusal) return graceRefusal;
-    const id = str(args[0], 80);
+    const id = idStr(args[0], 80);
     if (!id) return { ok: false, reason: action === "open_shop" ? "invalid_shop_id" : "invalid_ad_id", price: null };
     const cfg = await db.prepare(
       `SELECT payload FROM admin_events WHERE event = 'shop_ads_split_set' ORDER BY created_at DESC, rowid DESC LIMIT 1`,
@@ -847,7 +861,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const graceRefusal = await graceWriteRefusal(session);
         if (graceRefusal) return graceRefusal;
-        const deviceId = str(args[0], 80);
+        const deviceId = idStr(args[0], 80);
         if (!deviceId) return { ok: false, reason: "invalid_device_id", price: null };
         const { config } = await resolveTierConfig(env.DB);
         if (!config) return { ok: false, reason: "tier_config_invalid", price: null };
@@ -912,7 +926,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const graceRefusal = await graceWriteRefusal(session);
         if (graceRefusal) return graceRefusal;
-        const sourceId = str(args[0], 80);
+        const sourceId = idStr(args[0], 80);
         const sourceKind = str(args[1], 20);
         if (!sourceId) return { ok: false, reason: "invalid_source_id", price: null };
         const { config } = await resolveTierConfig(env.DB);
@@ -982,7 +996,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const graceRefusal = await graceWriteRefusal(session);
         if (graceRefusal) return graceRefusal;
         const writeBytes = args[0];
-        const writeKey = str(args[1], 80);
+        const writeKey = idStr(args[1], 80);
         if (!writeKey) return { ok: false, reason: "invalid_write_key", price: null };
         const { config } = await resolveTierConfig(env.DB);
         if (!config) return { ok: false, reason: "tier_config_invalid", price: null };
@@ -1508,7 +1522,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (session.role !== "member" && session.role !== "admin") {
           return { ok: false, reason: "external_forbidden", code: "ORDER_EXTERNAL_FORBIDDEN", message: "订单只在驾驶舱内开放", price: null };
         }
-        const orderId = str(args[0], 128);
+        const orderId = idStr(args[0], 128);
         const order = orderId
           ? await db
               .prepare(`SELECT id, user_id, feature_key, sku, status FROM membership_orders WHERE id = ?`)
@@ -1591,7 +1605,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       my_orders: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const limit = clamp(args[0], 50, 200);
-        const targetUserId = str(args[1], 128) || session.userId;
+        // A named target is an identity, never truncated onto
+        // another user and never silently replaced by self when
+        // malformed (args[1] is the ctx object when unnamed).
+        if (typeof args[1] === "string" && args[1].trim() &&
+            !idStr(args[1], 128)) {
+          return { ok: false, reason: "invalid_target", price: null };
+        }
+        const targetUserId = idStr(args[1], 128) || session.userId;
         if (session.role !== "admin" && targetUserId !== session.userId) {
           return { ok: false, reason: "cannot_read_other_user", price: null };
         }
@@ -3515,7 +3536,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       },
       referral_commission: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const orderId = str(args[0], 128);
+        const orderId = idStr(args[0], 128);
         const order = orderId ? await db.prepare(
           `SELECT id, user_id, status, price_cents FROM membership_orders WHERE id = ?`,
         ).bind(orderId).first<{ id: string; user_id: string; status: string; price_cents: number | null }>() : null;
@@ -4389,7 +4410,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (session.role !== "admin") {
           return { ok: false, reason: "admin_only", price: null };
         }
-        const orderId = str(args[0], 128);
+        const orderId = idStr(args[0], 128);
         const kind = str(args[1]);
         if (kind !== "paid" && kind !== "refunded") {
           return { ok: false, reason: "invalid_event", code: "ORDER_INVALID_EVENT", message: "支付事件不合法", price: null };

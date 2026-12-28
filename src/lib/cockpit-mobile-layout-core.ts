@@ -36,6 +36,7 @@ export interface MobileLayoutClaim {
 export interface MobileLayoutVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -64,12 +65,68 @@ function isFiniteNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 
+// Own-face snapshot: only own enumerable data descriptors count,
+// read once. Inherited fields read absent (never impersonate a
+// declared mobile-layout claim), accessors are never invoked,
+// and hidden/symbol/ghost keys reject by name.
+type OwnSnap = {
+  fields: Map<string, unknown>;
+  defects: string[];
+};
+function ownSnapshot(
+  input: unknown, allowed: ReadonlySet<string>,
+  exactCase = true,
+): OwnSnap | null {
+  if (typeof input !== "object" || input === null ||
+      Array.isArray(input)) return null;
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  const seen = new Set<string>();
+  let keys: PropertyKey[];
+  try {
+    keys = Reflect.ownKeys(input);
+  } catch {
+    return { fields, defects: ["snapshot-failed"] };
+  }
+  for (const k of keys) {
+    if (typeof k !== "string") {
+      defects.push(`bad-key:${String(k)}`);
+      continue;
+    }
+    const folded = foldKey(k);
+    const canonical = exactCase ? k === folded
+      : k.toLowerCase() === folded;
+    if (!canonical || !allowed.has(k)) {
+      defects.push(`bad-key:${k}`);
+    }
+    if (seen.has(folded)) defects.push(`dup-key:${folded}`);
+    seen.add(folded);
+    let d: PropertyDescriptor | undefined;
+    try {
+      d = Object.getOwnPropertyDescriptor(input, k);
+    } catch {
+      defects.push(`bad-key:${k}`);
+      continue;
+    }
+    if (!d || !d.enumerable) {
+      defects.push(`bad-key:${k}`);
+      continue;
+    }
+    if (!("value" in d)) {
+      defects.push(`accessor:${k}`);
+      continue;
+    }
+    if (allowed.has(k) && canonical) fields.set(k, d.value);
+  }
+  return { fields, defects };
+}
+
 function checkIntRange(
-  rec: Record<string, unknown>, key: string,
+  rec: Map<string, unknown>, key: string,
   min: number, max: number, defects: string[],
 ): void {
-  if (!(key in rec)) return;
-  const v = rec[key];
+  if (!rec.has(key)) return;
+  const v = rec.get(key);
   if (!isFiniteNumber(v) || !Number.isInteger(v) || v < min || v > max) {
     defects.push(`${key}-out-of-range`);
   }
@@ -86,36 +143,44 @@ function checkIntRange(
  *  popup_anchor 恒 above-input (弹窗在输入框上方不遮输入/按钮);
  *  字符串数/NaN/Infinity/boolean 冒充数一律拒; facade_ready/accepted
  *  恒严格 false; price 恒 null. Fail-closed, 不抛错. */
-export function validateMobileLayoutClaim(
-  input: unknown,
-): MobileLayoutVerdict {
-  const defects: string[] = [];
-  const done = (): MobileLayoutVerdict => ({
-    ok: defects.length === 0,
-    facade_ready: false,
-    defects,
+function validateWithFields(input: unknown): {
+  verdict: MobileLayoutVerdict;
+  fields: Map<string, unknown>;
+} {
+  const snap = ownSnapshot(input, ALLOWED_KEYS);
+  if (!snap) {
+    return {
+      verdict: {
+        ok: false,
+        facade_ready: false,
+        sellable: 0,
+        defects: ["not-object"],
+      },
+      fields: new Map(),
+    };
+  }
+  const defects = [...snap.defects];
+  const rec = snap.fields;
+  const done = () => ({
+    verdict: {
+      ok: defects.length === 0,
+      facade_ready: false as const,
+      sellable: 0 as const,
+      defects,
+    },
+    fields: rec,
   });
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    defects.push("not-object");
-    return done();
-  }
-  const rec = input as Record<string, unknown>;
-  const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
-    const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
-    if (seen.has(folded)) defects.push(`dup-key:${folded}`);
-    seen.add(folded);
-  }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!rec.has(k) && !defects.includes(`accessor:${k}`)) {
+      defects.push(`missing:${k}`);
+    }
   }
-  if ("enabled" in rec && typeof rec.enabled !== "boolean") {
+  if (rec.has("enabled") && typeof rec.get("enabled") !== "boolean") {
     defects.push("enabled-not-boolean");
   }
-  if ("layout_mode" in rec &&
+  if (rec.has("layout_mode") &&
       !(MOBILE_LAYOUT_MODES as readonly string[]).includes(
-        rec.layout_mode as string)) {
+        rec.get("layout_mode") as string)) {
     defects.push("layout-mode-not-allowed");
   }
   const L = MOBILE_LAYOUT_LIMITS;
@@ -131,30 +196,36 @@ export function validateMobileLayoutClaim(
   checkIntRange(rec, "input_height_px",
     L.input_height_px_min, L.input_height_px_max, defects);
   const nums = ["breakpoint_px", "chart_columns", "gap_px", "padding_px"]
-    .map((k) => rec[k]);
+    .map((k) => rec.get(k));
   if (nums.every(isFiniteNumber)) {
     const [breakpoint, cols, gap, padding] = nums as number[];
     if (breakpoint - 2 * padding - (cols - 1) * gap < cols * 96) {
       defects.push("chart-column-too-narrow");
     }
   }
-  if ("matrix_plus_position" in rec &&
-      rec.matrix_plus_position !== "left-of-input") {
+  if (rec.has("matrix_plus_position") &&
+      rec.get("matrix_plus_position") !== "left-of-input") {
     defects.push("matrix-plus-position-not-left-of-input");
   }
-  if ("popup_anchor" in rec && rec.popup_anchor !== "above-input") {
+  if (rec.has("popup_anchor") && rec.get("popup_anchor") !== "above-input") {
     defects.push("popup-anchor-not-above-input");
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (rec.has("facade_ready") && rec.get("facade_ready") !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (rec.has("accepted") && rec.get("accepted") !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (rec.has("price") && rec.get("price") !== null) {
     defects.push("price-claimed");
   }
   return done();
+}
+
+export function validateMobileLayoutClaim(
+  input: unknown,
+): MobileLayoutVerdict {
+  return validateWithFields(input).verdict;
 }
 
 /** 当前实盘默认声明: 断点 430 / 图表 2 列 (六图 2真实/4锁定) /
@@ -181,12 +252,11 @@ export function currentMobileLayoutClaim(): MobileLayoutClaim {
 /** 手机单栏 CSS: 合法且 enabled 时返回单栏+图表列定义串; 不合法或
  *  disabled 返回空串 fail-closed, 不假装排版. */
 export function mobileLayoutCss(claim: unknown): string {
-  if (!validateMobileLayoutClaim(claim).ok) return "";
-  const c = claim as MobileLayoutClaim;
-  if (!c.enabled) return "";
-  return `grid-template-columns:repeat(${c.chart_columns},1fr);` +
-    `gap:${c.gap_px}px;padding:${c.padding_px}px;` +
-    `--input-height:${c.input_height_px}px`;
+  const { verdict, fields } = validateWithFields(claim);
+  if (!verdict.ok || fields.get("enabled") !== true) return "";
+  return `grid-template-columns:repeat(${fields.get("chart_columns")},1fr);` +
+    `gap:${fields.get("gap_px")}px;padding:${fields.get("padding_px")}px;` +
+    `--input-height:${fields.get("input_height_px")}px`;
 }
 
 /** 规划手机布局: opts 精确键集严格校验 (camelCase 合法, 同形字键
@@ -196,31 +266,32 @@ export function planCockpitMobileLayout(opts: {
   categoryColumns?: number; gapPx?: number;
   paddingPx?: number; inputHeightPx?: number;
 } = {}) {
-  const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
-  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
-    return fail("opts-not-object");
-  }
+  const fail = (reason: string) => ({
+    ok: false as const,
+    reason,
+    facade_ready: false as const,
+    sellable: 0 as const,
+    price: null,
+  });
   const allowed = new Set(["breakpointPx", "chartColumns",
     "categoryColumns", "gapPx", "paddingPx", "inputHeightPx"]);
-  for (const k of Object.keys(opts)) {
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
-  }
+  const snap = ownSnapshot(opts, allowed, false);
+  if (!snap) return fail("opts-not-object");
+  if (snap.defects.length > 0) return fail(snap.defects[0]);
+  const opt = (key: string) => snap.fields.get(key);
   const claim: MobileLayoutClaim = {
     ...currentMobileLayoutClaim(),
-    ...(opts.breakpointPx !== undefined
-      ? { breakpoint_px: opts.breakpointPx } : {}),
-    ...(opts.chartColumns !== undefined
-      ? { chart_columns: opts.chartColumns } : {}),
-    ...(opts.categoryColumns !== undefined
-      ? { category_columns: opts.categoryColumns } : {}),
-    ...(opts.gapPx !== undefined ? { gap_px: opts.gapPx } : {}),
-    ...(opts.paddingPx !== undefined
-      ? { padding_px: opts.paddingPx } : {}),
-    ...(opts.inputHeightPx !== undefined
-      ? { input_height_px: opts.inputHeightPx } : {}),
+    ...(opt("breakpointPx") !== undefined
+      ? { breakpoint_px: opt("breakpointPx") as number } : {}),
+    ...(opt("chartColumns") !== undefined
+      ? { chart_columns: opt("chartColumns") as number } : {}),
+    ...(opt("categoryColumns") !== undefined
+      ? { category_columns: opt("categoryColumns") as number } : {}),
+    ...(opt("gapPx") !== undefined ? { gap_px: opt("gapPx") as number } : {}),
+    ...(opt("paddingPx") !== undefined
+      ? { padding_px: opt("paddingPx") as number } : {}),
+    ...(opt("inputHeightPx") !== undefined
+      ? { input_height_px: opt("inputHeightPx") as number } : {}),
   };
   const verdict = validateMobileLayoutClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
@@ -230,6 +301,7 @@ export function planCockpitMobileLayout(opts: {
     css: mobileLayoutCss(claim),
     facade_ready: false as const,
     accepted: false as const,
+    sellable: 0 as const,
     price: null,
     purchasable: false,
     summary_zh: `手机单栏 · 图表${claim.chart_columns}列/分类${claim.category_columns}列` +

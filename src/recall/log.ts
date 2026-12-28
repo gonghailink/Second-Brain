@@ -33,6 +33,28 @@ import { hasLoneSurrogate } from "../text/chunk";
  */
 export function parseStoredRecallIds(raw: unknown): string[] | null {
   if (typeof raw !== "string" || raw.length === 0 || raw.length > 65536) return null;
+  // Brain228: the 64Ki char cap alone let a planted row nest brackets
+  // thousands deep inside the budget and hand JSON.parse a depth bomb on
+  // every follow check, though the producer shape is one flat id array
+  // (depth 1). Scan bracket depth before parsing (brackets inside strings
+  // and escapes do not count); over-depth reads absent, same as any other
+  // unverifiable blob.
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "[" || ch === "{") {
+      if (++depth > 8) return null;
+    } else if (ch === "]" || ch === "}") depth--;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return null; }
   if (!Array.isArray(parsed) || parsed.length > 1024) return null;

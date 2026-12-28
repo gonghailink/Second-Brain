@@ -10,6 +10,7 @@ import {
   MEMBERSHIP_ADVANCED_FEATURES,
   MEMBERSHIP_BASIC_FEATURES,
 } from "./feature-registry-core";
+import { hasLoneSurrogate } from "../text/chunk";
 
 type Ctx = { session: CockpitSession };
 
@@ -28,7 +29,22 @@ export function buildCockpitBackendsBatch4(_env: Env): UiBackends {
     "membership-switch": {
       can_use: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const feature = typeof args[0] === "string" ? args[0] : "";
+        // Feature names are registry identifiers: a malformed name
+        // (non-string/empty/overlong/lone surrogate) is never echoed
+        // back raw — downstream UTF-8 encoding would silently rewrite
+        // a lone surrogate to U+FFFD, and an unbounded name is an
+        // echo-amplification channel. Admin superset does not rescue
+        // a name that cannot be a feature.
+        const raw = args[0];
+        if (
+          typeof raw !== "string" ||
+          raw.length === 0 ||
+          raw.length > 128 ||
+          hasLoneSurrogate(raw)
+        ) {
+          return { allowed: false, feature: null, reason: "unknown_feature" };
+        }
+        const feature = raw;
         // OFF_RESERVED matrix faces stay off for every role,
         // admin included (same gate as batch10 reservedOffGate).
         if (feature === "matrix_social" || feature === "matrix_group_chat") {
@@ -60,7 +76,12 @@ export function buildCockpitBackendsBatch4(_env: Env): UiBackends {
           visible: true,
           grey: true,
           enabled: false,
-          role: session.role,
+          // Only the two producer roles are echoed; anything else a
+          // caller smuggled into the session shape reads as null.
+          role:
+            session.role === "admin" || session.role === "member"
+              ? session.role
+              : null,
           gates_required: ["helmsman_order", "host_price", "full_cost_ledger", "compliance_list"],
         };
       },

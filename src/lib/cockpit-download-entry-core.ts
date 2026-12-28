@@ -102,11 +102,13 @@ export interface DownloadEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface DownloadEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -137,7 +139,7 @@ const ALLOWED_KEYS = new Set([
   "future_point_allowed", "recovery_window_days",
   "immutable_purchased", "delete_source_after_download", "overwrite_existing", "source_retained",
   "export_offered", "configurable", "columns", "facade_ready",
-  "accepted", "purchasable", "price",
+  "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set(["id", "label_zh", "locked", "badge_count"]);
 
@@ -203,6 +205,7 @@ export function validateDownloadEntryClaim(
   const done = (): DownloadEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -442,6 +445,9 @@ export function validateDownloadEntryClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -495,6 +501,7 @@ export function currentDownloadEntryClaim(): DownloadEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -537,7 +544,7 @@ export function planCockpitDownloadEntry(opts: {
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -597,6 +604,7 @@ export function planCockpitDownloadEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? downloadEntrySummary(claim)
       : "下载入口静止（减少动态）",

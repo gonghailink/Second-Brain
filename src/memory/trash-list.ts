@@ -5,8 +5,8 @@ import { actorLabelNeedsLookup, lookupActorLabels, resolveActorLabel } from "../
 import type { Config } from "../config";
 import { Params } from "./params";
 import type { TrashReason } from "./trash";
-import { isHeld } from "../quarantine/tags";
-import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
+import { isHeld, parseStoredTagsStrict } from "../quarantine/tags";
+import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 export interface TrashListItem {
   id: string;
@@ -109,15 +109,45 @@ export function collapsePreview(text: string): string {
 /** The trashed row's own tags, from `json_extract(row_json, '$.tags')` -- a JSON array as text,
  * or null when row_json predates the column or carries no tags. Cross-vendor review MAJOR
  * (T-0102): the row's tags are checked so a held row's preview is masked in the trash listing
- * too, not only while it was live. */
-function trashRowTags(tagsJson: string | null): string[] {
-  if (!tagsJson) return [];
-  try {
-    const parsed = JSON.parse(tagsJson);
-    return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === "string") : [];
-  } catch {
-    return [];
-  }
+ * too, not only while it was live.
+ *
+ * Brain170: this was a bare JSON.parse that filtered to strings and read
+ * every failure as [] -- not held. A string-form tags value in row_json
+ * (`" quarantine:instruction "`, which json_extract returns as bare text),
+ * a hold tag padded past the producer's 512-char shape, a non-string
+ * element, or an oversized column all unmasked the preview in GET /trash
+ * and list_recent(in_trash). Strict producer shape instead: unverifiable
+ * held state masks exactly like a recognized hold; only a legacy row with
+ * no tags value at all (null) reads not-held. */
+export function trashRowHeld(tagsJson: string | null): boolean {
+  if (tagsJson === null) return false;
+  const tags = parseStoredTagsStrict(tagsJson);
+  return tags === null || isHeld(tags);
+}
+
+/** Brain170: stored display text (deleted-event client/channel, row source)
+ * rebuilt to producer shape -- bounded, no lone surrogates (the first UTF-8
+ * encode downstream would rewrite them to U+FFFD), no control characters.
+ * Anything else reads absent rather than echoing a planted value. */
+export function cleanTrashStoredText(value: unknown): string | null {
+  if (typeof value !== "string" || value.length === 0 || value.length > 128) return null;
+  // U+FFFD included: a lone surrogate planted in row_json already arrives
+  // here rewritten as replacement characters by the JSON layer, and no
+  // producer source/channel/client name carries one.
+  if (hasLoneSurrogate(value) || /[\u0000-\u001f\u007f\uFFFD]/.test(value)) return null;
+  return value;
+}
+
+/** Brain170: the newest deleted event's payload was parsed unbounded and
+ * its client/channel echoed as-is. The producer writes a small object;
+ * cap the raw payload before parsing and rebuild both fields. */
+export function parseDeletedEventFace(payload: string | null): { client: string | null; channel: string | null } {
+  if (typeof payload !== "string" || payload.length > 16_384) return { client: null, channel: null };
+  let parsed: unknown;
+  try { parsed = JSON.parse(payload); } catch { return { client: null, channel: null }; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { client: null, channel: null };
+  const record = parsed as Record<string, unknown>;
+  return { client: cleanTrashStoredText(record.client), channel: cleanTrashStoredText(record.channel) };
 }
 
 /** One workspace's own indexed page: a plain seek on idx_entries_trash_workspace_deleted. */
@@ -213,12 +243,7 @@ export async function listTrash(
 
   const eventByEntry = new Map<string, { client: string | null; channel: string | null }>();
   for (const row of eventRows ?? []) {
-    let parsed: Record<string, unknown> = {};
-    try { parsed = JSON.parse(row.payload ?? "{}"); } catch { parsed = {}; }
-    eventByEntry.set(row.entry_id, {
-      client: typeof parsed.client === "string" ? parsed.client : null,
-      channel: typeof parsed.channel === "string" ? parsed.channel : null,
-    });
+    eventByEntry.set(row.entry_id, parseDeletedEventFace(row.payload));
   }
 
   const layerOfRow = (row: TrashRow) => layerOf(identity, row.workspace_id);
@@ -233,7 +258,7 @@ export async function listTrash(
   const retentionMs = opts.config.TRASH_RETENTION_DAYS * DAY_MS;
   const items: TrashListItem[] = page.map((row) => {
     const event = eventByEntry.get(row.id);
-    const held = isHeld(trashRowTags(row.tags_json));
+    const held = trashRowHeld(row.tags_json);
     return {
       id: row.id,
       preview: held ? "" : collapsePreview(row.preview),
@@ -243,7 +268,7 @@ export async function listTrash(
       channel: event?.channel ?? null,
       client: event?.client ?? null,
       deleted_by_name: resolveActorLabel(row.deleted_by, labels, { viewerId: identity.userId }),
-      source: row.source,
+      source: cleanTrashStoredText(row.source),
       layer: layerOfRow(row),
       can_restore: true,
       can_delete_forever: true,

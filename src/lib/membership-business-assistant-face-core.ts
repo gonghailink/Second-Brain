@@ -26,10 +26,43 @@ const CATEGORY_ZH: Record<string, string> = Object.fromEntries(
 
 type Verdict = { allowed?: unknown; reason?: unknown } | null | undefined;
 
+// Own-enumerable snapshot, read once: an inherited
+// allowed:true / role:"admin" must not impersonate a switch
+// verdict or an admin session nobody issued, accessor
+// properties are never invoked (a flipping getter could pass
+// the gate and vanish at dispatch), and the echoed reason is
+// a bounded clean code, never unbounded raw text.
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    return undefined;
+  }
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v)
+    ? v : null;
+}
+function snapshotVerdict(verdict: Verdict) {
+  return {
+    allowed: ownData(verdict, "allowed") === true,
+    reason: cleanCode(ownData(verdict, "reason"), 128),
+  };
+}
+function snapshotSession(
+  session: { userId: string; role: string } | null | undefined,
+) {
+  return {
+    userId: cleanCode(ownData(session, "userId"), 128),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+}
+
 export function decideBusinessAssistantDispatch(
   verdict: Verdict, category: unknown, title: unknown,
 ) {
-  if (!verdict || verdict.allowed !== true) {
+  if (!snapshotVerdict(verdict).allowed) {
     return { ok: false as const, reason: "business_assistant_switch_off", price: null };
   }
   if (typeof category !== "string" || !Object.hasOwn(CATEGORY_ZH, category)) {
@@ -58,11 +91,18 @@ export async function planBusinessAssistantFace(
   verdict: Verdict,
   targetUserId?: string,
 ) {
-  const accountId = targetUserId || session.userId;
-  if (session.role !== "admin" && accountId !== session.userId) {
+  const snap = snapshotSession(session);
+  const gate = snapshotVerdict(verdict);
+  const target = cleanCode(targetUserId, 128);
+  if (targetUserId && !target) {
     return { ok: false as const, reason: "cannot_read_other_user", price: null };
   }
-  const canDispatch = session.role === "admin" || verdict?.allowed === true;
+  const accountId = target || snap.userId;
+  if (!accountId
+    || (snap.role !== "admin" && accountId !== snap.userId)) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  const canDispatch = snap.role === "admin" || gate.allowed;
   const counts: Record<string, number> = Object.fromEntries(
     BUSINESS_ASSISTANT_CATEGORIES.map((c) => [c.key, 0]));
   type Task = {
@@ -71,19 +111,25 @@ export async function planBusinessAssistantFace(
   };
   const tasks: Task[] = [];
   if (canDispatch) {
+    // SQL time window + payload bound: future/text-time rows
+    // must not eat the LIMIT 200 window and hide real tasks
+    // (JS filtering after the fact cannot recover them).
+    const ceiling = Date.now() + 60_000;
     const rows = (
       await db.prepare(
         `SELECT payload, created_at FROM admin_events
           WHERE event = 'business_assistant_dispatched' AND actor_id = ?
+            AND created_at > 0 AND created_at <= ?
+            AND length(payload) BETWEEN 1 AND 16384
           ORDER BY created_at DESC, rowid DESC LIMIT 200`,
-      ).bind(accountId)
+      ).bind(accountId, ceiling)
         .all<{ payload: string; created_at: number }>()
     ).results ?? [];
-    rows.sort((a, b) => b.created_at - a.created_at);
     const seen = new Set<string>();
     for (const row of rows) {
-      if (!validStoredCreatedAt(row.created_at)) continue;
-      const p = parseStoredPayload(row.payload);
+      const createdAt = ownData(row, "created_at");
+      if (!validStoredCreatedAt(createdAt)) continue;
+      const p = parseStoredPayload(ownData(row, "payload"));
       if (!p) continue;
       const id = typeof p.task_id === "string" ? p.task_id : "";
       const cat = typeof p.category === "string" ? p.category : "";
@@ -95,7 +141,7 @@ export async function planBusinessAssistantFace(
         title: typeof p.title === "string" && p.title
           && !hasLoneSurrogate(p.title)
           ? sliceWholeChars(p.title, 80) : id,
-        created_at: row.created_at,
+        created_at: createdAt,
       });
     }
   }
@@ -104,10 +150,10 @@ export async function planBusinessAssistantFace(
     account_id: accountId,
     feature: BUSINESS_ASSISTANT_FEATURE,
     can_dispatch: canDispatch,
-    can_dispatch_reason: session.role === "admin"
+    can_dispatch_reason: snap.role === "admin"
       ? "admin_superset_no_membership_gate"
       : canDispatch ? "advanced_entitlement"
-      : typeof verdict?.reason === "string" ? verdict.reason : "switch_off",
+      : gate.reason ?? "switch_off",
     categories: BUSINESS_ASSISTANT_CATEGORIES.map((c) => ({
       ...c, count: counts[c.key],
     })),

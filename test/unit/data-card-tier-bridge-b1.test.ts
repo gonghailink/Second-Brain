@@ -39,7 +39,7 @@ describe("card-tier bridge B1 government public", () => {
   });
   it("unbridged card category and dirty input reject named", () => {
     expect(bridgeCardToTier({ card: { ...govPortal,
-      category_primary: "能源" } }))
+      category_primary: "企业法人" } }))
       .toMatchObject({ ok: false,
         error: "card_category_not_yet_bridged", sellable: 0 });
     expect(bridgeCardToTier({ card: govPortal, sellable: 1 }))

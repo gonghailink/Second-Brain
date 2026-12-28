@@ -45,7 +45,7 @@ describe("card-tier bridge B2 education research", () => {
   });
   it("unbridged category and dirty input reject named", () => {
     expect(bridgeCardToTier({ card: { ...edu,
-      category_primary: "能源" } }))
+      category_primary: "企业法人" } }))
       .toMatchObject({ ok: false,
         error: "card_category_not_yet_bridged", sellable: 0 });
     expect(bridgeCardToTier({ card: edu, sellable: 1 }))

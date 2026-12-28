@@ -9,6 +9,19 @@
 // acceptance on that one book. Drift fails loudly in
 // failed_checks; garbage input throws. Relative units,
 // price=null, pending final_price/payment/deployment reserved.
+//
+// Own-face: input, counts, addon rows and allocation_shares
+// are own-enumerable snapshots read exactly once, and the
+// SAME snapshots feed ledger, final and audit. They used to
+// be read naked and re-read per face, so prototype-inherited
+// counts/addon/agent fields impersonated a book nobody
+// declared, ghost keys sellable/price were silently
+// swallowed, and a flipping counts/addon/share getter could
+// book one ledger, close another and echo a third share set.
+// Inherited required fields are absent (inherited shares fall
+// back to the candidate default); inherited/hidden/missing
+// share fields fail allocation_buckets_pinned by name with
+// candidate-default buckets, never impersonating a set.
 import { auditPackageRevenue, type RevenueRow } from "./package-revenue-audit-core";
 import { evaluateRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 import { evaluateRevenueFinalAcceptance, type AllocationShares } from "./revenue-final-acceptance-core";
@@ -16,10 +29,93 @@ import { evaluateIncomeAllocation, type IncomeAllocationInput } from "./income-a
 import { evaluateRevenueAllocationTotal } from "./revenue-allocation-total-core";
 import { evaluateRevenueTotalAcceptance } from "./revenue-total-acceptance-core";
 import { candidateSharesExactKeyOrder, planRevenueFuel } from "./revenue-fuel-core";
+import { BILLING_PERIODS } from "./billing-period-ladder-core";
 
 function bad(): never {
   throw new Error("bad_revenue_true_close_input");
 }
+
+const INPUT_FIELDS = [
+  "counts", "monthly_burn_units", "addon_rows",
+  "agent_channel_share_of_recognized", "platform_share_of_agent_pct",
+  "allocation_shares",
+] as const;
+const SHARE_FIELDS = [
+  "running_costs", "development_token", "survival_reserve",
+  "owner_living_small_share", "cashout",
+] as const;
+const ROW_FIELDS = [
+  "source", "cash_units", "recognized_units",
+  "deferred_units", "refunded_units",
+] as const;
+
+/** Own-enumerable declared-field snapshot, read once. Inherited
+ * fields are absent; undeclared / non-enumerable / symbol
+ * keys, arrays and throwing getters throw the named error. */
+function snapshotOwn<T extends object>(input: T, fields: readonly string[]): T {
+  if (!input || typeof input !== "object" || Array.isArray(input)) bad();
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string" || !fields.includes(key)) bad();
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) bad();
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch (e) {
+    if (e instanceof Error && e.message === "bad_revenue_true_close_input")
+      throw e;
+    bad();
+  }
+  return out as T;
+}
+
+/** Dense own-index addon rows, each row snapshotted once; the
+ * same rows feed ledger, final and the addon audit. */
+function snapshotAddonRows(rawRows: unknown): RevenueRow[] {
+  if (!Array.isArray(rawRows)) bad();
+  const rows: RevenueRow[] = [];
+  try {
+    for (const key of Reflect.ownKeys(rawRows)) {
+      if (key === "length") continue;
+      if (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key)
+        || Number(key) >= rawRows.length) bad();
+      const desc = Object.getOwnPropertyDescriptor(rawRows, key);
+      if (!desc || !desc.enumerable) bad();
+    }
+    for (let i = 0; i < rawRows.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(rawRows, i)) bad();
+      rows.push(snapshotOwn(rawRows[i], ROW_FIELDS) as RevenueRow);
+    }
+  } catch (e) {
+    if (e instanceof Error && e.message === "bad_revenue_true_close_input")
+      throw e;
+    bad();
+  }
+  return rows;
+}
+
+/** Declared share snapshot in the caller's own key order, each
+ * declared enumerable field read exactly once. Ghost keys are
+ * not read or echoed (the bucket pin names them);
+ * inherited/hidden/missing declared fields stay absent. */
+function snapshotShares(raw: unknown): Record<string, unknown> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out: Record<string, unknown> = {};
+  try {
+    for (const key of Reflect.ownKeys(raw)) {
+      if (typeof key !== "string" || !(SHARE_FIELDS as readonly string[]).includes(key))
+        continue;
+      const desc = Object.getOwnPropertyDescriptor(raw, key);
+      if (!desc || !desc.enumerable) continue;
+      out[key] = (raw as Record<string, unknown>)[key];
+    }
+  } catch {
+    bad();
+  }
+  return out;
+}
+
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 const CHECKS = [
   "ledger_accepted",
@@ -50,28 +146,47 @@ const CANONICAL: RevenueTrueCloseInput = {
   platform_share_of_agent_pct: 65,
 };
 
-export function evaluateRevenueTrueClose(input: RevenueTrueCloseInput) {
-  if (!input || typeof input !== "object" || !Array.isArray(input.addon_rows)) bad();
+export function evaluateRevenueTrueClose(rawInput: RevenueTrueCloseInput) {
+  const input = snapshotOwn(rawInput, INPUT_FIELDS);
+  for (const f of INPUT_FIELDS) {
+    if (f !== "allocation_shares" && !(f in input)) bad();
+  }
   const agentShare = input.agent_channel_share_of_recognized;
   const platformPct = input.platform_share_of_agent_pct;
   if (typeof agentShare !== "number" || !Number.isFinite(agentShare) || agentShare < 0 || agentShare > 1) bad();
   if (typeof platformPct !== "number" || !Number.isFinite(platformPct) || platformPct < 0 || platformPct > 100) bad();
-  const shares = input.allocation_shares ?? planRevenueFuel().candidate_shares;
+  // One counts/addon snapshot for ledger, final and audit: a
+  // flipping period/row getter is read once, so every face
+  // judges the same book.
+  const counts = snapshotOwn(
+    input.counts, BILLING_PERIODS.map((p) => p.period));
+  const addonRows = snapshotAddonRows(input.addon_rows);
+  const rawShares = input.allocation_shares ?? planRevenueFuel().candidate_shares;
+  const shareSnap = snapshotShares(rawShares);
+  const sharesComplete = shareSnap !== null &&
+    SHARE_FIELDS.every((f) => f in shareSnap);
+  // Incomplete/garbage share sets bucket on candidate defaults
+  // and fail allocation_buckets_pinned below; the snapshot
+  // (never ghost keys) is what gets echoed.
+  const shares = (sharesComplete
+    ? shareSnap : planRevenueFuel().candidate_shares) as AllocationShares;
   for (const v of [shares.running_costs, shares.development_token, shares.survival_reserve, shares.owner_living_small_share, shares.cashout]) {
-    if (typeof v !== "number" || !Number.isFinite(v) || v < 0) bad();
+    // Shares are percents of platform net; past 100 is not a
+    // producer shape and unbounded shares booked huge buckets.
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 100) bad();
   }
   const ledger = evaluateRevenueLedgerAcceptance({
-    counts: input.counts,
+    counts,
     monthly_burn_units: input.monthly_burn_units,
-    addon_rows: input.addon_rows,
+    addon_rows: addonRows,
   });
   const fin = evaluateRevenueFinalAcceptance({
-    counts: input.counts,
+    counts,
     monthly_burn_units: input.monthly_burn_units,
-    addon_rows: input.addon_rows,
+    addon_rows: addonRows,
     allocation_shares: shares,
   });
-  const audit = auditPackageRevenue(input.addon_rows);
+  const audit = auditPackageRevenue(addonRows);
   const recognized = ledger.totals.recognized_units;
   if (!(recognized > 0)) bad();
   const agentChannel = recognized * agentShare;
@@ -115,7 +230,7 @@ export function evaluateRevenueTrueClose(input: RevenueTrueCloseInput) {
       // Candidate shares pinned exact (候选份额非定版): drifted shares
       // with buckets recomputed consistently must fail this check by name,
       // not only via a downstream face.
-      candidateSharesExactKeyOrder(shares) &&
+      sharesComplete && candidateSharesExactKeyOrder(rawShares) &&
       shares.running_costs === planRevenueFuel().candidate_shares.running_costs &&
       shares.development_token === planRevenueFuel().candidate_shares.development_token &&
       shares.survival_reserve === planRevenueFuel().candidate_shares.survival_reserve &&
@@ -177,7 +292,7 @@ export function evaluateRevenueTrueClose(input: RevenueTrueCloseInput) {
       shares_are_candidate_not_final: true,
       cashout_units: round4(derived.cashout_units),
     },
-    allocation_shares: { ...shares },
+    allocation_shares: shareSnap ? { ...shareSnap } : null,
     survival_line_met: ledger.survival_line_met,
     pending: ["final_price", "payment_opening", "deployment"],
     price: null,

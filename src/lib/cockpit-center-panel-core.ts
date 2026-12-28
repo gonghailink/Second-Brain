@@ -53,6 +53,50 @@ function isFiniteNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 
+// Own-face snapshot: only own enumerable data descriptors count,
+// read once. Inherited fields read absent (never impersonate a
+// declared panel claim), accessors are never invoked, and
+// hidden/symbol/ghost keys reject by name.
+type OwnSnap = {
+  fields: Map<string, unknown>;
+  defects: string[];
+};
+function ownSnapshot(
+  input: unknown, allowed: ReadonlySet<string>,
+  exactCase = true,
+): OwnSnap | null {
+  if (typeof input !== "object" || input === null ||
+      Array.isArray(input)) return null;
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  const seen = new Set<string>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") {
+      defects.push(`bad-key:${String(k)}`);
+      continue;
+    }
+    const folded = foldKey(k);
+    const canonical = exactCase ? k === folded
+      : k.toLowerCase() === folded;
+    if (!canonical || !allowed.has(k)) {
+      defects.push(`bad-key:${k}`);
+    }
+    if (seen.has(folded)) defects.push(`dup-key:${folded}`);
+    seen.add(folded);
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable) {
+      defects.push(`bad-key:${k}`);
+      continue;
+    }
+    if (!("value" in d)) {
+      defects.push(`accessor:${k}`);
+      continue;
+    }
+    if (allowed.has(k) && canonical) fields.set(k, d.value);
+  }
+  return { fields, defects };
+}
+
 /** 严格校验中间主区声明. 精确键集 (多余/缺失/同形字含西里尔
  *  т·ԁ/零宽/全角伪装键拒, 折叠查重); enabled/scrollable/
  *  brain_visible 严格 boolean; panel_mode 三值白名单;
@@ -62,48 +106,47 @@ function isFiniteNumber(v: unknown): v is number {
  *  (大脑必须露出来, 声称遮住拒); 字符串数/NaN/Infinity/boolean
  *  冒充数拒; facade_ready/accepted 恒严格 false; price 恒 null.
  *  Fail-closed, 不抛错. */
-export function validateCenterPanelClaim(input: unknown) {
-  const defects: string[] = [];
-  const done = () => ({
-    ok: defects.length === 0, facade_ready: false as const, defects,
-  });
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    defects.push("not-object");
-    return done();
+function validateWithFields(input: unknown) {
+  const snap = ownSnapshot(input, ALLOWED_KEYS);
+  if (!snap) {
+    return {
+      ok: false, facade_ready: false as const,
+      sellable: 0 as const, defects: ["not-object"],
+      fields: new Map<string, unknown>(),
+    };
   }
-  const rec = input as Record<string, unknown>;
-  const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
-    const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
-    if (seen.has(folded)) defects.push(`dup-key:${folded}`);
-    seen.add(folded);
-  }
+  const defects = [...snap.defects];
+  const rec = snap.fields;
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!rec.has(k) &&
+        !defects.includes(`accessor:${k}`)) {
+      defects.push(`missing:${k}`);
+    }
   }
   for (const k of ["enabled", "scrollable", "brain_visible"]) {
-    if (k in rec && typeof rec[k] !== "boolean") {
+    if (rec.has(k) && typeof rec.get(k) !== "boolean") {
       defects.push(`${k}-not-boolean`);
     }
   }
-  if (rec.brain_visible === false) defects.push("brain-hidden");
-  if ("panel_mode" in rec &&
+  if (rec.get("brain_visible") === false) {
+    defects.push("brain-hidden");
+  }
+  if (rec.has("panel_mode") &&
       !(CENTER_PANEL_MODES as readonly string[]).includes(
-        rec.panel_mode as string)) {
+        rec.get("panel_mode") as string)) {
     defects.push("panel-mode-not-allowed");
   }
   const L = CENTER_PANEL_LIMITS;
   const intRange = (key: string, min: number, max: number) => {
-    if (!(key in rec)) return;
-    const v = rec[key];
+    if (!rec.has(key)) return;
+    const v = rec.get(key);
     if (!isFiniteNumber(v) || !Number.isInteger(v) || v < min || v > max) {
       defects.push(`${key}-out-of-range`);
     }
   };
   const numRange = (key: string, min: number, max: number) => {
-    if (!(key in rec)) return;
-    const v = rec[key];
+    if (!rec.has(key)) return;
+    const v = rec.get(key);
     if (!isFiniteNumber(v) || v < min || v > max) {
       defects.push(`${key}-out-of-range`);
     }
@@ -113,14 +156,25 @@ export function validateCenterPanelClaim(input: unknown) {
   intRange("section_count", L.section_count_min, L.section_count_max);
   numRange("glass_opacity", L.glass_opacity_min, L.glass_opacity_max);
   numRange("blur_px", L.blur_px_min, L.blur_px_max);
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (rec.has("facade_ready") && rec.get("facade_ready") !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (rec.has("accepted") && rec.get("accepted") !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) defects.push("price-claimed");
-  return done();
+  if (rec.has("price") && rec.get("price") !== null) {
+    defects.push("price-claimed");
+  }
+  return {
+    ok: defects.length === 0, facade_ready: false as const,
+    sellable: 0 as const, defects, fields: rec,
+  };
+}
+
+export function validateCenterPanelClaim(input: unknown) {
+  const { fields: _fields, ...verdict } =
+    validateWithFields(input);
+  return verdict;
 }
 
 /** 当前默认声明: 设置显示模式, 中宽≥640, 内边距20, 6节,
@@ -144,13 +198,15 @@ export function currentCenterPanelClaim(): CenterPanelClaim {
 
 /** 中栏 CSS: 合法且 enabled 出玻璃面板串; 否则空串 fail-closed. */
 export function centerPanelCss(claim: unknown): string {
-  if (!validateCenterPanelClaim(claim).ok) return "";
-  const c = claim as CenterPanelClaim;
-  if (!c.enabled) return "";
-  return `min-width:${c.min_width_px}px;padding:${c.padding_px}px;` +
-    `background:rgba(10,18,48,${c.glass_opacity});` +
-    `backdrop-filter:blur(${c.blur_px}px);` +
-    `overflow-y:${c.scrollable ? "auto" : "hidden"}`;
+  const verdict = validateWithFields(claim);
+  if (!verdict.ok) return "";
+  const c = verdict.fields;
+  if (c.get("enabled") !== true) return "";
+  return `min-width:${c.get("min_width_px")}px;` +
+    `padding:${c.get("padding_px")}px;` +
+    `background:rgba(10,18,48,${c.get("glass_opacity")});` +
+    `backdrop-filter:blur(${c.get("blur_px")}px);` +
+    `overflow-y:${c.get("scrollable") ? "auto" : "hidden"}`;
 }
 
 /** 规划中栏: opts 精确键集严格校验, 非法 ok=false+reason. */
@@ -159,34 +215,36 @@ export function planCockpitCenterPanel(opts: {
   sectionCount?: number; glassOpacity?: number; blurPx?: number;
   reducedMotion?: boolean;
 } = {}) {
-  const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
-  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
-    return fail("opts-not-object");
-  }
+  const fail = (reason: string) => ({
+    ok: false as const, reason, facade_ready: false as const,
+    price: null, sellable: 0 as const,
+  });
   const allowed = new Set(["panelMode", "minWidthPx", "paddingPx",
     "sectionCount", "glassOpacity", "blurPx", "reducedMotion"]);
-  for (const k of Object.keys(opts)) {
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
-  }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const snap = ownSnapshot(opts, allowed, false);
+  if (!snap) return fail("opts-not-object");
+  if (snap.defects.length) return fail(snap.defects[0]);
+  const o = snap.fields;
+  const reducedMotion = o.get("reducedMotion");
+  if (reducedMotion !== undefined &&
+      typeof reducedMotion !== "boolean") {
     return fail("reducedMotion-not-boolean");
   }
   const claim: CenterPanelClaim = {
     ...currentCenterPanelClaim(),
-    ...(opts.panelMode !== undefined ? { panel_mode: opts.panelMode } : {}),
-    ...(opts.minWidthPx !== undefined
-      ? { min_width_px: opts.minWidthPx } : {}),
-    ...(opts.paddingPx !== undefined ? { padding_px: opts.paddingPx } : {}),
-    ...(opts.sectionCount !== undefined
-      ? { section_count: opts.sectionCount } : {}),
-    ...(opts.glassOpacity !== undefined
-      ? { glass_opacity: opts.glassOpacity } : {}),
-    ...(opts.blurPx !== undefined ? { blur_px: opts.blurPx } : {}),
-    ...(opts.reducedMotion ? { blur_px: 0 } : {}),
+    ...(o.get("panelMode") !== undefined
+      ? { panel_mode: o.get("panelMode") as string } : {}),
+    ...(o.get("minWidthPx") !== undefined
+      ? { min_width_px: o.get("minWidthPx") as number } : {}),
+    ...(o.get("paddingPx") !== undefined
+      ? { padding_px: o.get("paddingPx") as number } : {}),
+    ...(o.get("sectionCount") !== undefined
+      ? { section_count: o.get("sectionCount") as number } : {}),
+    ...(o.get("glassOpacity") !== undefined
+      ? { glass_opacity: o.get("glassOpacity") as number } : {}),
+    ...(o.get("blurPx") !== undefined
+      ? { blur_px: o.get("blurPx") as number } : {}),
+    ...(reducedMotion ? { blur_px: 0 } : {}),
   };
   const verdict = validateCenterPanelClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
@@ -197,6 +255,7 @@ export function planCockpitCenterPanel(opts: {
     facade_ready: false as const,
     accepted: false as const,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
     summary_zh: `中栏 · ${claim.panel_mode} · ≥${claim.min_width_px}px` +
       ` · ${claim.section_count}节 · 大脑可见`,

@@ -31,6 +31,12 @@ const RHYTHM_ROW_KEYS = new Set(["source", "entries", "latest_at", "active_at"])
 function snapshotRhythmRows(sources: unknown): CollectionRhythmRow[] {
   if (!Array.isArray(sources) || sources.length > MAX_RHYTHM_SOURCES)
     throw new Error("bad_collection_rhythm_input");
+  // Ghost/hidden/symbol keys on the list itself refuse the whole
+  // input: the mapped snapshot handed to the sub-evaluators is a fresh
+  // array, so list pollution would otherwise vanish before cadence's
+  // own list check ever sees it.
+  if (Reflect.ownKeys(sources).length !== sources.length + 1)
+    throw new Error("bad_collection_rhythm_input");
   const rows: CollectionRhythmRow[] = [];
   for (let i = 0; i < sources.length; i++) {
     const desc = Object.getOwnPropertyDescriptor(sources, i);

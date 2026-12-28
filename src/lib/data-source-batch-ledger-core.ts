@@ -24,6 +24,13 @@
 // own-enumerable data-descriptor snapshot, read once:
 // inherited expected lists / arrivals must not impersonate a
 // real round, and accessor properties are never invoked.
+// Array elements are descriptor-read too (slice/iteration
+// would invoke element getters). Truncation is never silent:
+// an expected list over cap or carrying unreadable/invalid
+// entries is named in `rejected` and can never read
+// complete — the truncated tail could hide missing sources.
+// An unreadable schedule/window is named and onTime stays
+// false: lateness unknown is not on-time.
 
 export interface BatchLedgerDeviation {
   sourceId: string;
@@ -43,6 +50,7 @@ export interface DataSourceBatchLedger {
   complete: boolean;
   onTime: boolean;
   deviations: BatchLedgerDeviation[];
+  rejected: string[];
   sellable: 0;
 }
 
@@ -57,6 +65,44 @@ function ownData(obj: unknown, key: string): unknown {
   }
   const d = Object.getOwnPropertyDescriptor(obj, key);
   return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+
+// Descriptor-read array snapshot: elements are own
+// enumerable data descriptors only (accessor/hidden/sparse
+// slots read as the UNREADABLE sentinel, getter never
+// called); non-index own keys are named pollution. Returns
+// at most `cap` entries plus whether the raw list ran over.
+const UNREADABLE = Symbol("unreadable");
+
+function arraySnapshot(
+  raw: unknown,
+  cap: number,
+  label: string,
+  rejected: string[],
+): { entries: unknown[]; overCap: boolean } {
+  if (!Array.isArray(raw)) return { entries: [], overCap: false };
+  for (const key of Object.getOwnPropertyNames(raw)) {
+    if (key === "length") continue;
+    const n = Number(key);
+    if (!Number.isInteger(n) || n < 0 || String(n) !== key) {
+      rejected.push(`${label}_extra_key`);
+      break;
+    }
+  }
+  if (Object.getOwnPropertySymbols(raw).length > 0) {
+    rejected.push(`${label}_extra_key`);
+  }
+  const overCap = raw.length > cap;
+  if (overCap) rejected.push(`${label}_over_cap`);
+  const entries: unknown[] = [];
+  const limit = Math.min(raw.length, cap);
+  for (let i = 0; i < limit; i++) {
+    const d = Object.getOwnPropertyDescriptor(raw, i);
+    entries.push(
+      d && d.enumerable && "value" in d ? d.value : UNREADABLE,
+    );
+  }
+  return { entries, overCap };
 }
 
 function cleanId(value: unknown, max: number): string | null {
@@ -87,40 +133,63 @@ function safeMs(value: unknown): number | null {
 export function dataSourceBatchLedger(
   input: unknown,
 ): DataSourceBatchLedger {
+  const rejected: string[] = [];
   const roundId = cleanId(ownData(input, "roundId"), MAX_ROUND_ID);
   const scheduledAtMs = safeMs(ownData(input, "scheduledAtMs"));
+  if (scheduledAtMs === null) rejected.push("invalid_scheduled_at");
   const windowRaw = ownData(input, "windowMs");
-  const windowMs =
+  const windowValid =
     typeof windowRaw === "number" &&
     Number.isSafeInteger(windowRaw) &&
-    windowRaw >= 0
-      ? windowRaw
-      : 0;
+    windowRaw >= 0;
+  if (!windowValid) rejected.push("invalid_window");
+  const windowMs = windowValid ? (windowRaw as number) : 0;
   const deadlineMs =
     scheduledAtMs === null ? null : scheduledAtMs + windowMs;
 
-  const expectedRaw = ownData(input, "expected");
+  const expectedSnap = arraySnapshot(
+    ownData(input, "expected"),
+    MAX_EXPECTED,
+    "expected",
+    rejected,
+  );
   const expectedList: string[] = [];
   const expectedSet = new Set<string>();
-  if (Array.isArray(expectedRaw)) {
-    for (const entry of expectedRaw.slice(0, MAX_EXPECTED)) {
-      const id = cleanId(entry, MAX_ID);
-      if (id && !expectedSet.has(id)) {
-        expectedSet.add(id);
-        expectedList.push(id);
-      }
+  let expectedTrustworthy = !expectedSnap.overCap;
+  for (const entry of expectedSnap.entries) {
+    const id =
+      entry === UNREADABLE ? null : cleanId(entry, MAX_ID);
+    if (!id) {
+      rejected.push("invalid_expected_id");
+      expectedTrustworthy = false;
+      continue;
+    }
+    if (!expectedSet.has(id)) {
+      expectedSet.add(id);
+      expectedList.push(id);
     }
   }
 
-  const arrivalsRaw = ownData(input, "arrivals");
+  const arrivalsSnap = arraySnapshot(
+    ownData(input, "arrivals"),
+    MAX_ARRIVALS,
+    "arrivals",
+    rejected,
+  );
   const okAt = new Map<string, number>();
   const failedSet = new Set<string>();
   const duplicateSet = new Set<string>();
   const unexpectedSet = new Set<string>();
-  if (Array.isArray(arrivalsRaw)) {
-    for (const entry of arrivalsRaw.slice(0, MAX_ARRIVALS)) {
-      const id = cleanId(ownData(entry, "sourceId"), MAX_ID);
-      if (!id) continue;
+  {
+    for (const entry of arrivalsSnap.entries) {
+      const id =
+        entry === UNREADABLE
+          ? null
+          : cleanId(ownData(entry, "sourceId"), MAX_ID);
+      if (!id) {
+        rejected.push("invalid_arrival_id");
+        continue;
+      }
       if (!expectedSet.has(id)) {
         unexpectedSet.add(id);
         continue;
@@ -175,6 +244,7 @@ export function dataSourceBatchLedger(
 
   const complete =
     roundId !== null &&
+    expectedTrustworthy &&
     expectedList.length > 0 &&
     missing.length === 0;
 
@@ -188,8 +258,13 @@ export function dataSourceBatchLedger(
     duplicates: [...duplicateSet],
     unexpected: [...unexpectedSet],
     complete,
-    onTime: complete && late.length === 0,
+    onTime:
+      complete &&
+      late.length === 0 &&
+      scheduledAtMs !== null &&
+      windowValid,
     deviations,
+    rejected,
     sellable: 0,
   };
 }

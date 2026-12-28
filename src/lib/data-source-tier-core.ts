@@ -11,9 +11,29 @@
 // only users who opened the data feature load the bus data plane.
 // Tier is derived from entitlements via resolveTier, never
 // self-declared; data_interface alone never skips a tier.
-// Mechanism only: price=null, purchasable=false until 掌舵人
-// opens payment. Non-boolean grants fail closed (=== true only).
+// Mechanism only: price=null, purchasable=false, sellable=0
+// until 掌舵人 opens payment. Non-boolean grants fail closed
+// (=== true only). Grants are read from an own-enumerable data
+// descriptor snapshot: inherited fields read absent, accessor /
+// hidden / symbol / ghost keys distrust the whole grant set
+// (basic tier) and getters are never called — a prototype or
+// getter must not impersonate an entitlement.
 import { resolveTier } from "./tier-access-core";
+
+const GRANT_KEYS = new Set(["iot_connect", "data_interface", "admin"]);
+
+function snapshotGrants(grants: unknown): Record<string, unknown> | null {
+  if (grants === undefined) return {};
+  if (!grants || typeof grants !== "object" || Array.isArray(grants)) return null;
+  const out: Record<string, unknown> = Object.create(null);
+  for (const key of Reflect.ownKeys(grants)) {
+    if (typeof key !== "string" || !GRANT_KEYS.has(key)) return null;
+    const d = Object.getOwnPropertyDescriptor(grants, key);
+    if (!d || !d.enumerable || !("value" in d)) return null;
+    out[key] = d.value;
+  }
+  return out;
+}
 
 const TIERS = [
   {
@@ -38,10 +58,11 @@ export function planDataSourceTier(grants: {
   data_interface?: unknown;
   admin?: unknown;
 } = {}) {
+  const snap = snapshotGrants(grants);
   const currentTier = resolveTier({
-    iot_connect: grants?.iot_connect === true,
-    data_interface: grants?.data_interface === true,
-    admin: grants?.admin === true,
+    iot_connect: snap?.iot_connect === true,
+    data_interface: snap?.data_interface === true,
+    admin: snap?.admin === true,
   });
   const tiers = TIERS.map((t) => ({ ...t, price: null, purchasable: false, sellable: 0 as const }));
   return {

@@ -118,6 +118,26 @@ describe("package page order entry -> place_order gate", () => {
     expect(writes).toHaveLength(0);
   });
 
+  it("prototype term never lands an order; real term still walks", async () => {
+    for (const term of ["toString", "constructor", "__proto__", "hasOwnProperty"]) {
+      const { b, writes } = backend(pricedJson(1200));
+      const r: any = await b.place_order("tier:entry", term, { session: member });
+      expect(r.ok).toBe(false);
+      expect(r.code).toBe("ORDER_TERM_INVALID");
+      expect(r.reason).toBe("term_invalid");
+      expect(r.order_id).toBeNull();
+      expect(r.sellable).toBe(0);
+      expect(writes).toHaveLength(0);
+    }
+    const { b } = backend(pricedJson(1200));
+    const annual: any = await b.place_order("tier:entry", "annual", { session: member });
+    expect(annual.ok).toBe(true);
+    expect(annual.term).toBe("annual");
+    expect(annual.months_granted).toBe(12);
+    expect(Number.isFinite(annual.term_due_cents)).toBe(true);
+    expect(annual.sellable).toBe(0);
+  });
+
   it("cards carry order_sku and frontend button wires place_order", async () => {
     const { b } = backend(null);
     const page: any = await b.package_page({ session: member });

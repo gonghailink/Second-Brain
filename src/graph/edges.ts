@@ -2,6 +2,7 @@ import { getKind, type MemoryKind } from "../memory/kind";
 import type { Env } from "../env";
 import { EDGE_TYPES, type EdgeProvenance, type EdgeType } from "./types";
 import { MIRRORED_SOURCES } from "../constants";
+import { parseStoredTags } from "../quarantine/tags";
 
 const DEFAULT_EDGE_WEIGHT = 0.5;
 
@@ -97,11 +98,12 @@ export function kindMismatchMessage(type: EdgeType): string {
 
 /** The kind on an entry row whose `tags` column was projected, or null. */
 export function kindOfRow(row: { tags?: string | null }): MemoryKind | null {
-  try {
-    return getKind(JSON.parse(row.tags ?? "[]"));
-  } catch {
-    return null;
-  }
+  // Body132: bare JSON.parse cast — a string-form column ('"kind:fact"')
+  // or non-string elements threw inside getKind, and an oversized column
+  // parsed whole. Rebuild by producer shape; unverifiable reads as no
+  // kind, same as an unclassified row.
+  const tags = parseStoredTags(row.tags);
+  return tags === null ? null : getKind(tags);
 }
 
 /**
@@ -281,9 +283,11 @@ export async function inferEdgesOnWrite(
   // second read: the neighbour's kind is in its tags, and `follows` needs both
   // ends' timestamps to know which way it points.
   const kindById = new Map(results.map(r => {
-    let tags: string[] = [];
-    try { tags = JSON.parse(r.tags ?? "[]"); } catch { tags = []; }
-    return [r.id, getKind(tags)];
+    // Body132: same stored face as kindOfRow — the old cast let a
+    // string-form/non-string tags column throw inside getKind UNCAUGHT
+    // here, killing the whole edge-insert batch over one corrupt row.
+    const tags = parseStoredTags(r.tags);
+    return [r.id, tags === null ? null : getKind(tags)];
   }));
   const createdAtById = new Map(results.map(r => [r.id, r.created_at]));
   const sourceById = new Map(results.map(r => [r.id, r.source ?? ""]));

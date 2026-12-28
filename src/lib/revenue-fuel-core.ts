@@ -9,6 +9,20 @@
 // shares are mechanism only, not final (price=null, sellable=0,
 // transactions=0 until 掌舵人 opens payment). Units are
 // relative recognised-revenue units, never currency.
+//
+// Own-face: both evaluators read an own-enumerable snapshot,
+// each declared field exactly once. Prototype-inherited units
+// used to impersonate an allocation nobody declared, ghost
+// keys (sellable/price) were silently swallowed, a throwing
+// getter crashed unnamed, a flipping share getter could pass
+// the sum check against one share set and the discipline
+// checks against another, and unbounded units booked Infinity
+// totals. Inherited fields never enter the snapshot;
+// undeclared, non-enumerable or symbol keys and throwing
+// getters throw the named bad-input error (shares keep their
+// established fail-by-name return for ghost/reordered/array
+// shapes, and inherited shares fail that same way instead of
+// impersonating a declared set).
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
 export const REVENUE_FUEL_CANDIDATE_SHARES = {
@@ -25,8 +39,23 @@ export const REVENUE_FUEL_OWNER_SHARE_MAX = 0.2;
 // evaluator accepting allocation_shares, so reordered/ghost/array
 // shares fail by name on each face, not only downstream.
 export function candidateSharesExactKeyOrder(shares: unknown): boolean {
-  return !!shares && typeof shares === "object" && !Array.isArray(shares) &&
-    JSON.stringify(Object.keys(shares)) === JSON.stringify(Object.keys(REVENUE_FUEL_CANDIDATE_SHARES));
+  if (!shares || typeof shares !== "object" || Array.isArray(shares)) return false;
+  try {
+    // Own keys only, all enumerable strings: a hidden ghost key
+    // (non-enumerable or symbol sellable/price) breaks the exact
+    // producer shape just like a visible one. Descriptors do
+    // not invoke getters, so this never crashes on a trap.
+    const keys = Reflect.ownKeys(shares);
+    for (const key of keys) {
+      if (typeof key !== "string") return false;
+      const desc = Object.getOwnPropertyDescriptor(shares, key);
+      if (!desc || !desc.enumerable) return false;
+    }
+    return JSON.stringify(keys) ===
+      JSON.stringify(Object.keys(REVENUE_FUEL_CANDIDATE_SHARES));
+  } catch {
+    return false;
+  }
 }
 
 export function planRevenueFuel() {
@@ -64,6 +93,51 @@ function bad(): never {
   throw new Error("bad_revenue_fuel_input");
 }
 
+// Producer units are recognised-revenue aggregates (the package
+// audit caps each source at 1e9, four sources feed the pool);
+// the cap sits far above that while keeping every total and
+// ratio finite.
+const MAX_UNITS = 1_000_000_000_000;
+
+/** Own-enumerable declared-field snapshot, read once; null on
+ * any undeclared / non-enumerable / symbol key or a throwing
+ * getter. Inherited fields are absent, never impersonating.
+ * With allowGhost, undeclared enumerable string keys are
+ * ignored instead (the shares face names them through the
+ * exact-key-order check rather than throwing). */
+function snapshotDeclared(
+  input: unknown,
+  declared: readonly string[],
+  allowGhost = false,
+): Record<string, unknown> | null {
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    return null;
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string") {
+        if (allowGhost) continue;
+        return null;
+      }
+      if (!declared.includes(key)) {
+        if (allowGhost) continue;
+        return null;
+      }
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) {
+        // Shares face: a hidden declared share reads absent and
+        // fails by name below, like an inherited one.
+        if (allowGhost) continue;
+        return null;
+      }
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch {
+    return null;
+  }
+  return out;
+}
+
 export interface RevenueFuelInput {
   recognised_units: number;
   deferred_liability_units: number;
@@ -74,19 +148,25 @@ export interface RevenueFuelInput {
   cashout_units: number;
 }
 
+const FUEL_FIELDS = [
+  "recognised_units", "deferred_liability_units", "running_cost_units",
+  "development_units", "survival_reserve_units", "owner_living_units",
+  "cashout_units",
+] as const;
+
 export function evaluateRevenueFuel(input: RevenueFuelInput) {
-  if (!input || typeof input !== "object") bad();
-  const {
-    recognised_units: recognised,
-    deferred_liability_units: deferred,
-    running_cost_units: running,
-    development_units: development,
-    survival_reserve_units: reserve,
-    owner_living_units: owner,
-    cashout_units: cashout,
-  } = input;
+  const snap = snapshotDeclared(input, FUEL_FIELDS);
+  if (!snap) bad();
+  const recognised = snap.recognised_units as number;
+  const deferred = snap.deferred_liability_units as number;
+  const running = snap.running_cost_units as number;
+  const development = snap.development_units as number;
+  const reserve = snap.survival_reserve_units as number;
+  const owner = snap.owner_living_units as number;
+  const cashout = snap.cashout_units as number;
   for (const v of [recognised, deferred, running, development, reserve, owner, cashout]) {
-    if (typeof v !== "number" || !Number.isFinite(v) || v < 0) bad();
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0
+      || v > MAX_UNITS) bad();
   }
   if (recognised <= 0) bad();
   const fuel = running + development;
@@ -141,6 +221,11 @@ export interface AllocationSharesInput {
   cashout: number;
 }
 
+const SHARE_FIELDS = [
+  "running_costs", "development_token", "survival_reserve",
+  "owner_living_small_share", "cashout",
+] as const;
+
 // Share reverify (份额复核): custom allocation shares used to be
 // checked only non-negative, so sum!=100 / near-zero survival
 // buckets / owner-not-last drift passed final acceptance.
@@ -157,19 +242,43 @@ export function evaluateAllocationShares(shares: AllocationSharesInput) {
         owner_share_small: false, survival_buckets_positive: false, fuel_majority: false, owner_last_smallest: false },
       shares_sum: 0, candidate_exact: false, shares_are_candidate_not_final: true, price: null, purchasable: false };
   }
-  const vals = [shares.running_costs, shares.development_token, shares.survival_reserve, shares.owner_living_small_share, shares.cashout];
-  for (const v of vals) if (typeof v !== "number" || !Number.isFinite(v) || v < 0) bad();
+  const snap = snapshotDeclared(shares, SHARE_FIELDS, true);
+  if (!snap) bad();
+  // A declared share present only through the prototype was
+  // never declared by this caller: fail by name like the
+  // array shape instead of impersonating a declared set.
+  // Wholly missing shares keep the established named throw.
+  const inheritedOnly = SHARE_FIELDS.some(
+    (f) => !(f in snap) && f in shares);
+  if (inheritedOnly) {
+    return { ok: true as const, accepted: false, failed_checks: ["shares_exact_key_order"],
+      checks: { shares_exact_key_order: false, shares_sum_100: false, cashout_zero: false,
+        owner_share_small: false, survival_buckets_positive: false, fuel_majority: false, owner_last_smallest: false },
+      shares_sum: 0, candidate_exact: false, shares_are_candidate_not_final: true, price: null, purchasable: false };
+  }
+  const running = snap.running_costs as number;
+  const development = snap.development_token as number;
+  const reserve = snap.survival_reserve as number;
+  const owner = snap.owner_living_small_share as number;
+  const cashout = snap.cashout as number;
+  const vals = [running, development, reserve, owner, cashout];
+  // Shares are percents of allocatable; past 100 is not a
+  // producer shape and unbounded shares booked Infinity sums.
+  for (const v of vals) {
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0
+      || v > 100) bad();
+  }
   const sum = vals.reduce((a, b) => a + b, 0);
   const checks = {
     shares_exact_key_order: exactKeyOrder,
     shares_sum_100: Math.abs(sum - 100) < 1e-9,
-    cashout_zero: shares.cashout === 0,
-    owner_share_small: shares.owner_living_small_share <= REVENUE_FUEL_OWNER_SHARE_MAX * 100 + 1e-9,
-    survival_buckets_positive: shares.running_costs > 0 && shares.development_token > 0 && shares.survival_reserve > 0,
-    fuel_majority: shares.running_costs + shares.development_token >= 50 - 1e-9,
-    owner_last_smallest: shares.owner_living_small_share < shares.survival_reserve &&
-      shares.owner_living_small_share <= shares.development_token &&
-      shares.owner_living_small_share <= shares.running_costs,
+    cashout_zero: cashout === 0,
+    owner_share_small: owner <= REVENUE_FUEL_OWNER_SHARE_MAX * 100 + 1e-9,
+    survival_buckets_positive: running > 0 && development > 0 && reserve > 0,
+    fuel_majority: running + development >= 50 - 1e-9,
+    owner_last_smallest: owner < reserve &&
+      owner <= development &&
+      owner <= running,
   };
   const failed_checks = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
   const c = REVENUE_FUEL_CANDIDATE_SHARES;
@@ -179,9 +288,9 @@ export function evaluateAllocationShares(shares: AllocationSharesInput) {
     failed_checks,
     checks,
     shares_sum: round4(sum),
-    candidate_exact: exactKeyOrder && shares.running_costs === c.running_costs && shares.development_token === c.development_token &&
-      shares.survival_reserve === c.survival_reserve && shares.owner_living_small_share === c.owner_living_small_share &&
-      shares.cashout === c.cashout,
+    candidate_exact: exactKeyOrder && running === c.running_costs && development === c.development_token &&
+      reserve === c.survival_reserve && owner === c.owner_living_small_share &&
+      cashout === c.cashout,
     shares_are_candidate_not_final: true,
     price: null,
     purchasable: false,

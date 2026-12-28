@@ -4,18 +4,43 @@
 // glowing border frame with corner brackets, breathing glow and
 // light travelling the perimeter. No solid fill, no solid
 // border: projected light only. Pure config. price=null.
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+
 export function planCockpitHoloFrameBg(opts: {
   density?: "luxury" | "basic"; motion?: boolean; reducedMotion?: boolean;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = ownSnapshot(opts,
+    new Set(["density", "motion", "reducedMotion"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_holo_frame_bg_input", price: null };
+  const density = snap.fields.get("density") ?? "luxury";
   if (density !== "luxury" && density !== "basic")
     return { ok: false as const, reason: "unknown_density", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
+  const motion = snap.fields.get("motion");
+  if (motion !== undefined && typeof motion !== "boolean")
     return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
+  const reducedMotion = snap.fields.get("reducedMotion");
+  if (reducedMotion !== undefined && typeof reducedMotion !== "boolean")
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
   const luxury = density === "luxury";
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+  const motionEnabled = ((motion as boolean | undefined) ?? true) &&
+    !((reducedMotion as boolean | undefined) ?? false);
   return {
     ok: true as const,
     layer_name: "holo_frame_bg" as const,

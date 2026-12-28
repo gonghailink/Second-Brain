@@ -4,7 +4,7 @@
 // 开卖, 收款开通等 James 点头). Pure logic, no bindings, no
 // real checkout/order/receipt. Facade NOT finished:
 // facade_ready pinned strictly false — 未完成不冒充.
-// accepted=false, price=null, purchasable=false until
+// accepted=false, price=null, purchasable=false, sellable=0 until
 // Commander acceptance / James pricing. Not deployed.
 export const CHECKOUT_STEP_IDS = [
   "review-order", "confirm-terms", "pay", "receipt",
@@ -55,11 +55,13 @@ export interface CheckoutEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface CheckoutEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -82,6 +84,7 @@ const ALLOWED_KEYS = new Set([
   "configurable", "checkout_open", "order_placed",
   "receipt_issued", "auto_renew", "card_details_in_chat",
   "columns", "facade_ready", "accepted", "purchasable", "price",
+  "sellable",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "badge_count", "available",
@@ -131,6 +134,7 @@ export function validateCheckoutEntryClaim(
   const done = (): CheckoutEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -254,6 +258,9 @@ export function validateCheckoutEntryClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -285,6 +292,7 @@ export function currentCheckoutEntryClaim(): CheckoutEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -321,7 +329,7 @@ export function planCockpitCheckoutEntry(opts: {
   columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, purchasable: false as const, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -360,6 +368,7 @@ export function planCockpitCheckoutEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? checkoutEntrySummary(claim)
       : "结账入口静止（减少动态）",

@@ -517,6 +517,28 @@ function shortTermSampleStmt(env: Env, terms: string[], bounds: Readonly<TimeBou
 }
 
 /**
+ * Brain192: `scanned` was a bare unbounded JSON.parse cast at both read
+ * sites — a corrupt/foreign blob threw inside distillation, and negative,
+ * fractional, string or extra counts impersonated exact df. Bounded
+ * rebuild: blob capped, exactly [total, d0..d<k-1>], each cell null (SUM
+ * over no rows) or a non-negative safe integer; anything else reads
+ * absent (null) so the caller falls back instead of guessing.
+ */
+export function parseScannedCounts(raw: unknown, termCount: number): { total: number; counts: number[] } | null {
+  if (typeof raw !== "string" || raw.length > 65536 || !Number.isSafeInteger(termCount) || termCount < 0 || termCount > 1024) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (!Array.isArray(parsed) || parsed.length !== termCount + 1) return null;
+  const cells: number[] = [];
+  for (const cell of parsed) {
+    if (cell === null) { cells.push(0); continue; }
+    if (typeof cell !== "number" || !Number.isSafeInteger(cell) || cell < 0) return null;
+    cells.push(cell);
+  }
+  return { total: cells[0], counts: cells.slice(1) };
+}
+
+/**
  * T-0059/T-0065: df/total via the FTS index instead of a full LIKE scan.
  * No time bounds (the common case): entry_counts' total is exact and O(1),
  * so total, every per-term count, and the liveness check ride in ONE batch
@@ -557,12 +579,13 @@ async function distillViaFts(
       ...results.slice(2),
     ];
     if (typeof row.scanned === "string") {
-      const [scanTotal, ...counts] = JSON.parse(row.scanned) as (number | null)[];
+      const parsedScanned = parseScannedCounts(row.scanned, dfTerms.length);
+      if (!parsedScanned) return null;
       const cap = saturationCap(total);
-      const exact = new Map(dfTerms.map((t, i) => [t, counts[i] ?? 0]));
+      const exact = new Map(dfTerms.map((t, i) => [t, parsedScanned.counts[i]]));
       // Capped as the FTS counts would be: min(df, cap) is exactly what a LIMIT cap count returns.
       countResults = dfTerms.map(t => ({ results: [{ n: Math.min(exact.get(t)!, cap) }] }));
-      scanned = { df: exact, total: scanTotal ?? 0 };
+      scanned = { df: exact, total: parsedScanned.total };
     }
   } else if (!hasBounds) {
     const results = await env.DB.batch([
@@ -721,8 +744,9 @@ export async function dfThroughRoute(env: Env, terms: string[], scope: ScopeClau
   const row = ((await stmt.all()).results?.[0] ?? {}) as Record<string, unknown>;
   const cap = saturationCap((row.total as number) ?? 0);
   if (typeof row.scanned === "string") {
-    const [, ...counts] = JSON.parse(row.scanned) as (number | null)[];
-    return new Map(terms.map((t, i) => [t, Math.min(counts[i] ?? 0, cap)]));
+    const parsedScanned = parseScannedCounts(row.scanned, terms.length);
+    if (!parsedScanned) return null;
+    return new Map(terms.map((t, i) => [t, Math.min(parsedScanned.counts[i], cap)]));
   }
   return new Map(terms.map((t, i) => [t, (row[`n${i}`] as number) ?? 0]));
 }

@@ -13,6 +13,45 @@
 // price=null, not deployed.
 import { BACKDROP_COLUMN_IDS, BACKDROP_TARGET_ID } from "./cockpit-body-backdrop-core";
 
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+function cleanText(v: unknown, max: number): v is string {
+  return typeof v === "string" && v.length <= max &&
+    !/[\u0000-\u001f\u007f\ufffd]/.test(v) &&
+    !/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(v);
+}
+// Array own-face: dense own enumerable data indices only, no ghost
+// props, accessor elements never invoked.
+function ownArray(input: unknown): unknown[] | null {
+  if (!Array.isArray(input)) return null;
+  const out: unknown[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (k === "length") continue;
+    if (typeof k !== "string" || !/^(0|[1-9]\d*)$/.test(k) ||
+        Number(k) >= input.length) return null;
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return null;
+    out[Number(k)] = d.value;
+  }
+  return out.length === input.length && out.every((_, i) => i in out)
+    ? out : null;
+}
+
 export type BodyStarmapDensity = "basic" | "luxury";
 export const BODY_STARMAP_CENTER_ID = "cockpit-hologram-brain";
 
@@ -20,16 +59,24 @@ export function planCockpitBodyStarmap(opts: {
   density?: BodyStarmapDensity; motion?: boolean;
   reducedMotion?: boolean; seed?: string;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = ownSnapshot(opts,
+    new Set(["density", "motion", "reducedMotion", "seed"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_body_starmap_input", price: null };
+  const density = (snap.fields.get("density") ?? "luxury") as BodyStarmapDensity;
   if (density !== "basic" && density !== "luxury")
     return { ok: false as const, reason: "unknown_density", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
+  const motion = snap.fields.get("motion");
+  const reducedMotion = snap.fields.get("reducedMotion");
+  const seed = snap.fields.get("seed");
+  if (motion !== undefined && typeof motion !== "boolean")
     return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
+  if (reducedMotion !== undefined && typeof reducedMotion !== "boolean")
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
-  if (opts.seed !== undefined && typeof opts.seed !== "string")
+  if (seed !== undefined && !cleanText(seed, 128))
     return { ok: false as const, reason: "seed_must_be_string", price: null };
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+  const motionEnabled = ((motion as boolean | undefined) ?? true) &&
+    !((reducedMotion as boolean | undefined) ?? false);
   return {
     ok: true as const, density,
     layer: 3 as const, layer_name: "body_starmap" as const,
@@ -160,103 +207,94 @@ export function validateBodyStarmapClaim(input: unknown): BodyStarmapVerdict {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  // Own-face: inherited claim never impersonates; hidden/accessor/
+  // symbol/ghost keys named defects, getters never invoked.
+  const fields = new Map<string, unknown>();
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { defects.push("bad-key:symbol"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
     const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
+    if (!d || !d.enumerable || !("value" in d) ||
+        k !== folded || !ALLOWED_KEYS.has(k)) {
+      defects.push(`bad-key:${cleanText(k, 128) ? k : "unclean"}`);
+      continue;
+    }
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
+    fields.set(k, d.value);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!Object.prototype.hasOwnProperty.call(rec, k)) {
-      defects.push(`missing-key:${k}`);
-    }
+    if (!fields.has(k)) defects.push(`missing-key:${k}`);
   }
-  if (typeof rec.enabled !== "boolean") defects.push("enabled-not-boolean");
-  if (typeof rec.motion !== "boolean") defects.push("motion-not-boolean");
-  if (
-    !isFiniteNumber(rec.scale) ||
-    rec.scale < BODY_STARMAP_LIMITS.scale_min ||
-    rec.scale > BODY_STARMAP_LIMITS.scale_max
-  ) defects.push("scale-out-of-range");
+  if (typeof fields.get("enabled") !== "boolean") defects.push("enabled-not-boolean");
+  if (typeof fields.get("motion") !== "boolean") defects.push("motion-not-boolean");
+  const scale = fields.get("scale");
+  if (!isFiniteNumber(scale) ||
+      scale < BODY_STARMAP_LIMITS.scale_min ||
+      scale > BODY_STARMAP_LIMITS.scale_max) defects.push("scale-out-of-range");
 
   const nodeIds = new Set<string>();
-  if (!Array.isArray(rec.nodes)) {
+  const nodes = ownArray(fields.get("nodes"));
+  if (nodes === null) {
     defects.push("nodes-not-array");
   } else {
-    if (
-      rec.nodes.length < BODY_STARMAP_LIMITS.nodes_min ||
-      rec.nodes.length > BODY_STARMAP_LIMITS.nodes_max
-    ) defects.push("nodes-count-out-of-range");
-    rec.nodes.forEach((n, i) => {
-      if (typeof n !== "object" || n === null || Array.isArray(n)) {
-        defects.push(`node-${i}-not-object`);
-        return;
-      }
-      const node = n as Record<string, unknown>;
-      for (const k of Object.keys(node)) {
-        if (k !== foldKey(k) || !NODE_KEYS.has(k)) {
-          defects.push(`node-${i}-bad-key:${k}`);
-        }
-      }
+    if (nodes.length < BODY_STARMAP_LIMITS.nodes_min ||
+        nodes.length > BODY_STARMAP_LIMITS.nodes_max)
+      defects.push("nodes-count-out-of-range");
+    nodes.forEach((n, i) => {
+      const snap = ownSnapshot(n, NODE_KEYS);
+      if (!snap.ok) { defects.push(`node-${i}-bad-shape`); return; }
       for (const k of NODE_KEYS) {
-        if (!Object.prototype.hasOwnProperty.call(node, k)) {
-          defects.push(`node-${i}-missing-key:${k}`);
-        }
+        if (!snap.fields.has(k)) defects.push(`node-${i}-missing-key:${k}`);
       }
-      if (typeof node.id !== "string" || node.id.length === 0) {
+      const id = snap.fields.get("id");
+      if (!cleanText(id, 128) || id.length === 0) {
         defects.push(`node-${i}-bad-id`);
-      } else if (nodeIds.has(node.id)) {
-        defects.push(`node-${i}-dup-id:${node.id}`);
-      } else {
-        nodeIds.add(node.id);
-      }
-      if (
-        typeof node.label !== "string" ||
-        node.label.length > BODY_STARMAP_LIMITS.label_max_len
-      ) defects.push(`node-${i}-bad-label`);
+      } else if (nodeIds.has(id)) {
+        defects.push(`node-${i}-dup-id:${id}`);
+      } else nodeIds.add(id);
+      const label = snap.fields.get("label");
+      if (!cleanText(label, BODY_STARMAP_LIMITS.label_max_len))
+        defects.push(`node-${i}-bad-label`);
       for (const axis of ["x", "y"] as const) {
-        const v = node[axis];
-        if (
-          !isFiniteNumber(v) ||
-          v < BODY_STARMAP_LIMITS.coord_min ||
-          v > BODY_STARMAP_LIMITS.coord_max
-        ) defects.push(`node-${i}-${axis}-out-of-range`);
+        const v = snap.fields.get(axis);
+        if (!isFiniteNumber(v) ||
+            v < BODY_STARMAP_LIMITS.coord_min ||
+            v > BODY_STARMAP_LIMITS.coord_max)
+          defects.push(`node-${i}-${axis}-out-of-range`);
       }
     });
   }
 
-  if (!Array.isArray(rec.links)) {
+  const links = ownArray(fields.get("links"));
+  if (links === null) {
     defects.push("links-not-array");
   } else {
-    if (rec.links.length > BODY_STARMAP_LIMITS.links_max) {
+    if (links.length > BODY_STARMAP_LIMITS.links_max)
       defects.push("links-count-out-of-range");
-    }
     const linkSeen = new Set<string>();
-    rec.links.forEach((l, i) => {
-      if (!Array.isArray(l) || l.length !== 2) {
-        defects.push(`link-${i}-not-pair`);
-        return;
+    links.forEach((l, i) => {
+      const pair = ownArray(l);
+      if (pair === null || pair.length !== 2) {
+        defects.push(`link-${i}-not-pair`); return;
       }
-      const [a, b] = l as unknown[];
-      if (typeof a !== "string" || typeof b !== "string") {
-        defects.push(`link-${i}-not-string-pair`);
-        return;
+      const [a, b] = pair;
+      if (!cleanText(a, 128) || !cleanText(b, 128)) {
+        defects.push(`link-${i}-not-string-pair`); return;
       }
       if (a === b) defects.push(`link-${i}-self`);
-      if (!nodeIds.has(a) || !nodeIds.has(b)) {
+      if (!nodeIds.has(a) || !nodeIds.has(b))
         defects.push(`link-${i}-unknown-node`);
-      }
       const key = [a, b].sort().join("\u0000");
       if (linkSeen.has(key)) defects.push(`link-${i}-dup`);
       linkSeen.add(key);
     });
   }
 
-  if (rec.facade_ready !== false) defects.push("facade-ready-not-false");
-  if (rec.accepted !== false) defects.push("accepted-not-false");
-  if (rec.price !== null) defects.push("price-not-null");
+  if (fields.get("facade_ready") !== false) defects.push("facade-ready-not-false");
+  if (fields.get("accepted") !== false) defects.push("accepted-not-false");
+  if (fields.get("price") !== null) defects.push("price-not-null");
   return done();
 }
 

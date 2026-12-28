@@ -35,11 +35,13 @@ export interface ChartTypeClaim {
   facade_ready: boolean;
   accepted: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface ChartTypeVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -60,8 +62,31 @@ function foldKey(k: string): string {
 const ALLOWED_KEYS = new Set([
   "enabled", "chart_type", "series_count", "point_count", "smooth",
   "show_legend", "show_grid", "locked", "tier_required",
-  "facade_ready", "accepted", "price",
+  "facade_ready", "accepted", "price", "sellable",
 ]);
+
+type OwnSnap =
+  | { ok: true; fields: Map<string, unknown> }
+  | { ok: false; bad: string[] };
+/** own-enumerable data-descriptor 快照: 只认自有可枚举数据键,
+ *  继承/hidden/accessor/symbol/ghost 键整单具名拒, getter 零调用
+ *  (原型链冒充声明/锁定档位无路). 值只读一次进 Map. */
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false, bad: ["not-object"] };
+  const fields = new Map<string, unknown>();
+  const bad: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { bad.push("ghost-key:symbol"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) {
+      bad.push(`bad-key:${k}`); continue;
+    }
+    if (!allowed.has(k)) { bad.push(`bad-key:${k}`); continue; }
+    fields.set(k, d.value);
+  }
+  return bad.length ? { ok: false, bad } : { ok: true, fields };
+}
 
 function intIn(v: unknown, lo: number, hi: number): v is number {
   return typeof v === "number" && Number.isInteger(v) &&
@@ -83,35 +108,37 @@ export function validateChartTypeClaim(input: unknown): ChartTypeVerdict {
   const done = (): ChartTypeVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    defects.push("not-object");
+  const snap = ownSnapshot(input, ALLOWED_KEYS);
+  if (!snap.ok) {
+    defects.push(...snap.bad);
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const rec = Object.fromEntries(snap.fields) as Record<string, unknown>;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of snap.fields.keys()) {
     const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
+    if (k !== folded) defects.push(`bad-key:${k}`);
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!snap.fields.has(k)) defects.push(`missing:${k}`);
   }
   for (const k of ["enabled", "smooth", "show_legend", "show_grid", "locked"]) {
-    if (k in rec && typeof rec[k] !== "boolean") {
+    if (snap.fields.has(k) && typeof rec[k] !== "boolean") {
       defects.push(`${k}-not-boolean`);
     }
   }
   const typeOk = typeof rec.chart_type === "string" &&
     (CHART_TYPES as readonly string[]).includes(rec.chart_type);
-  if ("chart_type" in rec && !typeOk) defects.push("chart_type-not-allowed");
-  if ("series_count" in rec && !intIn(rec.series_count, 1, 12)) {
+  if (snap.fields.has("chart_type") && !typeOk) defects.push("chart_type-not-allowed");
+  if (snap.fields.has("series_count") && !intIn(rec.series_count, 1, 12)) {
     defects.push("series_count-out-of-range");
   }
-  if ("point_count" in rec && !intIn(rec.point_count, 0, 99999)) {
+  if (snap.fields.has("point_count") && !intIn(rec.point_count, 0, 99999)) {
     defects.push("point_count-out-of-range");
   }
   if (rec.chart_type === "pie" &&
@@ -128,20 +155,23 @@ export function validateChartTypeClaim(input: unknown): ChartTypeVerdict {
   }
   const tierOk = typeof rec.tier_required === "string" &&
     (CHART_TIERS as readonly string[]).includes(rec.tier_required);
-  if ("tier_required" in rec && !tierOk) {
+  if (snap.fields.has("tier_required") && !tierOk) {
     defects.push("tier_required-not-allowed");
   }
   if (rec.locked === true && rec.tier_required === "free") {
     defects.push("locked-free-tier");
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (snap.fields.has("facade_ready") && rec.facade_ready !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (snap.fields.has("accepted") && rec.accepted !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (snap.fields.has("price") && rec.price !== null) {
     defects.push("price-claimed");
+  }
+  if (snap.fields.has("sellable") && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
   }
   return done();
 }
@@ -162,6 +192,7 @@ export function currentChartTypeClaim(): ChartTypeClaim {
     facade_ready: false,
     accepted: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -170,7 +201,9 @@ export function currentChartTypeClaim(): ChartTypeClaim {
  *  不冒充已开放. */
 export function chartTypeLabel(claim: unknown): string {
   if (!validateChartTypeClaim(claim).ok) return "";
-  const c = claim as ChartTypeClaim;
+  const snap = ownSnapshot(claim, ALLOWED_KEYS);
+  if (!snap.ok) return "";
+  const c = Object.fromEntries(snap.fields) as unknown as ChartTypeClaim;
   if (!c.enabled) return "";
   const base = CHART_TYPE_LABELS_ZH[c.chart_type as ChartType];
   return c.locked ? `${base}·升级解锁` : base;
@@ -180,7 +213,9 @@ export function chartTypeLabel(claim: unknown): string {
  *  锁定恒不可交互 (灰锁不冒充可点). */
 export function chartTypeInteractive(claim: unknown): boolean {
   if (!validateChartTypeClaim(claim).ok) return false;
-  const c = claim as ChartTypeClaim;
+  const snap = ownSnapshot(claim, ALLOWED_KEYS);
+  if (!snap.ok) return false;
+  const c = Object.fromEntries(snap.fields) as unknown as ChartTypeClaim;
   return c.enabled && !c.locked;
 }
 
@@ -192,26 +227,29 @@ export function planCockpitChartType(opts: {
   chartType?: string; locked?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
-  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
-    return fail("opts-not-object");
-  }
+    ({ ok: false as const, reason, facade_ready: false as const,
+       sellable: 0 as const, price: null });
   const allowed = new Set(["chartType", "locked"]);
-  for (const k of Object.keys(opts)) {
+  const snap = ownSnapshot(opts, allowed);
+  if (!snap.ok) return fail(snap.bad[0] ?? "opts-not-object");
+  for (const k of snap.fields.keys()) {
     // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
+    if (k.toLowerCase() !== foldKey(k)) return fail(`bad-key:${k}`);
   }
-  const locked = opts.locked ?? false;
+  const chartTypeIn = snap.fields.get("chartType") as string | undefined;
+  const lockedIn = snap.fields.get("locked");
+  if (lockedIn !== undefined && typeof lockedIn !== "boolean") {
+    return fail("locked-not-boolean");
+  }
+  const locked = lockedIn ?? false;
   const claim: ChartTypeClaim = {
     ...currentChartTypeClaim(),
-    chart_type: opts.chartType ?? "line",
+    chart_type: chartTypeIn ?? "line",
     locked,
     tier_required: locked ? "entry" : "free",
     // 饼图/散点/柱状规划时自动关平滑与饼图网格, 不冒充
-    smooth: !["pie", "scatter", "bar"].includes(opts.chartType ?? "line"),
-    show_grid: (opts.chartType ?? "line") !== "pie",
+    smooth: !["pie", "scatter", "bar"].includes(chartTypeIn ?? "line"),
+    show_grid: (chartTypeIn ?? "line") !== "pie",
   };
   const verdict = validateChartTypeClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
@@ -222,6 +260,7 @@ export function planCockpitChartType(opts: {
     interactive: chartTypeInteractive(claim),
     facade_ready: false as const,
     accepted: false as const,
+    sellable: 0 as const,
     price: null,
     purchasable: false,
   };

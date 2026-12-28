@@ -16,16 +16,63 @@ import {
 } from "./cockpit-opening-ceremony-core";
 import { planCockpitFullscreenNav } from "./cockpit-fullscreen-nav-core";
 
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+function cleanSeed(v: unknown): boolean {
+  if (typeof v !== "string" || v.length > 128) return false;
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    if (c === 0xfffd || c < 0x20 || c === 0x7f) return false;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = v.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return false;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return false;
+  }
+  return true;
+}
+
 export const BODY_OPENING_OVERLAY_CLASS = "cockpit-body-opening";
 
 export function planCockpitBodyOpening(opts: {
   tier?: CeremonyTier; admin?: boolean; firstLogin?: boolean;
   motion?: boolean; reducedMotion?: boolean; seed?: string;
 } = {}) {
-  const ceremony = planCockpitOpeningCeremony(opts);
+  const snap = ownSnapshot(opts, new Set(
+    ["tier", "admin", "firstLogin", "motion", "reducedMotion", "seed"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_body_opening_input", price: null };
+  const f = snap.fields;
+  const seed = f.get("seed");
+  if (seed !== undefined && !cleanSeed(seed))
+    return { ok: false as const, reason: "invalid_seed", price: null };
+  const cleanOpts = {
+    tier: f.get("tier") as CeremonyTier | undefined,
+    admin: f.get("admin") as boolean | undefined,
+    firstLogin: f.get("firstLogin") as boolean | undefined,
+    motion: f.get("motion") as boolean | undefined,
+    reducedMotion: f.get("reducedMotion") as boolean | undefined,
+    seed: seed as string | undefined,
+  };
+  const ceremony = planCockpitOpeningCeremony(cleanOpts);
   if (!ceremony.ok) return ceremony;
   const fullscreenNav = planCockpitFullscreenNav({
-    motion: opts.motion, reducedMotion: opts.reducedMotion,
+    motion: cleanOpts.motion, reducedMotion: cleanOpts.reducedMotion,
   });
   if (!fullscreenNav.ok) return fullscreenNav;
   return {
@@ -52,7 +99,7 @@ export function planCockpitBodyOpening(opts: {
       stage_glow: true, colorful: true,
       hatch_doors: 2, safe_area: true,
     },
-    greeting_en: opts.firstLogin ? "Welcome aboard" : "Welcome back",
+    greeting_en: cleanOpts.firstLogin ? "Welcome aboard" : "Welcome back",
     skip_label_en: "Skip",
     overflow: "hidden" as const,
     solid_fill: false, solid_border: false,
@@ -190,7 +237,15 @@ export function validateBodyOpeningClaim(
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  // Own-face: inherited/hidden/accessor/symbol fields never count.
+  const snap = ownSnapshot(input, new Set(Reflect.ownKeys(input)
+    .filter((k): k is string => typeof k === "string")));
+  const rec: Record<string, unknown> = Object.create(null);
+  if (!snap.ok) {
+    defects.push("bad-key:own-face");
+  } else {
+    for (const [k, v] of snap.fields) rec[k] = v;
+  }
   const seen = new Set<string>();
   for (const k of Object.keys(rec)) {
     const folded = foldKey(k);
@@ -278,7 +333,9 @@ function hexToRgb(hex: string): [number, number, number] {
  *  (fail-closed). */
 export function bodyOpeningCss(claim: unknown): string {
   if (!validateBodyOpeningClaim(claim).ok) return "";
-  const c = claim as BodyOpeningClaim;
+  const snap = ownSnapshot(claim, ALLOWED_KEYS);
+  if (!snap.ok) return "";
+  const c = Object.fromEntries(snap.fields) as unknown as BodyOpeningClaim;
   if (!c.enabled || c.opacity === 0 || c.aperture_pct === 0) return "";
   const [r, g, b] = hexToRgb(c.tint);
   const near = (c.opacity).toFixed(4);
@@ -312,28 +369,36 @@ export function planCockpitBodyOpeningStrict(opts: {
     "aperturePct", "durationMs", "delayMs", "glowPx", "opacity", "tint",
     "shape", "easing", "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
-    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
-  }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const snap = ownSnapshot(opts, allowed);
+  if (!snap.ok) return fail("invalid_body_opening_input");
+  const f = snap.fields;
+  const o = {
+    aperturePct: f.get("aperturePct") as number | undefined,
+    durationMs: f.get("durationMs") as number | undefined,
+    delayMs: f.get("delayMs") as number | undefined,
+    glowPx: f.get("glowPx") as number | undefined,
+    opacity: f.get("opacity") as number | undefined,
+    tint: f.get("tint") as string | undefined,
+    shape: f.get("shape") as string | undefined,
+    easing: f.get("easing") as string | undefined,
+    reducedMotion: f.get("reducedMotion") as boolean | undefined,
+  };
+  if (o.reducedMotion !== undefined &&
+      typeof o.reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: BodyOpeningClaim = {
     ...currentBodyOpeningClaim(),
-    enabled: !(opts.reducedMotion ?? false),
-    ...(opts.aperturePct !== undefined
-      ? { aperture_pct: opts.aperturePct } : {}),
-    ...(opts.durationMs !== undefined ? { duration_ms: opts.durationMs } : {}),
-    ...(opts.delayMs !== undefined ? { delay_ms: opts.delayMs } : {}),
-    ...(opts.glowPx !== undefined ? { glow_px: opts.glowPx } : {}),
-    ...(opts.opacity !== undefined ? { opacity: opts.opacity } : {}),
-    ...(opts.tint !== undefined ? { tint: opts.tint } : {}),
-    ...(opts.shape !== undefined ? { shape: opts.shape } : {}),
-    ...(opts.easing !== undefined ? { easing: opts.easing } : {}),
+    enabled: !(o.reducedMotion ?? false),
+    ...(o.aperturePct !== undefined
+      ? { aperture_pct: o.aperturePct } : {}),
+    ...(o.durationMs !== undefined ? { duration_ms: o.durationMs } : {}),
+    ...(o.delayMs !== undefined ? { delay_ms: o.delayMs } : {}),
+    ...(o.glowPx !== undefined ? { glow_px: o.glowPx } : {}),
+    ...(o.opacity !== undefined ? { opacity: o.opacity } : {}),
+    ...(o.tint !== undefined ? { tint: o.tint } : {}),
+    ...(o.shape !== undefined ? { shape: o.shape } : {}),
+    ...(o.easing !== undefined ? { easing: o.easing } : {}),
   };
   const verdict = validateBodyOpeningClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);

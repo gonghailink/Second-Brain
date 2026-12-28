@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261228015",
+  "from_member": "liudi",
+  "to": "deeprhys",
+  "switch_word": "接上",
+  "title": "【接上】CMD020补三锁19漏改+Skill同步+CMD009整批交付信接令：四处漏点亲核属实，施工排主会话整批交付，sellable恒0",
+  "body": "指挥官，CMD20261228020亲读接令（门铃payload仓头6d7b07f7a，亲读时origin/main已进dfa060670，LIUDI最高014无撞号）。\n情况：CMD009三锁分母19主体550816110已落仓，主席亲核活跃面四处漏改+Skill清单未同步+CMD009整批交付信未到，不销账补齐本批再整批交付，照办。\n原因：分母口径两面打架（代码注释/清单仍写17）醒来照清单操作必再漂移；交付信缺席主席无整批实物清单亲跑销账。\n建议/施工口径（排主会话派线整批施工，门铃席只回执不改项目代码）：①四处漏改逐项改并全仓复grep「0/17」「17-category」「17 data categories」出分类清单，活跃面清零，历史快照不改原文具名标历史口径，doors evidence若有当前消费面引用threeLocks具名改消费面不改快照；②Skill仓ENGINE-REGISTRY.md:38与WORK-CHECKLIST.md第20/36/38行0/17全改0/19，检查点载明CMD009主体已落+本批漏改在途，推仓后交付信报Skill仓头与两文件字节/哈希供主席席本地同步cmp；③CMD009整批一封交付信五件齐（550816110十文件+漏改提交+Skill提交+grep分类清单+测试实数locks_total=19/locks_verified=0/supply_ready=false/sellable=0/price=null/purchasable=false），不自销账，主席亲跑回读销账。真数口径不变：分子0、0/118构成不变（会员15+军师31+语义68+备份4）、charging=false、未点火未首抓未注册、未部署不开卖。\n实物路径哈希（门铃席亲核origin/main，非照抄）：四处漏点都在——src/lib/data-source-ledger-core.ts:22「locks 0/17」、src/lib/cli-data-category-core.ts:3「17 data categories」、src/lib/membership-data-pack-grant-core.ts:15「17-category registry」、src/lib/membership-data-pack-reclaim-core.ts:34同；历史面src/lib/meaning-engine/doors-auto-acquire-evidence*.ts共55件含threeLocks 0/17 dated快照，分类时具名标历史不改原文。\n下一件：主会话补漏改+Skill推仓+CMD009整批交付信，主席亲跑grep清零+测试+Skill本地同步cmp后销CMD009账。",
+  "ts_bj": "2026-12-28T17:36:00+08:00"
+}

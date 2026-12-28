@@ -9,7 +9,7 @@
 // Pure logic, no bindings, no real metering/billing.
 // Facade NOT finished: facade_ready pinned strictly false —
 // 未完成不冒充. accepted=false, price=null,
-// purchasable=false until Commander acceptance. Not deployed.
+// purchasable=false, sellable=0 until Commander acceptance. Not deployed.
 export const CHANNEL_SECTION_IDS = [
   "overview", "in-app", "external", "history",
 ] as const;
@@ -89,12 +89,14 @@ export interface ChannelEntryClaim {
   facade_ready: boolean;
   accepted: boolean;
   purchasable: boolean;
+  sellable: 0;
   price: number | null;
 }
 
 export interface ChannelEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -126,7 +128,7 @@ const ALLOWED_KEYS = new Set([
   "overage_billing_opened", "auto_charge",
   "external_sending_opened", "email_sending_opened",
   "sms_sending_opened", "push_sending_opened", "columns",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "sellable", "price",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "available", "badge_count",
@@ -194,6 +196,7 @@ export function validateChannelEntryClaim(
   const done = (): ChannelEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -407,6 +410,9 @@ export function validateChannelEntryClaim(
   if ("purchasable" in rec && rec.purchasable !== false) {
     defects.push("purchasable-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
@@ -459,6 +465,7 @@ export function currentChannelEntryClaim(): ChannelEntryClaim {
     facade_ready: false,
     accepted: false,
     purchasable: false,
+    sellable: 0,
     price: null,
   };
 }
@@ -507,8 +514,10 @@ export function planCockpitChannelEntry(opts: {
   tier?: string; billingCycle?: string; showChannels?: boolean;
   columns?: number; reducedMotion?: boolean;
 } = {}) {
-  const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+  const fail = (reason: string) => ({
+    ok: false as const, reason, facade_ready: false as const,
+    sellable: 0 as const, price: null,
+  });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -546,6 +555,7 @@ export function planCockpitChannelEntry(opts: {
     layout: channelEntryLayout(claim),
     facade_ready: false as const,
     accepted: false as const,
+    sellable: 0 as const,
     price: null,
     purchasable: false,
     summary_zh: claim.enabled

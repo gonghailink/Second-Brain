@@ -10,7 +10,7 @@ import {
   type VersionChain, type VersionReason, type VersionRow,
 } from "./versions";
 import { readEntryTimeline } from "./history";
-import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
+import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 import { parseStoredTagsStrict } from "../quarantine/tags";
 
 /** BE-7/BE-11 (T-0101.1.1, T-0101.3.1): contract 4.1's unified history for one entry — the
@@ -28,13 +28,47 @@ export function previewOf(text: string, max: number): string {
   return sliceWholeChars(stripLoneSurrogates(text.trim().replace(/\s+/g, " ")), max);
 }
 
-function parseJsonObject(raw: string): Record<string, unknown> {
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
+/** Brain201: version meta/state columns were a bare unbounded JSON.parse
+ * per row, and the fields read off them (cause/by/client/hold reason/
+ * valid_until) were echoed unchecked -- a lone-surrogate cause or client
+ * reached the history face raw (UTF-8 encode rewrites it to U+FFFD), a
+ * stored valid_until of 1e999 read back as Infinity (JSON.stringify then
+ * emits null, impersonating an open validity), and an oversized planted
+ * column was whole-parsed for every version row. Rebuild only the
+ * producer fields this view reads, bounded and clean; anything
+ * unverifiable reads absent, never guessed. */
+export function parseHistoryViewObject(raw: string): Record<string, unknown> {
+  if (typeof raw !== "string" || raw.length > 64 * 1024) return {};
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return {}; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+  const src = parsed as Record<string, unknown>;
+  const clean = (v: unknown): string | undefined =>
+    typeof v === "string" && v.length > 0 && v.length <= 128 && !hasLoneSurrogate(v) && !v.includes("\ufffd")
+      ? v : undefined;
+  const out: Record<string, unknown> = {};
+  for (const k of ["cause", "by", "retracted", "client"] as const) {
+    const v = clean(src[k]);
+    if (v !== undefined) out[k] = v;
   }
+  if (src.release !== undefined && src.release !== null) out.release = true;
+  const hold = src.hold;
+  if (hold && typeof hold === "object" && !Array.isArray(hold)) {
+    const reasons = (hold as Record<string, unknown>).reasons;
+    if (Array.isArray(reasons)) {
+      const kept = reasons.slice(0, 16).map(clean).filter((v): v is string => v !== undefined);
+      if (kept.length > 0) out.hold = { reasons: kept };
+    }
+  }
+  if (src.valid_until === null) out.valid_until = null;
+  else if (Number.isSafeInteger(src.valid_until) && (src.valid_until as number) > 0) {
+    out.valid_until = src.valid_until;
+  }
+  return out;
+}
+
+function parseJsonObject(raw: string): Record<string, unknown> {
+  return parseHistoryViewObject(raw);
 }
 
 /** Brain190: stored tags producer-shape rebuild (brain187/189 residual face).

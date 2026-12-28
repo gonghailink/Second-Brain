@@ -7,7 +7,7 @@
 // rejected status derived from the admin_events ledger single
 // source (content_review_submitted + content_review_decided).
 // Decisions are admin-only, never self-review, never
-// re-decided. price=null, purchasable=false until payment.
+// re-decided. price=null, sellable=0, purchasable=false until payment.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 import {
@@ -66,17 +66,17 @@ export function decideContentReviewSubmit(
   verdict: Verdict, category: unknown, title: unknown,
 ) {
   if (!snapshotVerdict(verdict).allowed) {
-    return { ok: false as const, reason: "content_review_switch_off", price: null };
+    return { ok: false as const, reason: "content_review_switch_off", price: null, sellable: 0, purchasable: false };
   }
   if (typeof category !== "string" || !Object.hasOwn(CATEGORY_ZH, category)) {
-    return { ok: false as const, reason: "unknown_review_category", price: null };
+    return { ok: false as const, reason: "unknown_review_category", price: null, sellable: 0, purchasable: false };
   }
   const t = typeof title === "string" && !hasLoneSurrogate(title)
     ? sliceWholeChars(title.trim(), 80) : "";
-  if (!t) return { ok: false as const, reason: "invalid_review_title", price: null };
+  if (!t) return { ok: false as const, reason: "invalid_review_title", price: null, sellable: 0, purchasable: false };
   return {
     ok: true as const, category, category_zh: CATEGORY_ZH[category],
-    title: t, price: null,
+    title: t, price: null, sellable: 0, purchasable: false,
   };
 }
 
@@ -87,28 +87,28 @@ export function decideContentReviewDecision(
 ) {
   const snap = snapshotSession(session);
   if (snap.role !== "admin" || !snap.userId) {
-    return { ok: false as const, reason: "admin_only", price: null };
+    return { ok: false as const, reason: "admin_only", price: null, sellable: 0, purchasable: false };
   }
   const reviewId = cleanCode(ownData(submission, "review_id"), 128);
   const submitterId = cleanCode(ownData(submission, "submitter_id"), 128);
   const status = ownData(submission, "status");
   if (!reviewId) {
-    return { ok: false as const, reason: "review_not_found", price: null };
+    return { ok: false as const, reason: "review_not_found", price: null, sellable: 0, purchasable: false };
   }
   if (submitterId === snap.userId) {
-    return { ok: false as const, reason: "cannot_review_own_content", price: null };
+    return { ok: false as const, reason: "cannot_review_own_content", price: null, sellable: 0, purchasable: false };
   }
   if (status !== "pending") {
-    return { ok: false as const, reason: "already_decided", price: null };
+    return { ok: false as const, reason: "already_decided", price: null, sellable: 0, purchasable: false };
   }
   if (typeof decision !== "string" ||
       !(CONTENT_REVIEW_DECISIONS as readonly string[]).includes(decision)) {
-    return { ok: false as const, reason: "unknown_review_decision", price: null };
+    return { ok: false as const, reason: "unknown_review_decision", price: null, sellable: 0, purchasable: false };
   }
   return {
     ok: true as const, review_id: reviewId,
     submitter_id: submitterId ?? "",
-    decision, price: null,
+    decision, price: null, sellable: 0, purchasable: false,
   };
 }
 
@@ -130,12 +130,12 @@ export async function planContentReviewFace(
   const gate = snapshotVerdict(verdict);
   const target = cleanCode(targetUserId, 128);
   if (targetUserId && !target) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const accountId = target || snap.userId;
   if (!accountId
     || (snap.role !== "admin" && accountId !== snap.userId)) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const canSubmit = snap.role === "admin" || gate.allowed;
   const counts = { pending: 0, approved: 0, rejected: 0 };
@@ -217,6 +217,7 @@ export async function planContentReviewFace(
       ? `内容审核共${submissions.length}件，待审${counts.pending}件`
       : "内容审核开关未开通：可看分类，开通会员后提交审核",
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

@@ -6,7 +6,7 @@
 // (or admin superset) creates and lists own copies from the
 // admin_events ledger single source. No video category:
 // video creation is not offered (playback mouth only).
-// price=null, purchasable=false until payment opening.
+// price=null, sellable=0, purchasable=false until payment opening.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 import {
@@ -51,17 +51,17 @@ export function decideMarketingCopyCreate(
   verdict: Verdict, category: unknown, title: unknown,
 ) {
   if (ownData(verdict, "allowed") !== true) {
-    return { ok: false as const, reason: "marketing_copy_switch_off", price: null };
+    return { ok: false as const, reason: "marketing_copy_switch_off", price: null, sellable: 0, purchasable: false };
   }
   if (typeof category !== "string" || !Object.hasOwn(CATEGORY_ZH, category)) {
-    return { ok: false as const, reason: "unknown_marketing_category", price: null };
+    return { ok: false as const, reason: "unknown_marketing_category", price: null, sellable: 0, purchasable: false };
   }
   const t = typeof title === "string" && !hasLoneSurrogate(title)
     ? sliceWholeChars(title.trim(), 80) : "";
-  if (!t) return { ok: false as const, reason: "invalid_copy_title", price: null };
+  if (!t) return { ok: false as const, reason: "invalid_copy_title", price: null, sellable: 0, purchasable: false };
   return {
     ok: true as const, category, category_zh: CATEGORY_ZH[category],
-    title: t, price: null,
+    title: t, price: null, sellable: 0, purchasable: false,
   };
 }
 
@@ -90,11 +90,11 @@ export async function planMarketingCopyFace(
   const target = targetUserId === undefined
     ? null : cleanCode(targetUserId, 128);
   if (targetUserId !== undefined && !target) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const accountId = target || snap.userId;
   if (!accountId || (snap.role !== "admin" && accountId !== snap.userId)) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const canCreate = snap.role === "admin" || verdictSnap.allowed;
   const counts: Record<string, number> = Object.fromEntries(
@@ -164,6 +164,7 @@ export async function planMarketingCopyFace(
       ? `营销文案共${copies.length}件，可创作六类文案`
       : "营销文案开关未开通：可看分类，开通会员后创作",
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

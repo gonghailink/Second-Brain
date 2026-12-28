@@ -8,7 +8,7 @@
 // (title + sections) and the caller writes the ledger row;
 // locked / unknown templates are refused by name, never a
 // fake draft. No video templates exist (playback only).
-// price=null, purchasable=false until payment opening.
+// price=null, sellable=0, purchasable=false until payment opening.
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import {
   parseStoredPayload, validStoredCreatedAt,
@@ -115,11 +115,11 @@ export async function planDocTemplateLibraryFace(
   const snap = snapSession(session);
   const target = cleanCode(targetUserId, 128);
   if (targetUserId && !target) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const accountId = target || snap.userId;
   if (!accountId || (snap.role !== "admin" && accountId !== snap.userId)) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const now = cleanNow(nowMs);
   const ceiling = now + 60_000;
@@ -205,6 +205,7 @@ export async function planDocTemplateLibraryFace(
     locked_count: templates.length - unlockedCount,
     summary_zh: `模板${templates.length}个 · 可用${unlockedCount} · 未解锁${templates.length - unlockedCount}`,
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }
@@ -221,19 +222,19 @@ export async function planDocTemplateApply(
   const tpl = key
     ? DOC_TEMPLATES.find((t) => t.template_key === key) : undefined;
   if (!tpl) {
-    return { ok: false as const, reason: "unknown_template", price: null };
+    return { ok: false as const, reason: "unknown_template", price: null, sellable: 0, purchasable: false };
   }
   const snap = snapSession(session);
   const { tier } = await resolveTier(db, snap, undefined, cleanNow(nowMs));
   const isAdmin = snap.role === "admin";
   const rank = tierRank(tier);
   if (!isAdmin && rank < 0) {
-    return { ok: false as const, reason: "tier_unknown", price: null };
+    return { ok: false as const, reason: "tier_unknown", price: null, sellable: 0, purchasable: false };
   }
   if (!isAdmin && rank < tierRank(tpl.min_tier)) {
     return {
       ok: false as const, reason: "template_tier_locked",
-      min_tier: tpl.min_tier, current_tier: tier, price: null,
+      min_tier: tpl.min_tier, current_tier: tier, price: null, sellable: 0, purchasable: false,
     };
   }
   return {
@@ -248,6 +249,7 @@ export async function planDocTemplateApply(
       body_zh: tpl.sections_zh.map((s) => `## ${s}\n`).join("\n"),
     },
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

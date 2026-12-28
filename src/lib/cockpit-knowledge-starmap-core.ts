@@ -20,12 +20,32 @@ function stripLone(v:string):string{let out="";for(let i=0;i<v.length;i++){const
   if(n>=0xdc00&&n<=0xdfff){out+=v[i]+v[i+1];i++;}}
  else if(!(c>=0xdc00&&c<=0xdfff))out+=v[i];}return out;}
 function titleLine(content:string):string{
- const line=(content||"").split("\n").map(s=>s.trim()).find(s=>s.length>0)??"";
+ const line=sliceWholeChars(content||"",8192).split("\n").map(s=>s.trim()).find(s=>s.length>0)??"";
  return sliceWholeChars(stripLone(line.replace(/^#+\s*/,"")),80)||"未命名知识";
 }
-function parseTags(raw:string):string[]{
- try{const t=JSON.parse(raw);return Array.isArray(t)?t.map(x=>String(x).trim().toLowerCase()).filter(x=>x.length>0&&x.length<=64&&!hasLoneSurrogate(x)).slice(0,12):[];}
+// Stored-row rebuild: unbounded parse + String(x) casts turned
+// polluted tag elements (null/object/number) into fake shared
+// tags ("null") drawing constellation edges between unrelated
+// stars. Only bounded producer-shape string elements count.
+function parseTags(raw:unknown):string[]{
+ if(typeof raw!=="string"||raw.length>16_384)return[];
+ try{const t=JSON.parse(raw)as unknown;
+  if(!Array.isArray(t))return[];
+  return t.filter((x):x is string=>typeof x==="string")
+   .map(x=>x.trim().toLowerCase())
+   .filter(x=>x.length>0&&x.length<=64&&!hasLoneSurrogate(x)).slice(0,12);}
  catch{return[];}
+}
+// Future/NaN/string created_at made polluted rows the brightest
+// star forever (recency 1) or NaN brightness; unverifiable rows
+// are not stars. Non-string content crashed titleLine outright.
+function storedRow(e:{id:unknown;content:unknown;created_at:unknown},now:number,seen:Set<string>):boolean{
+ if(typeof e?.id!=="string"||!e.id||e.id.length>128||hasLoneSurrogate(e.id))return false;
+ if(seen.has(e.id))return false;
+ if(typeof e.content!=="string")return false;
+ const t=e.created_at;
+ if(typeof t!=="number"||!Number.isFinite(t)||t<=0||t>now+60_000)return false;
+ seen.add(e.id);return true;
 }
 export function densityLevel(count:number){
  if(count===0)return{level:"empty",level_zh:"星云待点亮",level_en:"Nebula awaiting light",hint_zh:"你的知识星图还是一片星云——记下第一条知识，点亮第一颗星",hint_en:"Your knowledge starmap is still a nebula — record your first note to light the first star"};
@@ -51,7 +71,10 @@ export async function planKnowledgeStarmapFace(
    WHERE m.user_id=? AND (e.valid_until IS NULL OR e.valid_until>?)
    ORDER BY e.created_at DESC LIMIT 400`).bind(accountId,nowMs)
   .all<{id:string;content:string;tags:string;created_at:number}>()).results??[];
- const shown=rows.filter(e=>typeof e.id==="string"&&e.id.length>0&&e.id.length<=128&&!hasLoneSurrogate(e.id)).slice(0,KB_STAR_CAP);
+ const now=Number.isFinite(nowMs)&&nowMs>0?nowMs:Date.now();
+ const seenIds=new Set<string>();
+ const valid=rows.filter(e=>storedRow(e,now,seenIds));
+ const shown=valid.slice(0,KB_STAR_CAP);
  const tagSets=shown.map(e=>new Set(parseTags(e.tags)));
  const degree=new Array(shown.length).fill(0);
  const edges:{a:number;b:number;weight:number;kind:string;tint:string;shared_tags:string[];alpha:number;width:number}[]=[];
@@ -68,9 +91,9 @@ export async function planKnowledgeStarmapFace(
  const DAY=86400000;
  const stars=shown.map((e,i)=>{
   const rand=rng("kb-star:"+e.id);
-  const ageDays=Math.max(0,(nowMs-e.created_at)/DAY);
+  const ageDays=Math.max(0,(now-e.created_at)/DAY);
   const recency=Math.exp(-ageDays/30);
-  const substance=Math.min(1,(e.content||"").length/2000);
+  const substance=Math.min(1,Math.min(e.content.length,131_072)/2000);
   const brightness=Math.min(1,0.3+0.35*recency+0.08*Math.min(degree[i],5)+0.15*substance);
   const firstTag=[...tagSets[i]][0];
   // Graph layout around the brain (03:14, Google-AI cockpit
@@ -106,13 +129,13 @@ export async function planKnowledgeStarmapFace(
   }
  }
  const edgeTints=[...new Set(edges.map(e=>e.tint))];
- const dens=densityLevel(rows.length);
+ const dens=densityLevel(valid.length);
  const brightest=stars.length?[...stars].sort((a,b)=>b.brightness-a.brightness)[0]:null;
  const motionEnabled=(motion??true)&&!(reducedMotion??false);
  return{ok:true as const,account_id:accountId,
   scope:session.role==="admin"&&accountId!==session.userId?"admin_panel":"session_user",
-  stars,star_count:stars.length,total_count:rows.length,
-  truncated:rows.length>stars.length,edges,edge_count:edges.length,
+  stars,star_count:stars.length,total_count:valid.length,
+  truncated:valid.length>stars.length,edges,edge_count:edges.length,
   web_edges:webEdges,web_edge_count:webEdges.length,
   edge_tints:edgeTints,colorful_net:true,
   // Auto-connect (helmsman 2026-12-24 03:14): knowledge
@@ -147,9 +170,9 @@ export async function planKnowledgeStarmapFace(
   auto_twinkle:{auto:true,enabled:motionEnabled,mode:"breathing",
    alpha_floor:0.42,alpha_peak:1,radius_amp:0.38,halo_amp:0.65,
    edge_pulse:true,sparkle_core:true,reduced_motion_static:true},
-  summary_zh:rows.length===0?dens.hint_zh:
-   `知识库星图 · ${rows.length} 颗知识星 · ${edges.length} 条星座连线 · ${dens.level_zh}——星星就是你的知识库，越用越亮越密，摸星直达知识`,
-  summary_en:rows.length===0?dens.hint_en:
-   `Knowledge starmap · ${rows.length} knowledge stars · ${edges.length} constellation links · ${dens.level_en} — the stars are your knowledge base, brighter and denser with use; touch a star to reach it`,
+  summary_zh:valid.length===0?dens.hint_zh:
+   `知识库星图 · ${valid.length} 颗知识星 · ${edges.length} 条星座连线 · ${dens.level_zh}——星星就是你的知识库，越用越亮越密，摸星直达知识`,
+  summary_en:valid.length===0?dens.hint_en:
+   `Knowledge starmap · ${valid.length} knowledge stars · ${edges.length} constellation links · ${dens.level_en} — the stars are your knowledge base, brighter and denser with use; touch a star to reach it`,
   price:null,purchasable:false};
 }

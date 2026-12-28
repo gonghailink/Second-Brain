@@ -24,9 +24,27 @@ function titleLine(content: string): string {
   const line = (content || "").split("\n").map((s) => s.trim()).find((s) => s.length > 0) ?? "";
   return sliceWholeChars(stripLone(line.replace(/^#+\s*/, "")), 80) || "Untitled knowledge";
 }
-function parseTags(raw: string): string[] {
-  try { const t = JSON.parse(raw); return Array.isArray(t) ? t.map((x) => String(x).trim()).filter((x) => x.length > 0 && x.length <= 64 && !hasLoneSurrogate(x)).slice(0, 12) : []; }
-  catch { return []; }
+// Stored-row rebuild: tags column is producer-written JSON string
+// array. Unbounded parse over up to 400 rows and String(x) casts
+// turned polluted elements (null/object/number) into fake tags
+// ("null", "[object Object]") that matched tokens, boosted rank
+// and rendered as real tags. Only bounded string elements count.
+function parseTags(raw: unknown): string[] {
+  if (typeof raw !== "string" || raw.length > 16_384) return [];
+  try {
+    const t = JSON.parse(raw) as unknown;
+    if (!Array.isArray(t)) return [];
+    return t.filter((x): x is string => typeof x === "string")
+      .map((x) => x.trim())
+      .filter((x) => x.length > 0 && x.length <= 64 && !hasLoneSurrogate(x))
+      .slice(0, 12);
+  } catch { return []; }
+}
+// Stored created_at must be a verifiable past instant: future or
+// NaN/string times sorted polluted rows to the top forever.
+function storedTime(v: unknown, now: number): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v > 0 &&
+    v <= now + 60_000 ? Math.floor(v) : null;
 }
 function snippet(content: string, tokens: string[]): string {
   const flat = stripLone((content || "").replace(/\s+/g, " ").trim());
@@ -77,11 +95,23 @@ export async function planKnowledgeSearch(
      WHERE m.user_id=? AND (e.valid_until IS NULL OR e.valid_until>?) AND ${where}
      ORDER BY e.created_at DESC LIMIT ${SCAN_CAP}`).bind(...binds)
     .all<{ id: string; content: string; tags: string; created_at: number }>()).results ?? [];
+  const now = Number.isFinite(nowMs) && nowMs > 0 ? nowMs : Date.now();
+  const seen = new Set<string>();
   const scored = rows.flatMap((e) => {
-    if (typeof e.id !== "string" || !e.id || e.id.length > 128 || hasLoneSurrogate(e.id)) return [];
-    const title = titleLine(e.content);
+    if (typeof e?.id !== "string" || !e.id || e.id.length > 128 || hasLoneSurrogate(e.id)) return [];
+    if (seen.has(e.id)) return [];
+    // Non-string content crashed titleLine/snippet (.split on a
+    // number/object) and took the whole face down; unverifiable
+    // time must not top the ranking. Bounded scan window keeps
+    // 400 polluted mega-rows from unbounded string work.
+    if (typeof e.content !== "string") return [];
+    const createdAt = storedTime(e.created_at, now);
+    if (createdAt === null) return [];
+    seen.add(e.id);
+    const content = sliceWholeChars(e.content, 131_072);
+    const title = titleLine(content);
     const tags = parseTags(e.tags);
-    const titleLow = title.toLowerCase(), bodyLow = (e.content || "").toLowerCase();
+    const titleLow = title.toLowerCase(), bodyLow = content.toLowerCase();
     const tagsLow = tags.map((t) => t.toLowerCase());
     let score = 0, best = "body";
     for (const t of tokens) {
@@ -94,7 +124,7 @@ export async function planKnowledgeSearch(
     }
     return [{
       entry_id: e.id, title, tags, score, match: best,
-      snippet: snippet(e.content, tokens), created_at: e.created_at,
+      snippet: snippet(content, tokens), created_at: createdAt,
       open: { entry_id: e.id, title, action: "open_knowledge_entry" as const },
     }];
   }).sort((a, b) => b.score - a.score || b.created_at - a.created_at);

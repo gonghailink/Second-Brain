@@ -51,7 +51,11 @@ export interface DustLane {
   x: number; y: number; length: number; width: number; angle: number; alpha: number;
 }
 export function generateDeepSpace(seed: string, density: DeepSpaceDensity) {
-  const rand = rng(seed);
+  // Bounded: unknown density / non-string seed read empty, and the
+  // hash only ever scans a bounded prefix (no unbounded loop).
+  if (density !== "basic" && density !== "luxury")
+    return { puffs: [] as NebulaPuff[], cores: [] as { x: number; y: number; radius: number; rgb: readonly [number, number, number] }[], dust: [] as DustLane[], aurora: [] as { y: number; amplitude: number; width: number; alpha: number; phase: number; stops: { at: number; rgb: readonly [number, number, number] }[] }[] };
+  const rand = rng(typeof seed === "string" ? seed.slice(0, 128) : "");
   const spec = SPEC[density];
   const puffs: NebulaPuff[] = [];
   const cores: { x: number; y: number; radius: number; rgb: readonly [number, number, number] }[] = [];
@@ -118,20 +122,63 @@ export const DEEP_BACKGROUND =
   "radial-gradient(55% 42% at 90% 90%, rgba(251,191,36,0.1) 0%, rgba(251,191,36,0) 60%)," +
   "radial-gradient(130% 100% at 50% 0%, #0a0f28 0%, #04061a 55%, #01020a 100%)";
 
+// Own-face snapshot: only own enumerable data properties count as
+// declared settings. Inherited/hidden fields read absent (never
+// impersonate a declared density/motion/seed), accessors are never
+// invoked, ghost keys reject the whole input by name.
+const DEEP_SPACE_KEYS = new Set(["density", "motion", "reducedMotion", "seed"]);
+function snapshotDeepSpaceOpts(opts: unknown):
+  | { ok: true; density?: unknown; motion?: unknown; reducedMotion?: unknown; seed?: unknown }
+  | { ok: false } {
+  if (opts === undefined) return { ok: true };
+  if (opts === null || typeof opts !== "object" || Array.isArray(opts)) return { ok: false };
+  const out: Record<string, unknown> = Object.create(null);
+  for (const key of Reflect.ownKeys(opts)) {
+    const desc = Object.getOwnPropertyDescriptor(opts, key);
+    if (!desc) continue;
+    if (typeof key !== "string" || !DEEP_SPACE_KEYS.has(key))
+      return { ok: false };
+    if (!desc.enumerable) continue; // hidden declared field reads absent
+    if (!("value" in desc)) return { ok: false }; // accessor: never invoked
+    if (desc.value !== undefined) out[key] = desc.value;
+  }
+  return { ok: true, ...out };
+}
+function cleanSeed(seed: unknown): string | null {
+  if (seed === undefined || seed === "") return "nexus-deep-space";
+  if (typeof seed !== "string" || seed.length > 128) return null;
+  for (let i = 0; i < seed.length; i++) {
+    const c = seed.charCodeAt(i);
+    if (c < 0x20 || c === 0x7f || c === 0xfffd) return null;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = seed.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return null;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return null;
+  }
+  return seed;
+}
+
 export function planCockpitDeepSpace(opts: {
   density?: DeepSpaceDensity; motion?: boolean; reducedMotion?: boolean; seed?: string;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = snapshotDeepSpaceOpts(opts);
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_deep_space_input", price: null };
+  const density = snap.density ?? "luxury";
   if (density !== "basic" && density !== "luxury")
     return { ok: false as const, reason: "unknown_density", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
+  if (snap.motion !== undefined && typeof snap.motion !== "boolean")
     return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
+  if (snap.reducedMotion !== undefined && typeof snap.reducedMotion !== "boolean")
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
-  if (opts.seed !== undefined && typeof opts.seed !== "string")
+  if (snap.seed !== undefined && typeof snap.seed !== "string")
     return { ok: false as const, reason: "seed_must_be_string", price: null };
-  const { puffs, cores, dust, aurora } = generateDeepSpace(opts.seed || "nexus-deep-space", density);
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+  const seed = cleanSeed(snap.seed);
+  if (seed === null)
+    return { ok: false as const, reason: "invalid_seed", price: null };
+  const { puffs, cores, dust, aurora } = generateDeepSpace(seed, density);
+  const motionEnabled = (snap.motion ?? true) && !(snap.reducedMotion ?? false);
   return {
     ok: true as const, density,
     puffs, puff_count: puffs.length,

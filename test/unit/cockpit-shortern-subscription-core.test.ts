@@ -19,7 +19,7 @@ describe("cockpit-shortern-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentShorternSubscriptionClaim();
     expect(validateShorternSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(shorternSubscriptionLayout(c)).toHaveLength(4);
     expect(shorternSubscriptionSummary(c)).toContain("无订阅可缩短");

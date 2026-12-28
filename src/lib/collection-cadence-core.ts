@@ -19,28 +19,30 @@ const ROW_KEYS = ["source", "active_at"] as const;
 // arrays refuse the whole input instead of changing between
 // validation and the rhythm calculation.
 function snapshotArray(raw: unknown, max: number): unknown[] {
-  const bad = () => { throw new Error("bad_collection_cadence_input"); };
+  const bad = (): never => { throw new Error("bad_collection_cadence_input"); };
   if (!Array.isArray(raw) || raw.length > max) bad();
   const arr = raw as unknown[];
   if (Reflect.ownKeys(arr).length !== arr.length + 1) bad();
   const out: unknown[] = [];
   for (let i = 0; i < arr.length; i++) {
     const d = Object.getOwnPropertyDescriptor(arr, String(i));
-    if (!d || !d.enumerable || !("value" in d)) bad();
-    out.push(d!.value);
+    if (!d || !d.enumerable || !("value" in d))
+      throw new Error("bad_collection_cadence_input");
+    out.push(d.value);
   }
   return out;
 }
 
 function snapshotRow(raw: unknown): CollectionCadenceRow {
-  const bad = () => { throw new Error("bad_collection_cadence_input"); };
+  const bad = (): never => { throw new Error("bad_collection_cadence_input"); };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad();
   if (Reflect.ownKeys(raw as object).length !== ROW_KEYS.length) bad();
   const out: Record<string, unknown> = {};
   for (const k of ROW_KEYS) {
     const d = Object.getOwnPropertyDescriptor(raw as object, k);
-    if (!d || !d.enumerable || !("value" in d)) bad();
-    out[k] = d!.value;
+    if (!d || !d.enumerable || !("value" in d))
+      throw new Error("bad_collection_cadence_input");
+    out[k] = d.value;
   }
   const source = out.source;
   if (typeof source !== "string" || !source || source.length > 256 ||

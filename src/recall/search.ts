@@ -44,7 +44,7 @@ import { queryRelevantWindow } from "./snippet";
 import { FTS_LIVENESS_SQL, ftsEligibleToken, ftsReady, ftsShortToken, isFtsLiveRows, planFtsMatch } from "./fts";
 import { levelInLower, rowWithLevels, settleLevels, withMatchLevels } from "./keyword-rows";
 import { vectorSortKey } from "../vectorize/ids";
-import { isHeld, NOT_HELD_SQL } from "../quarantine/tags";
+import { isHeld, NOT_HELD_SQL, parseStoredTags } from "../quarantine/tags";
 import { applyOccupancyCap, CAP_LOOKAHEAD, collapseLift, collapseNearDuplicates, liftFor } from "./source-trust";
 import { enrichWithAsOf, asOfPredicateSql, asOfPredicateBindings } from "./as-of";
 import { getVersionsSince } from "../memory/versions";
@@ -425,7 +425,13 @@ export function fuseDenseAndKeyword(
       out.push({ id: dm.id, score, metadata: dm.metadata, values: dm.values });
     } else {
       const r = keywordRowById.get(pid)!;
-      out.push({ id: pid, score, metadata: { parentId: pid, created_at: r.created_at, tags: JSON.parse(r.tags ?? "[]"), content: r.content ?? "", source: r.source } });
+      // Brain146: this was a bare JSON.parse cast — one corrupt tags
+      // column threw the whole recall away, and a string-form column
+      // iterated as characters and read as not held. Unverifiable held
+      // state excludes the keyword-only row, same as a recognized hold.
+      const tags = parseStoredTags(r.tags);
+      if (tags === null || isHeld(tags)) continue;
+      out.push({ id: pid, score, metadata: { parentId: pid, created_at: r.created_at, tags, content: r.content ?? "", source: r.source } });
     }
   }
   return out;
@@ -558,10 +564,13 @@ export async function recallEntries(
     const actorIds = [...new Set(rows.map(r => r.actor_id as string).filter(id => id && id !== identity?.userId))];
     const labelMap = actorIds.length ? await lookupActorLabels(env, actorIds) : new Map<string, string>();
     return rows
-      .map(r => {
-        const tags = JSON.parse(r.tags ?? "[]") as string[];
+      .flatMap(r => {
+        // Brain146: corrupt/string-form tags must not throw the standing
+        // arm or render a row whose held state is unverifiable.
+        const tags = parseStoredTags(r.tags);
+        if (tags === null || isHeld(tags)) return [];
         const projectTag = tags.find(t => t.startsWith("project:"));
-        return {
+        return [{
           id: r.id as string,
           content: r.content as string,
           createdAt: r.created_at as number,
@@ -572,7 +581,7 @@ export async function recallEntries(
           project: projectTag ? projectTag.slice("project:".length) : null,
           score: scoreById.get(r.id as string) ?? 0,
           ...(explain ? { why: `standing: similarity ${(scoreById.get(r.id as string) ?? 0).toFixed(2)} >= ${cfg.STANDING_THRESHOLD.toFixed(2)}` } : {}),
-        } satisfies StandingFire;
+        } satisfies StandingFire];
       })
       .sort((a, b) => b.score - a.score)
       .slice(0, STANDING_MAX_FIRES);
@@ -634,8 +643,12 @@ export async function recallEntries(
     if (!tagRows.length) return await noResultsWithStanding();
     keywordRows = tagRows as unknown as KeywordRow[];
 
+    // Brain146: a corrupt vector_ids column threw the tag recall away and
+    // a string-form column flat-mapped into single characters sent to
+    // getByIds. Unverifiable ids contribute no vectors; the row itself
+    // still reaches keyword fusion, where its tags face the held gate.
     const vectorIds = [...new Set(
-      (tagRows as any[]).flatMap(r => JSON.parse((r.vector_ids as string) ?? "[]") as string[])
+      (tagRows as any[]).flatMap(r => parseStoredTags(r.vector_ids) ?? [])
     )];
 
     const vectors: VectorizeVector[] = [];
@@ -795,14 +808,28 @@ export async function recallEntries(
   const importanceScores = new Map(rcRows.map(r => [r.id, r.importance_score ?? 0]));
   const contradictionWins = new Map(rcRows.map(r => [r.id, r.contradiction_wins ?? 0]));
   const contradictionLosses = new Map(rcRows.map(r => [r.id, r.contradiction_losses ?? 0]));
-  const d1Tags = new Map(rcRows.map(r => [r.id, JSON.parse(r.tags ?? "[]") as string[]]));
+  // Brain146: candidate tags were a bare JSON.parse cast — one corrupt
+  // column threw the whole recall, and a string-form column iterated as
+  // characters in isHeld and read as not held, letting a held row rank
+  // and reach the reranker. Only verified tags enter d1Tags; rows whose
+  // held state is unverifiable are named in unverifiableTagIds and
+  // excluded by notHeld/loadContent below, same as a recognized hold.
+  const d1Tags = new Map<string, string[]>();
+  const unverifiableTagIds = new Set<string>();
+  for (const r of rcRows) {
+    const tags = parseStoredTags(r.tags);
+    if (tags === null) unverifiableTagIds.add(r.id);
+    else d1Tags.set(r.id, tags);
+  }
   const d1Sources = new Map(rcRows.filter(r => r.source !== undefined).map(r => [r.id, r.source as string]));
   // Held rows: dropped here, before rerank, rather than only at hydration. A
   // held row briefly still carrying vectors (the race window between its hold
   // commit and its vector delete) would otherwise take a dense or keyword
   // slot and rank before the model ever runs (5.3).
   const notHeld = (list: VectorizeMatch[]) => list.filter(m => {
-    const tags = d1Tags.get(((m.metadata as any)?.parentId ?? m.id) as string);
+    const parentId = ((m.metadata as any)?.parentId ?? m.id) as string;
+    if (unverifiableTagIds.has(parentId)) return false;
+    const tags = d1Tags.get(parentId);
     return !tags || !isHeld(tags);
   });
   const fusedForRerank = notHeld(fusedMatches);
@@ -867,7 +894,7 @@ export async function recallEntries(
       // this reuses d1Tags (no extra read: rcRows already carries it) to keep loadContent's own
       // fallback fetch from ever becoming the one path that forgot to check, whatever feeds `ids`
       // in the future.
-      const need = ids.filter(id => !known.has(id) && scopedParents.has(id) && !isHeld(d1Tags.get(id) ?? []));
+      const need = ids.filter(id => !known.has(id) && scopedParents.has(id) && !unverifiableTagIds.has(id) && !isHeld(d1Tags.get(id) ?? []));
       if (need.length) {
         // validity: current: every id here already passed the current-only filters above (d1Map or the evidence-slot re-check); this is a content-only re-fetch, not a new candidate source
         // scope-exempt: by-id: every id here came from rcRows, the scoped candidate-signal read above (inScope filters to it). The scope clause is left out on purpose: with it SQLite plans a scan of the caller's whole workspace instead of <=30 primary-key lookups, which costs rows_read in proportion to the brain's size on every recall
@@ -1099,7 +1126,9 @@ export async function recallEntries(
     const parentId = (meta?.parentId ?? m.id) as string;
     const row = d1Map.get(parentId);
     if (!row) return [];
-    const tags = JSON.parse(row.tags ?? "[]");
+    // Brain146: hydration re-reads tags; unverifiable held state never renders.
+    const tags = parseStoredTags(row.tags);
+    if (tags === null || isHeld(tags)) return [];
     const validity = validitySummary({
       createdAt: row.created_at as number,
       validFrom: row.valid_from as number | null | undefined,
@@ -1177,7 +1206,10 @@ export async function recallEntries(
     );
     const evidenceText = `${root?.localEvidence ?? ""}\n${linkedEvidence}`;
     const coverage = queryCoverage(evidenceText, profile.evidenceTokens, distilled).score;
-    const tags = JSON.parse(row.tags ?? "[]");
+    // Brain146: expanded neighbours hydrate outside the candidate gate;
+    // unverifiable held state never renders as linked evidence either.
+    const tags = parseStoredTags(row.tags);
+    if (tags === null || isHeld(tags)) return [];
     const validity = validitySummary({
       createdAt: row.created_at as number,
       validFrom: row.valid_from as number | null | undefined,
@@ -1264,7 +1296,8 @@ export async function recallEntries(
       if (headParentIds.includes(root.parentId) || protectedIds.has(root.parentId)) continue;
       const row = d1Map.get(root.parentId) ?? candidateSignalById.get(root.parentId);
       if (!row) continue;
-      const rowTags = JSON.parse(row.tags ?? "[]") as string[];
+      const rowTags = parseStoredTags(row.tags);
+      if (rowTags === null) continue;
       const normalizedRowTags = rowTags.map(value => value.toLowerCase());
       if (normalizedRowTags.some(value => ["auto-pattern", "auto-insight", "status:deprecated"].includes(value))) continue;
       // validity: current: candidateSignalById's read has no validity predicate of its own — this is its only current-only check

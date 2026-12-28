@@ -9,8 +9,8 @@
 // without consent; renewing before expiry stacks from the old
 // end date so no paid days are lost; expiry downgrades to
 // read-only + export after a grace window, data never deleted
-// on expiry. price stays null, nothing purchasable until 掌舵人
-// opens payment.
+// on expiry. price stays null, sellable stays 0, nothing purchasable
+// until 掌舵人 opens payment and rules the first charge.
 import { PRICE_FEEL_ANNUAL } from "./price-feel-core";
 
 export const ANNUAL_GRACE_DAYS = 7;
@@ -35,6 +35,7 @@ export function planAnnualTerm() {
     data_deleted_on_expiry: false,
     refund_basis: "unused_granted_months_human_approved" as const,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }
@@ -94,6 +95,7 @@ export function evaluateAnnualTerm(input: AnnualTermInput) {
     expiry_action: "downgrade_readonly_export" as const,
     data_deleted_on_expiry: false,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }
@@ -125,8 +127,9 @@ export type TermCycle = keyof typeof TERM_CYCLES;
 export function planTermCycles() {
   return {
     ok: true as const,
-    cycles: Object.values(TERM_CYCLES).map((c) => ({ ...c, price: null, purchasable: false })),
+    cycles: Object.values(TERM_CYCLES).map((c) => ({ ...c, price: null, sellable: 0 as const, purchasable: false })),
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }
@@ -135,18 +138,21 @@ export function validateTermCycle(input: unknown) {
   if (!input || typeof input !== "object" || Array.isArray(input)) bad();
   const rec = input as Record<string, unknown>;
   for (const k of Object.keys(rec)) {
-    if (k !== "cycle" && k !== "months_granted" && k !== "price") bad();
+    if (k !== "cycle" && k !== "months_granted" && k !== "price" && k !== "sellable" && k !== "purchasable") bad();
   }
   const cycle = rec.cycle;
   if (typeof cycle !== "string" || !(cycle in TERM_CYCLES)) bad();
   const spec = TERM_CYCLES[cycle as TermCycle];
   if ("months_granted" in rec && rec.months_granted !== spec.months_granted) bad();
   if ("price" in rec && rec.price !== null) bad();
+  if ("sellable" in rec && rec.sellable !== 0) bad();
+  if ("purchasable" in rec && rec.purchasable !== false) bad();
   return {
     ok: true as const,
     cycle: spec.cycle,
     months_granted: spec.months_granted,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }

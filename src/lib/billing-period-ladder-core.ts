@@ -6,8 +6,8 @@
 // the settled pay-10-use-12 (PRICE_FEEL_ANNUAL single source);
 // quarterly/semiannual discount rates are CANDIDATES only
 // (LIUDI081: 折扣率待定价时一并定), relative units, no money
-// numbers. price stays null, nothing purchasable until 掌舵人
-// opens payment and sets final rates.
+// numbers. price stays null, sellable stays 0, nothing purchasable
+// until 掌舵人 opens payment and sets final rates.
 import { PRICE_FEEL_ANNUAL } from "./price-feel-core";
 
 export const BILLING_PERIODS = [
@@ -43,9 +43,11 @@ export function planBillingPeriodLadder() {
       effective_monthly_factor: round4(p.months_paid / p.months_granted),
       recommended: p.period === "annual",
       price: null,
+      sellable: 0 as const,
       purchasable: false,
     })),
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }
@@ -56,8 +58,8 @@ export function planBillingPeriodLadder() {
 // 0/false/"null" never pass as price), period order and derived
 // saving/discount/factor recomputed from BILLING_PERIODS, longer
 // period strictly cheaper per month, annual the only recommended
-// row. price must stay null at top level and on every period, and
-// nothing is purchasable, until 掌舵人 opens payment and sets
+// row. price must stay null and sellable 0 at top level and on
+// every period, and nothing is purchasable, until 掌舵人 opens payment and sets
 // final rates; any drift throws instead of being repaired.
 function bad(): never {
   throw new Error("bad_billing_period_ladder_input");
@@ -72,13 +74,13 @@ function exactKeys(rec: Record<string, unknown>, keys: readonly string[]) {
 const TOP_KEYS = [
   "ok", "state", "discount_rates_final", "prepaid_future_money",
   "cash_collected_upfront", "auto_renew", "price_locked_during_term",
-  "periods", "price", "purchasable",
+  "periods", "price", "sellable", "purchasable",
 ] as const;
 
 const PERIOD_KEYS = [
   "period", "label_zh", "months_granted", "months_paid",
   "saving_months", "discount_rate", "effective_monthly_factor",
-  "recommended", "price", "purchasable",
+  "recommended", "price", "sellable", "purchasable",
 ] as const;
 
 export function validateBillingPeriodLadder(input: unknown) {
@@ -93,6 +95,7 @@ export function validateBillingPeriodLadder(input: unknown) {
   if (rec.auto_renew !== false) bad();
   if (rec.price_locked_during_term !== true) bad();
   if (rec.price !== null) bad();
+  if (rec.sellable !== 0) bad();
   if (rec.purchasable !== false) bad();
   if (!Array.isArray(rec.periods) || rec.periods.length !== BILLING_PERIODS.length) bad();
   let prevFactor = Number.POSITIVE_INFINITY;
@@ -113,6 +116,7 @@ export function validateBillingPeriodLadder(input: unknown) {
     prevFactor = factor;
     if (p.recommended !== (want.period === "annual")) bad();
     if (p.price !== null) bad();
+    if (p.sellable !== 0) bad();
     if (p.purchasable !== false) bad();
   });
   return input as ReturnType<typeof planBillingPeriodLadder>;

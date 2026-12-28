@@ -4,7 +4,7 @@
 // Pure logic, no bindings: chart-data claim the cockpit client
 // applies. Facade is NOT finished: facade_ready pinned strictly
 // false, any claim otherwise rejected — 未完成不冒充.
-// accepted=false, price=null until Commander acceptance /
+// accepted=false, price=null, sellable=0 until Commander acceptance /
 // James pricing. Not deployed, no real brain data wired yet.
 export const CHART_DATA_TYPES = [
   "line", "bar", "area", "pie", "radar", "scatter",
@@ -36,11 +36,13 @@ export interface ChartDataClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface ChartDataVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -62,7 +64,7 @@ const ALLOWED_KEYS = new Set([
   "enabled", "chart_type", "data_source", "series_count",
   "point_count", "example_data", "show_example_label", "locked",
   "refresh_ms", "unit", "facade_ready", "accepted",
-  "purchasable", "price",
+  "purchasable", "price", "sellable",
 ]);
 
 function intIn(v: unknown, lo: number, hi: number): v is number {
@@ -83,12 +85,13 @@ function intIn(v: unknown, lo: number, hi: number): v is number {
  *  时 locked 恒 true; percent 单位 point_count 恒 ≤100;
  *  字符串数/NaN/Infinity/boolean/小数冒充数拒;
  *  facade_ready/accepted/purchasable 恒严格 false; price
- *  恒 null. Fail-closed, 不抛错. */
+ *  恒 null; sellable 恒严格 0 (翻转/缺失具名拒). Fail-closed, 不抛错. */
 export function validateChartDataClaim(input: unknown): ChartDataVerdict {
   const defects: string[] = [];
   const done = (): ChartDataVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -170,6 +173,9 @@ export function validateChartDataClaim(input: unknown): ChartDataVerdict {
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -191,6 +197,7 @@ export function currentChartDataClaim(): ChartDataClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -219,12 +226,12 @@ export function normalizeChartPoints(values: unknown): number[] {
 /** 规划图表数据: opts 精确键集严格校验, chartType 决定类型
  *  (六值白名单), pointCount 决定点数 (整数 0..100000, 有点
  *  恒一例系列). 非法输入返回 ok=false + reason, 不抛错,
- *  price 恒 null, purchasable 恒 false. */
+ *  price 恒 null, purchasable 恒 false, sellable 恒 0. */
 export function planCockpitChartData(opts: {
   chartType?: string; pointCount?: number;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -252,5 +259,6 @@ export function planCockpitChartData(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
   };
 }

@@ -12,7 +12,12 @@
 // Pure function, no I/O. Input rows are read through an
 // own-enumerable data-descriptor snapshot, read once:
 // inherited lock cells / licence must not impersonate a
-// citable source, accessors are never invoked.
+// citable source, accessors are never invoked. The source
+// list itself is snapshotted the same way before iteration:
+// over-cap lists are refused whole (never silently
+// truncated, which would drop sources from the brief
+// without a trace), accessor / hidden / ghost / sparse
+// elements are refused named, getters never invoked.
 
 import { dataSourceFusionVerdict } from "./data-source-fusion-verdict-core";
 
@@ -47,13 +52,69 @@ function ownData(obj: unknown, key: string): unknown {
   return d && d.enumerable && "value" in d ? d.value : undefined;
 }
 
+function snapshotSources(
+  raw: unknown[],
+): { ok: true; list: unknown[] } | { ok: false; error: string } {
+  if (raw.length > MAX_SOURCES)
+    return { ok: false, error: "too_many_sources" };
+  for (const key of Reflect.ownKeys(raw)) {
+    if (key === "length") continue;
+    const n = typeof key === "string" ? Number(key) : NaN;
+    if (
+      !Number.isInteger(n) ||
+      n < 0 ||
+      n >= raw.length ||
+      String(n) !== key
+    )
+      return { ok: false, error: "invalid_source_list" };
+  }
+  const list: unknown[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(raw, i);
+    if (!d || !d.enumerable || !("value" in d))
+      return { ok: false, error: "invalid_source_list" };
+    list.push(d.value);
+  }
+  return { ok: true, list };
+}
+
 export function strategistCitationBrief(
   input: unknown,
 ): StrategistCitationBrief {
-  const raw = ownData(input, "sources");
-  const list = Array.isArray(raw) ? raw.slice(0, MAX_SOURCES) : [];
   const rows: StrategistCitationRow[] = [];
   const rejected: string[] = [];
+  const finish = (): StrategistCitationBrief => ({
+    rows,
+    citableCount: rows.filter((r) => r.level === "citable").length,
+    signalOnlyCount: rows.filter((r) => r.level === "signal_only")
+      .length,
+    neverCiteCount: rows.filter((r) => r.level === "never_cite")
+      .length,
+    rejected,
+    sellable: 0,
+    strategistApiSold: false,
+  });
+  // A present-but-not-own-data `sources` (accessor / hidden)
+  // is refused named, never read; an absent one is an empty
+  // brief, as before.
+  if (input && typeof input === "object" && !Array.isArray(input)) {
+    const d = Object.getOwnPropertyDescriptor(input, "sources");
+    if (d && (!d.enumerable || !("value" in d))) {
+      rejected.push("invalid_source_list");
+      return finish();
+    }
+  }
+  const raw = ownData(input, "sources");
+  if (raw !== undefined && !Array.isArray(raw)) {
+    rejected.push("sources_not_array");
+    return finish();
+  }
+  const snap = snapshotSources((raw ?? []) as unknown[]);
+  if (!snap.ok) {
+    rejected.push(snap.error);
+    return finish();
+  }
+  const list = snap.list;
   const seen = new Set<string>();
 
   for (const item of list) {
@@ -92,15 +153,5 @@ export function strategistCitationBrief(
     });
   }
 
-  return {
-    rows,
-    citableCount: rows.filter((r) => r.level === "citable").length,
-    signalOnlyCount: rows.filter((r) => r.level === "signal_only")
-      .length,
-    neverCiteCount: rows.filter((r) => r.level === "never_cite")
-      .length,
-    rejected,
-    sellable: 0,
-    strategistApiSold: false,
-  };
+  return finish();
 }

@@ -24,6 +24,7 @@ import { getTagVocabulary } from "../tags/vocabulary";
 import { projectRowsOf } from "../projects/registry";
 import { checkExportBrake, checkImportBrake, checkTagCountsBrake, checkListingScanBrake, checkEntryWriteBrake, isEntryWriteBlocked, checkEntryHistoryBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { supersededBySql } from "../memory/validity";
+import { parseStoredTags } from "../quarantine/tags";
 import { buildExportMeta, exportVersionHeaders, EXPORT_SCHEMA_VERSION } from "../version";
 
 /** Most entries GET /tags?counts=1 reads; matches the /projects counts cap. */
@@ -85,11 +86,12 @@ export async function handleEntriesRoutes(
     ).bind(...scope.bindings).all<{ tags: string }>();
     const tally = new Map<string, number>();
     for (const row of results) {
-      let rowTags: unknown;
-      try { rowTags = JSON.parse(row.tags); } catch { continue; }
-      if (!Array.isArray(rowTags)) continue;
-      for (const tag of new Set(rowTags)) {
-        if (typeof tag === "string") tally.set(tag, (tally.get(tag) ?? 0) + 1);
+      // Brain181: bare unbounded JSON.parse per scanned row -- a planted
+      // oversized column was whole-parsed on every counts call and
+      // lone-surrogate tags tallied. Producer-shape rebuild; an
+      // unverifiable column contributes no counts.
+      for (const tag of new Set(parseStoredTags(row.tags) ?? [])) {
+        tally.set(tag, (tally.get(tag) ?? 0) + 1);
       }
     }
     const response = json(tags.map(tag => ({ tag, count: tally.get(tag) ?? 0 })));
@@ -144,7 +146,11 @@ export async function handleEntriesRoutes(
     const entries = entryRows.map(r => ({
       id: r.id,
       content: r.content,
-      tags: JSON.parse(r.tags ?? "[]"),
+      // Brain181: bare JSON.parse -- one corrupt tags column threw and
+      // killed the whole backup export; a string-form column exported
+      // as a bare string the importer cannot read as tags. Producer
+      // shape; unverifiable reads as no tags, backup stays alive.
+      tags: parseStoredTags(r.tags) ?? [],
       source: r.source,
       created_at: r.created_at,
       updated_at: r.last_updated ?? r.created_at,
@@ -562,8 +568,9 @@ export async function handleEntriesRoutes(
     ).bind(id, ...scope.bindings).first() as Record<string, any> | null;
     if (!row) return json({ ok: false, error: `No memory found with ID: ${id}` }, 404);
 
-    let vectorIds: unknown[] = [];
-    try { vectorIds = JSON.parse(row.vector_ids ?? "[]"); } catch { vectorIds = []; }
+    // Brain181: a string-form vector_ids ('"v1"') has length > 0 and
+    // read as indexed; producer-shape rebuild like every other face.
+    const vectorIds = parseStoredTags(row.vector_ids) ?? [];
 
     // BE-7 (T-0101.1.1): history's versions read is the ONE new statement /entry gains. The events
     // read below is the SAME one `timeline` always made — chain.rows' own actor ids just ride along
@@ -585,7 +592,9 @@ export async function handleEntriesRoutes(
       viewerId: auth.userId,
       source: row.source as string,
     });
-    const tags = JSON.parse(row.tags ?? "[]");
+    // Brain181: bare JSON.parse threw the whole detail view on one
+    // corrupt column and echoed planted elements verbatim.
+    const tags = parseStoredTags(row.tags) ?? [];
     const validity = validitySummary({
       createdAt: row.created_at as number,
       validFrom: row.valid_from as number | null | undefined,

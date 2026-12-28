@@ -37,6 +37,7 @@ import { checkActivityBrake, checkAdminBatchBrake, checkEntryWriteBrake, checkGr
 import { readNightSummaries, type NightSummary } from "../runtime/night-summary";
 import { readWhenCursor, fetchWhenCandidates, judgeCommitment } from "../when/pass";
 import { DUE_WITHIN_MS, dueContentPreview, dueLabel, dueSql, parseExplicitWhen } from "../when/input";
+import { hasLoneSurrogate } from "../text/chunk";
 
 /**
  * Ids accepted by one bulk resolve. D1 allows 100 bound parameters per
@@ -56,10 +57,57 @@ const DUE_FEED_LIMIT = 20;
 /** How much of an entry's content GET /due and GET /extract/dry-run print. */
 const DUE_CONTENT_CHARS = 200;
 
-/** Brain184: stored audit payload detail, bounded before parsing. */
+/**
+ * Brain184 bounded the blob before parsing; brain198 rebuilds what comes
+ * out. Within 16Ki chars a planted payload could still nest ~8000 deep
+ * (JSON.stringify in the response then throws and 500s the whole audit
+ * feed -- the exact failure the safeParse comment promises against),
+ * carry thousands of keys, lone-surrogate keys/values that UTF-8
+ * encoding silently rewrites to U+FFFD, and non-finite numbers (1e999)
+ * that stringify back as null, impersonating a recorded null. Producer
+ * payloads are small flat audit objects. Rebuild to that shape: depth
+ * ≤32, nodes ≤4096, keys ≤512 clean chars, strings ≤4096 clean chars
+ * (tab/newline/carriage-return kept, other controls refused), numbers
+ * finite only. Anything unverifiable reads as absent detail {}, the
+ * same answer a corrupt blob always gave; __proto__ keys are rebuilt
+ * on a null-prototype record so they stay data, never pollution.
+ */
 export function parseStoredAdminDetail(x: string): Record<string, unknown> {
   if (typeof x !== "string" || x.length > 16_384) return {};
-  try { const v: unknown = JSON.parse(x); return v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {}; } catch { return {}; }
+  let parsed: unknown;
+  try { parsed = JSON.parse(x); } catch { return {}; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+  let nodes = 0;
+  const cleanText = (s: string, max: number): boolean =>
+    s.length <= max && !hasLoneSurrogate(s) && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\uFFFD]/.test(s);
+  const rebuild = (v: unknown, depth: number): { ok: true; value: unknown } | { ok: false } => {
+    if (++nodes > 4096 || depth > 32) return { ok: false };
+    if (v === null || typeof v === "boolean") return { ok: true, value: v };
+    if (typeof v === "number") return Number.isFinite(v) ? { ok: true, value: v } : { ok: false };
+    if (typeof v === "string") return cleanText(v, 4096) ? { ok: true, value: v } : { ok: false };
+    if (Array.isArray(v)) {
+      const out: unknown[] = [];
+      for (const item of v) {
+        const r = rebuild(item, depth + 1);
+        if (!r.ok) return { ok: false };
+        out.push(r.value);
+      }
+      return { ok: true, value: out };
+    }
+    if (typeof v === "object") {
+      const out: Record<string, unknown> = Object.create(null);
+      for (const [key, value] of Object.entries(v as Record<string, unknown>)) {
+        if (!cleanText(key, 512)) return { ok: false };
+        const r = rebuild(value, depth + 1);
+        if (!r.ok) return { ok: false };
+        out[key] = r.value;
+      }
+      return { ok: true, value: out };
+    }
+    return { ok: false };
+  };
+  const rebuilt = rebuild(parsed, 0);
+  return rebuilt.ok ? rebuilt.value as Record<string, unknown> : {};
 }
 
 export async function handleAdminRoutes(

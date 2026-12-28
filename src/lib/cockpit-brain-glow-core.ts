@@ -56,6 +56,43 @@ function isFiniteNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys named-reject the whole input. Values
+// are read exactly once from descriptors, never via getters.
+type OwnSnap =
+  | { ok: true; fields: Map<string, unknown> }
+  | { ok: false; badKeys: string[] };
+function cleanKeyEcho(k: string): string {
+  if (k.length > 64) return "oversized";
+  for (let i = 0; i < k.length; i++) {
+    const c = k.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = k.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return "unprintable";
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return "unprintable";
+    else if (c < 0x20 || c === 0x7f || c === 0xfffd) return "unprintable";
+  }
+  return k;
+}
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false, badKeys: [] };
+  const fields = new Map<string, unknown>();
+  const badKeys: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { badKeys.push("symbol"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d) || !allowed.has(k)) {
+      badKeys.push(cleanKeyEcho(k));
+      continue;
+    }
+    fields.set(k, d.value);
+  }
+  return badKeys.length ? { ok: false, badKeys } : { ok: true, fields };
+}
+
 /** 严格校验一份发光大脑声明. 精确键集 (多余/缺失/同形字含西里尔
  *  т·ԁ U+0501/零宽/全角伪装键一律拒, 折叠查重); enabled/exposed
  *  严格 boolean; radius_px 0..320 / intensity 0..1 / pulse_hz 0..4 /
@@ -75,19 +112,25 @@ export function validateBrainGlowClaim(input: unknown): BrainGlowVerdict {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input, ALLOWED_KEYS);
+  if (!snap.ok) {
+    for (const k of snap.badKeys) defects.push(`bad-key:${k}`);
+    return done();
+  }
+  const rec: Record<string, unknown> = Object.create(null);
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const [k, v] of snap.fields) {
     const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
+    if (k !== folded) defects.push(`bad-key:${cleanKeyEcho(k)}`);
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
+    rec[k] = v;
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!snap.fields.has(k)) defects.push(`missing:${k}`);
   }
   for (const k of ["enabled", "exposed"]) {
-    if (k in rec && typeof rec[k] !== "boolean") {
+    if (snap.fields.has(k) && typeof rec[k] !== "boolean") {
       defects.push(`${k}-not-boolean`);
     }
   }
@@ -98,11 +141,11 @@ export function validateBrainGlowClaim(input: unknown): BrainGlowVerdict {
     ["hue", BRAIN_GLOW_LIMITS.hue_min, BRAIN_GLOW_LIMITS.hue_max],
   ];
   for (const [k, lo, hi] of ranged) {
-    if (k in rec && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
+    if (snap.fields.has(k) && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
       defects.push(`${k}-out-of-range`);
     }
   }
-  if ("rings" in rec && (!isFiniteNumber(rec.rings) ||
+  if (snap.fields.has("rings") && (!isFiniteNumber(rec.rings) ||
       !Number.isInteger(rec.rings) ||
       rec.rings < BRAIN_GLOW_LIMITS.rings_min ||
       rec.rings > BRAIN_GLOW_LIMITS.rings_max)) {
@@ -113,13 +156,13 @@ export function validateBrainGlowClaim(input: unknown): BrainGlowVerdict {
       rec.intensity > 0 && rec.exposed !== true) {
     defects.push("brain-occluded-glow-claimed");
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (snap.fields.has("facade_ready") && rec.facade_ready !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (snap.fields.has("accepted") && rec.accepted !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (snap.fields.has("price") && rec.price !== null) {
     defects.push("price-claimed");
   }
   return done();
@@ -147,7 +190,9 @@ export function currentBrainGlowClaim(): BrainGlowClaim {
  *  半径 0 返回空串 (fail-closed, 不假装发光). */
 export function brainGlowCss(claim: unknown): string {
   if (!validateBrainGlowClaim(claim).ok) return "";
-  const c = claim as BrainGlowClaim;
+  const snap = ownSnapshot(claim, ALLOWED_KEYS);
+  if (!snap.ok) return "";
+  const c = Object.fromEntries(snap.fields) as unknown as BrainGlowClaim;
   if (!c.enabled || c.intensity === 0 || c.radius_px === 0) return "";
   const layers: string[] = [
     `radial-gradient(circle ${c.radius_px}px at 50% 50%, ` +
@@ -176,20 +221,16 @@ export function planCockpitBrainGlow(opts: {
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
-  const allowed = new Set(["intensity", "reducedMotion"]);
-  for (const k of Object.keys(opts)) {
-    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
-  }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const snap = ownSnapshot(opts, new Set(["intensity", "reducedMotion"]));
+  if (!snap.ok) return fail("invalid_brain_glow_input");
+  const intensity = snap.fields.get("intensity");
+  const reducedMotion = snap.fields.get("reducedMotion");
+  if (reducedMotion !== undefined && typeof reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim = currentBrainGlowClaim();
-  if (opts.intensity !== undefined) claim.intensity = opts.intensity;
-  if (opts.reducedMotion) claim.pulse_hz = 0;
+  if (intensity !== undefined) claim.intensity = intensity as number;
+  if (reducedMotion) claim.pulse_hz = 0;
   const verdict = validateBrainGlowClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
   return {

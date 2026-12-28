@@ -124,7 +124,7 @@ function snapshotArray(value: unknown, cap: number): unknown[] | null {
 
 const invalid = () => ({
   ok: false as const, reason: "cancel_record_invalid" as const,
-  data_deleted: false, price: null,
+  data_deleted: false, price: null, sellable: 0 as const, purchasable: false,
 });
 
 export function decideMembershipRestore(rawInput: {
@@ -137,11 +137,11 @@ export function decideMembershipRestore(rawInput: {
   const input = snapshotInput(rawInput);
   if (!input) return invalid();
   if (input.role === "admin") {
-    return { ok: false as const, reason: "admin_no_membership_to_restore" as const, data_deleted: false, price: null };
+    return { ok: false as const, reason: "admin_no_membership_to_restore" as const, data_deleted: false, price: null, sellable: 0 as const, purchasable: false };
   }
   const cancel = input.cancel;
   if (!cancel || typeof cancel !== "object") {
-    return { ok: false as const, reason: "no_cancel_to_restore" as const, data_deleted: false, price: null };
+    return { ok: false as const, reason: "no_cancel_to_restore" as const, data_deleted: false, price: null, sellable: 0 as const, purchasable: false };
   }
   if (Array.isArray(cancel)) return invalid();
   const tierRaw = readOwn(cancel, "tier_before");
@@ -174,14 +174,14 @@ export function decideMembershipRestore(rawInput: {
   if (!PAID_TIERS.has(tier) || until === null ||
       until - now > 30 * DAY + 60_000 ||
       !restored.includes("iot_connect")) {
-    return { ok: false as const, reason: "cancel_record_invalid" as const, data_deleted: false, price: null };
+    return { ok: false as const, reason: "cancel_record_invalid" as const, data_deleted: false, price: null, sellable: 0 as const, purchasable: false };
   }
   // Same boundary as the deletion lifecycle: at delete_after
   // the record is eligible_for_deletion, no longer recoverable.
   if (now >= until) {
     return {
       ok: false as const, reason: "recovery_window_expired" as const,
-      recoverable_until: until, data_deleted: false, price: null,
+      recoverable_until: until, data_deleted: false, price: null, sellable: 0 as const, purchasable: false,
     };
   }
   const paidTier = tier as "entry" | "medium" | "advanced";
@@ -232,6 +232,6 @@ export function decideMembershipRestore(rawInput: {
     data_deleted: false,
     real_deletion_performed: false,
     audit_required: true,
-    price: null,
+    price: null, sellable: 0 as const, purchasable: false,
   };
 }

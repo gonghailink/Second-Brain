@@ -79,10 +79,10 @@ export function decideMembershipCancel(input: {
 }) {
   const snap = snapshotInput(input);
   if (!snap) {
-    return { ok: false as const, reason: "cancel_input_invalid" as const, data_deleted: false, price: null };
+    return { ok: false as const, reason: "cancel_input_invalid" as const, data_deleted: false, price: null, sellable: 0 as const, purchasable: false };
   }
   if (snap.role === "admin") {
-    return { ok: false as const, reason: "admin_no_membership_to_cancel" as const, data_deleted: false, price: null };
+    return { ok: false as const, reason: "admin_no_membership_to_cancel" as const, data_deleted: false, price: null, sellable: 0 as const, purchasable: false };
   }
   // Entitlements are a plain grant record: an array carrying
   // grant props, an inherited grant, or a throwing getter
@@ -101,7 +101,7 @@ export function decideMembershipCancel(input: {
     dataIface = ownField(ent, "data_interface") === true;
     storage = ownField(ent, "storage_expanded") === true;
   } catch {
-    return { ok: false as const, reason: "entitlements_invalid" as const, data_deleted: false, price: null };
+    return { ok: false as const, reason: "entitlements_invalid" as const, data_deleted: false, price: null, sellable: 0 as const, purchasable: false };
   }
   const tier =
     iot && dataIface
@@ -112,7 +112,7 @@ export function decideMembershipCancel(input: {
           ? "entry"
           : "free";
   if (tier === "free") {
-    return { ok: false as const, reason: "already_free" as const, tier_before: tier, data_deleted: false, price: null };
+    return { ok: false as const, reason: "already_free" as const, tier_before: tier, data_deleted: false, price: null, sellable: 0 as const, purchasable: false };
   }
   // Quota figures land verbatim in the cancel audit event, so
   // a partial/corrupt config must fail closed here — never
@@ -156,7 +156,7 @@ export function decideMembershipCancel(input: {
       before = after = null;
     }
     if (before === null || after === null || before < after) {
-      return { ok: false as const, reason: "tier_config_invalid" as const, data_deleted: false, price: null };
+      return { ok: false as const, reason: "tier_config_invalid" as const, data_deleted: false, price: null, sellable: 0 as const, purchasable: false };
     }
     quotaBefore = before;
     quotaAfter = after;
@@ -167,7 +167,7 @@ export function decideMembershipCancel(input: {
     now: snap.now,
   });
   if (!life.ok) {
-    return { ok: false as const, reason: life.reason, data_deleted: false, price: null };
+    return { ok: false as const, reason: life.reason, data_deleted: false, price: null, sellable: 0 as const, purchasable: false };
   }
   return {
     ok: true as const,
@@ -188,6 +188,6 @@ export function decideMembershipCancel(input: {
     data_deleted: false,
     real_deletion_performed: false,
     audit_required: true,
-    price: null,
+    price: null, sellable: 0 as const, purchasable: false,
   };
 }

@@ -98,7 +98,7 @@ export function planRefundReclaim(input: {
   const sku = snap ? boundedId(snap.sku) : "";
   const featureKey = snap ? boundedId(snap.feature_key) : "";
   const base = {
-    sku, price: null, sellable: 0 as const,
+    sku, price: null, sellable: 0 as const, purchasable: false as const,
     data_deleted: false as const,
   };
   if (sku.startsWith("tier:")) {

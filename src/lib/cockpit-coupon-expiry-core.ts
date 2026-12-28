@@ -50,10 +50,10 @@ export interface CouponExpiryClaim {
   checkout_open: boolean; payment_opened: boolean;
   auto_renew: boolean; card_details_in_chat: boolean;
   columns: number; facade_ready: boolean; accepted: boolean;
-  purchasable: boolean; price: number | null;
+  purchasable: boolean; price: number | null; sellable: 0;
 }
 export interface CouponExpiryVerdict {
-  ok: boolean; facade_ready: false; defects: string[];
+  ok: boolean; facade_ready: false; defects: string[]; sellable: 0;
 }
 const FOLD: Record<string, string> = {
   "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "х": "x",
@@ -78,7 +78,7 @@ const ALLOWED_KEYS = new Set([
   "coupon_redeemed", "coupon_expired", "auto_extend",
   "extension_open", "transferable", "stackable", "checkout_open",
   "payment_opened", "auto_renew", "card_details_in_chat",
-  "columns", "facade_ready", "accepted", "purchasable", "price",
+  "columns", "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set(["id", "label_zh", "badge_count", "available"]);
 function isFiniteNumber(v: unknown): v is number {
@@ -128,7 +128,7 @@ export function validateCouponExpiryClaim(
 ): CouponExpiryVerdict {
   const defects: string[] = [];
   const done = (): CouponExpiryVerdict => ({
-    ok: defects.length === 0, facade_ready: false, defects,
+    ok: defects.length === 0, facade_ready: false, defects, sellable: 0,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object"); return done();
@@ -279,6 +279,9 @@ export function validateCouponExpiryClaim(
     defects.push("purchasable-claimed");
   }
   if ("price" in rec && rec.price !== null) defects.push("price-claimed");
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 /** 当前默认声明: 总览/即将过期/已过期可看、过期提醒灰置、
@@ -304,6 +307,7 @@ export function currentCouponExpiryClaim(): CouponExpiryClaim {
     checkout_open: false, payment_opened: false, auto_renew: false,
     card_details_in_chat: false, columns: 2,
     facade_ready: false, accepted: false, purchasable: false, price: null,
+    sellable: 0,
   };
 }
 /** 布局: 合法启用只排可用节按列切分; 非法/disabled 空. */
@@ -337,7 +341,8 @@ export function planCockpitCouponExpiry(opts: {
   columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null,
+      sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -381,7 +386,7 @@ export function planCockpitCouponExpiry(opts: {
   return {
     ok: true as const, claim, layout: couponExpiryLayout(claim),
     facade_ready: false as const, accepted: false as const, price: null,
-    purchasable: false,
+    purchasable: false, sellable: 0 as const,
     summary_zh: claim.enabled
       ? couponExpirySummary(claim) : "优惠券过期静止（减少动态）",
   };

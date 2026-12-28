@@ -1,0 +1,163 @@
+name: aladdin-collect
+
+# 统一单 cron（CMD20261228006·2026-12-28）：adsb + daily 两条旧 schedule 合为
+# 一个 workflow、一条 schedule 入口，内部分轮。GBA/weekly 已按掌舵人令取消删除，
+# 不再记录大湾区。一主一备一哨：CF 主触发、GitHub 本统一 cron 作备、本地哨只看守。
+# 分轮：每小时 :13 走 adsb 轮（七区采样 commit 回 aladdin-data，无新样本不虚账）；
+# daily 轮按 12 小时窗（UTC 00/12 = 北京 08:00/20:00 窗）判——窗内首个 tick 走
+# harvest + 25 源逐源 ingest，窗内后续 tick 不重复。判窗不靠运行时钟分钟
+# （GitHub schedule 实测迟到数小时），靠 aladdin-data 内 .collect-state 标记
+# （上个 daily 窗 id）；标记缺席的首窗以窗内已有 harvest commit 为准防重复点火。
+# 两轮同窗相撞串行（gate→adsb→harvest→ingest 链 + concurrency 单点火闸）。
+# 语义照旧：adsb 采样口径、daily 源清单、无新数据不虚账、secrets 引用不变；
+# workflow_dispatch 手动选轮、heartbeat push 单源快验保留（非 cron）。
+# 删除清单（本提交同删）：aladdin-adsb.yml（cron '13 * * * *'）、
+# aladdin-daily.yml（cron '0 0,12 * * *'）两条旧 schedule。
+
+on:
+  schedule:
+    - cron: '13 * * * *'   # 唯一采集 schedule 入口（UTC 每小时 :13）
+  workflow_dispatch:
+    inputs:
+      round:
+        type: choice
+        options: [all, adsb, daily]
+        default: all
+  push:
+    branches: [main]
+    paths:
+      - '.github/heartbeat.json'
+
+concurrency:
+  group: aladdin-collect-single-ignition
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      adsb: ${{ steps.route.outputs.adsb }}
+      daily: ${{ steps.route.outputs.daily }}
+      heartbeat: ${{ steps.route.outputs.heartbeat }}
+      window: ${{ steps.route.outputs.window }}
+    steps:
+      - name: checkout data lake (private, gate state)
+        if: github.event_name != 'push'
+        uses: actions/checkout@v4
+        with:
+          repository: gonghailink/aladdin-data
+          token: ${{ secrets.GH_PAT }}
+          fetch-depth: 50
+      - name: route rounds
+        id: route
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ROUND_INPUT: ${{ inputs.round }}
+        run: |
+          adsb=false; daily=false; heartbeat=false
+          hour=$(date -u +%H)
+          if [ "$hour" -lt 12 ]; then win=00; else win=12; fi
+          window="$(date -u +%F)T${win}Z"
+          if [ "$EVENT_NAME" = "push" ]; then
+            heartbeat=true
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            case "$ROUND_INPUT" in
+              adsb) adsb=true ;;
+              daily) daily=true ;;
+              *) adsb=true; daily=true ;;
+            esac
+          else
+            adsb=true
+            marker=$(cat .collect-state 2>/dev/null || true)
+            if [ "$marker" != "$window" ]; then
+              if [ -n "$marker" ]; then
+                daily=true
+              else
+                win_epoch=$(date -u -d "$(date -u +%F) ${win}:00:00" +%s)
+                last=$(git log -50 --format='%ct %s' | awk '$2=="harvest"{print $1; exit}')
+                if [ -z "$last" ] || [ "$last" -lt "$win_epoch" ]; then daily=true; fi
+              fi
+            fi
+          fi
+          echo "adsb=$adsb daily=$daily heartbeat=$heartbeat window=$window"
+          {
+            echo "adsb=$adsb"
+            echo "daily=$daily"
+            echo "heartbeat=$heartbeat"
+            echo "window=$window"
+          } >> "$GITHUB_OUTPUT"
+
+  adsb:
+    needs: gate
+    if: needs.gate.outputs.adsb == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout data lake (private)
+        uses: actions/checkout@v4
+        with:
+          repository: gonghailink/aladdin-data
+          token: ${{ secrets.GH_PAT }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: adsb hourly sample
+        run: node adsb_harvest.mjs
+      - name: commit samples
+        run: |
+          git config user.name "aladdin-harvest-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add adsb
+          git diff --cached --quiet && echo "no new sample (宁缺毋滥)" || {
+            git commit -qm "adsb sample $(date -u +%FT%TZ)"
+            for i in 1 2 3; do git pull --rebase -q && git push && break || sleep 5; done
+          }
+
+  harvest:
+    needs: [gate, adsb]
+    if: always() && needs.gate.result == 'success' && needs.gate.outputs.daily == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout data lake (private)
+        uses: actions/checkout@v4
+        with:
+          repository: gonghailink/aladdin-data
+          token: ${{ secrets.GH_PAT }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: harvest
+        run: node harvest.mjs
+      - name: commit metrics
+        # rebase-retry 3 次防同仓 push race（原 daily 语义照旧）；
+        # .collect-state 标记本窗 daily 已走，窗内后续 tick 不重复点火。
+        run: |
+          git config user.name "aladdin-harvest-bot"
+          git config user.email "actions@users.noreply.github.com"
+          echo "${{ needs.gate.outputs.window }}" > .collect-state
+          git add -A
+          git diff --cached --quiet && echo "no new points (宁缺毋滥)" || {
+            git commit -qm "harvest $(date -u +%FT%TZ) (actions ignition)"
+            for i in 1 2 3; do git pull --rebase -q && git push && break || sleep 5; done
+          }
+
+  ingest:
+    needs: [gate, harvest]
+    if: always() && needs.gate.result == 'success' && (needs.gate.outputs.daily == 'true' || needs.gate.outputs.heartbeat == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - name: engine per-source ignition (25 sources / heartbeat=1)
+        env:
+          ALADDIN_TOKEN: ${{ secrets.ALADDIN_TOKEN }}
+        run: |
+          BASE="https://aladdin.333200.xyz"
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126 Safari/537.36"
+          FAIL=0
+          SRCS="fred sec cftc wb frx safe ndrc caam eastmoney tic gov_policy scfi coingecko fao stats rbi nbim eurostat pboc shfe lme mot_port caac ccma adsb"
+          if [ "${{ github.event_name }}" = "push" ]; then SRCS="coingecko"; fi
+          for src in $SRCS; do
+            echo "==> $src"
+            RESP=$(curl -sS -m 150 -H "Authorization: Bearer $ALADDIN_TOKEN" -H "User-Agent: $UA" "$BASE/ingest?source=$src" | head -c 300) || FAIL=1
+            echo "$RESP"
+            sleep 3
+          done
+          echo "done (fail_flag=$FAIL)"

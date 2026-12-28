@@ -55,7 +55,7 @@ function fakeEnv() {
               return { results: [] };
             },
             async first() {
-              if (sql.includes("COUNT(*) AS n")) return { n: unreadN };
+              if (sql.includes("COUNT(DISTINCT ev.id) AS n")) return { n: unreadN };
               if (sql.includes("collab_channel_created")) {
                 const channelId = binds[binds.length - 1];
                 const row = ledger.find((r) => {

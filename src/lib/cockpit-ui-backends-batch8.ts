@@ -33,21 +33,32 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
   const db = env.DB;
 
   async function catalogue(userId: string) {
+    const nowMs = Date.now();
     const { results } = await db
       .prepare(
-        // validity: current: valid_until filter
+        // validity: current: valid_until filter. Join/future window
+        // (batch5/6/7/11/base shape, batch8 was the remaining hole):
+        // COUNT(*) over the memberships JOIN doubled entries on
+        // duplicate membership rows, future entries counted and
+        // poisoned MAX(created_at), a text valid_until compares
+        // greater than any integer in SQLite so polluted rows never
+        // expired, and 50 polluted source groups ate the LIMIT
+        // window hiding real families from the JS rebuild below.
         `SELECT COALESCE(e.source, 'unlabelled') AS source,
-                COUNT(*) AS entries,
+                COUNT(DISTINCT e.id) AS entries,
                 MAX(e.created_at) AS latest_at
            FROM entries e
            JOIN memberships m ON m.workspace_id = e.workspace_id
           WHERE m.user_id = ?
-            AND (e.valid_until IS NULL OR e.valid_until > ?)
+            AND e.created_at > 0 AND e.created_at <= ?
+            AND (e.valid_until IS NULL
+                 OR (typeof(e.valid_until) IN ('integer', 'real')
+                     AND e.valid_until > ?))
           GROUP BY source
           ORDER BY entries DESC
-          LIMIT 50`,
+          LIMIT 500`,
       )
-      .bind(userId, Date.now())
+      .bind(userId, nowMs + 60_000, nowMs)
       .all<Record<string, unknown>>();
     // Stored catalogue rows rebuilt to producer shape (entries.source
     // label, COUNT, MAX(created_at) ms): a polluted source label
@@ -273,16 +284,23 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
             scheduled_at: p.scheduled_at,
           });
         }
+        // Same join/future shape: duplicate membership rows doubled
+        // the unread count, future events counted as unread, and
+        // one malformed ack payload made json_extract throw and
+        // took the whole task_center face down (batch5 ack guard).
         const unreadRow = await db.prepare(
-          `SELECT COUNT(*) AS n FROM entry_events ev
+          `SELECT COUNT(DISTINCT ev.id) AS n FROM entry_events ev
              JOIN entries e ON e.id = ev.entry_id
              JOIN memberships m ON m.workspace_id = e.workspace_id
             WHERE m.user_id = ? AND ev.actor_id != ?
+              AND ev.created_at > 0 AND ev.created_at <= ?
               AND NOT EXISTS (SELECT 1 FROM admin_events ack
                                WHERE ack.actor_id = ?
                                  AND ack.event = 'notification_ack'
+                                 AND json_valid(ack.payload)
+                                 AND length(ack.payload) <= 16384
                                  AND json_extract(ack.payload, '$.ack_event_id') = ev.id)`,
-        ).bind(session.userId, session.userId, session.userId)
+        ).bind(session.userId, session.userId, Date.now() + 60_000, session.userId)
          .first<{ n: number }>();
         const verdict = session.role === "admin"
           ? { allowed: true }

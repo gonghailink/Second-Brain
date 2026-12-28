@@ -42,9 +42,29 @@ export function planAutoTier(input: {
   const DECLARED_KEYS = ["event", "userId", "currentTier", "targetTier",
     "paymentVerified", "orderRef", "currentExpiresAt", "termMonths",
     "now", "reminderDays", "graceDays"];
-  if (!input || typeof input !== "object" || Array.isArray(input) ||
-      Object.keys(input).some((k) => !DECLARED_KEYS.includes(k)))
+  if (!input || typeof input !== "object" || Array.isArray(input))
     return { ok: false as const, reason: "unexpected_input_keys" };
+  // Own-enumerable snapshot, read once: Object.keys alone let
+  // prototype-inherited declared fields impersonate the exact
+  // shape (Object.create({event:"register",...}) planned a
+  // register nobody declared), hid non-enumerable/symbol ghost
+  // keys, and every later input.* read re-invoked caller
+  // getters — a throwing getter crashed this fail-closed core
+  // and a flipping getter could pass one gate as one event and
+  // plan as another. Producer shape is plain JSON: own,
+  // enumerable, declared keys only, snapshotted once.
+  const ownNames = Object.getOwnPropertyNames(input);
+  if (Object.getOwnPropertySymbols(input).length > 0 ||
+      ownNames.some((k) => !DECLARED_KEYS.includes(k) ||
+        !Object.getOwnPropertyDescriptor(input, k)?.enumerable))
+    return { ok: false as const, reason: "unexpected_input_keys" };
+  const snap: Record<string, unknown> = Object.create(null);
+  try {
+    for (const k of ownNames) snap[k] = (input as Record<string, unknown>)[k];
+  } catch {
+    return { ok: false as const, reason: "input_unreadable" };
+  }
+  input = snap as typeof input;
   const isTier = (v: unknown): v is PackageFourTierName =>
     typeof v === "string" && (ORDER as string[]).includes(v);
 

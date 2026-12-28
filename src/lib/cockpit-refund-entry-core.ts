@@ -6,7 +6,7 @@
 // 不立刻删数据). Pure logic, no bindings, no real refund /
 // money movement. Facade is NOT finished: facade_ready pinned
 // strictly false — 未完成不冒充. accepted=false, price=null,
-// purchasable=false until Commander acceptance / James pricing.
+// purchasable=false, sellable=0 until Commander acceptance / James pricing.
 export const REFUND_SECTION_IDS = [
   "refund-list", "refund-detail", "refund-policy", "refund-apply",
 ] as const;
@@ -57,11 +57,13 @@ export interface RefundEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface RefundEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -84,7 +86,7 @@ const ALLOWED_KEYS = new Set([
   "membership_in_payment", "configurable", "payment_opened",
   "refund_opened", "requires_james_nod", "auto_refund",
   "downgrade_on_refund", "delete_on_refund", "columns",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "badge_count", "locked", "available",
@@ -139,6 +141,7 @@ export function validateRefundEntryClaim(
   const done = (): RefundEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -273,6 +276,9 @@ export function validateRefundEntryClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -310,6 +316,7 @@ export function currentRefundEntryClaim(): RefundEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -346,7 +353,7 @@ export function planCockpitRefundEntry(opts: {
   columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, purchasable: false as const, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -381,6 +388,7 @@ export function planCockpitRefundEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? refundEntrySummary(claim)
       : "退款入口静止（减少动态）",

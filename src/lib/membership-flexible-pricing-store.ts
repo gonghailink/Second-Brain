@@ -111,6 +111,16 @@ export async function loadStoredFlexiblePricing(
   ) {
     throw new Error("flexible_pricing_stored_invalid");
   }
+  // Semantic integrity: shape/canonical/version/time checks
+  // above still let a hand-edited row through — sellable
+  // flipped to 1, a price silently set with no audit entry.
+  // Direct consumers each had to re-validate or trust the
+  // cast; the store is the one choke point, so fail closed
+  // here with the same stored-invalid error every corrupt
+  // shape gets. Prices stay unserved, sellable stays 0.
+  if (!validateFlexiblePricingConfig(parsed as FlexiblePricingConfig).ok) {
+    throw new Error("flexible_pricing_stored_invalid");
+  }
   return parsed as FlexiblePricingConfig;
 }
 

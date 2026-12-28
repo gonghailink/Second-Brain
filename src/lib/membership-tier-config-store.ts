@@ -105,6 +105,17 @@ export async function loadStoredTierConfig(
   ) {
     throw new Error("tier_config_stored_invalid");
   }
+  // Semantic integrity: shape/canonical/version/time checks
+  // above still let a hand-edited row through — sellable
+  // flipped to 1, a tier value silently edited with no audit
+  // entry, broken superset monotonicity. Direct consumers
+  // (catalogue/contract/admin loadConfig) each had to
+  // re-validate or trust the cast; the store is the one
+  // choke point, so fail closed here with the same
+  // stored-invalid error every corrupt shape gets.
+  if (!validateTierConfig(parsed as TierConfig).ok) {
+    throw new Error("tier_config_stored_invalid");
+  }
   return parsed as TierConfig;
 }
 

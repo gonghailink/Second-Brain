@@ -37,6 +37,7 @@ export interface LeftNavClaim {
 export interface LeftNavVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -64,12 +65,56 @@ function isFiniteNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 
+// Own-face snapshot: only own enumerable data descriptors count,
+// read once. Inherited fields read absent (never impersonate a
+// declared nav claim), accessors are never invoked, and
+// hidden/symbol/ghost keys reject by name.
+type OwnSnap = {
+  fields: Map<string, unknown>;
+  defects: string[];
+};
+function ownSnapshot(
+  input: unknown, allowed: ReadonlySet<string>,
+  exactCase = true,
+): OwnSnap | null {
+  if (typeof input !== "object" || input === null ||
+      Array.isArray(input)) return null;
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  const seen = new Set<string>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") {
+      defects.push(`bad-key:${String(k)}`);
+      continue;
+    }
+    const folded = foldKey(k);
+    const canonical = exactCase ? k === folded
+      : k.toLowerCase() === folded;
+    if (!canonical || !allowed.has(k)) {
+      defects.push(`bad-key:${k}`);
+    }
+    if (seen.has(folded)) defects.push(`dup-key:${folded}`);
+    seen.add(folded);
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable) {
+      defects.push(`bad-key:${k}`);
+      continue;
+    }
+    if (!("value" in d)) {
+      defects.push(`accessor:${k}`);
+      continue;
+    }
+    if (allowed.has(k) && canonical) fields.set(k, d.value);
+  }
+  return { fields, defects };
+}
+
 function checkInt(
-  rec: Record<string, unknown>, key: string,
+  rec: Map<string, unknown>, key: string,
   min: number, max: number, defects: string[],
 ): void {
-  if (!(key in rec)) return;
-  const v = rec[key];
+  if (!rec.has(key)) return;
+  const v = rec.get(key);
   if (!isFiniteNumber(v) || !Number.isInteger(v) || v < min || v > max) {
     defects.push(`${key}-out-of-range`);
   }
@@ -85,34 +130,29 @@ function checkInt(
  *  标签冒充拒); 字符串数/NaN/Infinity/boolean/小数冒充数拒;
  *  facade_ready/accepted 恒严格 false; price 恒 null.
  *  Fail-closed, 不抛错. */
-export function validateLeftNavClaim(input: unknown): LeftNavVerdict {
-  const defects: string[] = [];
-  const done = (): LeftNavVerdict => ({
-    ok: defects.length === 0,
-    facade_ready: false,
-    defects,
-  });
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    defects.push("not-object");
-    return done();
+function validateWithFields(input: unknown) {
+  const snap = ownSnapshot(input, ALLOWED_KEYS);
+  if (!snap) {
+    return {
+      ok: false, facade_ready: false as const,
+      sellable: 0 as const, defects: ["not-object"],
+      fields: new Map<string, unknown>(),
+    };
   }
-  const rec = input as Record<string, unknown>;
-  const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
-    const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
-    if (seen.has(folded)) defects.push(`dup-key:${folded}`);
-    seen.add(folded);
-  }
+  const defects = [...snap.defects];
+  const rec = snap.fields;
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!rec.has(k) &&
+        !defects.includes(`accessor:${k}`)) {
+      defects.push(`missing:${k}`);
+    }
   }
   for (const k of ["enabled", "collapsed", "show_labels"]) {
-    if (k in rec && typeof rec[k] !== "boolean") {
+    if (rec.has(k) && typeof rec.get(k) !== "boolean") {
       defects.push(`${k}-not-boolean`);
     }
   }
-  if ("position" in rec && rec.position !== "left") {
+  if (rec.has("position") && rec.get("position") !== "left") {
     defects.push("position-not-left");
   }
   checkInt(rec, "width_px",
@@ -126,36 +166,50 @@ export function validateLeftNavClaim(input: unknown): LeftNavVerdict {
   checkInt(rec, "badge_total",
     LEFT_NAV_LIMITS.badge_total_min,
     LEFT_NAV_LIMITS.badge_total_max, defects);
-  if ("gap_px" in rec) {
-    const v = rec.gap_px;
+  if (rec.has("gap_px")) {
+    const v = rec.get("gap_px");
     if (!isFiniteNumber(v) || v < LEFT_NAV_LIMITS.gap_px_min ||
         v > LEFT_NAV_LIMITS.gap_px_max) {
       defects.push("gap_px-out-of-range");
     }
   }
-  if (isFiniteNumber(rec.width_px) &&
-      isFiniteNumber(rec.collapsed_width_px) &&
-      rec.collapsed_width_px >= rec.width_px) {
+  if (isFiniteNumber(rec.get("width_px")) &&
+      isFiniteNumber(rec.get("collapsed_width_px")) &&
+      (rec.get("collapsed_width_px") as number) >=
+        (rec.get("width_px") as number)) {
     defects.push("collapsed-width-not-narrower");
   }
-  if ("active_item" in rec &&
+  if (rec.has("active_item") &&
       !(LEFT_NAV_ITEM_IDS as readonly string[]).includes(
-        rec.active_item as string)) {
+        rec.get("active_item") as string)) {
     defects.push("active-item-not-allowed");
   }
-  if (rec.collapsed === true && rec.show_labels === true) {
+  if (rec.get("collapsed") === true &&
+      rec.get("show_labels") === true) {
     defects.push("collapsed-with-labels");
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (rec.has("facade_ready") &&
+      rec.get("facade_ready") !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (rec.has("accepted") && rec.get("accepted") !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (rec.has("price") && rec.get("price") !== null) {
     defects.push("price-claimed");
   }
-  return done();
+  return {
+    ok: defects.length === 0, facade_ready: false as const,
+    sellable: 0 as const, defects, fields: rec,
+  };
+}
+
+export function validateLeftNavClaim(
+  input: unknown,
+): LeftNavVerdict {
+  const { fields: _fields, ...verdict } =
+    validateWithFields(input);
+  return verdict;
 }
 
 /** 当前默认声明: 左栏展开 260px、折叠 72px、显标签、当前浏览、
@@ -181,19 +235,27 @@ export function currentLeftNavClaim(): LeftNavClaim {
 /** 有效宽度: 合法且 enabled 时折叠取 collapsed_width_px 否则
  *  width_px; 不合法或 disabled 返回 0 fail-closed. */
 export function leftNavEffectiveWidth(claim: unknown): number {
-  if (!validateLeftNavClaim(claim).ok) return 0;
-  const c = claim as LeftNavClaim;
-  if (!c.enabled) return 0;
-  return c.collapsed ? c.collapsed_width_px : c.width_px;
+  const verdict = validateWithFields(claim);
+  if (!verdict.ok) return 0;
+  const c = verdict.fields;
+  if (c.get("enabled") !== true) return 0;
+  return (c.get("collapsed") === true
+    ? c.get("collapsed_width_px")
+    : c.get("width_px")) as number;
 }
 
 /** 左栏 CSS: 合法且 enabled 出宽度/行高/间隙串, 否则空串. */
 export function leftNavCss(claim: unknown): string {
-  const w = leftNavEffectiveWidth(claim);
-  if (w === 0) return "";
-  const c = claim as LeftNavClaim;
-  return `width:${w}px;--nav-item-height:${c.item_height_px}px;` +
-    `--nav-gap:${c.gap_px}px`;
+  const verdict = validateWithFields(claim);
+  if (!verdict.ok) return "";
+  const c = verdict.fields;
+  if (c.get("enabled") !== true) return "";
+  const w = (c.get("collapsed") === true
+    ? c.get("collapsed_width_px")
+    : c.get("width_px")) as number;
+  return `width:${w}px;` +
+    `--nav-item-height:${c.get("item_height_px")}px;` +
+    `--nav-gap:${c.get("gap_px")}px`;
 }
 
 /** 规划左栏导航: opts 精确键集严格校验, reducedMotion 关导航轨.
@@ -202,35 +264,36 @@ export function planCockpitLeftNav(opts: {
   collapsed?: boolean; activeItem?: string; widthPx?: number;
   reducedMotion?: boolean;
 } = {}) {
-  const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
-  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
-    return fail("opts-not-object");
-  }
+  const fail = (reason: string) => ({
+    ok: false as const, reason, facade_ready: false as const,
+    price: null, sellable: 0 as const,
+  });
   const allowed = new Set(
     ["collapsed", "activeItem", "widthPx", "reducedMotion"]);
-  for (const k of Object.keys(opts)) {
-    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
-  }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const snap = ownSnapshot(opts, allowed, false);
+  if (!snap) return fail("opts-not-object");
+  if (snap.defects.length) return fail(snap.defects[0]);
+  const o = snap.fields;
+  const reducedMotion = o.get("reducedMotion");
+  const collapsedOpt = o.get("collapsed");
+  if (reducedMotion !== undefined &&
+      typeof reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
-  if (opts.collapsed !== undefined && typeof opts.collapsed !== "boolean") {
+  if (collapsedOpt !== undefined &&
+      typeof collapsedOpt !== "boolean") {
     return fail("collapsed-must-be-boolean");
   }
-  const collapsed = opts.collapsed ?? false;
+  const collapsed = collapsedOpt ?? false;
   const claim: LeftNavClaim = {
     ...currentLeftNavClaim(),
-    enabled: !(opts.reducedMotion ?? false),
-    collapsed,
+    enabled: !(reducedMotion ?? false),
+    collapsed: collapsed as boolean,
     show_labels: !collapsed,
-    ...(opts.activeItem !== undefined
-      ? { active_item: opts.activeItem } : {}),
-    ...(opts.widthPx !== undefined ? { width_px: opts.widthPx } : {}),
+    ...(o.get("activeItem") !== undefined
+      ? { active_item: o.get("activeItem") as string } : {}),
+    ...(o.get("widthPx") !== undefined
+      ? { width_px: o.get("widthPx") as number } : {}),
   };
   const verdict = validateLeftNavClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
@@ -242,6 +305,7 @@ export function planCockpitLeftNav(opts: {
     facade_ready: false as const,
     accepted: false as const,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
     summary_zh: claim.enabled
       ? `左栏导航${claim.collapsed ? "折叠" : "展开"} · ${leftNavEffectiveWidth(claim)}px`

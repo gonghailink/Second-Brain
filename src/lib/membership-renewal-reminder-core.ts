@@ -21,6 +21,13 @@ export function deriveRenewalReminder(
   accountId: string,
   nowIso: string,
 ) {
+  // Own-face bounds: unbounded rows / malformed id / bad clock
+  // read as no reminder, never crash or invent one.
+  if (!Array.isArray(rows) || rows.length > 10000) return null;
+  if (typeof accountId !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(accountId)) return null;
+  if (typeof nowIso !== "string" || nowIso.length > 64 ||
+      !Number.isFinite(Date.parse(nowIso))) return null;
   const result = queryAccountRecord(rows, {
     accountId,
     viewerId: accountId,
@@ -47,5 +54,7 @@ export function deriveRenewalReminder(
       ? "付费档已到期进入宽限期（只读保留），续费恢复全部功能"
       : `付费档将在${days}天后到期，续费保持功能不中断`,
     price: null,
+    sellable: 0,
+    purchasable: false,
   };
 }

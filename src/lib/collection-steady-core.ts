@@ -21,14 +21,15 @@ export type CollectionSourceRow = {
 // ghost keys refuse the row — a polluted row cannot impersonate a
 // producer row or change values between validation and use.
 function snapshotRow(raw: unknown): CollectionSourceRow {
-  const bad = () => { throw new Error("bad_collection_steady_input"); };
+  const bad = (): never => { throw new Error("bad_collection_steady_input"); };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad();
   const keys = Reflect.ownKeys(raw as object);
   if (keys.length !== ROW_KEYS.length) bad();
   const out: Record<string, unknown> = {};
   for (const k of ROW_KEYS) {
     const d = Object.getOwnPropertyDescriptor(raw as object, k);
-    if (!d || !d.enumerable || !("value" in d)) bad();
+    if (!d || !d.enumerable || !("value" in d))
+      throw new Error("bad_collection_steady_input");
     out[k] = d.value;
   }
   const source = out.source;

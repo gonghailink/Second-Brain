@@ -95,6 +95,30 @@ export function zonedDateParts(utcMs: number, timezone: string): ZonedDateParts 
 const BARE_DATE_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/;
 
 /**
+ * Brain196: Date.UTC silently rolls an impossible calendar date into a
+ * different real one (2026-02-31 becomes Mar 3, month 13 becomes next
+ * January, 24:00 becomes tomorrow) — a model- or caller-supplied
+ * due_at/when naming no real day was persisted as some other day's
+ * anchor instead of reading as unparseable. A date/time is real only
+ * when every component survives a Date.UTC round-trip unchanged
+ * (leap days included); anything else is not a date this module
+ * anchors. Exported for src/when/pass.ts's model due_at, which parses
+ * its own YYYY-MM-DD shape.
+ */
+export function isRealCalendarDate(year: number, month0: number, day: number): boolean {
+  if (!Number.isSafeInteger(year) || !Number.isSafeInteger(month0) || !Number.isSafeInteger(day)) return false;
+  const ms = Date.UTC(year, month0, day);
+  const back = new Date(ms);
+  return back.getUTCFullYear() === year && back.getUTCMonth() === month0 && back.getUTCDate() === day;
+}
+
+function isRealWallClock(hour: number, minute: number, second: number): boolean {
+  return Number.isSafeInteger(hour) && hour >= 0 && hour <= 23
+    && Number.isSafeInteger(minute) && minute >= 0 && minute <= 59
+    && Number.isSafeInteger(second) && second >= 0 && second <= 59;
+}
+
+/**
  * Parses a bare ("no offset") ISO 8601 date or datetime string and anchors it
  * in `timezone`, or null if the string is not one of those two shapes —
  * callers with an offset already (a "Z" or "+02:00") should not route
@@ -104,9 +128,8 @@ export function zonedMsFromBareIso(raw: string, timezone: string): number | null
   const m = BARE_DATE_TIME_RE.exec(raw);
   if (!m) return null;
   const [, y, mo, d, h, mi, s] = m;
-  return zonedTimeMs(
-    Number(y), Number(mo) - 1, Number(d),
-    h ? Number(h) : 0, mi ? Number(mi) : 0, s ? Number(s) : 0,
-    timezone,
-  );
+  const year = Number(y), month0 = Number(mo) - 1, day = Number(d);
+  const hour = h ? Number(h) : 0, minute = mi ? Number(mi) : 0, second = s ? Number(s) : 0;
+  if (!isRealCalendarDate(year, month0, day) || !isRealWallClock(hour, minute, second)) return null;
+  return zonedTimeMs(year, month0, day, hour, minute, second, timezone);
 }

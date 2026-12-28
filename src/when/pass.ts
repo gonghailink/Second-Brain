@@ -54,7 +54,7 @@ import { WHEN_PASS_MAX_TOKENS } from "../constants";
 import { chatComplete } from "../lib/ai";
 import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 import { initializeDatabase } from "../db/init";
-import { zonedMidnightMs } from "./timezone";
+import { isRealCalendarDate, zonedMidnightMs } from "./timezone";
 import { openLoopSql } from "../memory/loops";
 import type { ScopeClause } from "../lib/scope";
 import { NOT_HELD_SQL } from "../quarantine/tags";
@@ -240,7 +240,11 @@ function parseCommitmentJson(raw: string, timezone: string): {
   // Anchored in the brain's configured TIMEZONE (src/when/timezone.ts), not
   // UTC — the model answers with a bare YYYY-MM-DD, which is exactly the
   // date-only case that anchor exists for.
-  if (dueAtMatch) {
+  // Brain196: shape alone is not a date — 2026-02-31 / month 13 rolled
+  // through Date.UTC into a different real day and persisted as that
+  // day's when_at. An impossible calendar date is unparseable, same
+  // declined answer as "not a date" above.
+  if (dueAtMatch && isRealCalendarDate(Number(dueAtMatch[1]), Number(dueAtMatch[2]) - 1, Number(dueAtMatch[3]))) {
     dueAt = zonedMidnightMs(Number(dueAtMatch[1]), Number(dueAtMatch[2]) - 1, Number(dueAtMatch[3]), timezone);
   }
   // Absent or unrecognised defaults to "due" — an appointment is an "event",

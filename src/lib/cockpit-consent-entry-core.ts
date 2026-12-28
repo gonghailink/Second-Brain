@@ -77,11 +77,13 @@ export interface ConsentEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface ConsentEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -108,7 +110,7 @@ const ALLOWED_KEYS = new Set([
   "active_section", "sections", "total_badge", "columns",
   "partner_count", "category_count", "consented_category_count",
   "consent_version", "recovery_window_days",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const SECTION_KEYS = new Set(["id", "label_zh", "locked", "badge_count"]);
 
@@ -150,7 +152,7 @@ export function validateConsentEntryClaim(
 ): ConsentEntryVerdict {
   const defects: string[] = [];
   if (!isPlainObject(input)) {
-    return { ok: false, facade_ready: false, defects: ["not-plain-object"] };
+    return { ok: false, facade_ready: false, sellable: 0, defects: ["not-plain-object"] };
   }
   checkKeys(input, ALLOWED_KEYS, defects, "");
   const boolKeys = [
@@ -193,6 +195,7 @@ export function validateConsentEntryClaim(
   if (input.accepted !== false) defects.push("accepted-claimed");
   if (input.purchasable !== false) defects.push("purchasable-claimed");
   if (input.price !== null) defects.push("price-not-null");
+  if (input.sellable !== 0) defects.push("sellable-claimed");
   if (input.recovery_window_days
     !== CONSENT_ENTRY_LIMITS.recovery_window_days) {
     defects.push("recovery-window-not-30");
@@ -305,7 +308,7 @@ export function validateConsentEntryClaim(
       defects.push("guest-aggregate-consent-claimed");
     }
   }
-  return { ok: defects.length === 0, facade_ready: false, defects };
+  return { ok: defects.length === 0, facade_ready: false, sellable: 0, defects };
 }
 
 export function currentConsentEntryClaim(): ConsentEntryClaim {
@@ -347,6 +350,7 @@ export function currentConsentEntryClaim(): ConsentEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 

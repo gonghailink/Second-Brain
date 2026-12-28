@@ -44,7 +44,9 @@ function storedId(v: unknown): string | null {
     v.trim() === v && !hasLoneSurrogate(v) ? v : null;
 }
 function storedCount(v: unknown): number {
-  return typeof v === "number" && Number.isFinite(v) && v > 0
+  // Aggregate counts are producer-bounded; a polluted 1e308 must not
+  // echo or poison totals into Infinity (batch7 storedCount口径).
+  return typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 1e12
     ? Math.floor(v) : 0;
 }
 function storedAt(v: unknown, now: number): number | null {
@@ -56,6 +58,7 @@ function cleanSourceRows(rows: unknown, now: number): SourceRow[] {
   if (!Array.isArray(rows)) return [];
   const out: SourceRow[] = []; const seen = new Set<string>();
   for (const r of rows as Record<string, unknown>[]) {
+    if (out.length >= 10_000) break;
     const source = storedId(r?.source);
     if (!source || seen.has(source)) continue;
     seen.add(source);
@@ -66,13 +69,17 @@ function cleanSourceRows(rows: unknown, now: number): SourceRow[] {
 }
 function cleanBuckets(rows: unknown, now: number) {
   if (!Array.isArray(rows)) return [];
+  const seen = new Set<string>();
   return (rows as Record<string, unknown>[]).flatMap((b) => {
     const source = storedId(b?.source);
     const day = typeof b?.day_idx === "number" && Number.isFinite(b.day_idx)
       ? Math.floor(b.day_idx) : -1;
     const at = day * 86_400_000;
-    return source && day >= 0 && at <= now + SKEW_MS
-      ? [{ source, day_idx: day, entries: storedCount(b.entries) }] : [];
+    if (!source || day < 0 || at > now + SKEW_MS || seen.size >= 10_000) return [];
+    const key = source + "|" + day;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ source, day_idx: day, entries: storedCount(b.entries) }];
   });
 }
 function cadenceOf(cadence: Record<string, unknown>, source: string) {
@@ -104,7 +111,8 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
         .prepare(
           `SELECT 1 AS n FROM admin_events
             WHERE actor_id = ? AND event = 'notification_ack'
-              AND json_extract(payload, '$.ack_event_id') = ? LIMIT 1`,
+              AND CASE WHEN json_valid(payload)
+                             THEN json_extract(payload, '$.ack_event_id') END = ? LIMIT 1`,
         )
         .bind(userId, reminder.id)
         .first<{ n: number }>();
@@ -188,7 +196,8 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           .prepare(
             `SELECT 1 AS n FROM admin_events
               WHERE actor_id = ? AND event = 'notification_ack'
-                AND json_extract(payload, '$.ack_event_id') = ? LIMIT 1`,
+                AND CASE WHEN json_valid(payload)
+                             THEN json_extract(payload, '$.ack_event_id') END = ? LIMIT 1`,
           )
           .bind(userId, notice.id)
           .first<{ n: number }>();
@@ -206,20 +215,22 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
     collection: {
       catalogue: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
+        const now = Date.now();
         const { results } = await db
           .prepare(
             // validity: any: per-source counts include expired rows by design
-            `SELECT e.source AS source, COUNT(*) AS entries,
+            `SELECT e.source AS source, COUNT(DISTINCT e.id) AS entries,
                     MAX(e.created_at) AS latest_at
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ?
+                AND e.created_at > 0 AND e.created_at <= ?
               GROUP BY e.source
               ORDER BY entries DESC`,
           )
-          .bind(session.userId)
+          .bind(session.userId, now + SKEW_MS)
           .all<{ source: string; entries: number; latest_at: number }>();
-        const sources = cleanSourceRows(results, Date.now());
+        const sources = cleanSourceRows(results, now);
         return {
           sources,
           source_count: sources.length,
@@ -232,21 +243,23 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
       // Read-only, sellable=0, never triggers collection.
       steady_acceptance: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
+        const now = Date.now();
         const { results } = await db
           .prepare(
             // validity: any: per-source counts include expired rows by design
-            `SELECT e.source AS source, COUNT(*) AS entries,
+            `SELECT e.source AS source, COUNT(DISTINCT e.id) AS entries,
                     MAX(e.created_at) AS latest_at
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ?
+                AND e.created_at > 0 AND e.created_at <= ?
               GROUP BY e.source
               ORDER BY entries DESC`,
           )
-          .bind(session.userId)
+          .bind(session.userId, now + SKEW_MS)
           .all<{ source: string; entries: number; latest_at: number | null }>();
         return {
-          ...evaluateCollectionSteady(cleanSourceRows(results, Date.now()), Date.now()),
+          ...evaluateCollectionSteady(cleanSourceRows(results, now), now),
           scope: "session_workspaces",
         };
       },
@@ -265,22 +278,23 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ?
+                AND e.created_at > 0 AND e.created_at <= ?
               ORDER BY e.source`,
           )
-          .bind(session.userId)
+          .bind(session.userId, now + SKEW_MS)
           .all<{ source: string }>();
         const { results: buckets } = await db
           .prepare(
             // validity: any: cadence buckets include expired rows by design
             `SELECT e.source AS source,
                     CAST(e.created_at / 86400000 AS INTEGER) AS day_idx,
-                    COUNT(*) AS entries
+                    COUNT(DISTINCT e.id) AS entries
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
-              WHERE m.user_id = ? AND e.created_at >= ?
+              WHERE m.user_id = ? AND e.created_at >= ? AND e.created_at <= ?
               GROUP BY e.source, day_idx`,
           )
-          .bind(session.userId, since)
+          .bind(session.userId, since, now + SKEW_MS)
           .all<{ source: string; day_idx: number; entries: number }>();
         const cleanSources = cleanSourceRows(sourceRows, now);
         const bySource = new Map<string, number[]>(
@@ -311,28 +325,29 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
         const { results: sourceRows } = await db
           .prepare(
             // validity: any: per-source counts include expired rows by design
-            `SELECT e.source AS source, COUNT(*) AS entries,
+            `SELECT e.source AS source, COUNT(DISTINCT e.id) AS entries,
                     MAX(e.created_at) AS latest_at
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ?
+                AND e.created_at > 0 AND e.created_at <= ?
               GROUP BY e.source
               ORDER BY e.source`,
           )
-          .bind(session.userId)
+          .bind(session.userId, now + SKEW_MS)
           .all<{ source: string; entries: number; latest_at: number | null }>();
         const { results: buckets } = await db
           .prepare(
             // validity: any: cadence buckets include expired rows by design
             `SELECT e.source AS source,
                     CAST(e.created_at / 86400000 AS INTEGER) AS day_idx,
-                    COUNT(*) AS entries
+                    COUNT(DISTINCT e.id) AS entries
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
-              WHERE m.user_id = ? AND e.created_at >= ?
+              WHERE m.user_id = ? AND e.created_at >= ? AND e.created_at <= ?
               GROUP BY e.source, day_idx`,
           )
-          .bind(session.userId, since)
+          .bind(session.userId, since, now + SKEW_MS)
           .all<{ source: string; day_idx: number; entries: number }>();
         const cleanSources = cleanSourceRows(sourceRows, now);
         const bySource = new Map<string, number[]>(
@@ -364,21 +379,23 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
         const cadence = (args[0] ?? {}) as Record<string, unknown>;
         if (typeof cadence !== "object" || Array.isArray(cadence))
           throw new Error("bad_data_freshness_input");
+        const now = Date.now();
         const { results } = await db
           .prepare(
             // validity: any: per-source counts include expired rows by design
-            `SELECT e.source AS source, COUNT(*) AS entries,
+            `SELECT e.source AS source, COUNT(DISTINCT e.id) AS entries,
                     MAX(e.created_at) AS latest_at
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ?
+                AND e.created_at > 0 AND e.created_at <= ?
               GROUP BY e.source
               ORDER BY e.source`,
           )
-          .bind(session.userId)
+          .bind(session.userId, now + SKEW_MS)
           .all<{ source: string; entries: number; latest_at: number | null }>();
         const defaulted: string[] = [];
-        const rows = cleanSourceRows(results, Date.now()).map((r) => {
+        const rows = cleanSourceRows(results, now).map((r) => {
           const v = cadenceOf(cadence, r.source);
           if (v === undefined) defaulted.push(r.source);
           return {
@@ -387,7 +404,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           };
         });
         return {
-          ...evaluateDataFreshness(rows, Date.now()),
+          ...evaluateDataFreshness(rows, now),
           basis: "caller_cadence_or_daily_default",
           cadence_defaulted: defaulted,
           scope: "session_workspaces",
@@ -407,28 +424,29 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
         const { results: sourceRows } = await db
           .prepare(
             // validity: any: per-source counts include expired rows by design
-            `SELECT e.source AS source, COUNT(*) AS entries,
+            `SELECT e.source AS source, COUNT(DISTINCT e.id) AS entries,
                     MAX(e.created_at) AS latest_at
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ?
+                AND e.created_at > 0 AND e.created_at <= ?
               GROUP BY e.source
               ORDER BY e.source`,
           )
-          .bind(session.userId)
+          .bind(session.userId, now + SKEW_MS)
           .all<{ source: string; entries: number; latest_at: number | null }>();
         const { results: buckets } = await db
           .prepare(
             // validity: any: cadence buckets include expired rows by design
             `SELECT e.source AS source,
                     CAST(e.created_at / 86400000 AS INTEGER) AS day_idx,
-                    COUNT(*) AS entries
+                    COUNT(DISTINCT e.id) AS entries
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
-              WHERE m.user_id = ? AND e.created_at >= ?
+              WHERE m.user_id = ? AND e.created_at >= ? AND e.created_at <= ?
               GROUP BY e.source, day_idx`,
           )
-          .bind(session.userId, since)
+          .bind(session.userId, since, now + SKEW_MS)
           .all<{ source: string; day_idx: number; entries: number }>();
         const cleanSources = cleanSourceRows(sourceRows, now);
         const bySource = new Map<string, number[]>(
@@ -464,6 +482,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
       list_inbox: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const limit = clampLimit(args[0], 50, 200);
+        const now = Date.now();
         const { results } = await db
           .prepare(
             `SELECT ev.id AS id, ev.entry_id AS entry_id,
@@ -472,16 +491,18 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
                     EXISTS (SELECT 1 FROM admin_events ack
                              WHERE ack.actor_id = ?
                                AND ack.event = 'notification_ack'
-                               AND json_extract(ack.payload, '$.ack_event_id') = ev.id
+                               AND CASE WHEN json_valid(ack.payload)
+                                        THEN json_extract(ack.payload, '$.ack_event_id') END = ev.id
                            ) AS read_flag
                FROM entry_events ev
                JOIN entries e ON e.id = ev.entry_id
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ? AND ev.actor_id != ?
+                AND ev.created_at > 0 AND ev.created_at <= ?
               ORDER BY ev.created_at DESC
               LIMIT ?`,
           )
-          .bind(session.userId, session.userId, session.userId, limit)
+          .bind(session.userId, session.userId, session.userId, now + SKEW_MS, limit)
           .all<{
             id: string;
             entry_id: string;
@@ -496,14 +517,19 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           inbox: [
             ...(reminder ? [reminder] : []),
             ...reclaimNotices,
-            ...results.flatMap((row) => {
-              const id = storedId(row.id), entry_id = storedId(row.entry_id);
-              const actor_id = storedId(row.actor_id), event = storedId(row.event);
-              const created_at = storedAt(row.created_at, Date.now());
-              return id && entry_id && actor_id && event && created_at !== null
-                ? [{ id, entry_id, actor_id, event, created_at,
-                     read: row.read_flag === 1 }] : [];
-            }),
+            ...(() => {
+              const seen = new Set<string>();
+              return (Array.isArray(results) ? results : []).flatMap((row) => {
+                const id = storedId(row?.id), entry_id = storedId(row?.entry_id);
+                const actor_id = storedId(row?.actor_id), event = storedId(row?.event);
+                const created_at = storedAt(row?.created_at, now);
+                if (!id || !entry_id || !actor_id || !event ||
+                    created_at === null || seen.has(id)) return [];
+                seen.add(id);
+                return [{ id, entry_id, actor_id, event, created_at,
+                          read: row.read_flag === 1 }];
+              });
+            })(),
           ],
           limit,
           read_state: "ack_ledger",
@@ -519,19 +545,20 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
             : nowMs - 86_400_000;
         const row = await db
           .prepare(
-            `SELECT COUNT(*) AS n
+            `SELECT COUNT(DISTINCT ev.id) AS n
                FROM entry_events ev
                JOIN entries e ON e.id = ev.entry_id
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ? AND ev.actor_id != ?
-                AND ev.created_at >= ?
+                AND ev.created_at >= ? AND ev.created_at <= ?
                 AND NOT EXISTS (SELECT 1 FROM admin_events ack
                                  WHERE ack.actor_id = ?
                                    AND ack.event = 'notification_ack'
-                                   AND json_extract(ack.payload, '$.ack_event_id') = ev.id
+                                   AND CASE WHEN json_valid(ack.payload)
+                                            THEN json_extract(ack.payload, '$.ack_event_id') END = ev.id
                                )`,
           )
-          .bind(session.userId, session.userId, since, session.userId)
+          .bind(session.userId, session.userId, since, nowMs + SKEW_MS, session.userId)
           .first<{ n: number }>();
         const reminder = await renewalReminder(session.userId);
         const reclaimNotices = await dataPackReclaimNotices(session.userId);
@@ -550,31 +577,37 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
     "user-data-sovereignty": {
       export: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
+        const now = Date.now();
         const { results } = await db
           .prepare(
             // validity: any: per-source counts include expired rows by design
             `SELECT e.workspace_id AS workspace_id, e.source AS source,
-                    COUNT(*) AS entries, MAX(e.created_at) AS latest_at
+                    COUNT(DISTINCT e.id) AS entries, MAX(e.created_at) AS latest_at
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ?
+                AND e.created_at > 0 AND e.created_at <= ?
               GROUP BY e.workspace_id, e.source
               ORDER BY e.workspace_id, entries DESC`,
           )
-          .bind(session.userId)
+          .bind(session.userId, now + SKEW_MS)
           .all<{
             workspace_id: string;
             source: string;
             entries: number;
             latest_at: number;
           }>();
-        const now = Date.now();
+        const seenGroups = new Set<string>();
         const groups = (Array.isArray(results) ? results : []).flatMap((r) => {
           const workspace_id = storedId(r?.workspace_id);
           const source = storedId(r?.source);
-          return workspace_id && source ? [{ workspace_id, source,
+          if (!workspace_id || !source || seenGroups.size >= 10_000) return [];
+          const key = workspace_id + "|" + source;
+          if (seenGroups.has(key)) return [];
+          seenGroups.add(key);
+          return [{ workspace_id, source,
             entries: storedCount(r.entries),
-            latest_at: storedAt(r.latest_at, now) }] : [];
+            latest_at: storedAt(r.latest_at, now) }];
         });
         return {
           owner: session.userId,

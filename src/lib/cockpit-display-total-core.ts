@@ -36,7 +36,51 @@ export interface DisplayTotalClaim {
 export interface DisplayTotalVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
+}
+
+// own-face 快照: 只认自有可枚举数据描述符, 单次读值. 继承字段读
+// 缺席 (不能冒充声明), accessor 具名拒且零调用, hidden/symbol 键
+// 整单拒. 校验/summary/plan 共用同一快照, 不再回读原对象.
+function ownSnapshot(input: object): {
+  fields: Map<string, unknown>; defects: string[];
+} {
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k === "symbol") { defects.push("symbol-key"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d) continue;
+    if (!d.enumerable) { defects.push(`hidden-key:${k}`); continue; }
+    if (!("value" in d)) { defects.push(`accessor-key:${k}`); continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, defects };
+}
+
+// sections 列表同口径: 只认自有可枚举数据元素, hidden/accessor/
+// 稀疏/ghost/symbol 键整单拒, getter 零调用; length 为数组固有
+// 非枚举数据描述符, 单独核值.
+function snapshotSections(v: unknown): string[] | null {
+  if (!Array.isArray(v)) return null;
+  const len = Object.getOwnPropertyDescriptor(v, "length");
+  if (!len || !("value" in len) ||
+      len.value !== DISPLAY_TOTAL_SECTIONS.length) return null;
+  const out: string[] = [];
+  for (const k of Reflect.ownKeys(v)) {
+    if (k === "length") continue;
+    if (typeof k === "symbol") return null;
+    const d = Object.getOwnPropertyDescriptor(v, k);
+    if (!d || !d.enumerable || !("value" in d)) return null;
+    const i = Number(k);
+    if (!Number.isInteger(i) || String(i) !== k ||
+        i < 0 || i >= DISPLAY_TOTAL_SECTIONS.length) return null;
+    if (d.value !== DISPLAY_TOTAL_SECTIONS[i]) return null;
+    out[i] = d.value as string;
+  }
+  return out.length === DISPLAY_TOTAL_SECTIONS.length &&
+    DISPLAY_TOTAL_SECTIONS.every((_, i) => i in out) ? out : null;
 }
 
 // 同形字折叠: 西里尔/希腊/全角/零宽伪装键名一律规范化后比对.
@@ -83,63 +127,71 @@ function intIn(v: unknown, lo: number, hi: number): v is number {
  *  已显示拒); 字符串数/NaN/Infinity/boolean/小数冒充数拒;
  *  facade_ready/accepted 恒严格 false; price 恒 null.
  *  Fail-closed, 不抛错. */
-export function validateDisplayTotalClaim(
-  input: unknown,
-): DisplayTotalVerdict {
+function snapshotDisplayTotalClaim(input: unknown): {
+  verdict: DisplayTotalVerdict; claim: DisplayTotalClaim | null;
+} {
   const defects: string[] = [];
-  const done = (): DisplayTotalVerdict => ({
-    ok: defects.length === 0,
-    facade_ready: false,
-    defects,
+  const done = (claim: DisplayTotalClaim | null = null) => ({
+    verdict: {
+      ok: defects.length === 0,
+      facade_ready: false as const,
+      sellable: 0 as const,
+      defects,
+    },
+    claim: defects.length === 0 ? claim : null,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const proto = Object.getPrototypeOf(input);
+  if (proto !== Object.prototype && proto !== null) {
+    defects.push("not-plain-object");
+    return done();
+  }
+  const snap = ownSnapshot(input);
+  defects.push(...snap.defects);
+  const rec = Object.fromEntries(snap.fields) as Record<string, unknown>;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of snap.fields.keys()) {
     const folded = foldKey(k);
     if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!snap.fields.has(k)) defects.push(`missing:${k}`);
   }
   for (const k of ["enabled", "show_badge", "self_setting_enabled"]) {
-    if (k in rec && typeof rec[k] !== "boolean") {
+    if (snap.fields.has(k) && typeof rec[k] !== "boolean") {
       defects.push(`${k}-not-boolean`);
     }
   }
-  if ("entry_label_zh" in rec && rec.entry_label_zh !== "显示设置") {
+  if (snap.fields.has("entry_label_zh") && rec.entry_label_zh !== "显示设置") {
     defects.push("entry-label-not-pinned");
   }
-  if ("entry_position" in rec) {
+  if (snap.fields.has("entry_position")) {
     if (!isPosition(rec.entry_position)) {
       defects.push("entry-position-not-allowed");
     } else if (rec.entry_position !== "center-panel") {
       defects.push("entry-position-not-center-panel");
     }
   }
-  if ("sections" in rec) {
-    const v = rec.sections;
-    if (!Array.isArray(v) ||
-        v.length !== DISPLAY_TOTAL_SECTIONS.length ||
-        !v.every((s, i) => s === DISPLAY_TOTAL_SECTIONS[i])) {
-      defects.push("sections-not-pinned");
-    }
+  let sections: string[] | null = null;
+  if (snap.fields.has("sections")) {
+    sections = snapshotSections(rec.sections);
+    if (!sections) defects.push("sections-not-pinned");
   }
   const totalOk = intIn(rec.total_items, 0, 999);
   const visibleOk = intIn(rec.visible_items, 0, 999);
   const hiddenOk = intIn(rec.hidden_items, 0, 999);
-  if ("total_items" in rec && !totalOk) {
+  if (snap.fields.has("total_items") && !totalOk) {
     defects.push("total_items-out-of-range");
   }
-  if ("visible_items" in rec && !visibleOk) {
+  if (snap.fields.has("visible_items") && !visibleOk) {
     defects.push("visible_items-out-of-range");
   }
-  if ("hidden_items" in rec && !hiddenOk) {
+  if (snap.fields.has("hidden_items") && !hiddenOk) {
     defects.push("hidden_items-out-of-range");
   }
   if (totalOk && visibleOk && hiddenOk &&
@@ -150,7 +202,7 @@ export function validateDisplayTotalClaim(
   if (rec.enabled === true && visibleOk && rec.visible_items === 0) {
     defects.push("visible-zero-while-enabled");
   }
-  if ("badge_count" in rec) {
+  if (snap.fields.has("badge_count")) {
     if (!intIn(rec.badge_count, 0, 999)) {
       defects.push("badge_count-out-of-range");
     } else if (rec.badge_count > 0 && rec.show_badge !== true) {
@@ -159,16 +211,24 @@ export function validateDisplayTotalClaim(
       defects.push("badge-empty-shown");
     }
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (snap.fields.has("facade_ready") && rec.facade_ready !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (snap.fields.has("accepted") && rec.accepted !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (snap.fields.has("price") && rec.price !== null) {
     defects.push("price-claimed");
   }
-  return done();
+  return done(sections
+    ? { ...(rec as unknown as DisplayTotalClaim), sections }
+    : null);
+}
+
+export function validateDisplayTotalClaim(
+  input: unknown,
+): DisplayTotalVerdict {
+  return snapshotDisplayTotalClaim(input).verdict;
 }
 
 /** 当前实盘默认声明: 总入口在中栏、四节齐、条目全可见无徽章、
@@ -194,9 +254,8 @@ export function currentDisplayTotalClaim(): DisplayTotalClaim {
 /** 总入口摘要: 声明先过严格校验, 不合法/disabled 返回空串
  *  (fail-closed, 不假装有总入口); 合法出标签/位置/可见总数串. */
 export function displayTotalSummary(claim: unknown): string {
-  if (!validateDisplayTotalClaim(claim).ok) return "";
-  const c = claim as DisplayTotalClaim;
-  if (!c.enabled) return "";
+  const c = snapshotDisplayTotalClaim(claim).claim;
+  if (!c || !c.enabled) return "";
   const badge = c.show_badge ? ` · 徽章 ${c.badge_count}` : "";
   return `${c.entry_label_zh} · ${c.entry_position} · ` +
     `可见 ${c.visible_items}/${c.total_items}${badge}`;
@@ -210,20 +269,24 @@ export function planCockpitDisplayTotal(opts: {
   visibleItems?: number; hiddenItems?: number; badgeCount?: number;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+      sellable: 0 as const, price: null });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
   const allowed = new Set(["visibleItems", "hiddenItems", "badgeCount"]);
-  for (const k of Object.keys(opts)) {
+  const snap = ownSnapshot(opts);
+  if (snap.defects.length > 0) return fail(snap.defects[0]);
+  for (const k of snap.fields.keys()) {
     // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
     if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
       return fail(`bad-key:${k}`);
     }
   }
-  const visible = opts.visibleItems ?? 4;
-  const hidden = opts.hiddenItems ?? 0;
-  const badge = opts.badgeCount ?? 0;
+  const o = Object.fromEntries(snap.fields) as typeof opts;
+  const visible = o.visibleItems ?? 4;
+  const hidden = o.hiddenItems ?? 0;
+  const badge = o.badgeCount ?? 0;
   const claim: DisplayTotalClaim = {
     ...currentDisplayTotalClaim(),
     visible_items: visible,
@@ -242,6 +305,7 @@ export function planCockpitDisplayTotal(opts: {
     summary_zh: displayTotalSummary(claim),
     facade_ready: false as const,
     accepted: false as const,
+    sellable: 0 as const,
     price: null,
     purchasable: false,
   };

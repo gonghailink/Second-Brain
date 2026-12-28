@@ -226,10 +226,34 @@ const MAX_WHAT_CHARS = 120;
 // retryable), never a guessed commitment.
 const MAX_COMMITMENT_REPLY_CHARS = 64 * 1024;
 
+// Brain235: the 64Ki cap bounds bytes, not nesting — a runaway or planted
+// reply could nest an unknown field thousands deep inside the budget and
+// hand both JSON.parse calls below a depth bomb, though the producer
+// shape is one flat record (depth 1). Scan bracket depth before parsing
+// (brackets inside strings/escapes do not count); over-depth reads as no
+// readable judgement, the same safe fallback as an oversized reply.
+function commitmentReplyTooDeep(raw: string): boolean {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") { if (++depth > 8) return true; }
+    else if (ch === "}" || ch === "]") depth--;
+  }
+  return false;
+}
+
 function isReadableJsonObject(raw: string): boolean {
   if (typeof raw !== "string" || raw.length > MAX_COMMITMENT_REPLY_CHARS) return false;
   const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) return false;
+  if (!match || commitmentReplyTooDeep(match[0])) return false;
   try {
     JSON.parse(match[0]);
     return true;
@@ -243,7 +267,7 @@ function parseCommitmentJson(raw: string, timezone: string): {
 } | null {
   if (typeof raw !== "string" || raw.length > MAX_COMMITMENT_REPLY_CHARS) return null;
   const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) return null;
+  if (!match || commitmentReplyTooDeep(match[0])) return null;
   let parsed: Record<string, unknown>;
   try {
     parsed = JSON.parse(match[0]);

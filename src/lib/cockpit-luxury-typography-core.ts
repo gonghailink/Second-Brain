@@ -5,7 +5,26 @@
 // licence risk) plus a serif display type scale with wide
 // letter-spacing, shipped as CSS variables. System serif
 // stacks only (no webfont download). Pure config core;
-// client renders only. price=null, not deployed.
+// client renders only. price=null, sellable=0, not deployed.
+
+// Own-face snapshot: only own enumerable data descriptors
+// count; inherited/hidden fields read absent (an inherited
+// density/strokeWidth cannot impersonate a declared facade
+// setting), accessors never invoked, ghost/hidden/symbol
+// keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
 export type TypeDensity = "basic" | "luxury";
 
 export interface LuxuryIcon {
@@ -107,18 +126,25 @@ export function planCockpitLuxuryTypography(input: {
   density?: TypeDensity;
   strokeWidth?: number;
 } = {}) {
-  const density = input.density ?? "luxury";
+  const snap = ownSnapshot(input, new Set(["density", "strokeWidth"]));
+  if (!snap.ok) {
+    return { ok: false as const, error: "invalid_luxury_typography_input", price: null, sellable: 0 as const, purchasable: false };
+  }
+  // Present-undefined keeps the batch10 caller contract
+  // (strokeWidth may arrive undefined): read as absent.
+  const density = snap.fields.get("density") ?? "luxury";
   if (density !== "basic" && density !== "luxury") {
-    return { ok: false as const, error: "unknown_density", price: null, purchasable: false };
+    return { ok: false as const, error: "unknown_density", price: null, sellable: 0 as const, purchasable: false };
   }
   // Thin line is the luxury signature: luxury 1.15, basic
   // 1.5 for small-size legibility. Explicit width must stay
   // inside the thin band — a fat stroke is refused, not
   // silently clamped.
-  const stroke = input.strokeWidth ?? (density === "luxury" ? 1.15 : 1.5);
+  const stroke = snap.fields.get("strokeWidth") ??
+    (density === "luxury" ? 1.15 : 1.5);
   if (typeof stroke !== "number" || !Number.isFinite(stroke) ||
       stroke < 0.8 || stroke > 2) {
-    return { ok: false as const, error: "stroke_out_of_thin_band", price: null, purchasable: false };
+    return { ok: false as const, error: "stroke_out_of_thin_band", price: null, sellable: 0 as const, purchasable: false };
   }
   const scale = typeScale(density);
   const cssVars: Record<string, string> = {
@@ -146,6 +172,7 @@ export function planCockpitLuxuryTypography(input: {
     font_stacks: { serif: SERIF, sans: SANS },
     css_vars: cssVars,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }

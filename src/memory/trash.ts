@@ -14,12 +14,26 @@ import { upsertEntryVectors, deleteStaleVectors, discardUpload } from "../captur
 import { isVectorizeUnavailable } from "../vectorize/health";
 import { resolveConfig, type Config } from "../config";
 import { getStatus } from "./status";
-import { isHeld } from "../quarantine/tags";
+import { isHeld, parseStoredTags } from "../quarantine/tags";
 import { normalizeTagList } from "../tags/system";
 import { Params } from "./params";
 import { chunkText } from "../text/chunk";
 import { auditValidity, outcomeOf, retractionHook, unretractionHook, type ValidityOutcome } from "./validity";
 import { standingTouched } from "../standing/cache";
+import { hasLoneSurrogate } from "../text/chunk";
+
+/**
+ * Brain150: stored trash columns rebuilt to producer shape. A string-form
+ * vector_ids column ('"abc"') used to parse to a bare string and iterate
+ * as single characters into vector deletion; a string-form tags column
+ * read standing:active by substring. parseStoredTags (bounded, array
+ * only, clean bounded elements) is the shared producer rebuild every
+ * other stored-tags/vector face already uses; unverifiable reads empty
+ * for cleanup lists, never characters.
+ */
+function storedVectorIds(raw: string | null | undefined): string[] {
+  return parseStoredTags(raw) ?? [];
+}
 
 export type TrashReason = "forget" | "mirror" | "disconnect";
 
@@ -380,7 +394,7 @@ export async function trashMirroredEntries(
     purged += done.length;
     skipped += allowed.length - done.length;
 
-    const owned = done.map((r) => { try { return { entryId: r.id, vectorIds: JSON.parse(r.vector_ids ?? "[]") as string[] }; } catch { return { entryId: r.id, vectorIds: [] }; } });
+    const owned = done.map((r) => ({ entryId: r.id, vectorIds: storedVectorIds(r.vector_ids) }));
     try {
       await deleteEntryVectors(env, owned);
     } catch (e) {
@@ -390,7 +404,7 @@ export async function trashMirroredEntries(
     // Bulk: once per workspace this chunk touched, not per row (spec 15 2.6).
     if (ctx) {
       const touchedWorkspaces = [...new Set(
-        done.filter(r => { try { return (JSON.parse(r.tags ?? "[]") as string[]).includes("standing:active"); } catch { return false; } })
+        done.filter(r => (parseStoredTags(r.tags) ?? []).includes("standing:active"))
           .map(r => r.workspace_id ?? ""),
       )];
       if (touchedWorkspaces.length) standingTouched(env, ctx, cfg ?? await resolveConfig(env), touchedWorkspaces);
@@ -406,7 +420,7 @@ export async function trashMirroredEntries(
       event: "deleted",
       payload: {
         reason: "disconnect", provider: opts.provider,
-        deletedVectors: (() => { try { return (JSON.parse(r.vector_ids ?? "[]") as string[]).length; } catch { return 0; } })(),
+        deletedVectors: storedVectorIds(r.vector_ids).length,
         trash: !tier3.has(r.id), channel: "rest",
         ...(tier2.has(r.id) ? { edgesDropped: true } : {}),
       },
@@ -557,11 +571,7 @@ export async function purgeTrash(
     const chosenSet = new Set(chosen);
     const owned = candidates
       .filter(c => chosenSet.has(c.id))
-      .map(c => {
-        let vectorIds: string[] = [];
-        try { vectorIds = JSON.parse(c.vector_ids ?? "[]"); } catch { /* malformed column, nothing to delete */ }
-        return { entryId: c.id, vectorIds };
-      })
+      .map(c => ({ entryId: c.id, vectorIds: storedVectorIds(c.vector_ids) }))
       .filter(o => o.vectorIds.length);
     if (owned.length) {
       try { await deleteEntryVectors(env, owned); } catch (e) { console.error("Purge vector cleanup failed (non-fatal):", e); }
@@ -656,10 +666,39 @@ export async function restoreEntry(
   // than trust '' as if it were a value that could ever uniquely match one row.
   if (trashed.nonce === "") return { status: "conflict" };
 
-  const row = JSON.parse(trashed.row_json) as Record<string, unknown>;
+  // Brain150: row_json was a bare unbounded JSON.parse cast and its tags
+  // column a bare parse falling back to [] — a corrupt or string-form
+  // tags column read as not held, so restore re-embedded content whose
+  // held state was unverifiable (and the SQL below restored the corrupt
+  // tags verbatim), while a non-object row_json crashed the restore.
+  // Producer shape: row_json is json_object over the entry columns
+  // (trash budget 1.8MB bounds it; 2Mi chars is past any producer row),
+  // tags absent takes the SQL default '[]', present must rebuild via
+  // parseStoredTags. Unverifiable fails closed as conflict before any
+  // embed, trash row untouched — same posture as the nonce guard above.
+  if (typeof trashed.row_json !== "string" || trashed.row_json.length > 2 * 1024 * 1024) return { status: "conflict" };
+  let row: Record<string, unknown>;
+  try {
+    const parsed: unknown = JSON.parse(trashed.row_json);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { status: "conflict" };
+    row = parsed as Record<string, unknown>;
+  } catch { return { status: "conflict" }; }
+  // edges_json feeds json_each in the restore batch: a corrupt column
+  // threw mid-batch after the re-embed upload. Producer shape is a JSON
+  // array within the same trash budget; anything else is unverifiable.
+  if (typeof trashed.edges_json !== "string" || trashed.edges_json.length > 2 * 1024 * 1024) return { status: "conflict" };
+  try {
+    if (!Array.isArray(JSON.parse(trashed.edges_json))) return { status: "conflict" };
+  } catch { return { status: "conflict" }; }
+  // Present-but-null/non-string tags would restore NULL (or a JSON value)
+  // into the NOT NULL tags column; only an absent key takes the default.
+  const parsedTags = "tags" in row
+    ? (typeof row.tags === "string" ? parseStoredTags(row.tags) : null)
+    : [];
+  if (parsedTags === null) return { status: "conflict" };
   // Codex review class B (T-0089.4.2): normalized here too, defensively — a row trashed before
   // this normalization landed could still carry a stray leading/trailing space on a reserved tag.
-  const tags: string[] = normalizeTagList((() => { try { return JSON.parse(String(row.tags ?? "[]")); } catch { return []; } })());
+  const tags: string[] = normalizeTagList(parsedTags);
   const deprecated = getStatus(tags) === "deprecated";
   // Codex review class A (T-0089.4.2): a held row must never be embedded, restore included — the
   // one gate every embed-or-upsert site for a row's real content routes through.
@@ -677,7 +716,14 @@ export async function restoreEntry(
     }
   }
 
-  const source = String(row.source ?? "api");
+  // Brain150: source was String()-coerced — an object/number source in a
+  // hand-edited row_json became "[object Object]"/"42" for the embed
+  // while SQL restored the raw value. Absent takes the SQL default
+  // 'api'; present must be a bounded clean string, else unverifiable.
+  if ("source" in row && (typeof row.source !== "string" || row.source.length > 512 || hasLoneSurrogate(row.source))) {
+    return { status: "conflict" };
+  }
+  const source = typeof row.source === "string" ? row.source : "api";
   const cfg = config ?? await resolveConfig(env);
   const writeCtx = { workspaceId: trashed.workspace_id, actorId: trashed.actor_id };
   let vectorIds: string[] = [];
@@ -775,8 +821,7 @@ export async function restoreEntry(
   // Only the winner cleans up — deleteStaleVectors itself no-ops when vectorIds is empty (the
   // keyword-only-degrade branch above), leaving the stored ids as the entry's only index.
   try {
-    const storedIds = JSON.parse(trashed.vector_ids ?? "[]") as string[];
-    await deleteStaleVectors(env, trashed.id, storedIds, vectorIds);
+    await deleteStaleVectors(env, trashed.id, storedVectorIds(trashed.vector_ids), vectorIds);
   } catch (e) {
     console.error("Stale trash vector cleanup failed (non-fatal):", e);
   }
@@ -868,9 +913,7 @@ export async function deleteForever(
   let vectorIds: string[] = [];
   // 3.7's derived ids are the entry id's own: if a live row somehow holds this id, leave them to it.
   if (row?.content !== undefined && row.vectors_free) {
-    let stored: string[] = [];
-    try { stored = JSON.parse(row.vector_ids ?? "[]"); } catch { stored = []; }
-    vectorIds = [...new Set([...stored, ...deterministicVectorIds(id, row.content, row.source ?? "api")])];
+    vectorIds = [...new Set([...storedVectorIds(row.vector_ids), ...deterministicVectorIds(id, row.content, typeof row.source === "string" ? row.source : "api")])];
   }
   try {
     if (vectorIds.length) await deleteEntryVectors(env, [{ entryId: id, vectorIds }]);

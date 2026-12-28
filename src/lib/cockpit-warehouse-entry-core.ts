@@ -6,7 +6,8 @@
 // 恢复、到期再删; 容量等数值灵活配置不写死). Pure logic,
 // no bindings, no real warehouse creation. Facade is NOT
 // finished: facade_ready pinned strictly false — 未完成不冒充.
-// accepted=false, price=null, purchasable=false until
+// accepted=false, price=null, purchasable=false,
+// sellable=0 until
 // Commander acceptance. Not deployed.
 export const WAREHOUSE_SECTION_IDS = [
   "my-warehouse", "capacity", "cold-backup", "recovery",
@@ -64,11 +65,13 @@ export interface WarehouseEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface WarehouseEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -96,6 +99,7 @@ const ALLOWED_KEYS = new Set([
   "capacity_used_mb", "capacity_total_mb", "file_count",
   "cold_copy_count", "columns",
   "facade_ready", "accepted", "purchasable", "price",
+  "sellable",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "available", "badge_count",
@@ -157,7 +161,8 @@ function checkIntRange(
  *  0..999999; cold_copy_count 整数 0..2;
  *  columns 整数 1..4; 字符串数/NaN/Infinity/boolean
  *  冒充数拒; facade_ready/accepted/purchasable 恒严格
- *  false; price 恒 null. Fail-closed, 不抛错. */
+ *  false; price 恒 null; sellable 恒严格 0
+ *  (翻转/缺失拒). Fail-closed, 不抛错. */
 export function validateWarehouseEntryClaim(
   input: unknown,
 ): WarehouseEntryVerdict {
@@ -165,6 +170,7 @@ export function validateWarehouseEntryClaim(
   const done = (): WarehouseEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -289,6 +295,9 @@ export function validateWarehouseEntryClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -325,6 +334,7 @@ export function currentWarehouseEntryClaim(): WarehouseEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -352,13 +362,15 @@ export function warehouseEntrySummary(claim: unknown): string {
 }
 
 /** 规划用户仓入口: opts 精确键集严格校验, reducedMotion
- *  关面. 非法返回 ok=false + reason, 不抛错, price 恒 null. */
+ *  关面. 非法返回 ok=false + reason, 不抛错, price 恒 null,
+ *  sellable 恒 0. */
 export function planCockpitWarehouseEntry(opts: {
   showUsage?: boolean; columns?: number;
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+      price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -390,6 +402,7 @@ export function planCockpitWarehouseEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? warehouseEntrySummary(claim)
       : "用户仓入口静止（减少动态）",

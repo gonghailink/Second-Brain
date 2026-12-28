@@ -10,6 +10,37 @@ import { readBoundedBody, passthroughResponse } from "./bounded-body";
  * untouched, whenever nothing matches, so a caller that compares identity (or just never needed a
  * rewrite) sees no difference.
  */
+// Brain233: the 8MiB materialize cap bounded bytes, not nesting — a
+// planted tool result could nest brackets millions deep inside the
+// budget and hand both JSON.parse faces (JSON body and SSE data line)
+// a depth bomb on every response, though the producer shape is a
+// shallow JSON-RPC envelope (depth ~5). Pre-scan bracket depth
+// (brackets inside strings/escapes do not count); over-deep payloads
+// pass through byte-intact, same as an unmatched payload.
+const DAILY_LIMIT_JSON_MAX_DEPTH = 32;
+function dailyLimitJsonTooDeep(text: string): boolean {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") {
+      depth++;
+      if (depth > DAILY_LIMIT_JSON_MAX_DEPTH) return true;
+    } else if (ch === "}" || ch === "]") {
+      if (depth > 0) depth--;
+    }
+  }
+  return false;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -58,6 +89,7 @@ export async function rewriteDailyLimitToolErrors(response: Response): Promise<R
     let changedAny = false;
     const rewritten = body.split("\n").map(line => {
       if (!line.startsWith("data: ")) return line;
+      if (dailyLimitJsonTooDeep(line.slice(6))) return line;
       try {
         const { payload, changed } = rewriteToolErrorPayload(JSON.parse(line.slice(6)));
         if (!changed) return line;
@@ -73,6 +105,7 @@ export async function rewriteDailyLimitToolErrors(response: Response): Promise<R
     return new Response(rewritten, { status: response.status, statusText: response.statusText, headers });
   }
 
+  if (dailyLimitJsonTooDeep(raw)) return intact();
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);

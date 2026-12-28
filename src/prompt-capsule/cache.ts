@@ -112,18 +112,47 @@ function boundedId(value: unknown): value is string {
     && !hasLoneSurrogate(value);
 }
 
+// Brain227: the three parses below (raw blob, bodyText payload, rendered
+// text) were char-capped but depth-unbounded — a corrupt KV value could
+// nest brackets tens of thousands deep inside the byte budget and hand
+// JSON.parse a depth bomb on every capsule read, though every producer
+// shape is shallow (raw depth 1, payload/rendered depth <= 4). Scan
+// bracket depth before parsing (brackets inside strings/escapes do not
+// count); over-cap reads as a cache miss, same as any unverifiable blob.
+const CACHE_MAX_JSON_DEPTH = 8;
+function jsonDepthWithinCap(raw: string): boolean {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") {
+      depth++;
+      if (depth > CACHE_MAX_JSON_DEPTH) return false;
+    } else if (ch === "}" || ch === "]") depth--;
+  }
+  return true;
+}
+
 export function parseStoredPromptCapsuleCache(
   raw: string,
   kind: PromptCapsuleKind,
   target: { workspace: "personal" | "company"; team: string | null },
   projectId?: string,
 ): { payload: PromptCapsulePayload; bodyText: string; etag: string } | null {
-  if (raw.length > CACHE_RAW_MAX_CHARS) return null;
+  if (raw.length > CACHE_RAW_MAX_CHARS || !jsonDepthWithinCap(raw)) return null;
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return null; }
   if (!isRecord(parsed) || !exactKeys(parsed, ["bodyText", "etag"])) return null;
   const { bodyText, etag } = parsed;
-  if (typeof bodyText !== "string" || bodyText.length > CACHE_BODY_MAX_CHARS) return null;
+  if (typeof bodyText !== "string" || bodyText.length > CACHE_BODY_MAX_CHARS || !jsonDepthWithinCap(bodyText)) return null;
   if (typeof etag !== "string" || !/^"pcv1-[0-9a-f]{64}"$/.test(etag)) return null;
   let payload: unknown;
   try { payload = JSON.parse(bodyText); } catch { return null; }
@@ -157,6 +186,7 @@ export function parseStoredPromptCapsuleCache(
   const slotOrder = new Map<string, number>(slots.map((slot, i) => [slot, i]));
   // The rendered text is the producer's own JSON; its sections must agree
   // slot-for-slot with the payload's section list.
+  if (!jsonDepthWithinCap(payload.text)) return null;
   let rendered: unknown;
   try { rendered = JSON.parse(payload.text); } catch { return null; }
   if (!isRecord(rendered) || !exactKeys(rendered, ["schema", "kind", "sections"])) return null;

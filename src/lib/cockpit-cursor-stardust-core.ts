@@ -2,7 +2,39 @@
 // the pointer + magnetic hover lift on cockpit cards. Pure
 // physics/geometry core; canvas client renders only. Touch
 // pointers (no fine pointer) get neither effect, reduced-motion
-// disables both. price=null, not deployed.
+// disables both. price=null, sellable=0, not deployed.
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false; badKey?: string };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    if (!allowed.has(k)) return { ok: false, badKey: k };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+const deny = (reason: string) =>
+  ({ ok: false as const, reason, price: null, sellable: 0 as const, purchasable: false as const });
+function cleanKey(k: string): boolean {
+  for (let i = 0; i < k.length; i++) {
+    const c = k.charCodeAt(i);
+    if (c === 0xfffd || c < 0x20 || c === 0x7f) return false;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = k.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return false;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return false;
+  }
+  return true;
+}
 export type StardustDensity = "basic" | "luxury";
 const PARAMS: Record<StardustDensity, {
   max_particles: number; emit_per_move: number; life_ms: number;
@@ -89,43 +121,49 @@ export function magneticTransform(rect: CardRect, px: number, py: number,
     scale: 1 + 0.03 * pull, glow: pull,
   };
 }
+const OPT_KEYS = new Set(["density", "motion", "reducedMotion", "pointerFine", "seed"]);
 export function planCockpitCursorStardust(opts: {
   density?: StardustDensity; motion?: boolean;
   reducedMotion?: boolean; pointerFine?: boolean; seed?: string;
 } = {}) {
-  // 严格校验 opts: 精确键集 (多余/同形字伪装键拒), 非对象拒,
-  // seed 严字符串. Fail-closed, 不静默修复.
-  if (typeof opts !== "object" || opts === null || Array.isArray(opts))
-    return { ok: false as const, reason: "bad_cursor_stardust_opts", price: null };
-  for (const k of Object.keys(opts))
-    if (!["density", "motion", "reducedMotion", "pointerFine", "seed"].includes(k)
-      || foldKey(k) !== k.toLowerCase())
-      return { ok: false as const, reason: `unknown_field:${k}`, price: null };
-  if (opts.seed !== undefined && (typeof opts.seed !== "string"
-    || opts.seed.length === 0 || opts.seed.length > 64
-    || opts.seed !== opts.seed.trim() || /[\u0000-\u001f\u007f]/.test(opts.seed)))
-    return { ok: false as const, reason: "bad_seed", price: null };
-  const density = opts.density ?? "luxury";
+  // 严格校验 opts: 自有可枚举快照只读一次 (继承不冒充, 隐藏/
+  // accessor/symbol 整单拒, 多余/同形字伪装键拒), seed 严字符串.
+  // Fail-closed, 不静默修复.
+  const snap = ownSnapshot(opts, OPT_KEYS);
+  if (!snap.ok) {
+    if (snap.badKey !== undefined && cleanKey(snap.badKey))
+      return deny(`unknown_field:${snap.badKey}`);
+    return deny("invalid_cursor_stardust_input");
+  }
+  const f = snap.fields;
+  const seed = f.get("seed");
+  if (seed !== undefined && (typeof seed !== "string"
+    || seed.length === 0 || seed.length > 64
+    || seed !== seed.trim() || !cleanKey(seed)))
+    return deny("bad_seed");
+  const density = (f.get("density") ?? "luxury") as StardustDensity;
   if (density !== "basic" && density !== "luxury")
-    return { ok: false as const, reason: "unknown_density", price: null };
-  for (const [k, v] of [["motion", opts.motion],
-    ["reducedMotion", opts.reducedMotion], ["pointerFine", opts.pointerFine]] as const)
+    return deny("unknown_density");
+  for (const k of ["motion", "reducedMotion", "pointerFine"] as const) {
+    const v = f.get(k);
     if (v !== undefined && typeof v !== "boolean")
-      return { ok: false as const, reason: `${k}_must_be_boolean`, price: null };
+      return deny(`${k}_must_be_boolean`);
+  }
   const p = PARAMS[density];
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
-  const pointerFine = opts.pointerFine ?? true;
+  const motionEnabled = ((f.get("motion") as boolean | undefined) ?? true)
+    && !((f.get("reducedMotion") as boolean | undefined) ?? false);
+  const pointerFine = (f.get("pointerFine") as boolean | undefined) ?? true;
   const enabled = motionEnabled && pointerFine;
   return {
     ok: true as const, density, ...p, tints: [...STARDUST_TINTS],
-    seed: opts.seed || "nexus-cursor-stardust",
+    seed: (seed as string | undefined) || "nexus-cursor-stardust",
     motion_enabled: motionEnabled, pointer_fine: pointerFine,
     trail_enabled: enabled, magnet_enabled: enabled,
     card_selector: ".panel, [data-cockpit-card]",
     summary_zh: enabled
       ? `光标星尘拖尾 · 上限 ${p.max_particles} 粒 · 卡片磁吸悬浮（半径 ${p.magnet_radius_px}px）`
       : pointerFine ? "星尘静止（减少动态）" : "触摸指针无星尘拖尾与磁吸",
-    price: null, purchasable: false,
+    price: null, sellable: 0 as const, purchasable: false,
   };
 }
 
@@ -150,20 +188,21 @@ export interface CursorStardustClaim {
   magnet_strength: number; max_tilt_deg: number; lift_px: number;
   trail_enabled: boolean; magnet_enabled: boolean;
   facade_ready: boolean; accepted: boolean;
-  purchasable: boolean; price: number | null;
+  purchasable: boolean; price: number | null; sellable: 0;
 }
 export function currentCursorStardustClaim(): CursorStardustClaim {
   return {
     enabled: true, density: "luxury", ...PARAMS.luxury,
     trail_enabled: true, magnet_enabled: true,
     facade_ready: false, accepted: false, purchasable: false, price: null,
+    sellable: 0,
   };
 }
 const CLAIM_KEYS = new Set([
   "enabled", "density", "max_particles", "emit_per_move", "life_ms",
   "size_min", "size_max", "magnet_radius_px", "magnet_strength",
   "max_tilt_deg", "lift_px", "trail_enabled", "magnet_enabled",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 /** 严格校验光标星尘声明: 精确键集 (多余/缺失/同形字含西里尔
  *  т·ԁ/零宽/全角伪装键拒, 折叠查重); enabled/trail/magnet 严
@@ -178,13 +217,22 @@ export function validateCursorStardustClaim(input: unknown):
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object"); return done();
   }
-  const rec = input as Record<string, unknown>;
+  // 自有可枚举快照只读一次: 继承声明不冒充, 隐藏/accessor/symbol
+  // 整单拒且 getter 永不调用; 脏键只报类名不回显.
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  const rec: Record<string, unknown> = {};
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { defects.push("invalid-claim-input"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) {
+      defects.push("invalid-claim-input"); continue;
+    }
     const f = foldKey(k);
-    if (seen.has(f)) defects.push(`duplicate-folded-key:${k}`);
+    if (seen.has(f)) defects.push(cleanKey(k) ? `duplicate-folded-key:${k}` : "duplicate-folded-key");
     seen.add(f);
-    if (!CLAIM_KEYS.has(k) || f !== k) defects.push(`unknown-field:${k}`);
+    if (!CLAIM_KEYS.has(k) || f !== k)
+      defects.push(cleanKey(k) ? `unknown-field:${k}` : "unknown-field");
+    else rec[k] = d.value;
   }
   for (const k of CLAIM_KEYS) if (!(k in rec)) defects.push(`missing-field:${k}`);
   if (defects.length) return done();
@@ -210,5 +258,6 @@ export function validateCursorStardustClaim(input: unknown):
   if (rec.accepted !== false) defects.push("accepted-must-be-false");
   if (rec.purchasable !== false) defects.push("purchasable-must-be-false");
   if (rec.price !== null) defects.push("price-must-be-null");
+  if (rec.sellable !== 0) defects.push("sellable-must-be-0");
   return done();
 }

@@ -15,6 +15,36 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+// Brain232: the byte caps bound size, not nesting -- a planted body could
+// nest brackets thousands deep inside the budget and hand JSON.parse (and
+// the recursive schema walk after it) a depth bomb, though a producer
+// tools/list payload nests only as deep as its tool schemas. Scan bracket
+// depth before parsing (brackets inside strings/escapes do not count);
+// over-cap bodies pass through byte-intact, never parsed or rewritten.
+const MAX_MCP_SANITIZE_JSON_DEPTH = 64;
+
+function jsonTooDeep(text: string): boolean {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (const ch of text) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") {
+      depth += 1;
+      if (depth > MAX_MCP_SANITIZE_JSON_DEPTH) return true;
+    } else if (ch === "}" || ch === "]") {
+      if (depth > 0) depth -= 1;
+    }
+  }
+  return false;
+}
+
 export async function probeToolsListRequest(
   request: Request,
 ): Promise<{ isToolsList: boolean; request: Request }> {
@@ -32,6 +62,7 @@ export async function probeToolsListRequest(
   }
   let isToolsList = false;
   try {
+    if (jsonTooDeep(text)) throw new Error("too deep");
     const payload: unknown = JSON.parse(text);
     isToolsList = isRecord(payload) && payload.method === "tools/list";
   } catch { /* not JSON: not a tools/list request */ }
@@ -112,6 +143,7 @@ export async function sanitizeToolsListResponse(response: Response): Promise<Res
     const body = raw;
     const sanitized = body.split("\n").map(line => {
       if (!line.startsWith("data: ")) return line;
+      if (jsonTooDeep(line.slice(6))) return line;
       try {
         return `data: ${JSON.stringify(removeToolExecutionMetadata(JSON.parse(line.slice(6))))}`;
       } catch {
@@ -127,6 +159,7 @@ export async function sanitizeToolsListResponse(response: Response): Promise<Res
   }
 
   try {
+    if (jsonTooDeep(raw)) throw new Error("too deep");
     const payload: unknown = JSON.parse(raw);
     return new Response(JSON.stringify(removeToolExecutionMetadata(payload)), {
       status: response.status,

@@ -110,14 +110,34 @@ function cleanStr(v: unknown, max = 2048): string | null {
   return s;
 }
 
-function firstClean(cards: Record<string, unknown>[], fields: string[]): string | null {
+// Own-enumerable data descriptor read once: inherited fields
+// read absent, accessors are never invoked (own-face rule).
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return undefined;
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+
+const CARD_FIELDS = [
+  "source_id", "name", "official_gate", "official_door", "official",
+  "endpoint", "api_gate", "api_door", "licence", "country", "region",
+] as const;
+type CardSnapshot = Partial<Record<(typeof CARD_FIELDS)[number], unknown>>;
+
+function snapshotCard(card: Record<string, unknown>): CardSnapshot {
+  const snap: CardSnapshot = {};
+  for (const f of CARD_FIELDS) snap[f] = ownData(card, f);
+  return snap;
+}
+
+function firstClean(cards: CardSnapshot[], fields: (keyof CardSnapshot)[]): string | null {
   for (const card of cards) {
     for (const f of fields) {
-      const v = cleanStr(card[f]);
-      if (v) return v;
       const nested = card[f];
+      const v = cleanStr(nested);
+      if (v) return v;
       if (nested && typeof nested === "object" && !Array.isArray(nested)) {
-        const door = cleanStr((nested as Record<string, unknown>).door);
+        const door = cleanStr(ownData(nested, "door"));
         if (door) return door;
       }
     }
@@ -126,7 +146,10 @@ function firstClean(cards: Record<string, unknown>[], fields: string[]): string 
 }
 
 export function classifyLicenceFacet(licence: unknown): LicenceFacet {
-  const s = typeof licence === "string" ? licence.toLowerCase() : "";
+  const s =
+    typeof licence === "string" && licence.length <= 8192
+      ? licence.toLowerCase()
+      : "";
   if (!s) return "unverified";
   const conditional = s.includes("conditional");
   const unverified = s.includes("unverified") || s.includes("not verified") || s.includes("pending");
@@ -150,19 +173,71 @@ const FACET_RANK: Record<LicenceFacet, number> = {
   public_domain: 4,
 };
 
+const MAX_CARDS = 4096;
+
 export function importCatalogueCards(inputs: CatalogueCardInput[]) {
-  const sorted = [...inputs].sort((a, b) => a.file.localeCompare(b.file));
-  const bySource = new Map<string, { files: string[]; cards: Record<string, unknown>[] }>();
   const rejected: { file: string; reason: string }[] = [];
-  for (const { file, card } of sorted) {
-    const sourceId = cleanStr(card?.source_id, 128);
+  // Snapshot the input list by descriptor: spread/iteration would
+  // invoke element accessors, and an unbounded list is refused
+  // whole rather than silently truncated (214 real cards).
+  const raw: unknown = inputs;
+  const list: { file: string; card: Record<string, unknown>; snap: CardSnapshot }[] = [];
+  let cardsIn = 0;
+  if (!Array.isArray(raw)) {
+    rejected.push({ file: "", reason: "inputs_not_array" });
+  } else if (raw.length > MAX_CARDS) {
+    cardsIn = raw.length;
+    rejected.push({ file: "", reason: "inputs_over_cap" });
+  } else if (
+    Reflect.ownKeys(raw).some(
+      (k) => k !== "length" && !(typeof k === "string" && /^(0|[1-9]\d*)$/.test(k) && Number(k) < raw.length),
+    )
+  ) {
+    cardsIn = raw.length;
+    rejected.push({ file: "", reason: "inputs_extra_key" });
+  } else {
+    cardsIn = raw.length;
+    for (let i = 0; i < raw.length; i++) {
+      const d = Object.getOwnPropertyDescriptor(raw, String(i));
+      const item = d && d.enumerable && "value" in d ? d.value : undefined;
+      if (!item || typeof item !== "object" || Array.isArray(item)) {
+        rejected.push({ file: `input_${i}`, reason: "input_not_own_data" });
+        continue;
+      }
+      const file = cleanStr(ownData(item, "file"), 512);
+      if (!file) {
+        rejected.push({ file: `input_${i}`, reason: "invalid_file" });
+        continue;
+      }
+      const card = ownData(item, "card");
+      if (!card || typeof card !== "object" || Array.isArray(card)) {
+        rejected.push({ file, reason: "missing_or_invalid_source_id" });
+        continue;
+      }
+      list.push({
+        file,
+        card: card as Record<string, unknown>,
+        snap: snapshotCard(card as Record<string, unknown>),
+      });
+    }
+  }
+  const sorted = list.sort((a, b) => a.file.localeCompare(b.file));
+  const bySource = new Map<
+    string,
+    { files: string[]; cards: Record<string, unknown>[]; snaps: CardSnapshot[] }
+  >();
+  let accepted = 0;
+  for (const { file, card, snap } of sorted) {
+    const sourceId = cleanStr(snap.source_id, 128);
     if (!sourceId || !/^[a-z0-9][a-z0-9._-]*$/i.test(sourceId)) {
       rejected.push({ file, reason: "missing_or_invalid_source_id" });
       continue;
     }
-    const entry = bySource.get(sourceId) ?? { files: [], cards: [] };
+    accepted++;
+    const entry = bySource.get(sourceId) ?? { files: [], cards: [], snaps: [] };
     entry.files.push(file);
     entry.cards.push(card);
+    entry.snaps.push(snap);
     bySource.set(sourceId, entry);
   }
 
@@ -177,10 +252,10 @@ export function importCatalogueCards(inputs: CatalogueCardInput[]) {
     return set.size === 1 ? [...set][0]! : null;
   };
   for (const sourceId of [...bySource.keys()].sort()) {
-    const { files, cards } = bySource.get(sourceId)!;
+    const { files, cards, snaps } = bySource.get(sourceId)!;
     let facet: LicenceFacet = "public_domain";
-    for (const card of cards) {
-      const f = classifyLicenceFacet(card.licence);
+    for (const snap of snaps) {
+      const f = classifyLicenceFacet(snap.licence);
       if (FACET_RANK[f] < FACET_RANK[facet]) facet = f;
     }
     const verdicts = cards.map((card) => validateCardClassification(card));
@@ -203,11 +278,11 @@ export function importCatalogueCards(inputs: CatalogueCardInput[]) {
     }
     rows.push({
       source_id: sourceId,
-      name: firstClean(cards, ["name"]),
-      official_gate: firstClean(cards, ["official_gate", "official_door", "official"]),
-      api_gate: firstClean(cards, ["endpoint", "api_gate", "api_door"]),
+      name: firstClean(snaps, ["name"]),
+      official_gate: firstClean(snaps, ["official_gate", "official_door", "official"]),
+      api_gate: firstClean(snaps, ["endpoint", "api_gate", "api_door"]),
       licence_facet: facet,
-      licence_note: firstClean(cards, ["licence"]),
+      licence_note: firstClean(snaps, ["licence"]),
       lock_official: "unverified",
       lock_cross: "unverified",
       lock_fetched: "unverified",
@@ -215,8 +290,8 @@ export function importCatalogueCards(inputs: CatalogueCardInput[]) {
       category_secondary: categorySecondary,
       geo_code: geoCode,
       level,
-      country: firstClean(cards, ["country"]),
-      region: firstClean(cards, ["region"]),
+      country: firstClean(snaps, ["country"]),
+      region: firstClean(snaps, ["region"]),
       tier_mapping: tierMappingForCardCategory(category),
       agency_resale: 0,
       freshness_at: null,
@@ -238,8 +313,8 @@ export function importCatalogueCards(inputs: CatalogueCardInput[]) {
     unclassified,
     category_conflicts: categoryConflicts,
     reconciliation: {
-      cards_in: inputs.length,
-      cards_imported: inputs.length - rejected.length,
+      cards_in: cardsIn,
+      cards_imported: accepted,
       sources: rows.length,
       duplicate_source_ids: duplicates.length,
       duplicate_extra_cards: duplicates.reduce((n, d) => n + d.card_count - 1, 0),

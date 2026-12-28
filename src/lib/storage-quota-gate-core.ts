@@ -13,6 +13,9 @@
 // price=null.
 import { PACKAGE_FOUR_TIER_QUOTAS as Q } from "./package-four-tier-core";
 import type { TierConfig } from "./membership-tier-config-core";
+import {
+  quotaFromConfig, quotaGateTier, quotaUsedCount,
+} from "./quota-gate-input-core";
 
 export function decideStorageWrite(input: {
   role?: unknown;
@@ -21,32 +24,27 @@ export function decideStorageWrite(input: {
   write_bytes?: unknown;
   config?: TierConfig | null;
 }) {
-  const ent =
-    input?.entitlements && typeof input.entitlements === "object"
-      ? input.entitlements
-      : {};
-  const iot = ent["iot_connect"] === true;
-  const tier =
-    input?.role === "admin" || (iot && ent["data_interface"] === true)
-      ? "advanced"
-      : iot && ent["storage_expanded"] === true
-        ? "medium"
-        : iot
-          ? "entry"
-          : "free";
-  const quota = input?.config
-    ? input.config.tiers[tier].storage_quota_bytes
-    : Q[tier].storage_quota_bytes;
-  const usedRaw = input?.bytes_used;
-  const bytesUsed =
-    typeof usedRaw === "number" && Number.isFinite(usedRaw) && usedRaw > 0
-      ? Math.floor(usedRaw)
-      : 0;
+  const tier = quotaGateTier(input);
+  const q = tier === null
+    ? { ok: false as const, quota: 0 as const }
+    : quotaFromConfig(input?.config, tier, "storage_quota_bytes",
+        Q[tier].storage_quota_bytes, false);
+  const quota = q.quota ?? 0;
+  const u = quotaUsedCount(input?.bytes_used);
+  const bytesUsed = u.used;
   const base = {
-    tier, quota_bytes: quota, bytes_used: bytesUsed,
+    tier: tier ?? "free", quota_bytes: quota, bytes_used: bytesUsed,
     remaining_bytes: Math.max(0, quota - bytesUsed),
     price: null as null,
   };
+  if (tier === null || !q.ok) {
+    return { ...base, allowed: false as const, throttled: false,
+      reason: "quota_config_invalid" as const };
+  }
+  if (!u.ok) {
+    return { ...base, allowed: false as const, throttled: false,
+      reason: "quota_used_invalid" as const };
+  }
   const w = input?.write_bytes;
   if (typeof w !== "number" || !Number.isSafeInteger(w) || w <= 0) {
     return { ...base, allowed: false as const, throttled: false, reason: "invalid_write_bytes" as const };

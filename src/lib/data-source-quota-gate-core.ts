@@ -16,6 +16,9 @@
 // platform data refused), advanced gets all sources.
 // Non-boolean grants and unknown kinds fail closed. price=null.
 import { defaultTierConfig, type TierConfig } from "./membership-tier-config-core";
+import {
+  quotaFromConfig, quotaGateTier, quotaUsedCount,
+} from "./quota-gate-input-core";
 
 export function decideDataSourceSelect(input: {
   role?: unknown;
@@ -25,32 +28,28 @@ export function decideDataSourceSelect(input: {
   /** Admin-persisted tier config; undefined = defaults. */
   config?: TierConfig | null;
 }) {
-  const ent =
-    input?.entitlements && typeof input.entitlements === "object"
-      ? input.entitlements
-      : {};
-  const iot = ent["iot_connect"] === true;
-  const tier =
-    input?.role === "admin" || (iot && ent["data_interface"] === true)
-      ? "advanced"
-      : iot && ent["storage_expanded"] === true
-        ? "medium"
-        : iot
-          ? "entry"
-          : "free";
-  const quota = (input?.config ?? defaultTierConfig()).tiers[tier]
-    .data_source_quota;
-  const usedRaw = input?.sources_used;
-  const sourcesUsed =
-    typeof usedRaw === "number" && Number.isFinite(usedRaw) && usedRaw > 0
-      ? Math.floor(usedRaw)
-      : 0;
+  const tier = quotaGateTier(input);
+  const q = tier === null
+    ? { ok: false as const, quota: 0 as const }
+    : quotaFromConfig(input?.config, tier, "data_source_quota",
+        defaultTierConfig().tiers[tier].data_source_quota, true);
+  const quota = q.quota;
+  const u = quotaUsedCount(input?.sources_used);
+  const sourcesUsed = u.used;
   const kind = input?.source_kind;
   const base = {
-    tier, quota, sources_used: sourcesUsed,
+    tier: tier ?? "free", quota, sources_used: sourcesUsed,
     source_kind: kind === "own" || kind === "platform" ? kind : null,
     price: null as null,
   };
+  if (tier === null || !q.ok) {
+    return { ...base, allowed: false as const,
+      reason: "quota_config_invalid" as const, remaining_after: 0 };
+  }
+  if (!u.ok) {
+    return { ...base, allowed: false as const,
+      reason: "quota_used_invalid" as const, remaining_after: 0 };
+  }
   if (kind !== "own" && kind !== "platform") {
     return { ...base, allowed: false as const, reason: "invalid_source_kind" as const, remaining_after: null };
   }

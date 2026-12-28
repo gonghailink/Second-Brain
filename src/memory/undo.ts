@@ -289,6 +289,41 @@ async function releaseHeldAfterEdit(
 }
 
 /**
+ * Brain197: the two stored reads below were bare unbounded JSON.parse casts.
+ * describeGone parsed the last event's payload whole and read fields off the
+ * cast — a stored 'null' crashed the undo outright (null.reason), and an
+ * oversized/hand-edited payload parsed whole on every gone-id probe. The
+ * mirror-restore branch re-parsed row_json whole just to read `source`, and
+ * any truthy non-string (object/number) rode into isManagedMirror and the
+ * reply as the mirror source. Rebuild only the producer shapes read here:
+ * audit payloads are small field bags (64Ki chars is past any producer),
+ * row_json is bounded by the trash budget (2Mi chars, same cap restore
+ * enforces) and its source is a bounded clean string (same 512 cap restore
+ * enforces). Anything unverifiable reads absent — gone stays unexplained,
+ * restore stays plain — never guessed, never a crash.
+ */
+export function parseGoneEventPayload(raw: string | null | undefined): { reason?: string; trash?: boolean } {
+  if (typeof raw !== "string" || raw.length > 65536) return {};
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw || "{}"); } catch { return {}; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+  const o = parsed as Record<string, unknown>;
+  const out: { reason?: string; trash?: boolean } = {};
+  if (cleanStoredText(o.reason, 128) && o.reason.length > 0) out.reason = o.reason;
+  if (typeof o.trash === "boolean") out.trash = o.trash;
+  return out;
+}
+
+export function parseMirrorRowSource(raw: string | null | undefined): string | undefined {
+  if (typeof raw !== "string" || raw.length > 2 * 1024 * 1024) return undefined;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return undefined; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+  const source = (parsed as Record<string, unknown>).source;
+  return cleanStoredText(source, 512) && source.length > 0 ? source : undefined;
+}
+
+/**
  * Why an id is truly gone, for a caller who could have read it (T-0089.6.6). One read of its whole
  * entry_events history (never more than a handful of rows per id): entry_events carries no
  * workspace_id (it outlives the row it describes), so scoping falls back to something the events
@@ -309,8 +344,7 @@ async function describeGone(
   const rows = results ?? [];
   if (!rows.length || !rows.some(r => r.actor_id === identity.userId)) return undefined;
   const last = rows[rows.length - 1];
-  let payload: Record<string, unknown>;
-  try { payload = JSON.parse(last.payload || "{}"); } catch { payload = {}; }
+  const payload = parseGoneEventPayload(last.payload);
   if (last.event === "purged" && payload.reason === "permanent") return { reason: "deleted_forever", at: last.created_at };
   if (last.event === "purged") return { reason: "purged", at: last.created_at };
   if (last.event === "deleted" && payload.trash === false) return { reason: "tier3", at: last.created_at };
@@ -384,10 +418,8 @@ export async function revertEntry(
         // also undoes it at the source.
         let mirrorSource: string | undefined;
         if (trashed.reason === "mirror") {
-          try {
-            const src = (JSON.parse(trashed.row_json) as { source?: string }).source;
-            if (src && (await isManagedMirror(src, env))) mirrorSource = src;
-          } catch { /* malformed row_json restores plain, same as everywhere else this is parsed */ }
+          const src = parseMirrorRowSource(trashed.row_json);
+          if (src && (await isManagedMirror(src, env))) mirrorSource = src;
         }
         return mirrorSource ? { status: "restored", mirrorSource, validity: restored.validity } : { status: "restored", validity: restored.validity };
       }

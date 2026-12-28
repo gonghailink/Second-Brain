@@ -9,7 +9,7 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function validateBigFactoryPriceReference(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
+    if (!r || r.ok !== true || r.price !== null || r.sellable !== 0 || r.purchasable !== false)
       throw new Error("bad_big_factory_price_reference_response");
     if (r.reference_is_final_price !== false || r.verification_required_before_pricing !== true)
       throw new Error("bad_big_factory_price_reference_response");

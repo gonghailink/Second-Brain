@@ -41,6 +41,7 @@ export function planCashflowSurvival(...rest: unknown[]) {
     candidate_shares: { ...fuel.candidate_shares },
     shares_are_candidate_not_final: true,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }
@@ -94,6 +95,7 @@ export function evaluateCashflowSurvival(input: {
     candidate_shares: { ...planRevenueFuel().candidate_shares },
     shares_are_candidate_not_final: true,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }

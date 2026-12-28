@@ -316,6 +316,7 @@ export function planBigFactoryPriceReference() {
     region_basis: "billing_country" as const,
     ip_alone_sufficient: false,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   });
 }
@@ -347,9 +348,9 @@ export function validateBigFactoryPriceReferencePlan<T>(input: T): T {
     "comparable_stack_band_usd_monthly", "our_anchor_band_usd_monthly",
     "our_advanced_anchor_band_usd_monthly", "competitive_rule",
     "reference_is_final_price", "verification_required_before_pricing",
-    "region_basis", "ip_alone_sufficient", "price", "purchasable"])) bad();
+    "region_basis", "ip_alone_sufficient", "price", "sellable", "purchasable"])) bad();
   if (r.ok !== true || r.state !== "price_pending" || r.currency !== "USD") bad();
-  if (r.price !== null || r.purchasable !== false) bad();
+  if (r.price !== null || r.sellable !== 0 || r.purchasable !== false) bad();
   if (r.reference_is_final_price !== false ||
       r.verification_required_before_pricing !== true ||
       r.ip_alone_sufficient !== false) bad();
@@ -425,6 +426,7 @@ export function evaluateAgainstBigFactory(input: { candidate_usd_monthly: number
       : "above_comparable_stack_not_competitive",
     verification_required_before_pricing: true,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }

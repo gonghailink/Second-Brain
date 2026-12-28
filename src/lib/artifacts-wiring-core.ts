@@ -32,14 +32,14 @@ export function planArtifactsWiring(input: {
   opsUsedToday: unknown;
 }) {
   const repo = repoNameForUser(input.userId);
-  if (!repo) return { ok: false as const, reason: "invalid_user_id", price: null };
+  if (!repo) return { ok: false as const, reason: "invalid_user_id", price: null, sellable: 0 as const, purchasable: false };
   const operation = typeof input.operation === "string" ? input.operation : "";
   if (!OPERATIONS.has(operation)) {
-    return { ok: false as const, reason: "invalid_operation", price: null };
+    return { ok: false as const, reason: "invalid_operation", price: null, sellable: 0 as const, purchasable: false };
   }
   const used = input.opsUsedToday;
   if (typeof used !== "number" || !Number.isInteger(used) || used < 0) {
-    return { ok: false as const, reason: "invalid_ops_used", price: null };
+    return { ok: false as const, reason: "invalid_ops_used", price: null, sellable: 0 as const, purchasable: false };
   }
   const overBudget = used + 1 > ARTIFACTS_FREE_OPS_PER_DAY;
   return {
@@ -63,6 +63,7 @@ export function planArtifactsWiring(input: {
     real_repo_created: false,
     awaiting_helmsman_nod: true,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }
@@ -72,29 +73,29 @@ export function planArtifactsWiring(input: {
 // planning; price stays null, nothing is created.
 export function validateArtifactsWiringInput(input: unknown) {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    return { ok: false as const, reason: "not_plain_object", price: null };
+    return { ok: false as const, reason: "not_plain_object", price: null, sellable: 0 as const, purchasable: false };
   }
   const proto = Object.getPrototypeOf(input);
   if (proto !== Object.prototype && proto !== null) {
-    return { ok: false as const, reason: "not_plain_object", price: null };
+    return { ok: false as const, reason: "not_plain_object", price: null, sellable: 0 as const, purchasable: false };
   }
   const keys = Object.keys(input).sort();
   const expected = ["operation", "opsUsedToday", "userId"];
   if (keys.length !== expected.length || keys.some((k, i) => k !== expected[i])) {
-    return { ok: false as const, reason: "exact_keys_required", price: null };
+    return { ok: false as const, reason: "exact_keys_required", price: null, sellable: 0 as const, purchasable: false };
   }
   const rec = input as Record<string, unknown>;
   if (!repoNameForUser(rec.userId)) {
-    return { ok: false as const, reason: "invalid_user_id", price: null };
+    return { ok: false as const, reason: "invalid_user_id", price: null, sellable: 0 as const, purchasable: false };
   }
   if (typeof rec.operation !== "string" || !OPERATIONS.has(rec.operation)) {
-    return { ok: false as const, reason: "invalid_operation", price: null };
+    return { ok: false as const, reason: "invalid_operation", price: null, sellable: 0 as const, purchasable: false };
   }
   const used = rec.opsUsedToday;
   if (typeof used !== "number" || !Number.isInteger(used) || used < 0) {
-    return { ok: false as const, reason: "invalid_ops_used", price: null };
+    return { ok: false as const, reason: "invalid_ops_used", price: null, sellable: 0 as const, purchasable: false };
   }
-  return { ok: true as const, price: null };
+  return { ok: true as const, price: null, sellable: 0 as const, purchasable: false };
 }
 
 const TOKEN_TTL_MIN_SECONDS = 60;
@@ -106,13 +107,13 @@ export function planRepoToken(input: {
   ttlSeconds: unknown;
 }) {
   const repo = repoNameForUser(input.userId);
-  if (!repo) return { ok: false as const, reason: "invalid_user_id", price: null };
+  if (!repo) return { ok: false as const, reason: "invalid_user_id", price: null, sellable: 0 as const, purchasable: false };
   if (input.scope !== "read" && input.scope !== "write") {
-    return { ok: false as const, reason: "invalid_scope", price: null };
+    return { ok: false as const, reason: "invalid_scope", price: null, sellable: 0 as const, purchasable: false };
   }
   const ttl = input.ttlSeconds;
   if (typeof ttl !== "number" || !Number.isFinite(ttl) || ttl <= 0) {
-    return { ok: false as const, reason: "invalid_ttl", price: null };
+    return { ok: false as const, reason: "invalid_ttl", price: null, sellable: 0 as const, purchasable: false };
   }
   return {
     ok: true as const,
@@ -132,12 +133,14 @@ export function planRepoToken(input: {
     real_token_minted: false,
     awaiting_helmsman_nod: true,
     price: null,
+    sellable: 0 as const,
+    purchasable: false,
   };
 }
 
 export function planColdBackup(input: { userId: unknown }) {
   const repo = repoNameForUser(input.userId);
-  if (!repo) return { ok: false as const, reason: "invalid_user_id", price: null };
+  if (!repo) return { ok: false as const, reason: "invalid_user_id", price: null, sellable: 0 as const, purchasable: false };
   return {
     ok: true as const,
     // Cold store is R2 only, production-grade: encrypted packages,
@@ -153,5 +156,7 @@ export function planColdBackup(input: { userId: unknown }) {
     real_backup_written: false,
     awaiting_helmsman_nod: true,
     price: null,
+    sellable: 0 as const,
+    purchasable: false,
   };
 }

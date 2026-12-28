@@ -29,6 +29,28 @@ import {
   type ConfigKey,
 } from "../config";
 
+
+/** Brain188: the DELETE key face was a bare decodeURIComponent (a malformed
+ * % escape threw the whole route) plus `key in DEFAULTS`, whose prototype
+ * walk reads "constructor"/"toString" as known settings and hands them to
+ * resetOverride; the 404 echoed the key unbounded. Only an own DEFAULTS key
+ * of bounded clean shape is a setting; anything else is unknown, un-echoed
+ * beyond a bounded clean prefix. */
+export function parseConfigDeleteKey(pathname: string): string | null {
+  const raw = pathname.slice("/config/".length);
+  if (!raw || raw.length > 256 || raw.includes("/")) return null;
+  let key: string;
+  try { key = decodeURIComponent(raw); } catch { return null; }
+  if (!key || key.length > 128) return null;
+  for (let i = 0; i < key.length; i++) {
+    const c = key.charCodeAt(i);
+    if (c < 0x21 || c === 0x7f) return null;
+    if (c >= 0xd800 && c <= 0xdbff) { const n = key.charCodeAt(i + 1); if (!(n >= 0xdc00 && n <= 0xdfff)) return null; i++; }
+    else if (c >= 0xdc00 && c <= 0xdfff) return null;
+  }
+  return Object.prototype.hasOwnProperty.call(DEFAULTS, key) ? key : null;
+}
+
 export async function handleConfigRoutes(
   request: Request,
   url: URL,
@@ -152,9 +174,9 @@ export async function handleConfigRoutes(
     const auth = await requireAdmin(request, env);
     if (auth instanceof Response) return auth;
 
-    const key = decodeURIComponent(url.pathname.slice("/config/".length));
-    if (!(key in DEFAULTS)) {
-      return json({ ok: false, error: `${key} is not a known setting` }, 404);
+    const key = parseConfigDeleteKey(url.pathname);
+    if (key === null) {
+      return json({ ok: false, error: "not a known setting" }, 404);
     }
 
     // Firewall (registry: registry-write brake): same bucket and

@@ -4,7 +4,6 @@ import { getReadableEntry, assertCanEditContent, type EntryAccessRow } from "../
 import { auditEvent, auditEvents, type AuditEventInput, type ChangeContext } from "../lib/audit";
 import { withTaskDone, withoutTask } from "./loops";
 import { hasStaleAsOf, withoutStaleAsOf } from "./stale";
-import { parseTags } from "../insight/candidates";
 import { parseExplicitWhen } from "../when/input";
 import { resolveConfig } from "../config";
 import { withStatus, getStatus } from "./status";
@@ -16,7 +15,7 @@ import { OWED_TO_ME_TAG } from "../commitments/direction";
 import { standingTouched, type StandingCacheConfig } from "../standing/cache";
 import { buildOutcomeUpdate, isLedgerDecision, outcomeNoteText, type DecisionOutcomeResult } from "../decisions/outcome";
 import { auditValidity, retractionHook, RETRACTED_SOURCE_TAG, type ValidityHook } from "./validity";
-import { isHeld } from "../quarantine/tags";
+import { isHeld, parseStoredTags } from "../quarantine/tags";
 
 export type ResolveAction = "done" | "not_a_task" | "snooze" | "clear_date" | "still_true" | "received" | "stop_standing";
 export type ActionResult = { ok: true; id: string; action: ResolveAction; when_at?: number; content?: string; held?: boolean } | { ok: false; error: string; status: number };
@@ -56,7 +55,12 @@ export async function resolveEntryAction(
       if (!row) return { ok: false, error: `No memory found with ID: ${id}`, status: 404 };
       const denied = assertCanEditContent(identity, row);
       if (denied) return { ok: false, error: denied.message, status: 403 };
-      const tags: string[] = JSON.parse(row.tags ?? "[]");
+      // Brain141: bare cast threw on a corrupt column and a string-form
+      // column impersonated the tag array (includes matched substrings,
+      // filter then threw). Unverifiable tags refuse outright -- rewriting
+      // from a guessed empty set would overwrite unread held markers.
+      const tags = parseStoredTags(row.tags as string | null);
+      if (tags === null) return { ok: false, error: "Entry tags are unreadable", status: 400 };
       // Keep clears both review markers: out of date, and built on a retracted memory (T-0089.2.4).
       if (!hasStaleAsOf(tags) && !tags.includes(RETRACTED_SOURCE_TAG)) return { ok: false, error: "Entry is not flagged as out of date", status: 400 };
       const now = Date.now();
@@ -97,7 +101,11 @@ export async function resolveEntryAction(
     if (!row) return { ok: false, error: `No memory found with ID: ${id}`, status: 404 };
     const denied = assertCanEditContent(identity, row);
     if (denied) return { ok: false, error: denied.message, status: 403 };
-    const tags = parseTags(row.tags as string);
+    // Brain141: the old shared parser read a corrupt column as empty --
+    // not held, no markers -- so done/received rewrote from a guessed
+    // empty set and held content echoed in the received reply.
+    const tags = parseStoredTags(row.tags as string | null);
+    if (tags === null) return { ok: false, error: "Entry tags are unreadable", status: 400 };
     // C13: a decision without a task tag is a review, not a commitment — Done would silently
     // close it with no outcome recorded. Checked every retry: a concurrent edit could add or
     // remove either tag between attempts.
@@ -232,7 +240,8 @@ export async function resolveDecisionOutcome(
     if (!row) return { ok: false, error: `No entry found with ID: ${id}`, status: 404 };
     const denied = assertCanEditContent(identity, row);
     if (denied) return { ok: false, error: denied.message, status: 403 };
-    const tags = parseTags(row.tags as string);
+    const tags = parseStoredTags(row.tags as string | null);
+    if (tags === null) return { ok: false, error: "Entry tags are unreadable", status: 400 };
     if (!isLedgerDecision(tags)) return { ok: false, error: `${id} is not a logged decision.`, status: 400 };
 
     const priorWhen = { when_at: row.when_at ?? null, when_kind: row.when_kind ?? null, when_label: row.when_label ?? null, when_source: row.when_source ?? null };
@@ -297,7 +306,10 @@ export async function applyInsightResolution(
   // of the bulk form's old bare-id UPDATE committing a decision the row no longer accounts for.
   const rows: { id: string; tags: string[]; vectorIds: string[]; updateAt: number }[] = [];
   for (const row of found) {
-    const tags: string[] = JSON.parse(row.tags ?? "[]");
+    // Brain141: bare cast threw the whole batch on one corrupt row; a
+    // string-form column passed the insight check by substring.
+    const tags = parseStoredTags(row.tags as string | null);
+    if (tags === null) continue;
     if (!tags.includes("auto-insight") || getStatus(tags) === "deprecated") continue;
     // vector_ids pinned too (round 6): a dismiss clears them and deletes exactly the ids it read.
     const casColumns = { tags: row.tags ?? "[]", workspace_id: row.workspace_id, vector_ids: row.vector_ids ?? null };
@@ -324,7 +336,7 @@ export async function applyInsightResolution(
       // versioning: snapshot
       statements.push(env.DB.prepare(`UPDATE entries AS e SET tags = ${tagsIdx}, vector_ids = ${vecIdx} WHERE e.id = ${p.add(row.id)} AND ${buildCasGuard(p, casColumns)}`).bind(...p.values()));
     }
-    rows.push({ id: row.id as string, tags, vectorIds: JSON.parse(row.vector_ids ?? "[]"), updateAt: statements.length - 1 });
+    rows.push({ id: row.id as string, tags, vectorIds: parseStoredTags(row.vector_ids as string | null) ?? [], updateAt: statements.length - 1 });
   }
   const resolved: string[] = [];
   const auditRows: AuditEventInput[] = [];

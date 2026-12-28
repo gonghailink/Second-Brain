@@ -11,6 +11,23 @@
 import { lightupGlow } from "./membership-lightup-moment-core";
 import { BACKDROP_COLUMN_IDS, BACKDROP_TARGET_ID } from "./cockpit-body-backdrop-core";
 
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
 export type BodyLightupDensity = "basic" | "luxury";
 export type BodyLightupKind = "switch_on" | "tier_upgrade";
 
@@ -18,18 +35,24 @@ export function planCockpitBodyLightup(opts: {
   density?: BodyLightupDensity; kind?: BodyLightupKind;
   motion?: boolean; reducedMotion?: boolean;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = ownSnapshot(opts,
+    new Set(["density", "kind", "motion", "reducedMotion"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_body_lightup_input", price: null };
+  const density = snap.fields.get("density") ?? "luxury";
   if (density !== "basic" && density !== "luxury")
     return { ok: false as const, reason: "unknown_density", price: null };
-  const kind = opts.kind ?? "switch_on";
+  const kind = snap.fields.get("kind") ?? "switch_on";
   if (kind !== "switch_on" && kind !== "tier_upgrade")
     return { ok: false as const, reason: "unknown_kind", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
+  const motionIn = snap.fields.get("motion");
+  if (motionIn !== undefined && typeof motionIn !== "boolean")
     return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
+  const reducedIn = snap.fields.get("reducedMotion");
+  if (reducedIn !== undefined && typeof reducedIn !== "boolean")
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
   const glow = lightupGlow(kind);
-  const motionEnabled = opts.motion !== false && opts.reducedMotion !== true;
+  const motionEnabled = motionIn !== false && reducedIn !== true;
   const rings = density === "luxury" ? glow.rings : Math.max(2, glow.rings - 1);
   return {
     ok: true as const, density, kind,
@@ -140,7 +163,17 @@ export function validateBodyLightupClaim(input: unknown): BodyLightupVerdict {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input, ALLOWED_KEYS);
+  const rec: Record<string, unknown> = Object.create(null);
+  if (!snap.ok) {
+    for (const k of Reflect.ownKeys(input as object)) {
+      if (typeof k !== "string" || !ALLOWED_KEYS.has(k))
+        defects.push(`bad-key:${String(k)}`);
+    }
+    for (const k of ALLOWED_KEYS) defects.push(`missing:${k}`);
+    return done();
+  }
+  for (const [k, v] of snap.fields) rec[k] = v;
   const seen = new Set<string>();
   for (const k of Object.keys(rec)) {
     const folded = foldKey(k);
@@ -217,7 +250,9 @@ function hexToRgb(hex: string): [number, number, number] {
  *  空串 (fail-closed). */
 export function bodyLightupField(claim: unknown): string {
   if (!validateBodyLightupClaim(claim).ok) return "";
-  const c = claim as BodyLightupClaim;
+  const snap = ownSnapshot(claim, ALLOWED_KEYS);
+  if (!snap.ok) return "";
+  const c = Object.fromEntries(snap.fields) as unknown as BodyLightupClaim;
   if (!c.enabled || c.stars === 0 || c.intensity === 0) return "";
   const [r, g, b] = hexToRgb(c.hue);
   let seed = 0x9e3779b9;
@@ -245,30 +280,24 @@ export function planCockpitBodyLightupStrict(opts: {
 } = {}) {
   const fail = (reason: string) =>
     ({ ok: false as const, reason, facade_ready: false as const, price: null });
-  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
-    return fail("opts-not-object");
-  }
   const allowed = new Set([
     "stars", "glowRadiusPx", "intensity", "twinkleHz", "hue", "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
-    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
-  }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const snap = ownSnapshot(opts, allowed);
+  if (!snap.ok) return fail("invalid_body_lightup_input");
+  const get = (k: string) => snap.fields.get(k);
+  const reducedIn = get("reducedMotion");
+  if (reducedIn !== undefined && typeof reducedIn !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: BodyLightupClaim = {
     ...currentBodyLightupClaim(),
-    ...(opts.stars !== undefined ? { stars: opts.stars } : {}),
-    ...(opts.glowRadiusPx !== undefined ? { glow_radius_px: opts.glowRadiusPx } : {}),
-    ...(opts.intensity !== undefined ? { intensity: opts.intensity } : {}),
-    ...(opts.twinkleHz !== undefined ? { twinkle_hz: opts.twinkleHz } : {}),
-    ...(opts.hue !== undefined ? { hue: opts.hue } : {}),
-    ...(opts.reducedMotion ? { twinkle_hz: 0 } : {}),
+    ...(get("stars") !== undefined ? { stars: get("stars") as number } : {}),
+    ...(get("glowRadiusPx") !== undefined ? { glow_radius_px: get("glowRadiusPx") as number } : {}),
+    ...(get("intensity") !== undefined ? { intensity: get("intensity") as number } : {}),
+    ...(get("twinkleHz") !== undefined ? { twinkle_hz: get("twinkleHz") as number } : {}),
+    ...(get("hue") !== undefined ? { hue: get("hue") as string } : {}),
+    ...(reducedIn ? { twinkle_hz: 0 } : {}),
   };
   const verdict = validateBodyLightupClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);

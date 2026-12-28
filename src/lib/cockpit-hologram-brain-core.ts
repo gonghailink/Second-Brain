@@ -38,17 +38,57 @@ export interface BrainNode {
 }
 export interface BrainEdge { from: string; to: string; strength: number; pulse_speed: number }
 
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+function cleanSeed(v: unknown): string | null {
+  if (v === undefined) return "nexus-hologram-brain";
+  if (typeof v !== "string" || v.length > 128) return null;
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    if (c === 0xfffd || c < 0x20 || c === 0x7f) return null;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = v.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return null;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return null;
+  }
+  return v || "nexus-hologram-brain";
+}
+
 export function planCockpitHologramBrain(opts: {
   density?: BrainDensity; motion?: boolean; reducedMotion?: boolean; seed?: string;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = ownSnapshot(opts,
+    new Set(["density", "motion", "reducedMotion", "seed"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_hologram_brain_input", price: null };
+  const density = snap.fields.get("density") ?? "luxury";
   if (density !== "basic" && density !== "luxury")
     return { ok: false as const, reason: "unknown_density", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
+  const motion = snap.fields.get("motion");
+  if (motion !== undefined && typeof motion !== "boolean")
     return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
+  const reducedMotion = snap.fields.get("reducedMotion");
+  if (reducedMotion !== undefined && typeof reducedMotion !== "boolean")
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
-  const rand = rng(opts.seed || "nexus-hologram-brain");
+  const seed = cleanSeed(snap.fields.get("seed"));
+  if (seed === null)
+    return { ok: false as const, reason: "invalid_seed", price: null };
+  const rand = rng(seed);
   const nodes: BrainNode[] = [{
     id: "brain", label_zh: "大脑", label_en: "Brain", kind: "brain",
     x: 0.5, y: 0.5, r: 16, tint: "#22d3ee", pulse: 1, phase: 0,
@@ -85,7 +125,7 @@ export function planCockpitHologramBrain(opts: {
       phase: rand() * Math.PI * 2,
     };
   });
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+  const motionEnabled = (motion ?? true) && !(reducedMotion ?? false);
   return {
     ok: true as const, density,
     center: { x: 0.5, y: 0.5 },

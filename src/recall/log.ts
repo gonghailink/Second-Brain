@@ -21,6 +21,30 @@ import type { Env } from "../env";
 import type { Config } from "../config";
 import { resolveConfig } from "../config";
 import { RECALL_LOG_FOLLOW_WINDOW_MS, RECALL_LOG_PER_DAY, RECALL_LOG_PURGE_BATCH, RECALL_LOG_RETENTION_DAYS, RECEIPT_TIME_BUCKET_MS } from "../constants";
+import { hasLoneSurrogate } from "../text/chunk";
+
+/**
+ * Brain179: returned_ids/followed_ids were bare unbounded JSON.parse casts.
+ * A planted/legacy row could carry an oversized blob parsed on every follow
+ * check, and non-string/oversized followed entries were cast to string[] and
+ * rewritten verbatim on every mark — self-perpetuating. Producer shape only:
+ * bounded blob, bounded count, clean bounded ids; unverifiable reads absent
+ * (returned: no mark; followed: empty, so the next mark rewrites it clean).
+ */
+export function parseStoredRecallIds(raw: unknown): string[] | null {
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > 65536) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (!Array.isArray(parsed) || parsed.length > 1024) return null;
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const id of parsed) {
+    if (typeof id !== "string" || id.length === 0 || id.length > 128
+      || hasLoneSurrogate(id) || id.includes("\uFFFD") || /[\u0000-\u001f\u007f]/.test(id)) return null;
+    if (!seen.has(id)) { seen.add(id); out.push(id); }
+  }
+  return out;
+}
 
 export type RecallLogChannel = "mcp" | "rest";
 
@@ -122,16 +146,9 @@ export async function maybeMarkFollowedMany(env: Env, workspaceId: string, entry
     const resolvedCfg = cfg ?? await resolveConfig(env);
     if (resolvedCfg.RECALL_LOG !== "on") return;
 
-    let returned: unknown;
-    let followed: unknown;
-    try {
-      returned = JSON.parse(row.returned_ids);
-      followed = JSON.parse(row.followed_ids);
-    } catch {
-      return;
-    }
-    if (!Array.isArray(returned)) return;
-    const followedList = Array.isArray(followed) ? followed as string[] : [];
+    const returned = parseStoredRecallIds(row.returned_ids);
+    if (!returned) return;
+    const followedList = parseStoredRecallIds(row.followed_ids) ?? [];
     const newlyFollowed = entryIds.filter(id => returned.includes(id) && !followedList.includes(id));
     if (!newlyFollowed.length) return;
 

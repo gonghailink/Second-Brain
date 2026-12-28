@@ -59,6 +59,20 @@ const ALLOWED_KEYS = new Set([
 
 const STAR_ID_RE = /^[a-z][a-z0-9_-]{0,63}$/;
 
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys named bad. Read once, no flip.
+function ownFields(input: object): { fields: Map<string, unknown>; bad: string[] } {
+  const fields = new Map<string, unknown>(); const bad: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { bad.push("bad-key:symbol"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) { bad.push(`bad-key:${k}`); continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, bad };
+}
+
 function isFiniteNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
@@ -83,23 +97,25 @@ export function validateStarTouchClaim(input: unknown): StarTouchVerdict {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const { fields, bad } = ownFields(input);
+  defects.push(...bad);
+  const rec = Object.fromEntries(fields) as Record<string, unknown>;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of fields.keys()) {
     const folded = foldKey(k);
     if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!fields.has(k)) defects.push(`missing:${k}`);
   }
   for (const k of ["enabled", "label_visible"]) {
-    if (k in rec && typeof rec[k] !== "boolean") {
+    if (fields.has(k) && typeof rec[k] !== "boolean") {
       defects.push(`${k}-not-boolean`);
     }
   }
-  if ("star_count" in rec &&
+  if (fields.has("star_count") &&
       (!isFiniteNumber(rec.star_count) ||
         !Number.isInteger(rec.star_count) ||
         rec.star_count < STAR_TOUCH_LIMITS.star_count_min ||
@@ -115,15 +131,15 @@ export function validateStarTouchClaim(input: unknown): StarTouchVerdict {
       STAR_TOUCH_LIMITS.pulse_hz_max],
   ];
   for (const [k, lo, hi] of ranged) {
-    if (k in rec && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
+    if (fields.has(k) && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
       defects.push(`${k}-out-of-range`);
     }
   }
-  if ("tint" in rec &&
+  if (fields.has("tint") &&
       !(STAR_TOUCH_TINTS as readonly string[]).includes(rec.tint as string)) {
     defects.push("tint-not-allowed");
   }
-  if ("selected_star_id" in rec) {
+  if (fields.has("selected_star_id")) {
     const id = rec.selected_star_id;
     if (id !== null &&
         (typeof id !== "string" || !STAR_ID_RE.test(id))) {
@@ -136,13 +152,13 @@ export function validateStarTouchClaim(input: unknown): StarTouchVerdict {
       defects.push("selected-while-disabled");
     }
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (fields.has("facade_ready") && rec.facade_ready !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (fields.has("accepted") && rec.accepted !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (fields.has("price") && rec.price !== null) {
     defects.push("price-claimed");
   }
   return done();
@@ -170,7 +186,7 @@ export function currentStarTouchClaim(): StarTouchClaim {
  *  非法/禁用/无星返回空串 (fail-closed, 不假装可点). */
 export function starTouchCss(claim: unknown): string {
   if (!validateStarTouchClaim(claim).ok) return "";
-  const c = claim as StarTouchClaim;
+  const c = Object.fromEntries(ownFields(claim as object).fields) as unknown as StarTouchClaim;
   if (!c.enabled || c.star_count === 0) return "";
   const d = c.hit_radius_px * 2;
   return `width:${d}px;height:${d}px;border-radius:50%;` +
@@ -184,7 +200,7 @@ export function resolveStarTouch(
   claim: unknown, dx: unknown, dy: unknown,
 ): boolean {
   if (!validateStarTouchClaim(claim).ok) return false;
-  const c = claim as StarTouchClaim;
+  const c = Object.fromEntries(ownFields(claim as object).fields) as unknown as StarTouchClaim;
   if (!c.enabled || c.star_count === 0) return false;
   if (!isFiniteNumber(dx) || !isFiniteNumber(dy)) return false;
   return Math.hypot(dx, dy) <= c.hit_radius_px;
@@ -204,28 +220,31 @@ export function planCockpitStarTouch(opts: {
   const allowed = new Set([
     "enabled", "hitRadiusPx", "tint", "selectedStarId", "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
+  const { fields, bad } = ownFields(opts);
+  if (bad.length) return fail("invalid_star_touch_input");
+  for (const k of fields.keys()) {
     if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
       return fail(`bad-key:${k}`);
     }
   }
-  if (opts.enabled !== undefined && typeof opts.enabled !== "boolean") {
+  const o = Object.fromEntries(fields) as typeof opts;
+  if (o.enabled !== undefined && typeof o.enabled !== "boolean") {
     return fail("enabled-must-be-boolean");
   }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  if (o.reducedMotion !== undefined &&
+      typeof o.reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: StarTouchClaim = {
     ...currentStarTouchClaim(),
-    ...(opts.enabled !== undefined ? { enabled: opts.enabled } : {}),
-    ...(opts.hitRadiusPx !== undefined
-      ? { hit_radius_px: opts.hitRadiusPx } : {}),
-    ...(opts.tint !== undefined ? { tint: opts.tint } : {}),
-    ...(opts.selectedStarId !== undefined
-      ? { selected_star_id: opts.selectedStarId } : {}),
+    ...(o.enabled !== undefined ? { enabled: o.enabled } : {}),
+    ...(o.hitRadiusPx !== undefined
+      ? { hit_radius_px: o.hitRadiusPx } : {}),
+    ...(o.tint !== undefined ? { tint: o.tint } : {}),
+    ...(o.selectedStarId !== undefined
+      ? { selected_star_id: o.selectedStarId } : {}),
   };
-  if (opts.reducedMotion === true) claim.pulse_hz = 0;
+  if (o.reducedMotion === true) claim.pulse_hz = 0;
   const verdict = validateStarTouchClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
   return {

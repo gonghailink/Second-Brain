@@ -19,6 +19,29 @@ describe("cockpit endpoint guard", () => {
     expect(judgeEndpoint("/api/nope").named).toContain("endpoint_unknown");
     expect(judgeEndpoint(42).ok).toBe(false);
   });
+  it("traversal tails, malformed shapes and echoes are gated", () => {
+    // Dynamic tail must not escape its registered prefix.
+    for (const p of ["/health/../api/ui", "/cockpit/api/call/%2e%2e/batch",
+      "/health//../api/ui", "/health/%2e/api", "/health/a%2fb",
+      "/health\\..\\api", "/health/a b", "/health/\ud800", "/health/%zz"])
+      expect(judgeEndpoint(p).ok, p).toBe(false);
+    // Clean dynamic tails and query/fragment still pass.
+    expect(judgeEndpoint("/entry/abc-123").ok).toBe(true);
+    expect(judgeEndpoint("/health?x=1").ok).toBe(true);
+    expect(judgeEndpoint("/health#frag").ok).toBe(true);
+    // Echoes bounded, no lone surrogate reflected, no raw object echo.
+    const long = judgeEndpoint("/nope/" + "x".repeat(5000));
+    expect(long.ok).toBe(false);
+    expect((long.named ?? "").length).toBeLessThan(200);
+    expect(judgeEndpoint({ toString() { throw new Error("boom"); } }).ok).toBe(false);
+    expect(judgeEndpoint("/\ud800").named).not.toContain("\ud800");
+    // Plan hands out copies: mutating them cannot poison the registry.
+    const p = planCockpitEndpointGuard();
+    p.allowed.push("/api/ui");
+    (p.banned as Record<string, string>)["/health"] = "/api/ui";
+    expect(judgeEndpoint("/api/ui").ok).toBe(false);
+    expect(judgeEndpoint("/health").ok).toBe(true);
+  });
   it("full audit: every client endpoint is registered, banned zero", () => {
     const dir = join(process.cwd(), "public/js");
     const found = new Set<string>();

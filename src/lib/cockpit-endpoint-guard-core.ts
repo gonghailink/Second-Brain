@@ -4,29 +4,68 @@
 // silently never mounted. Registry = every client endpoint
 // verified against a real server route; anything outside
 // is a wrong address, named, never silent. price=null.
-export const ALLOWED_ENDPOINTS: string[] = ['/append', '/brief', '/capture', '/chat', '/classify-pending', '/cockpit/admin/api/membership/flexible-pricing', '/cockpit/admin/api/membership/tier-config', '/cockpit/admin/api/membership/tier-switches', '/cockpit/api/batch', '/cockpit/api/call', '/cockpit/api/gw-ticket', '/config', '/connections', '/count', '/decisions', '/decisions/calibration', '/decisions/outcome', '/digest', '/due', '/due/clear', '/due/snooze', '/entry', '/entry/version', '/export', '/forget', '/graph', '/health', '/import', '/integrations', '/list', '/loops', '/loops/resolve', '/patterns', '/patterns/resolve', '/projects', '/prompt-capsules/core', '/push/subscribe', '/push/unsubscribe', '/push/vapid-public-key', '/recall', '/restore', '/resurface/dismiss', '/share', '/stale', '/stale/keep', '/standing', '/standing/stop', '/stats', '/stats/graph', '/stats/night', '/status', '/tags', '/team/activity', '/team/me', '/team/me/default-share', '/team/members', '/team/members/default-share', '/team/members/remove', '/team/members/suspend', '/team/members/token', '/team/profile', '/team/roster', '/team/workspaces', '/team/workspaces/rename', '/trash', '/undo', '/undo/group', '/unlink', '/update', '/vectorize-pending'];
+export const ALLOWED_ENDPOINTS: string[] = ['/append', '/brief', '/capture', '/chat', '/classify-pending', '/cockpit/admin/api/membership/flexible-pricing', '/cockpit/admin/api/membership/tier-config', '/cockpit/admin/api/membership/tier-switches', '/cockpit/api/batch', '/cockpit/api/call', '/cockpit/api/groups/messages', '/cockpit/api/gw-ticket', '/cockpit/api/membership/tasks', '/config', '/connections', '/count', '/decisions', '/decisions/calibration', '/decisions/outcome', '/digest', '/due', '/due/clear', '/due/snooze', '/entry', '/entry/version', '/export', '/forget', '/graph', '/health', '/import', '/integrations', '/list', '/loops', '/loops/resolve', '/patterns', '/patterns/resolve', '/projects', '/prompt-capsules/core', '/push/subscribe', '/push/unsubscribe', '/push/vapid-public-key', '/recall', '/restore', '/resurface/dismiss', '/share', '/stale', '/stale/keep', '/standing', '/standing/stop', '/stats', '/stats/graph', '/stats/night', '/status', '/tags', '/team/activity', '/team/me', '/team/me/default-share', '/team/members', '/team/members/default-share', '/team/members/remove', '/team/members/suspend', '/team/members/token', '/team/profile', '/team/roster', '/team/workspaces', '/team/workspaces/rename', '/trash', '/undo', '/undo/group', '/unlink', '/update', '/vectorize-pending'];
 export const BANNED_ENDPOINTS: Record<string, string> = {
   "/api/cockpit-ui": "/cockpit/api/call",
   "/api/ui": "/cockpit/api/call",
   "/cockpit-ui": "/cockpit/api/call",
 };
+function hasLoneSurrogate(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = s.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return true;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return true;
+  }
+  return false;
+}
+// Bounded, whole-character echo for diagnostics: never reflect an
+// unbounded or lone-surrogate string back into the cockpit face
+// (UTF-8 encoding would silently rewrite it to U+FFFD).
+function echoPath(path: string): string {
+  return [...path]
+    .filter((ch) => !(ch.length === 1 && ch.charCodeAt(0) >= 0xd800 && ch.charCodeAt(0) <= 0xdfff))
+    .slice(0, 128).join("");
+}
 export function judgeEndpoint(raw: unknown) {
-  if (typeof raw !== "string" || !raw.startsWith("/"))
-    return { ok: false, named: "endpoint_not_path:" + String(raw) };
-  const path = raw.split("?")[0].replace(/\/$/, "") || "/";
-  if (path in BANNED_ENDPOINTS)
-    return { ok: false, named: "endpoint_wrong:" + path, rewrite: BANNED_ENDPOINTS[path] };
+  if (typeof raw !== "string")
+    return { ok: false, named: "endpoint_not_path:" + typeof raw };
+  if (raw.length > 2048) return { ok: false, named: "endpoint_too_long" };
+  const path = raw.split(/[?#]/)[0].replace(/\/$/, "") || "/";
+  if (!path.startsWith("/"))
+    return { ok: false, named: "endpoint_not_path:" + echoPath(path) };
+  // Segment-clean gate: a dynamic tail must stay under its
+  // registered prefix. Dot segments (raw or %2e-encoded), empty
+  // segments, encoded separators, backslashes, controls/spaces
+  // and lone surrogates are traversal/mangling shapes, never ids.
+  if (/[\\\s\u0000-\u001f\u007f]/.test(path) || hasLoneSurrogate(path))
+    return { ok: false, named: "endpoint_malformed:" + echoPath(path) };
+  for (const seg of path.split("/").slice(1)) {
+    if (seg === "")
+      return { ok: false, named: "endpoint_malformed:" + echoPath(path) };
+    let decoded: string;
+    try { decoded = decodeURIComponent(seg); } catch {
+      return { ok: false, named: "endpoint_malformed:" + echoPath(path) };
+    }
+    if (decoded === "." || decoded === ".." || /[/\\]/.test(decoded))
+      return { ok: false, named: "endpoint_traversal:" + echoPath(path) };
+  }
+  if (Object.hasOwn(BANNED_ENDPOINTS, path))
+    return { ok: false, named: "endpoint_wrong:" + echoPath(path), rewrite: BANNED_ENDPOINTS[path] };
   if (ALLOWED_ENDPOINTS.includes(path)) return { ok: true, path };
   // Dynamic tails under a registered prefix (ids, keys).
   if (ALLOWED_ENDPOINTS.some((a) => path.startsWith(a + "/")))
     return { ok: true, path, dynamic_tail: true };
-  return { ok: false, named: "endpoint_unknown:" + path };
+  return { ok: false, named: "endpoint_unknown:" + echoPath(path) };
 }
 export function planCockpitEndpointGuard(input: { silent?: unknown } = {}) {
   if (input.silent === true) throw new Error("endpoint_guard_silent_forbidden");
   return {
-    allowed: ALLOWED_ENDPOINTS,
-    banned: BANNED_ENDPOINTS,
+    // Copies, never live registry references a caller can mutate.
+    allowed: [...ALLOWED_ENDPOINTS],
+    banned: { ...BANNED_ENDPOINTS },
     allowed_count: ALLOWED_ENDPOINTS.length,
     wrong_count: 0,
     silent: false,

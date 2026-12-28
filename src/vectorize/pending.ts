@@ -123,6 +123,45 @@ export function parseStoredPendingFailures(raw: string | null, now: number = Dat
   return out;
 }
 
+export interface QueuedPendingRow { id: string; len: number; source: string; created_at: number; demoted: number }
+
+/**
+ * Brain195: the nightly queue blob (SQL json_group_array of json_object)
+ * was a bare unbounded JSON.parse cast. A corrupt or non-array blob threw
+ * at results.sort and killed the whole night; a dirty row's string len
+ * made chunkBound NaN so budget planning silently chose everything, and a
+ * non-string id flowed into the chosen-id bind. Rebuild to producer shape
+ * (LIMIT VECTORIZE_PENDING_NIGHTLY_ROWS rows of {id, len, source,
+ * created_at, demoted}): bounded raw, at most that many rows, exact keys,
+ * bounded clean id/source, len a bounded non-negative integer (content is
+ * byte-capped, so chars cannot pass the cap), created_at a real past
+ * millisecond, demoted exactly 0 or 1, no duplicate ids. Anything else
+ * reads as an empty queue -- the night does nothing rather than embed on
+ * a guess, and the rows stay pending for the next pass.
+ */
+export function parseStoredPendingQueue(raw: string | null, now: number = Date.now()): QueuedPendingRow[] {
+  if (raw === null || typeof raw !== "string" || raw.length > 16_384) return [];
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return []; }
+  if (!Array.isArray(parsed) || parsed.length > VECTORIZE_PENDING_NIGHTLY_ROWS) return [];
+  const out: QueuedPendingRow[] = [];
+  const seen = new Set<string>();
+  for (const row of parsed) {
+    if (typeof row !== "object" || row === null || Array.isArray(row)) return [];
+    const keys = Object.keys(row);
+    if (keys.length !== 5 || !["id", "len", "source", "created_at", "demoted"].every(k => keys.includes(k))) return [];
+    const { id, len, source, created_at, demoted } = row as Record<string, unknown>;
+    if (typeof id !== "string" || id.length === 0 || id.length > 128 || hasLoneSurrogate(id) || /[\u0000-\u001f\u007f]/.test(id) || seen.has(id)) return [];
+    if (!Number.isSafeInteger(len) || (len as number) < 0 || (len as number) > VECTORIZE_PENDING_NIGHTLY_MAX_BYTES) return [];
+    if (typeof source !== "string" || source.length > 512 || hasLoneSurrogate(source)) return [];
+    if (!Number.isSafeInteger(created_at) || (created_at as number) <= 0 || (created_at as number) > now + 60_000) return [];
+    if (demoted !== 0 && demoted !== 1) return [];
+    seen.add(id);
+    out.push({ id, len: len as number, source, created_at: created_at as number, demoted });
+  }
+  return out;
+}
+
 async function readFailures(env: Env): Promise<FailureCounts> {
   return parseStoredPendingFailures(await env.OAUTH_KV.get(FAILURES_KV_KEY));
 }
@@ -152,9 +191,7 @@ export async function runNightlyVectorizePending(
                         ORDER BY demoted ASC, created_at ASC, id LIMIT ?) q) AS queue`,
     ).bind(cutoff, VECTORIZE_PENDING_NIGHTLY_MAX_BYTES, JSON.stringify(demoted), cutoff, VECTORIZE_PENDING_NIGHTLY_MAX_BYTES, VECTORIZE_PENDING_NIGHTLY_ROWS)
       .first<{ oversize: number; queue: string | null }>();
-    type Queued = { id: string; len: number; source: string; created_at: number; demoted: number };
-    let results: Queued[] = [];
-    try { results = JSON.parse(row?.queue ?? "[]") as Queued[]; } catch { results = []; }
+    const results = parseStoredPendingQueue(row?.queue ?? null);
     results.sort((x, y) => x.demoted - y.demoted || x.created_at - y.created_at || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
     return { oversize: row?.oversize ?? 0, results };
   };

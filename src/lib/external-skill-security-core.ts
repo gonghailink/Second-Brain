@@ -96,6 +96,56 @@ export function reviewExternalSkill(input: {
     verdict: "allowed", install_allowed: true, ...base };
 }
 
+// Brain226: both external-skill ledger faces (reviewed here, fusion
+// judged in the sibling core) JSON.parsed every stored payload
+// unbounded — up to 5000 rows per face read, so one polluted row
+// could nest thousands deep inside an unknown field and hand the
+// parser a depth bomb on every face load, and a "null" payload
+// crashed the loop outright (p.verdict on null). The producer
+// writes one flat verdict record. Bound the raw text and scan
+// bracket depth before parsing (brackets inside strings/escapes
+// do not count); anything else reads as a corrupt row, skipped
+// exactly like unparseable JSON, never faked into a verdict.
+export const EXTERNAL_SKILL_LEDGER_MAX_PAYLOAD_CHARS = 16_384;
+export const EXTERNAL_SKILL_LEDGER_MAX_DEPTH = 8;
+
+export function parseExternalSkillLedgerPayload(
+  payload: unknown,
+): Record<string, unknown> | null {
+  if (typeof payload !== "string" ||
+      payload.length > EXTERNAL_SKILL_LEDGER_MAX_PAYLOAD_CHARS) {
+    return null;
+  }
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (const ch of payload) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") {
+      depth += 1;
+      if (depth > EXTERNAL_SKILL_LEDGER_MAX_DEPTH) return null;
+    } else if (ch === "}" || ch === "]") {
+      depth -= 1;
+    }
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(payload);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return null;
+  }
+  return parsed as Record<string, unknown>;
+}
+
 type SecurityDb = {
   prepare(sql: string): {
     bind(...args: unknown[]): {
@@ -127,12 +177,8 @@ export async function planExternalSkillSecurityFace(
   const counts = { allowed: 0, rejected_blacklist: 0, held: 0 };
   const reviews: { source_url: string; verdict: string; created_at: number }[] = [];
   for (const row of rows) {
-    let p: Record<string, unknown>;
-    try {
-      p = JSON.parse(row.payload);
-    } catch {
-      continue; // corrupt ledger row skipped, never faked
-    }
+    const p = parseExternalSkillLedgerPayload(row.payload);
+    if (p === null) continue; // corrupt ledger row skipped, never faked
     const verdict = typeof p.verdict === "string" ? p.verdict : "";
     if (verdict === "allowed") counts.allowed += 1;
     else if (verdict === "rejected_blacklist") counts.rejected_blacklist += 1;

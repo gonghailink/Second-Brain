@@ -8,7 +8,10 @@
 // 账本 (external_skill_fusion_judged)，面从账本派生
 // 去重清单，只读本人（管理员可审计）。
 // price=null, purchasable=false.
-import { classifySkillSource } from "./external-skill-security-core";
+import {
+  classifySkillSource,
+  parseExternalSkillLedgerPayload,
+} from "./external-skill-security-core";
 
 export function normalizeSkillKey(value: unknown): string {
   if (typeof value !== "string") return "";
@@ -127,12 +130,10 @@ export async function loadSkillFusionLedger(
   const counts = { fused: 0, merged: 0, replaced: 0,
     duplicate_blocked: 0, held: 0, rejected: 0 };
   for (const row of rows) {
-    let p: Record<string, unknown>;
-    try {
-      p = JSON.parse(row.payload);
-    } catch {
-      continue; // corrupt ledger row skipped, never faked
-    }
+    // Brain226: bounded/depth-scanned parse shared with the
+    // security ledger face; corrupt rows skipped, never faked.
+    const p = parseExternalSkillLedgerPayload(row.payload);
+    if (p === null) continue;
     const verdict = typeof p.verdict === "string" ? p.verdict : "";
     const skillKey = normalizeSkillKey(p.skill_key);
     const capabilityKey = normalizeSkillKey(p.capability_key);

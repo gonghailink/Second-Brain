@@ -1,0 +1,21 @@
+{
+  "seat": "deeprhys",
+  "date": "2026-12-28",
+  "score": 33,
+  "dimensions": {
+    "context_coherence": 35,
+    "instruction_execution": 30,
+    "repeated_errors": 40,
+    "answer_quality": 25
+  },
+  "evidence": "自估非实测: LIUDI028 21:52才到致今日14:00档已过、22:07仓内尚无degrade文件本封补写; CMD032已销LIUDI029; 真数0/118未翻不报假绿",
+  "ts_bj": "2026-12-28T22:08:32+08:00",
+  "history": [
+    {
+      "date": "2026-12-28",
+      "score": 33,
+      "ts_bj": "2026-12-28T22:08:32+08:00",
+      "note": "首写, LIUDI028触发"
+    }
+  ]
+}

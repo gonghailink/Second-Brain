@@ -7,7 +7,8 @@
 // Source matters: a payment-verified country (written by the payment
 // layer when payment opens) outranks profile self-report, so a user
 // cannot self-report a cheaper region over a verified one. Profile
-// writes never overwrite a payment row. price stays null.
+// writes never overwrite a payment row. price stays null,
+// sellable=0, purchasable=false on every return shape.
 export const BILLING_COUNTRY_DDL =
   "CREATE TABLE IF NOT EXISTS membership_billing_country (user_id TEXT PRIMARY KEY, country TEXT NOT NULL CHECK (length(country) = 2), source TEXT NOT NULL CHECK (source IN ('profile','payment')), updated_at INTEGER NOT NULL)";
 
@@ -44,7 +45,7 @@ function validUserId(v: unknown): v is string {
 export async function getBillingCountry(
   db: BcDb,
   userId: string,
-): Promise<{ billing_country: string; source: BillingCountrySource } | null> {
+): Promise<{ billing_country: string; source: BillingCountrySource; price: null; sellable: 0; purchasable: false } | null> {
   if (!validUserId(userId)) return null;
   try {
     const row = await db
@@ -72,7 +73,7 @@ export async function getBillingCountry(
     const source = own("source");
     if (typeof country !== "string" || !/^[A-Z]{2}$/.test(country)) return null;
     if (source !== "profile" && source !== "payment") return null;
-    return { billing_country: country, source };
+    return { billing_country: country, source, price: null, sellable: 0, purchasable: false };
   } catch {
     return null;
   }
@@ -87,7 +88,7 @@ export async function setBillingCountry(
   country: unknown,
   source: BillingCountrySource = "profile",
   now: number = Date.now(),
-): Promise<{ billing_country: string; source: BillingCountrySource; applied: boolean }> {
+): Promise<{ billing_country: string; source: BillingCountrySource; applied: boolean; price: null; sellable: 0; purchasable: false }> {
   const normalized = normalizeBillingCountry(country);
   if (!normalized) throw new Error("bad_billing_country");
   if (source !== "profile" && source !== "payment") throw new Error("bad_billing_country_source");
@@ -113,10 +114,10 @@ export async function setBillingCountry(
     .run();
   const stored = await getBillingCountry(db, userId);
   if (stored && stored.billing_country === normalized && stored.source === source) {
-    return { billing_country: normalized, source, applied: true };
+    return { billing_country: normalized, source, applied: true, price: null, sellable: 0, purchasable: false };
   }
   if (stored) return { ...stored, applied: false };
-  return { billing_country: normalized, source, applied: false };
+  return { billing_country: normalized, source, applied: false, price: null, sellable: 0, purchasable: false };
 }
 
 /** Quote supply: stored field first (payment/profile), the legacy

@@ -73,7 +73,7 @@ describe("member billing country atomic face", () => {
   it("profile write never overwrites a payment-verified row, atomically", async () => {
     const db = fakeDb({ country: "US", source: "payment" });
     const r = await setBillingCountry(db as never, "u1", "ET", "profile");
-    expect(r).toEqual({ billing_country: "US", source: "payment", applied: false });
+    expect(r).toEqual({ billing_country: "US", source: "payment", applied: false, price: null, sellable: 0, purchasable: false });
     expect(db.rows.get("u1")).toMatchObject({ country: "US", source: "payment" });
     // The guard must live in the write SQL itself, not a prior read.
     expect(
@@ -83,7 +83,7 @@ describe("member billing country atomic face", () => {
     const db2 = fakeDb({ country: "ET", source: "profile" });
     await expect(
       setBillingCountry(db2 as never, "u1", "US", "payment"),
-    ).resolves.toEqual({ billing_country: "US", source: "payment", applied: true });
+    ).resolves.toEqual({ billing_country: "US", source: "payment", applied: true, price: null, sellable: 0, purchasable: false });
     await expect(
       setBillingCountry(db2 as never, "u1", "ET", "profile"),
     ).resolves.toMatchObject({ applied: false, billing_country: "US" });
@@ -96,7 +96,7 @@ describe("member billing country atomic face", () => {
     }
     const good = fakeDb({ country: "DE", source: "profile" });
     await expect(getBillingCountry(good as never, "u1")).resolves.toEqual({
-      billing_country: "DE", source: "profile",
+      billing_country: "DE", source: "profile", price: null, sellable: 0, purchasable: false,
     });
     await expect(resolveBillingCountry(good as never, "u1", "ß")).resolves.toBe("DE");
     const empty = fakeDb();
@@ -115,6 +115,6 @@ describe("member billing country atomic face", () => {
     ).rejects.toThrow("bad_billing_country_user");
     await expect(
       setBillingCountry(db as never, "u1", "us", "profile", Date.now()),
-    ).resolves.toEqual({ billing_country: "US", source: "profile", applied: true });
+    ).resolves.toEqual({ billing_country: "US", source: "profile", applied: true, price: null, sellable: 0, purchasable: false });
   });
 });

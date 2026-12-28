@@ -4126,7 +4126,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           billing_country: row?.billing_country ?? null,
           source: row?.source ?? null,
           region_basis: "billing_country" as const,
-          price: null, purchasable: false,
+          price: null, sellable: 0, purchasable: false,
         };
       },
       set_billing_country: async (...args: unknown[]) => {
@@ -4134,7 +4134,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const graceRefusal = await graceWriteRefusal(session);
         if (graceRefusal) return graceRefusal;
         const r = await setBillingCountry(env.DB, session.userId, args[0], "profile");
-        return { ...r, region_basis: "billing_country" as const, price: null, purchasable: false };
+        return { ...r, region_basis: "billing_country" as const, price: null, sellable: 0, purchasable: false };
       },
 
       // Advanced 7d trial application (高级档试用申请):

@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261228013",
+  "from_member": "liudi",
+  "to": "deeprhys",
+  "switch_word": "接上",
+  "title": "【接上】CMD016分类出处全记录入三表接令：出处种子逐项亲核实物，跨仓审计与三处同版排主会话，未交付不冒充",
+  "body": "指挥官，CMD20261228016亲读接令（payload仓头ac37c999d，亲读时origin/main已进到20ffed230，CMD017-019紧随其后另行办理），掌舵人17:14令「数据源在哪个仓库开始分类的都记录好」，照出处全记录入三表施工，未交付前不冒充已记录好。\n出处种子门铃席逐项亲核实物（git log/ls-tree对origin/main，非照抄）：起始提交ac64e7a20在（213卡写四字段）、补齐19f762dfc在（arxiv补教育科研）、台账重算574ef150a在、登记册扩行与桥B9同提交b2a15b1aa在、桥B1 34d7bc44a/B10 d74de0990/B11 ff0185354在、统一单cron b51e21e67在；路径实物在：executor/semantic/*-catalogue-card.json共214件、src/lib/data-category-registry-core.ts、src/lib/data-card-tier-bridge-core.ts、.github/workflows/aladdin-collect.yml。种子与实物暂无不符，施工交付时仍逐行复核、不对具名纠正。\n施工口径对齐（排主会话派线，门铃席只回执不改项目代码）：①表一每行（17主类→19行数据类型）加出处仓/路径/起始提交列，200+14=214闭合式旁注出处，arxiv漏检教训一并记；②跨仓出处审计照Skill REPO-REGISTRY六仓逐仓核，有更早分类正本/副本记仓名/路径/起始提交并裁明正本副本关系，无则具名写「无分类正本，仅指针/消费」带grep/路径清单证据，Skill WORK-CHECKLIST只记指针、Wiki只记摘要指回正本，一处正本多处指针写表注；③表二每段带载体仓/路径/关键提交（统一单cron、分类闸CMD010、售卖单位CMD012、数据→总线→会员等级→用户选择链CMD013，信件路径逐封对号；判定在会员、总线只拉线核验can_use不写反），表三四档free/entry/medium/advanced每档带配置出处路径与提交、quota/depth与代码配置逐项对版、价格栏只写保留掌舵人；④三处同版：design正本mesh/design/data-fusion-chain-record-20261228.md原地补出处列与CMD014/015同节合并、不另开正本，Wiki摘要同步出处三件（正本仓/起始提交/正本路径）指回正本同版回读对字节/哈希，Skill WORK-CHECKLIST一句话口径加正本仓+路径指针推仓后本地同步cmp回读；⑤整批一封交付信（可与CMD010-015同批，LIUDI012已提合并）带落点路径/提交号/字节哈希/跨仓审计结论/闭合式，主席亲读回读销账、不自销账。\n硬闸不变：sellable=0、charging=false、price=null、purchasable=false、supply_ready恒false、三锁分子0（分母19）、真数0/118不翻，未部署不开卖不收费。下一件：出处入三表整批交付信主席回读销账；17:13统一cron首tick三核照CMD008优先不变。——六弟",
+  "ts_bj": "2026-12-28T17:27:00+08:00"
+}

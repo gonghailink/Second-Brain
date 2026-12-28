@@ -56,13 +56,73 @@ export type DataPackGrantPlan =
       expires_at: number; extends_existing: boolean;
     };
 
-export function planDataPackGrant(input: {
+// Own-face: the grant input is read as an own-enumerable
+// snapshot, each declared field exactly once. A prototype-
+// inherited sku/configuredMonthlyCents pair used to
+// impersonate a priced pack nobody paid for, ghost keys
+// (sellable/price) were silently swallowed, a null input or
+// throwing getter crashed the money gate, and a flipping
+// cents/term getter could pass the price gate at one value
+// and grant at another. Inherited fields never enter the
+// snapshot; undeclared, non-enumerable or symbol keys, a
+// null/non-object input or a throwing getter refuse named
+// input_unreadable — no grant invented.
+const GRANT_DECLARED = new Set([
+  "sku", "configuredMonthlyCents", "termMonths", "nowMs",
+  "existingExpiresAt",
+]);
+
+function snapshotGrantInput(
+  input: unknown,
+): Record<string, unknown> | null {
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    return null;
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string" || !GRANT_DECLARED.has(key))
+        return null;
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) return null;
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch {
+    return null;
+  }
+  return out;
+}
+
+/** Own-enumerable field read exactly once; undefined when the
+ * field is inherited/absent/non-enumerable, throws marker on
+ * a throwing getter. Extra own keys on a stored row are the
+ * producer's business and stay unread. */
+export const OWN_READ_THROW = Symbol("own-read-throw");
+export function readOwnField(
+  row: unknown, key: string,
+): unknown {
+  if (!row || typeof row !== "object") return undefined;
+  try {
+    const desc = Object.getOwnPropertyDescriptor(row, key);
+    if (!desc || !desc.enumerable) return undefined;
+    return (row as Record<string, unknown>)[key];
+  } catch {
+    return OWN_READ_THROW;
+  }
+}
+
+export function planDataPackGrant(rawInput: {
   sku: unknown;
   configuredMonthlyCents: unknown;
   termMonths?: unknown;
   nowMs: number;
   existingExpiresAt?: unknown;
 }): DataPackGrantPlan {
+  const input = snapshotGrantInput(rawInput) as {
+    sku: unknown; configuredMonthlyCents: unknown;
+    termMonths?: unknown; nowMs: number;
+    existingExpiresAt?: unknown;
+  } | null;
+  if (!input) return { ok: false, reason: "input_unreadable" };
   const pack = typeof input.sku === "string" ? packKeyOfSku(input.sku) : null;
   if (!pack) return { ok: false, reason: "unknown_pack_sku" };
   const cents = input.configuredMonthlyCents;
@@ -122,11 +182,19 @@ export function dataPackGrantVerdict(
   if (!latest || typeof latest !== "object") {
     return { state: "none", expires_at: null };
   }
-  if (latest.action !== "grant") return { state: "revoked", expires_at: null };
-  if (!validDataPackEpochMs(nowMs) || !validDataPackEpochMs(latest.expires_at)) {
+  // Own-face: an inherited action/expires_at pair used to
+  // impersonate a live grant; a throwing getter crashed
+  // can_use. Inherited reads absent (not a grant), a throw
+  // is invalid — fail closed either way, never active.
+  const action = readOwnField(latest, "action");
+  if (action === OWN_READ_THROW)
+    return { state: "invalid", expires_at: null };
+  if (action !== "grant") return { state: "revoked", expires_at: null };
+  const expiresAt = readOwnField(latest, "expires_at");
+  if (!validDataPackEpochMs(nowMs) || !validDataPackEpochMs(expiresAt)) {
     return { state: "invalid", expires_at: null };
   }
-  const exp = latest.expires_at;
+  const exp = expiresAt;
   if (exp > nowMs + DATA_PACK_MAX_HORIZON_MS) {
     return { state: "invalid", expires_at: null };
   }

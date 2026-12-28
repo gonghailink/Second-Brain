@@ -15,7 +15,9 @@ import { hasLoneSurrogate } from "../text/chunk";
 import {
   dataPackFeature,
   dataPackGrantVerdict,
+  OWN_READ_THROW,
   packKeyOfSku,
+  readOwnField,
   validDataPackEpochMs,
 } from "./membership-data-pack-grant-core";
 
@@ -35,18 +37,39 @@ export function planDataPackReclaims(
 ): DataPackReclaimPlan[] {
   if (!Array.isArray(rows) || !validDataPackEpochMs(nowMs))
     return [];
-  const latest = new Map<string, Record<string, unknown>>();
-  for (const row of rows) {
-    if (!row || typeof row !== "object") continue;
-    const feature = row.feature;
+  // Own-face: rows are read own-enumerable, each field once.
+  // An inherited feature/action/expires_at row used to
+  // impersonate the latest expired grant and reclaim a pack
+  // nobody bought; a throwing getter crashed the sweep, and
+  // a flipping feature could file the row under one pack and
+  // reclaim another. Inherited fields read absent; a row
+  // whose verdict fields throw blocks its pack (never lets
+  // an older expired row reclaim past an unreadable newer
+  // one). Scan is capped — the caller reads one user's
+  // entitlement rows, producer-bounded.
+  const latest = new Map<string, Record<string, unknown> | null>();
+  for (const row of rows.slice(0, 10_000)) {
+    if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+    const feature = readOwnField(row, "feature");
     if (typeof feature !== "string" || !feature.startsWith("data_pack:"))
       continue;
     const pack = feature.slice("data_pack:".length);
     if (!packKeyOfSku("pack:" + pack)) continue;
-    latest.set(pack, row);
+    const action = readOwnField(row, "action");
+    const expiresAt = readOwnField(row, "expires_at");
+    const orderId = readOwnField(row, "order_id");
+    if (action === OWN_READ_THROW || expiresAt === OWN_READ_THROW ||
+        orderId === OWN_READ_THROW) {
+      latest.set(pack, null);
+      continue;
+    }
+    latest.set(pack, {
+      feature, action, expires_at: expiresAt, order_id: orderId,
+    });
   }
   const plans: DataPackReclaimPlan[] = [];
   for (const [pack, row] of latest) {
+    if (!row) continue;
     const v = dataPackGrantVerdict(row, nowMs);
     if (v.state !== "expired" || v.expires_at === null) continue;
     const expiresIso = new Date(v.expires_at).toISOString();
@@ -84,28 +107,36 @@ export function dataPackReclaimNotice(
   // crashed toISOString), a future expiry impersonating a
   // reclaim that never happened, or a garbage created_at is
   // not a producer notice — null, never an invented one.
-  if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
-      payload.source !== "data_pack_expired_reclaim" ||
-      payload.action !== "revoke" ||
-      typeof payload.pack !== "string" ||
-      !packKeyOfSku("pack:" + payload.pack) ||
-      !validDataPackEpochMs(payload.reclaimed_expires_at) ||
-      !validDataPackEpochMs(createdAt) ||
-      payload.reclaimed_expires_at > createdAt + 60_000 ||
-      payload.notification_id !==
-        `data-pack-reclaimed:${payload.pack}:${payload.reclaimed_expires_at}`)
+  if (!payload || typeof payload !== "object" || Array.isArray(payload))
     return null;
-  const pack = payload.pack;
-  const expiresIso = new Date(payload.reclaimed_expires_at).toISOString();
+  // Own-face: inherited producer fields impersonated a
+  // reclaim notice nobody wrote; read each field once, own
+  // only, a throwing getter is not a producer notice.
+  const source = readOwnField(payload, "source");
+  const action = readOwnField(payload, "action");
+  const packRaw = readOwnField(payload, "pack");
+  const reclaimed = readOwnField(payload, "reclaimed_expires_at");
+  const noticeId = readOwnField(payload, "notification_id");
+  if (source !== "data_pack_expired_reclaim" ||
+      action !== "revoke" ||
+      typeof packRaw !== "string" ||
+      !packKeyOfSku("pack:" + packRaw) ||
+      !validDataPackEpochMs(reclaimed) ||
+      !validDataPackEpochMs(createdAt) ||
+      reclaimed > createdAt + 60_000 ||
+      noticeId !== `data-pack-reclaimed:${packRaw}:${reclaimed}`)
+    return null;
+  const pack = packRaw;
+  const expiresIso = new Date(reclaimed).toISOString();
   return {
-    id: payload.notification_id,
+    id: noticeId,
     entry_id: null,
     actor_id: "system",
     event: "membership_data_pack_reclaimed",
     created_at: createdAt,
     pack,
     feature: dataPackFeature(pack),
-    expires_at: payload.reclaimed_expires_at,
+    expires_at: reclaimed,
     summary_zh: `数据包「${pack}」已到期回收（到期 ${expiresIso.slice(0, 10)}），续购可恢复`,
     price: null,
   };

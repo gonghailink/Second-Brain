@@ -6,7 +6,7 @@
 // 到期先降级, 不立刻删数据). Pure logic, no bindings, no real
 // upgrade / money movement. Facade is NOT finished:
 // facade_ready pinned strictly false — 未完成不冒充.
-// accepted=false, price=null, purchasable=false until
+// accepted=false, price=null, purchasable=false, sellable=0 until
 // Commander acceptance / James pricing.
 export const UPGRADE_SECTION_IDS = [
   "upgrade-overview", "upgrade-target", "upgrade-confirm", "upgrade-receipt",
@@ -68,11 +68,13 @@ export interface UpgradeEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface UpgradeEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -99,7 +101,7 @@ const ALLOWED_KEYS = new Set([
   "requires_james_nod", "downgrade_on_expiry",
   "data_retained_on_expiry", "delete_on_expiry", "auto_charge",
   "auto_upgrade", "columns", "facade_ready", "accepted",
-  "purchasable", "price",
+  "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "badge_count", "locked", "available",
@@ -156,6 +158,7 @@ export function validateUpgradeEntryClaim(
   const done = (): UpgradeEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -339,6 +342,9 @@ export function validateUpgradeEntryClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -383,6 +389,7 @@ export function currentUpgradeEntryClaim(): UpgradeEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -421,7 +428,7 @@ export function planCockpitUpgradeEntry(opts: {
   daysUntilExpiry?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, purchasable: false as const, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -464,6 +471,7 @@ export function planCockpitUpgradeEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? upgradeEntrySummary(claim)
       : "升级入口静止（减少动态）",

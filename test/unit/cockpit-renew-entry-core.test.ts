@@ -16,7 +16,7 @@ describe("cockpit renew entry core", () => {
   it("当前声明合法, 布局只排可用节, 摘要明标暂无与未开通", () => {
     const c = currentRenewEntryClaim();
     expect(validateRenewEntryClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(renewEntryLayout(c)).toEqual([
       ["renew-overview", "renew-cycle"],

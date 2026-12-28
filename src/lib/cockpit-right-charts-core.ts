@@ -31,6 +31,7 @@ export interface RightChartsClaim {
 export interface RightChartsVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -55,6 +56,50 @@ const ALLOWED_KEYS = new Set([
   "show_upgrade_hint", "facade_ready", "accepted", "price",
 ]);
 
+// Own-face snapshot: only own enumerable data descriptors
+// count, read once. Inherited fields read absent (never
+// impersonate a declared charts claim), accessors are never
+// invoked, and hidden/symbol/ghost keys reject by name.
+type OwnSnap = {
+  fields: Map<string, unknown>;
+  defects: string[];
+};
+function ownSnapshot(
+  input: unknown, allowed: ReadonlySet<string>,
+  exactCase = true,
+): OwnSnap | null {
+  if (typeof input !== "object" || input === null ||
+      Array.isArray(input)) return null;
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  const seen = new Set<string>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") {
+      defects.push("symbol-key");
+      continue;
+    }
+    const f = foldKey(k);
+    if (seen.has(f)) defects.push(`duplicate-key:${k}`);
+    seen.add(f);
+    const canonical = exactCase ? k === f
+      : k.toLowerCase() === f;
+    if (!canonical || !allowed.has(k)) {
+      defects.push(`unknown-key:${k}`);
+    }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable) {
+      defects.push(`hidden-key:${k}`);
+      continue;
+    }
+    if (!("value" in d)) {
+      defects.push(`accessor-key:${k}`);
+      continue;
+    }
+    if (allowed.has(k) && canonical) fields.set(k, d.value);
+  }
+  return { fields, defects };
+}
+
 function isIntIn(v: unknown, lo: number, hi: number): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
 }
@@ -70,32 +115,35 @@ function isFiniteIn(v: unknown, lo: number, hi: number): v is number {
  *  example_data=false, none 必须两数同 0; width 280..520,
  *  gap 0..32; facade_ready/accepted 恒严格 false, price 恒
  *  null. Fail-closed, 不抛错. */
-export function validateRightChartsClaim(input: unknown): RightChartsVerdict {
+function validateWithFields(input: unknown): {
+  verdict: RightChartsVerdict;
+  fields: Map<string, unknown>;
+} {
   const defects: string[] = [];
-  const done = (): RightChartsVerdict => ({
-    ok: defects.length === 0,
-    facade_ready: false,
-    defects,
+  const done = (fields: Map<string, unknown>) => ({
+    verdict: {
+      ok: defects.length === 0,
+      facade_ready: false as const,
+      sellable: 0 as const,
+      defects,
+    },
+    fields,
   });
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+  const snap = ownSnapshot(input, ALLOWED_KEYS);
+  if (!snap) {
     defects.push("not-object");
-    return done();
+    return done(new Map());
   }
-  const proto = Object.getPrototypeOf(input);
+  const proto = Object.getPrototypeOf(input as object);
   if (proto !== Object.prototype && proto !== null) {
     defects.push("not-plain-object");
-    return done();
+    return done(new Map());
   }
-  const obj = input as Record<string, unknown>;
-  const seen = new Set<string>();
-  for (const k of Object.keys(obj)) {
-    const f = foldKey(k);
-    if (seen.has(f)) defects.push(`duplicate-key:${k}`);
-    seen.add(f);
-    if (k !== f || !ALLOWED_KEYS.has(k)) defects.push(`unknown-key:${k}`);
-  }
+  defects.push(...snap.defects);
+  const obj: Record<string, unknown> =
+    Object.fromEntries(snap.fields);
   for (const k of ALLOWED_KEYS) {
-    if (!Object.prototype.hasOwnProperty.call(obj, k)) {
+    if (!snap.fields.has(k)) {
       defects.push(`missing-key:${k}`);
     }
   }
@@ -141,7 +189,13 @@ export function validateRightChartsClaim(input: unknown): RightChartsVerdict {
   if (obj.facade_ready !== false) defects.push("facade-ready-not-false");
   if (obj.accepted !== false) defects.push("accepted-not-false");
   if (obj.price !== null) defects.push("price-not-null");
-  return done();
+  return done(snap.fields);
+}
+
+export function validateRightChartsClaim(
+  input: unknown,
+): RightChartsVerdict {
+  return validateWithFields(input).verdict;
 }
 
 /** 当前声明: 对齐 2026-12-24 设计稿右栏 2 真实/4 锁定,
@@ -172,16 +226,25 @@ export interface RightChartCell {
   show_upgrade_hint: boolean;
 }
 
-/** 六格排布: 前 real 格开放, 其余锁定; 非法/disabled 返空. */
-export function rightChartsCells(claim: unknown): RightChartCell[] {
-  if (!validateRightChartsClaim(claim).ok) return [];
-  const c = claim as RightChartsClaim;
-  if (!c.enabled) return [];
+function cellsFromFields(
+  fields: Map<string, unknown>,
+): RightChartCell[] {
+  if (fields.get("enabled") !== true) return [];
+  const real = fields.get("real_charts") as number;
+  const hint = fields.get("show_upgrade_hint") === true;
   return Array.from({ length: RIGHT_CHARTS_TOTAL }, (_, i) => ({
     index: i,
-    locked: i >= c.real_charts,
-    show_upgrade_hint: i >= c.real_charts && c.show_upgrade_hint,
+    locked: i >= real,
+    show_upgrade_hint: i >= real && hint,
   }));
+}
+
+/** 六格排布: 前 real 格开放, 其余锁定; 非法/disabled 返空.
+ *  只吃校验同一快照, 不回读原对象 (无 TOCTOU). */
+export function rightChartsCells(claim: unknown): RightChartCell[] {
+  const { verdict, fields } = validateWithFields(claim);
+  if (!verdict.ok) return [];
+  return cellsFromFields(fields);
 }
 
 const PLAN_KEYS = new Set(["reducedMotion"]);
@@ -189,20 +252,29 @@ const PLAN_KEYS = new Set(["reducedMotion"]);
 export function planCockpitRightCharts(
   claim: unknown,
   opts: unknown,
-): { ok: boolean; reason?: string; cells: RightChartCell[] } {
-  const v = validateRightChartsClaim(claim);
-  if (!v.ok) return { ok: false, reason: v.defects[0], cells: [] };
-  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
-    return { ok: false, reason: "opts-not-object", cells: [] };
+): { ok: boolean; reason?: string; sellable: 0;
+  cells: RightChartCell[] } {
+  const { verdict: v, fields } = validateWithFields(claim);
+  if (!v.ok) {
+    return { ok: false, reason: v.defects[0],
+      sellable: 0, cells: [] };
   }
-  for (const k of Object.keys(opts as Record<string, unknown>)) {
-    if (!PLAN_KEYS.has(k)) {
-      return { ok: false, reason: `unknown-opts-key:${k}`, cells: [] };
-    }
+  const snap = ownSnapshot(opts, PLAN_KEYS, false);
+  if (!snap) {
+    return { ok: false, reason: "opts-not-object",
+      sellable: 0, cells: [] };
   }
-  const o = opts as Record<string, unknown>;
-  if ("reducedMotion" in o && typeof o.reducedMotion !== "boolean") {
-    return { ok: false, reason: "reduced-motion-not-boolean", cells: [] };
+  if (snap.defects.length > 0) {
+    const d = snap.defects[0];
+    const reason = d.startsWith("unknown-key:")
+      ? `unknown-opts-key:${d.slice("unknown-key:".length)}`
+      : d;
+    return { ok: false, reason, sellable: 0, cells: [] };
   }
-  return { ok: true, cells: rightChartsCells(claim) };
+  if (snap.fields.has("reducedMotion") &&
+      typeof snap.fields.get("reducedMotion") !== "boolean") {
+    return { ok: false, reason: "reduced-motion-not-boolean",
+      sellable: 0, cells: [] };
+  }
+  return { ok: true, sellable: 0, cells: cellsFromFields(fields) };
 }

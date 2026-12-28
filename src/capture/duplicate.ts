@@ -11,7 +11,7 @@ import {
   VECTORIZE_WORKSPACE_FILTER_UNSUPPORTED_KV_KEY,
 } from "../constants";
 import { chatComplete, embed } from "../lib/ai";
-import { sliceWholeRange } from "../text/chunk";
+import { hasLoneSurrogate, sliceWholeRange } from "../text/chunk";
 import { excludeHeld } from "../quarantine/tags";
 import { nearestParents } from "../vectorize/parents";
 import { queryVectorizeScoped, singleWorkspaceFilter } from "../vectorize/scope";
@@ -31,6 +31,86 @@ export type MergeAction =
   | { action: "keep_both" }
   | { action: "replace"; target_id: string }
   | { action: "merge"; target_id: string; merged_content: string };
+
+// Brain137: the model verdicts below were bare JSON.parse reads —
+// merged_content had no bound at all (the prompt's 400-char cap was
+// unenforced, so a runaway reply rewrote the target entry with an
+// unbounded body), reason rode through unbounded and lone-surrogate
+// bearing into the audit/response (UTF-8 encode rewrites it to U+FFFD),
+// and a truthy contradicts ("false" the string) flagged a contradiction
+// the model had denied. Rebuild both verdicts by producer shape: exact
+// action/boolean, ids only from the offered list, merged body bounded
+// and whole-char, reason bounded or dropped. Anything off-shape falls
+// back to the safe verdict (keep_both / no contradiction), never a
+// rewrite on a verdict we could not read.
+const MERGED_CONTENT_MAX_CHARS = 400;
+const CONTRADICTION_REASON_MAX_CHARS = 200;
+
+function parseVerdictObject(text: string): Record<string, unknown> | null {
+  if (typeof text !== "string" || text.length > 64 * 1024) return null;
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) return null;
+  try {
+    const parsed: unknown = JSON.parse(match[0]);
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : null;
+  } catch { return null; }
+}
+
+function offeredId(value: unknown, offeredIds: readonly string[]): string | null {
+  return typeof value === "string" && offeredIds.includes(value) ? value : null;
+}
+
+function verdictReason(value: unknown): string | undefined {
+  return typeof value === "string" && value.length <= CONTRADICTION_REASON_MAX_CHARS && !hasLoneSurrogate(value)
+    ? value
+    : undefined;
+}
+
+export function parseMergeVerdict(
+  text: string,
+  offeredIds: readonly string[],
+): { contradiction: ContradictionResult; mergeAction: MergeAction } {
+  const keepBoth = { contradiction: { detected: false }, mergeAction: { action: "keep_both" } as MergeAction };
+  const parsed = parseVerdictObject(text);
+  if (!parsed) return keepBoth;
+  if (parsed.action === "contradiction") {
+    const validId = offeredId(parsed.conflicting_id, offeredIds);
+    if (!validId) return keepBoth;
+    return {
+      contradiction: { detected: true, conflicting_id: validId, reason: verdictReason(parsed.reason) },
+      mergeAction: { action: "keep_both" },
+    };
+  }
+  if (parsed.action === "replace") {
+    const validId = offeredId(parsed.target_id, offeredIds);
+    return validId
+      ? { contradiction: { detected: false }, mergeAction: { action: "replace", target_id: validId } }
+      : keepBoth;
+  }
+  if (parsed.action === "merge") {
+    const validId = offeredId(parsed.target_id, offeredIds);
+    const body = typeof parsed.merged_content === "string" ? parsed.merged_content.trim() : "";
+    if (!validId || !body || body.length > MERGED_CONTENT_MAX_CHARS || hasLoneSurrogate(body)) return keepBoth;
+    return {
+      contradiction: { detected: false },
+      mergeAction: { action: "merge", target_id: validId, merged_content: body },
+    };
+  }
+  return keepBoth;
+}
+
+export function parseContradictionVerdict(
+  text: string,
+  offeredIds: readonly string[],
+): ContradictionResult {
+  const parsed = parseVerdictObject(text);
+  if (!parsed || parsed.contradicts !== true) return { detected: false };
+  const validId = offeredId(parsed.conflicting_id, offeredIds);
+  if (!validId) return { detected: false };
+  return { detected: true, conflicting_id: validId, reason: verdictReason(parsed.reason) };
+}
 
 export function getDuplicateCheckSample(content: string): string {
   if (content.length <= 1500) return content;
@@ -223,28 +303,9 @@ Respond with JSON only. No text outside the JSON.
               messages: [{ role: "user", content: prompt }],
               maxTokens: SMART_MERGE_MAX_TOKENS,
             });
-            const jsonMatch = text.match(/\{[\s\S]*\}/);
-            if (jsonMatch) {
-              const parsed = JSON.parse(jsonMatch[0]);
-              const action = parsed.action as string;
-
-              if (action === "contradiction" && parsed.conflicting_id) {
-                const validId = offeredIds.find(id => id === parsed.conflicting_id);
-                if (validId) contradiction = { detected: true, conflicting_id: validId, reason: parsed.reason };
-              } else if (action === "replace" && parsed.target_id) {
-                const validId = offeredIds.find(id => id === parsed.target_id);
-                mergeAction = validId ? { action: "replace", target_id: validId } : { action: "keep_both" };
-              } else if (action === "merge" && parsed.target_id && parsed.merged_content?.trim()) {
-                const validId = offeredIds.find(id => id === parsed.target_id);
-                mergeAction = validId
-                  ? { action: "merge", target_id: validId, merged_content: parsed.merged_content.trim() }
-                  : { action: "keep_both" };
-              } else {
-                mergeAction = { action: "keep_both" };
-              }
-            } else {
-              mergeAction = { action: "keep_both" };
-            }
+            const verdict = parseMergeVerdict(text, offeredIds);
+            contradiction = verdict.contradiction;
+            mergeAction = verdict.mergeAction;
           } catch {
             mergeAction = { action: "keep_both" };
           }
@@ -268,14 +329,7 @@ Respond with JSON only. No text outside the JSON object.
               messages: [{ role: "user", content: prompt }],
               maxTokens: CONTRADICTION_MAX_TOKENS,
             });
-            const jsonMatch = text.match(/\{[\s\S]*\}/);
-            if (jsonMatch) {
-              const parsed = JSON.parse(jsonMatch[0]);
-              if (parsed.contradicts && parsed.conflicting_id) {
-                const validId = offeredIds.find(id => id === parsed.conflicting_id);
-                if (validId) contradiction = { detected: true, conflicting_id: validId, reason: parsed.reason };
-              }
-            }
+            contradiction = parseContradictionVerdict(text, offeredIds);
           } catch {
             // non-fatal
           }

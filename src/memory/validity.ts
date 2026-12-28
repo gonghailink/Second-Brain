@@ -20,6 +20,7 @@ import { buildStandingCache, standingTouched } from "../standing/cache";
 // This used to hand-roll its own quarantine:-prefix LIKE check instead of the shared exact-match
 // notHeldSqlFor (the aliased form: this query joins two tag-bearing tables).
 import { notHeldSqlFor, storedTagsMayInclude } from "../quarantine/tags";
+import { hasLoneSurrogate } from "../text/chunk";
 
 /**
  * A stated start of "unknown": a fact told only with its end ("I lived in Boston until 2020"),
@@ -570,6 +571,40 @@ export type UpdateValidityResult =
 const PROPAGATE_LIMIT = 10;
 
 /**
+ * Brain193: replaced_json was a bare unbounded JSON.parse cast — a corrupt
+ * blob threw mid-update, and a non-string id / non-integer start could
+ * impersonate a replaced row (the id is bound into propagation UPDATEs and
+ * named in refusals; the start decides blocking). Producer shape only
+ * (json_group_array of json_object id/from, LIMIT PROPAGATE_LIMIT): bounded
+ * blob, at most PROPAGATE_LIMIT plain objects with exactly id/from, clean
+ * bounded id, non-negative safe-integer start, no duplicate ids.
+ * Unverifiable reads absent (null); the caller refuses to move a start it
+ * cannot propagate truthfully, and never guesses a replaced row.
+ */
+export function parseReplacedRows(raw: unknown): { id: string; from: number }[] | null {
+  if (raw === null || raw === undefined) return [];
+  if (typeof raw !== "string" || raw.length > 16384) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (!Array.isArray(parsed) || parsed.length > PROPAGATE_LIMIT) return null;
+  const rows: { id: string; from: number }[] = [];
+  const seen = new Set<string>();
+  for (const item of parsed) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+    const keys = Object.keys(item);
+    if (keys.length !== 2 || !keys.includes("id") || !keys.includes("from")) return null;
+    const { id, from } = item as { id: unknown; from: unknown };
+    if (typeof id !== "string" || id.length === 0 || id.length > 128
+      || hasLoneSurrogate(id) || id.includes("\uFFFD") || /[\u0000-\u001f\u007f]/.test(id)) return null;
+    if (typeof from !== "number" || !Number.isSafeInteger(from) || from < 0) return null;
+    if (seen.has(id)) return null;
+    seen.add(id);
+    rows.push({ id, from });
+  }
+  return rows;
+}
+
+/**
  * update(valid_from / valid_until) without new content: one read, one batch. The row compare-and-sets
  * the window it was read with and its workspace; the caller has already authorized it (the same scoped
  * read and author lock as a content edit). When the start moves, every row this one closed at its old
@@ -607,8 +642,12 @@ export async function updateEntryValidity(
   const changed = { from: validFrom !== row.valid_from, until: validUntil !== row.valid_until };
   if (!changed.from && !changed.until) return { status: "no_change" };
 
-  const replaced = (JSON.parse(row.replaced_json ?? "[]") as { id: string; from: number }[]).filter(r => r && r.id);
-  const moving = effectiveFrom !== oldStart ? replaced : [];
+  const replaced = parseReplacedRows(row.replaced_json);
+  // Brain193: a start move propagates to replaced rows; unverifiable
+  // replaced rows mean that propagation cannot be truthful, so nothing
+  // is written. An until-only change never reads them and proceeds.
+  if (effectiveFrom !== oldStart && replaced === null) return { status: "conflict" };
+  const moving = effectiveFrom !== oldStart && replaced ? replaced : [];
   const blocking = moving.find(r => effectiveFrom <= r.from);
   if (blocking) {
     return {

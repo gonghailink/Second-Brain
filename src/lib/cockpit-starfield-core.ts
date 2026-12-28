@@ -34,6 +34,9 @@ export interface Star {
   parallax: number; alpha: number; twinkle: number; phase: number; tint: string;
 }
 export function generateStars(seed: string, count: number): Star[] {
+  // Bounded: a non-finite/huge count must not loop forever.
+  if (typeof seed !== "string" || !Number.isSafeInteger(count) || count < 0 || count > 10000)
+    return [];
   const rand = rng(seed);
   const stars: Star[] = [];
   for (let i = 0; i < count; i++) {
@@ -60,18 +63,61 @@ const NEBULA = [
   { x: 0.12, y: 0.85, radius: 0.38, color: "rgba(190,24,93,0.10)" },
 ] as const;
 
+// Own-face snapshot: only own enumerable data properties count as
+// declared settings. Inherited/hidden fields read absent (never
+// impersonate a declared density/motion/seed), accessors are never
+// invoked, ghost keys reject the whole input by name.
+const STARFIELD_KEYS = new Set(["density", "motion", "reducedMotion", "seed"]);
+function snapshotStarfieldOpts(opts: unknown):
+  | { ok: true; density?: unknown; motion?: unknown; reducedMotion?: unknown; seed?: unknown }
+  | { ok: false } {
+  if (opts === undefined) return { ok: true };
+  if (opts === null || typeof opts !== "object" || Array.isArray(opts)) return { ok: false };
+  const out: Record<string, unknown> = Object.create(null);
+  for (const key of Reflect.ownKeys(opts)) {
+    const desc = Object.getOwnPropertyDescriptor(opts, key);
+    if (!desc) continue;
+    if (typeof key !== "string" || !STARFIELD_KEYS.has(key))
+      return { ok: false };
+    if (!desc.enumerable) continue; // hidden declared field reads absent
+    if (!("value" in desc)) return { ok: false }; // accessor: never invoked
+    if (desc.value !== undefined) out[key] = desc.value;
+  }
+  return { ok: true, ...out };
+}
+function cleanSeed(seed: unknown): string | null {
+  if (seed === undefined) return "nexus-cockpit";
+  if (typeof seed !== "string" || seed.length === 0 || seed.length > 128) return null;
+  for (let i = 0; i < seed.length; i++) {
+    const c = seed.charCodeAt(i);
+    if (c < 0x20 || c === 0x7f || c === 0xfffd) return null;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = seed.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return null;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return null;
+  }
+  return seed;
+}
+
 export function planCockpitStarfield(opts: {
   density?: StarDensity; motion?: boolean; reducedMotion?: boolean; seed?: string;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = snapshotStarfieldOpts(opts);
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_starfield_input", price: null };
+  const density = snap.density ?? "luxury";
   if (density !== "basic" && density !== "luxury")
     return { ok: false as const, reason: "unknown_density", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
+  if (snap.motion !== undefined && typeof snap.motion !== "boolean")
     return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
+  if (snap.reducedMotion !== undefined && typeof snap.reducedMotion !== "boolean")
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
-  const stars = generateStars(opts.seed || "nexus-cockpit", DENSITY_COUNT[density]);
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+  const seed = cleanSeed(snap.seed);
+  if (seed === null)
+    return { ok: false as const, reason: "invalid_seed", price: null };
+  const stars = generateStars(seed, DENSITY_COUNT[density as StarDensity]);
+  const motionEnabled = (snap.motion ?? true) && !(snap.reducedMotion ?? false);
   return {
     ok: true as const, density, stars, star_count: stars.length,
     layers: 3, nebula: NEBULA.map(n => ({ ...n })),

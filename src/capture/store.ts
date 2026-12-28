@@ -19,7 +19,7 @@ import { buildCasGuard, changesOf, Params, pruneStatement, snapshotStatement, ty
 import { INDEXABLE_SQL } from "./lifecycle";
 import { scoreWrite, type QuarantineChannel } from "../quarantine/score";
 import { heldTagsFor, holdDecision, holdStatements, type HeldInfo } from "../quarantine/hold";
-import { isHeld, withEditedCanonical } from "../quarantine/tags";
+import { isHeld, parseStoredTags, withEditedCanonical } from "../quarantine/tags";
 import { countMcpWritesInWindow } from "../quarantine/burst";
 import { getStatus } from "../memory/status";
 import { isCapsuleTag } from "../tags/system";
@@ -48,6 +48,26 @@ async function touchStandingIfNeeded(
   if (!priorTags.includes(STANDING_TAG) && !nextTags.includes(STANDING_TAG)) return;
   if (ctx) standingTouched(env, ctx, config as StandingCacheConfig, [workspaceId], known);
   else await buildStandingCache(env, config as StandingCacheConfig, workspaceId, known ?? []);
+}
+
+/**
+ * Brain blueprint body130: the update/append stored face. Both writers read
+ * the row's tags/vector_ids with bare JSON.parse casts — a corrupt column
+ * threw the whole edit away, a string-form tags column iterated as
+ * characters so held/canonical protection read as absent (the edit then
+ * overwrote the Worker-owned tags and re-embedded possibly-held content),
+ * and a string-form vector_ids column iterated as single characters into
+ * stale-vector cleanup. Producer-shape rebuild via parseStoredTags;
+ * unverifiable tags refuse the write (nothing committed) rather than rule
+ * on a row whose protections cannot be read, and unverifiable vector ids
+ * delete nothing.
+ */
+export function storedRowFace(tagsRaw: unknown, vectorIdsRaw?: unknown): {
+  tags: string[]; vectorIds: string[]; tagsUnverifiable: boolean;
+} {
+  const tags = parseStoredTags(tagsRaw as string | null | undefined);
+  const vectorIds = parseStoredTags(vectorIdsRaw as string | null | undefined);
+  return { tags: tags ?? [], vectorIds: vectorIds ?? [], tagsUnverifiable: tags === null };
 }
 
 /** Re-embedding must stamp vectors from the row being edited, not the caller's default write target. */
@@ -383,8 +403,15 @@ export async function updateEntryContent(
     const readTags: string = row.tags ?? "[]";
     const source = row.source as string;
     const embedCtx = embedContextForRow(row, writeCtx);
-    const oldVectorIds: string[] = JSON.parse(row.vector_ids ?? "[]");
-    const existingTags: string[] = JSON.parse(readTags);
+    const rowFace = storedRowFace(row.tags, row.vector_ids);
+    if (rowFace.tagsUnverifiable) {
+      // Body130: protections unreadable — commit nothing, discard any
+      // upload an earlier attempt made, and answer conflict.
+      await recoverFromLostAttempt();
+      return { status: "conflict" };
+    }
+    const oldVectorIds = rowFace.vectorIds;
+    const existingTags = rowFace.tags;
     last = { row, vectorIds: oldVectorIds, embedCtx };
 
     // A caller-supplied verdict is applied after the strip, not before: tagsAfterWrite
@@ -756,9 +783,16 @@ export async function appendToEntry(
 
     const readContent: string = row.content;
     const readTags: string = row.tags ?? "[]";
-    const rowTags: string[] = JSON.parse(readTags);
+    const rowFace = storedRowFace(row.tags, row.vector_ids);
+    if (rowFace.tagsUnverifiable) {
+      // Body130: same refusal as update — never append over protections
+      // that cannot be read; retire any chunk an earlier attempt indexed.
+      await retireChunk();
+      throw new WriteConflictError();
+    }
+    const rowTags = rowFace.tags;
     const source: string = row.source;
-    const existingVectorIds: string[] = JSON.parse(row.vector_ids ?? "[]");
+    const existingVectorIds = rowFace.vectorIds;
     // The appended chunk's vector must live in the ROW's workspace, not the caller's default target.
     const embedCtx = embedContextForRow(row, writeCtx);
     // Unlike a replacement this keeps any existing volatility verdict (see tagsAfterAppend); a caller-supplied one overrides it.

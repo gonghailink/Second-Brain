@@ -13,6 +13,27 @@
 // payment / deployment stay 掌舵人 reserved), cost never
 // exposed, future money never earned. Drift aligned=false.
 // price=null, nothing purchasable, not deployed.
+//
+// Own-face: each of the seven faces is an own-enumerable
+// snapshot of exactly the fields this verdict reads, each
+// read exactly once (renewal month rows, totals and derived
+// allocation likewise). They used to be read naked and
+// re-read (pending joined repeatedly, month rows revisited
+// across the deep verdict), so prototype-inherited
+// aligned/checks/pending/price impersonated a face nobody
+// produced, a flipping pending/month getter could pass one
+// check and fail another, a ghost own sellable key on a
+// face that never declares one was silently swallowed, a
+// throwing getter crashed the verdict unnamed, and
+// unbounded checks/pending arrays joined into memory.
+// Producer faces legitimately carry extra own fields
+// (headlines, tiers, terms): those are neither read nor
+// echoed. Inherited/hidden declared fields are absent; the
+// renewal face legitimately declares sellable=0 and it is
+// snapshotted and checked, every other face's own
+// enumerable sellable is a ghost and throws the named
+// error; inherited stray sellable is ignored and the
+// verdict still lands price=null.
 import { planPackageTotalAcceptance } from "./package-total-acceptance-core";
 import { planTermAcceptance } from "./term-acceptance-core";
 import { planRevenueFinalAcceptance } from "./revenue-final-acceptance-core";
@@ -25,23 +46,167 @@ function bad(): never {
   throw new Error("bad_package_close_input");
 }
 
-export function evaluatePackageClose(total: unknown, term: unknown, revFinal: unknown, alloc: unknown, generous: unknown, firstCome: unknown, renewal: unknown) {
-  const faces = [total, term, revFinal, alloc, generous, firstCome, renewal];
-  for (const f of faces) {
-    if (!f || typeof f !== "object") bad();
+const MAX_CHECKS = 1000;
+const MAX_MONTHS = 1000;
+const MAX_PENDING = 100;
+const MAX_PENDING_KEY = 128;
+const MAX_UNITS = 1e12;
+
+const hasLoneSurrogate = (s: string) => {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = s.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return true;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return true;
   }
-  const [a, b, c, d, e, g, h] = faces as Record<string, any>[];
-  if (!Array.isArray(a.checks) || !Array.isArray(b.checks) || !Array.isArray(e.checks) || !Array.isArray(g.checks)) bad();
-  if (!Array.isArray(a.pending) || !Array.isArray(c.pending) || !Array.isArray(h.pending)) bad();
-  if (!Array.isArray(h.months) || !h.totals || typeof h.totals !== "object") bad();
-  const alignedFace = (f: Record<string, any>) => f.aligned === true && f.checks.every((x: any) => x?.pass === true);
+  return false;
+};
+
+/** Own-enumerable declared-field snapshot, read once.
+ * Inherited/hidden declared fields are absent; extra own
+ * producer fields are not read; arrays, null and throwing
+ * getters throw. An own enumerable sellable throws unless
+ * the face legitimately declares it (renewal ledger). */
+function snapshotFace(input: unknown, fields: readonly string[], sellableDeclared = false): Record<string, any> {
+  if (!input || typeof input !== "object" || Array.isArray(input)) bad();
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    if (!sellableDeclared) {
+      const sellable = Object.getOwnPropertyDescriptor(input, "sellable");
+      if (sellable?.enumerable) bad();
+    }
+    for (const key of fields) {
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) continue;
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch (e) {
+    if (e instanceof Error && e.message === "bad_package_close_input")
+      throw e;
+    bad();
+  }
+  return out;
+}
+
+/** Dense own-index array snapshot, each element read once.
+ * Holes, ghost/symbol keys and over-cap arrays throw. */
+function snapshotArray(raw: unknown, cap: number): unknown[] {
+  if (!Array.isArray(raw) || raw.length > cap) bad();
+  const out: unknown[] = [];
+  try {
+    for (const key of Reflect.ownKeys(raw)) {
+      if (key === "length") continue;
+      if (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key)
+        || Number(key) >= raw.length) bad();
+      const desc = Object.getOwnPropertyDescriptor(raw, key);
+      if (!desc || !desc.enumerable) bad();
+    }
+    for (let i = 0; i < raw.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(raw, i)) bad();
+      out.push(raw[i]);
+    }
+  } catch (e) {
+    if (e instanceof Error && e.message === "bad_package_close_input")
+      throw e;
+    bad();
+  }
+  return out;
+}
+
+/** Check rows reduced to their own-enumerable pass flag,
+ * read once; inherited/hidden pass is absent, never a pass. */
+function snapshotChecks(raw: unknown): boolean[] {
+  return snapshotArray(raw, MAX_CHECKS).map((x) => {
+    if (!x || typeof x !== "object") return false;
+    try {
+      const desc = Object.getOwnPropertyDescriptor(x, "pass");
+      if (!desc || !desc.enumerable) return false;
+      return (x as Record<string, unknown>).pass === true;
+    } catch {
+      bad();
+    }
+  });
+}
+
+/** String check names (revenue-final face), producer shape
+ * only; anything else is unverifiable and reads empty. */
+function snapshotCheckNames(raw: unknown): string[] {
+  const items = snapshotArray(raw, MAX_CHECKS);
+  for (const x of items) {
+    if (typeof x !== "string" || x.length > MAX_PENDING_KEY
+      || hasLoneSurrogate(x)) return [];
+  }
+  return items as string[];
+}
+
+/** Pending keys, producer shape only: bounded strings with
+ * no lone surrogates. Anything else is unverifiable and
+ * reads as an empty list, so consistency fails closed and
+ * nothing unvalidated is echoed. */
+function snapshotPending(raw: unknown): string[] {
+  const items = snapshotArray(raw, MAX_PENDING);
+  for (const x of items) {
+    if (typeof x !== "string" || x.length > MAX_PENDING_KEY
+      || hasLoneSurrogate(x)) return [];
+  }
+  return items as string[];
+}
+
+const MONTH_FIELDS = ["month", "cum_cash_units",
+  "recognized_month_units", "cum_recognized_units",
+  "deferred_end_units", "cum_refunded_units"] as const;
+const TOTALS_FIELDS = ["churned_subscribers", "cash_units",
+  "recognized_units", "refunded_units", "deferred_end_units"] as const;
+const DERIVED_FIELDS = ["platform_net_units",
+  "deferred_reserved_units", "agent_channel_recognized_units",
+  "platform_from_agent_units", "agent_share_units",
+  "running_cost_units", "development_units",
+  "survival_reserve_units", "owner_living_units",
+  "recognized_units", "refunded_units", "cashout_units"] as const;
+
+export function evaluatePackageClose(total: unknown, term: unknown, revFinal: unknown, alloc: unknown, generous: unknown, firstCome: unknown, renewal: unknown) {
+  const a = snapshotFace(total, ["aligned", "checks", "pending",
+    "cost_exposed", "price", "purchasable"]);
+  const b = snapshotFace(term, ["aligned", "checks",
+    "price", "purchasable"]);
+  const c = snapshotFace(revFinal, ["checks", "pending",
+    "revenue_is_fuel_not_cashout", "shares_are_candidate_not_final",
+    "cost_exposed", "price", "purchasable"]);
+  const d = snapshotFace(alloc, ["allocatable",
+    "deferred_allocated", "refunded_allocated", "cashout_units",
+    "cost_exposed", "price", "purchasable"]);
+  const e = snapshotFace(generous, ["aligned", "checks",
+    "cost_exposed", "price", "purchasable"]);
+  const g = snapshotFace(firstCome, ["aligned", "checks",
+    "price", "purchasable"]);
+  const h = snapshotFace(renewal, ["accepted", "months", "totals",
+    "derived_allocation", "pending", "sellable", "transactions",
+    "cost_exposed", "price", "purchasable"], true);
+  const faces = [a, b, c, d, e, g, h];
+  const aChecks = snapshotChecks(a.checks);
+  const bChecks = snapshotChecks(b.checks);
+  const eChecks = snapshotChecks(e.checks);
+  const gChecks = snapshotChecks(g.checks);
+  const cCheckNames = snapshotCheckNames(c.checks);
+  const aPending = snapshotPending(a.pending);
+  const cPending = snapshotPending(c.pending);
+  const hPending = snapshotPending(h.pending);
+  const months = snapshotArray(h.months, MAX_MONTHS)
+    .map((row) => snapshotFace(row, MONTH_FIELDS));
+  const totals = snapshotFace(h.totals, TOTALS_FIELDS);
+  const derived = h.derived_allocation === undefined
+    ? undefined : snapshotFace(h.derived_allocation, DERIVED_FIELDS);
+  const alignedFace = (f: Record<string, any>, checks: boolean[]) =>
+    f.aligned === true && checks.every((pass) => pass);
   const checks = [
-    { key: "package_total_aligned", pass: alignedFace(a) },
-    { key: "term_acceptance_aligned", pass: alignedFace(b) },
-    { key: "revenue_final_face_honest", pass: Array.isArray(c.checks) && c.checks.includes("price_null_not_purchasable") && c.revenue_is_fuel_not_cashout === true && c.shares_are_candidate_not_final === true },
+    { key: "package_total_aligned", pass: alignedFace(a, aChecks) },
+    { key: "term_acceptance_aligned", pass: alignedFace(b, bChecks) },
+    { key: "revenue_final_face_honest", pass: cCheckNames.includes("price_null_not_purchasable") && c.revenue_is_fuel_not_cashout === true && c.shares_are_candidate_not_final === true },
     { key: "income_allocation_face_honest", pass: d.allocatable === "recognized_only" && d.deferred_allocated === false && d.refunded_allocated === false && d.cashout_units === 0 },
-    { key: "generous_decent_copy_aligned", pass: alignedFace(e) },
-    { key: "first_come_care_copy_aligned", pass: alignedFace(g) },
+    { key: "generous_decent_copy_aligned", pass: alignedFace(e, eChecks) },
+    { key: "first_come_care_copy_aligned", pass: alignedFace(g, gChecks) },
     { key: "revenue_renewal_ledger_monthly", pass: (() => {
       // Deep renewal verdict, not face-value: every one of the
       // 24 rows must satisfy cum_cash = cum_recognized +
@@ -53,8 +218,8 @@ export function evaluatePackageClose(total: unknown, term: unknown, revFinal: un
       // below month-12, and totals reconcile with the last row
       // and the derived allocation. A face claiming accepted
       // with drifted rows fails here.
-      const ms = h.months;
-      const num = (v: any) => typeof v === "number" && Number.isFinite(v);
+      const ms = months;
+      const num = (v: any) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= MAX_UNITS;
       if (h.accepted !== true || ms.length !== 24) return false;
       for (let i = 0; i < 24; i++) {
         const m = ms[i];
@@ -81,7 +246,7 @@ export function evaluatePackageClose(total: unknown, term: unknown, revFinal: un
       const renewers = (ms[12].cum_cash_units - ms[11].cum_cash_units) / 10;
       if (!Number.isInteger(Math.round(subs)) || Math.abs(subs - Math.round(subs)) > 1e-3) return false;
       if (Math.abs(renewers - Math.round(renewers)) > 1e-3) return false;
-      if (h.totals.churned_subscribers !== Math.round(subs) - Math.round(renewers)) return false;
+      if (totals.churned_subscribers !== Math.round(subs) - Math.round(renewers)) return false;
       // exact phase amounts, not just identity: recognised each
       // month is active subscribers x pay10/12 (cycle1 subs,
       // cycle2 renewers, dropping by refunders after the refund
@@ -123,7 +288,7 @@ export function evaluatePackageClose(total: unknown, term: unknown, revFinal: un
       // platform_net + agent_share = final recognised,
       // agent channel splits platform 60-70 / agent remainder,
       // deferred reserved stays 0 (future money never allocated)
-      const da = h.derived_allocation;
+      const da = derived;
       if (!da || typeof da !== "object") return false;
       const bucketKeys = ["platform_net_units", "deferred_reserved_units", "agent_channel_recognized_units", "platform_from_agent_units", "agent_share_units", "running_cost_units", "development_units", "survival_reserve_units", "owner_living_units"];
       if (!bucketKeys.every((k) => num(da[k]) && da[k] >= 0)) return false;
@@ -140,7 +305,7 @@ export function evaluatePackageClose(total: unknown, term: unknown, revFinal: un
         if (pct < 60 - 1e-6 || pct > 70 + 1e-6) return false;
       }
       if (da.deferred_reserved_units !== 0) return false;
-      const t = h.totals;
+      const t = totals;
       return ms[11].deferred_end_units === 0 && ms[23].deferred_end_units === 0
         && ms[12].cum_cash_units > ms[11].cum_cash_units
         && ms.slice(13).every((m: any) => m.cum_cash_units === ms[12].cum_cash_units)
@@ -150,11 +315,11 @@ export function evaluatePackageClose(total: unknown, term: unknown, revFinal: un
         && Math.abs(t.cash_units - (t.recognized_units + t.refunded_units + t.deferred_end_units)) < 1e-3
         && Math.abs(t.recognized_units - ms[23].cum_recognized_units) < 1e-3
         && Math.abs(t.refunded_units - ms[23].cum_refunded_units) < 1e-3
-        && Math.abs((h.derived_allocation?.recognized_units ?? NaN) - t.recognized_units) < 1e-3
-        && Math.abs((h.derived_allocation?.refunded_units ?? NaN) - t.refunded_units) < 1e-3
-        && h.derived_allocation?.cashout_units === 0 && h.sellable === 0 && h.transactions === 0;
+        && Math.abs((da.recognized_units ?? NaN) - t.recognized_units) < 1e-3
+        && Math.abs((da.refunded_units ?? NaN) - t.refunded_units) < 1e-3
+        && da.cashout_units === 0 && h.sellable === 0 && h.transactions === 0;
     })() },
-    { key: "pending_consistent_reserved", pass: a.pending.join() === "final_price,payment_opening,deployment" && c.pending.join() === a.pending.join() && h.pending.join() === a.pending.join() },
+    { key: "pending_consistent_reserved", pass: aPending.join() === "final_price,payment_opening,deployment" && cPending.join() === aPending.join() && hPending.join() === aPending.join() },
     { key: "price_null_cost_hidden", pass: faces.every((f: any) => f.price === null && f.purchasable === false) && [a, c, d, e, h].every((f) => f.cost_exposed === false) },
   ];
   return {
@@ -163,7 +328,7 @@ export function evaluatePackageClose(total: unknown, term: unknown, revFinal: un
     headline_zh: "套餐 · 收尾总核",
     aligned: checks.every((x) => x.pass),
     checks,
-    pending: [...a.pending],
+    pending: [...aPending],
     deployed: false,
     cost_exposed: false,
     price: null,

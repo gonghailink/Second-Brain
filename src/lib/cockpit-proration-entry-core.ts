@@ -8,7 +8,7 @@
 // 变更方向, 本核只管补差价入口面 (明细/确认/回执灰锁).
 // Pure logic, no bindings, no real proration / money movement.
 // Facade is NOT finished: facade_ready pinned strictly false.
-// accepted=false, price=null, purchasable=false until
+// accepted=false, price=null, purchasable=false, sellable=0 until
 // Commander acceptance / James pricing.
 export const PRORATION_ENTRY_SECTION_IDS = [
   "proration-overview", "proration-detail", "proration-confirm", "proration-receipt",
@@ -83,12 +83,14 @@ export interface ProrationEntryClaim {
   facade_ready: boolean;
   accepted: boolean;
   purchasable: boolean;
+  sellable: 0;
   price: number | null;
 }
 
 export interface ProrationEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -115,7 +117,7 @@ const ALLOWED_KEYS = new Set([
   "requires_james_nod", "downgrade_on_expiry",
   "data_retained_on_proration", "delete_on_proration", "auto_charge",
   "auto_proration", "refund_opened", "immediate_charge", "columns", "facade_ready", "accepted",
-  "purchasable", "price",
+  "purchasable", "sellable", "price",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "badge_count", "locked", "available",
@@ -167,7 +169,7 @@ function checkKeys(
  *  payment_opened/proration_opened/delete_on_proration/auto_charge/
  *  auto_proration 恒严格 false; columns 整数 1..4; 字符串数/
  *  NaN/Infinity/boolean 冒充数拒; facade_ready/accepted/
- *  purchasable 恒严格 false; price 恒 null. Fail-closed. */
+ *  purchasable 恒严格 false; sellable 恒严格 0; price 恒 null. Fail-closed. */
 export function validateProrationEntryClaim(
   input: unknown,
 ): ProrationEntryVerdict {
@@ -175,6 +177,7 @@ export function validateProrationEntryClaim(
   const done = (): ProrationEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -380,6 +383,9 @@ export function validateProrationEntryClaim(
       });
     }
   }
+  if (rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
@@ -434,6 +440,7 @@ export function currentProrationEntryClaim(): ProrationEntryClaim {
     facade_ready: false,
     accepted: false,
     purchasable: false,
+    sellable: 0,
     price: null,
   };
 }
@@ -472,7 +479,7 @@ export function planCockpitProrationEntry(opts: {
   daysUntilExpiry?: number; periodDays?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, sellable: 0 as const, price: null });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -528,6 +535,7 @@ export function planCockpitProrationEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? prorationEntrySummary(claim)
       : "补差价静止（减少动态）",

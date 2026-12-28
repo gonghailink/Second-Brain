@@ -1,5 +1,6 @@
 import type { Env } from "../env";
 import { initializeDatabase } from "../db/init";
+import { hasLoneSurrogate } from "../text/chunk";
 
 /**
  * Workspace rotation for the nightly maintenance passes (v3 Team Edition).
@@ -39,23 +40,38 @@ export async function nextWorkspace(env: Env): Promise<string | null> {
     const cursor = await env.DB.prepare(
       `SELECT workspace_id FROM maintenance_cursor WHERE id = ?`,
     ).bind(1).first<{ workspace_id: string }>();
-    const current = cursor?.workspace_id ?? "";
+    // Brain177: the stored cursor and the ring values were bare casts — a
+    // planted oversized/non-text workspace_id in entries was selected as the
+    // night's slice, handed to every maintenance pass, and written back as
+    // the cursor, perpetuating itself; a planted cursor bound unbounded.
+    // Producer workspace ids are bounded clean strings ('' is the legacy
+    // space). An unverifiable cursor reads as past-the-end (wrap to the
+    // smallest, then the cursor rewrites clean); unverifiable ring values
+    // never take a turn.
+    const rawCurrent: unknown = cursor?.workspace_id;
+    const current = typeof rawCurrent === "string" && rawCurrent.length <= 128
+      && !hasLoneSurrogate(rawCurrent) ? rawCurrent : null;
 
-    const { results } = await env.DB.prepare(
-      // scope-exempt: cron: nextWorkspace takes no identity and has no caller — its whole job is to enumerate EVERY workspace in turn, so a scope clause would break the ring rather than secure it; `workspace_id > ?` is the cursor, not a filter, and one workspace id comes back, never a row
-      `SELECT DISTINCT workspace_id FROM entries WHERE workspace_id > ? ORDER BY workspace_id LIMIT 1`,
-    ).bind(current).all();
-    let next = results[0]?.workspace_id as string | undefined;
+    const ringGuard = `typeof(workspace_id) = 'text' AND length(workspace_id) <= 128`;
+    let next: string | undefined;
+    if (current !== null) {
+      const { results } = await env.DB.prepare(
+        // scope-exempt: cron: nextWorkspace takes no identity and has no caller — its whole job is to enumerate EVERY workspace in turn, so a scope clause would break the ring rather than secure it; `workspace_id > ?` is the cursor, not a filter, and one workspace id comes back, never a row
+        `SELECT DISTINCT workspace_id FROM entries WHERE workspace_id > ? AND ${ringGuard} ORDER BY workspace_id LIMIT 1`,
+      ).bind(current).all();
+      next = results[0]?.workspace_id as string | undefined;
+    }
 
     if (next === undefined) {
       // Past the end of the ring (or an empty corpus): wrap to the first workspace.
       const wrap = await env.DB.prepare(
         // scope-exempt: cron: ring wrap-around; returns one workspace id, never a row
-        `SELECT DISTINCT workspace_id FROM entries ORDER BY workspace_id LIMIT 1`,
+        `SELECT DISTINCT workspace_id FROM entries WHERE ${ringGuard} ORDER BY workspace_id LIMIT 1`,
       ).all();
       next = wrap.results[0]?.workspace_id as string | undefined;
       if (next === undefined) return null;
     }
+    if (typeof next !== "string" || next.length > 128 || hasLoneSurrogate(next)) return null;
 
     const updated = await env.DB.prepare(
       `UPDATE maintenance_cursor SET workspace_id = ?, advanced_at = ? WHERE id = ?`,

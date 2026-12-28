@@ -1,6 +1,6 @@
 // CLI data category face (T7, mesh/design/
 // data-category-tier-map-20261228.md): CLI organs/whoami
-// carry the 17 data categories with the SAME tier gate as
+// carry the 19 data categories with the SAME tier gate as
 // membership — CLI is a developer face of the bus organ,
 // no separate charge or permission (掌舵人 2026-12-27 CLI
 // 定版). Entitlement != supply: locks 0/19, SIPRI licence

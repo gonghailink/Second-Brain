@@ -12,7 +12,7 @@ import { DATA_CATEGORY_REGISTRY, type DataCategoryId }
 
 // T3 数据包带类别维度 (2026-12-28 数据源融合): a pack grant
 // now carries its information category. Category is validated
-// against the 17-category registry; a licence-blocked class
+// against the 19-category registry; a licence-blocked class
 // (SIPRI military_spending) never grants, and a pack keyed by
 // a category id cannot claim a different category. Supply is
 // still not fabricated: locks 0/19, sellable=0, price gate

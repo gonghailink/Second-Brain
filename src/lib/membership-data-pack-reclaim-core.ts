@@ -31,7 +31,7 @@ import {
 // carry the same class through plan, revoke payload and
 // notice, or expiry enforcement loses which information
 // category was taken back. Stored category is validated
-// against the 17-category registry and must agree with a
+// against the 19-category registry and must agree with a
 // category-keyed pack; an unverifiable stored class never
 // blocks reclaim (expiry still enforces) but is never
 // echoed — category reads null, summary stays generic.

@@ -19,7 +19,7 @@
 // landed via bridges B1-B11 (CMD20261228005, coverage
 // 200/214 cards): tier_mapping carries the bridged tier
 // category id, INTERNAL_ONLY/HOLD categories stay null
-// named unmapped. Mapping is not supply: locks 0/17,
+// named unmapped. Mapping is not supply: locks 0/19,
 // sellable=0. No ignition, no first grab.
 import { validateCardClassification } from "./data-source-card-classification-core";
 import { tierMappingForCardCategory } from "./data-card-tier-bridge-core";

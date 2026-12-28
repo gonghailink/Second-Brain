@@ -1,12 +1,14 @@
 // Cockpit i18n core — 界面语言 + 严格校验 (James 2026-12-23: 主界面
-// 默认英文, 设置里加发达国家多语言切换; 2026-12-24 最新界面中英混排
-// 为已知缺口, 语言须成套切换不许半套冒充). Pure logic, no bindings:
+// 默认英文, 设置里加发达国家多语言切换; 2026-12-27 图纸定版:
+// 一个按钮点开十二语言菜单, 与 language-pref-core 十二码正本对齐,
+// 语言须成套切换不许半套冒充). Pure logic, no bindings:
 // locale claim the settings client applies. Facade is NOT finished:
 // facade_ready pinned strictly false, any claim otherwise rejected —
 // 未完成不冒充. accepted=false, price=null until Commander
 // acceptance / James pricing. Not deployed.
 export const I18N_LOCALES = [
-  "en", "zh", "ja", "ko", "de", "fr", "es", "it", "nl", "sv",
+  "en", "zh", "ja", "ko", "de", "fr",
+  "es", "it", "pt", "nl", "sv", "pl",
 ] as const;
 export type I18nLocale = (typeof I18N_LOCALES)[number];
 
@@ -61,7 +63,7 @@ function isLocale(v: unknown): v is I18nLocale {
  *  伪装键一律拒); enabled/switcher_visible/persist_choice 严格
  *  boolean; default_locale 恒 "en" (默认英文钉死); active/fallback
  *  须白名单语言 (大小写敏感, "EN"/"en-US" 不冒充); fallback 恒等于
- *  default; available_locales 须 1..10 项白名单数组、无重复、含
+ *  default; available_locales 须 1..12 项白名单数组、无重复、含
  *  default 与 active; 多语言时切换器必须可见 (不许藏开关冒充已支持),
  *  单语言时切换器必须隐藏; facade_ready/accepted 恒严格 false;
  *  price 恒 null. Fail-closed, 不抛错. */
@@ -143,7 +145,7 @@ export function validateI18nClaim(input: unknown): I18nVerdict {
   return done();
 }
 
-/** 当前实盘默认声明: 默认英文、十语可选、切换器可见、选择持久化,
+/** 当前实盘默认声明: 默认英文、十二语可选、切换器可见、选择持久化,
  *  唯一合法形状之一, 供组装后过 validateI18nClaim. */
 export function currentI18nClaim(): I18nClaim {
   return {
@@ -176,7 +178,7 @@ export function resolveI18nLocale(
 }
 
 /** 规划界面语言: opts 精确键集严格校验, activeLocale 决定当前
- *  语言 (须在十语白名单内). 非法输入返回 ok=false + reason,
+ *  语言 (须在十二语白名单内). 非法输入返回 ok=false + reason,
  *  不抛错, price 恒 null. */
 export function planCockpitI18n(opts: {
   activeLocale?: string; reducedMotion?: boolean;

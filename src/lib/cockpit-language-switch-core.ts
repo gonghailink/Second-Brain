@@ -1,5 +1,6 @@
 // Cockpit language-switch core — 语言切换控件面 + 严格校验 (James
-// 2026-12-23: 主界面默认英文, 设置里加发达国家多语言切换). 与
+// 2026-12-23: 主界面默认英文, 设置里加发达国家多语言切换;
+// 2026-12-27 定版: 一个按钮点开十二语言菜单, 不用下拉). 与
 // cockpit-i18n-core 分工: 那核管语言声明 (默认/回退/可选集), 本核管
 // 设置里的切换控件 (位置/样式/选项/选中态), 切换入口恒在设置里,
 // 不许摆到主界面冒充已定版. Pure logic, no bindings. Facade is NOT
@@ -9,16 +10,16 @@
 import { I18N_LOCALES, type I18nLocale } from "./cockpit-i18n-core";
 
 export const LANGUAGE_SWITCH_STYLES = [
-  "dropdown", "segmented", "list",
+  "button-menu",
 ] as const;
 export type LanguageSwitchStyle =
   (typeof LANGUAGE_SWITCH_STYLES)[number];
 
-// 十语母语标签钉死 (选项标签与语言对版, 不许张冠李戴).
+// 十二语母语标签钉死 (选项标签与语言对版, 不许张冠李戴).
 export const LANGUAGE_NATIVE_LABELS: Record<I18nLocale, string> = {
   en: "English", zh: "中文", ja: "日本語", ko: "한국어",
   de: "Deutsch", fr: "Français", es: "Español", it: "Italiano",
-  nl: "Nederlands", sv: "Svenska",
+  pt: "Português", nl: "Nederlands", sv: "Svenska", pl: "Polski",
 };
 
 export interface LanguageSwitchOption {
@@ -106,8 +107,9 @@ function isIntIn(v: unknown, lo: number, hi: number): boolean {
 /** 严格校验一份语言切换控件声明. 精确键集 (多余/缺失/同形字含
  *  西里尔 т·ԁ U+0501/零宽/全角伪装键一律拒, 折叠查重, 选项级
  *  同严); position 恒 "settings" (切换入口在设置里钉死); style
- *  三值白名单大小写敏感; current_locale 十语白名单; options
- *  2..10 项、locale 白名单无重复、母语标签与语言对版钉死、
+ *  恒 "button-menu" (一个按钮点开菜单, 下拉/分段/列表冒充拒);
+ *  current_locale 十二语白名单; options
+ *  2..12 项、locale 白名单无重复、母语标签与语言对版钉死、
  *  selected/available 严格 boolean、恰一项 selected 且恒等于
  *  current_locale、选中项恒 available (选了不可用语言冒充已切拒),
  *  当前语言必须在选项里; 开关严格 boolean, switching 时恒
@@ -226,13 +228,13 @@ export function validateLanguageSwitchClaim(
   return done();
 }
 
-/** 当前实盘默认声明: 设置里下拉切换、当前英文、十语全可选母语
+/** 当前实盘默认声明: 设置里一个按钮点开菜单、当前英文、十二语全可选母语
  *  标签、选择持久化、切换不重载, 唯一合法形状之一. */
 export function currentLanguageSwitchClaim(): LanguageSwitchClaim {
   return {
     enabled: true,
     position: "settings",
-    style: "dropdown",
+    style: "button-menu",
     current_locale: "en",
     options: I18N_LOCALES.map((locale) => ({
       locale,
@@ -268,18 +270,18 @@ export function languageSwitchLayout(
   return rows;
 }
 
-/** 切换摘要: 合法启用才出「语言切换·设置·当前 X·可选 N 语」,
+/** 切换摘要: 合法启用才出「语言按钮·设置·当前 X·可选 N 语」,
  *  非法/disabled 空串, 不冒充已切换. */
 export function languageSwitchSummary(claim: unknown): string {
   if (!validateLanguageSwitchClaim(claim).ok) return "";
   const c = claim as LanguageSwitchClaim;
   if (!c.enabled) return "";
   const avail = c.options.filter((o) => o.available).length;
-  return `语言切换·设置·当前 ${c.current_locale}·可选 ${avail} 语`;
+  return `语言按钮·设置·当前 ${c.current_locale}·可选 ${avail} 语`;
 }
 
 /** 规划语言切换控件: opts 精确键集严格校验, currentLocale 决定
- *  当前语言 (十语白名单, 选中态随之对版), style 三值白名单.
+ *  当前语言 (十二语白名单, 选中态随之对版), style 恒 button-menu.
  *  非法输入返回 ok=false + reason, 不抛错, price 恒 null. */
 export function planCockpitLanguageSwitch(opts: {
   currentLocale?: string; style?: string; reducedMotion?: boolean;
@@ -302,7 +304,7 @@ export function planCockpitLanguageSwitch(opts: {
   }
   const current = opts.currentLocale ?? "en";
   if (!isLocale(current)) return fail("current-locale-not-allowed");
-  const style = opts.style ?? "dropdown";
+  const style = opts.style ?? "button-menu";
   if (!(LANGUAGE_SWITCH_STYLES as readonly string[]).includes(style)) {
     return fail("style-not-allowed");
   }

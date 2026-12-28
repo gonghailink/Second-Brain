@@ -13,21 +13,29 @@ const bad = (patch: Record<string, unknown>) =>
   validateLanguageSwitchClaim({ ...base(), ...patch });
 
 describe("cockpit-language-switch-core", () => {
-  it("当前声明合法, 布局两列五行, 摘要对版", () => {
+  it("当前声明合法, 一个按钮十二语布局两列六行, 摘要对版", () => {
     expect(validateLanguageSwitchClaim(base()).ok).toBe(true);
+    expect(base().style).toBe("button-menu");
+    expect(base().options.map((o) => o.locale)).toEqual([
+      "en", "zh", "ja", "ko", "de", "fr",
+      "es", "it", "pt", "nl", "sv", "pl",
+    ]);
+    expect(base().options.find((o) => o.locale === "pt")?.label_native)
+      .toBe("Português");
+    expect(base().options.find((o) => o.locale === "pl")?.label_native)
+      .toBe("Polski");
     const rows = languageSwitchLayout(base());
-    expect(rows.length).toBe(5);
+    expect(rows.length).toBe(6);
     expect(rows[0].map((o) => o.locale)).toEqual(["en", "zh"]);
     expect(languageSwitchSummary(base()))
-      .toBe("语言切换·设置·当前 en·可选 10 语");
+      .toBe("语言按钮·设置·当前 en·可选 12 语");
   });
 
-  it("三样式逐一合法, 大小写与未知样式拒", () => {
-    for (const style of ["dropdown", "segmented", "list"]) {
-      expect(bad({ style }).ok).toBe(true);
+  it("只认一个按钮点开菜单, 下拉/分段/列表与未知样式拒", () => {
+    expect(bad({ style: "button-menu" }).ok).toBe(true);
+    for (const style of ["dropdown", "segmented", "list", "Button-Menu", "tabs"]) {
+      expect(bad({ style }).defects).toContain("style-not-allowed");
     }
-    expect(bad({ style: "Dropdown" }).ok).toBe(false);
-    expect(bad({ style: "tabs" }).ok).toBe(false);
   });
 
   it("position 恒 settings, 主界面冒充拒", () => {
@@ -111,11 +119,11 @@ describe("cockpit-language-switch-core", () => {
     expect(validateLanguageSwitchClaim(missing).ok).toBe(false);
     expect(bad({ extra: 1 }).ok).toBe(false);
     // 西里尔 т (U+0442) 伪装 style 的 t
-    expect(bad({ ["sтyle"]: "list" }).ok).toBe(false);
+    expect(bad({ ["sтyle"]: "button-menu" }).ok).toBe(false);
     // 零宽伪装
-    expect(bad({ ["sty​le"]: "list" }).ok).toBe(false);
+    expect(bad({ ["sty​le"]: "button-menu" }).ok).toBe(false);
     // 全角伪装
-    expect(bad({ ["ｓtyle"]: "list" }).ok).toBe(false);
+    expect(bad({ ["ｓtyle"]: "button-menu" }).ok).toBe(false);
     // 选项级同形字键
     const opt = base();
     opt.options = opt.options.map((o, i) =>
@@ -144,6 +152,16 @@ describe("cockpit-language-switch-core", () => {
       expect(p.price).toBeNull();
       expect(p.purchasable).toBe(false);
     }
+    for (const currentLocale of ["pt", "pl"]) {
+      const planned = planCockpitLanguageSwitch({ currentLocale });
+      expect(planned.ok).toBe(true);
+      if (planned.ok) {
+        expect(planned.claim.style).toBe("button-menu");
+        expect(planned.claim.options.find((o) => o.selected)?.locale)
+          .toBe(currentLocale);
+      }
+    }
+    expect(planCockpitLanguageSwitch({ style: "dropdown" }).ok).toBe(false);
     expect(planCockpitLanguageSwitch({ currentLocale: "xx" }).ok)
       .toBe(false);
     expect(planCockpitLanguageSwitch({ style: "tabs" }).ok).toBe(false);

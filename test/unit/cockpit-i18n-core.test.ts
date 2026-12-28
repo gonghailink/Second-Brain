@@ -7,6 +7,7 @@ import {
   resolveI18nLocale,
   validateI18nClaim,
 } from "../../src/lib/cockpit-i18n-core";
+import { LANGUAGE_PREF_CODES } from "../../src/lib/language-pref-core";
 
 describe("cockpit i18n strict validation", () => {
   it("current claim passes, default en, facade_ready strictly false", () => {
@@ -17,6 +18,9 @@ describe("cockpit i18n strict validation", () => {
     expect(currentI18nClaim().default_locale).toBe("en");
     expect(currentI18nClaim().accepted).toBe(false);
     expect(currentI18nClaim().price).toBeNull();
+    // 图纸十二语与用户级语言存储正本逐码对齐, pt/pl 不许再漏
+    expect(I18N_LOCALES).toEqual(LANGUAGE_PREF_CODES);
+    expect(currentI18nClaim().available_locales).toHaveLength(12);
   });
 
   it("every whitelisted locale passes as active", () => {
@@ -113,6 +117,8 @@ describe("cockpit i18n strict validation", () => {
   it("resolve: supported request wins, unsupported falls back, bad claim empty", () => {
     const claim = currentI18nClaim();
     expect(resolveI18nLocale(claim, "ja")).toBe("ja");
+    expect(resolveI18nLocale(claim, "pt")).toBe("pt");
+    expect(resolveI18nLocale(claim, "pl")).toBe("pl");
     expect(resolveI18nLocale(claim, "ar")).toBe("en");
     expect(resolveI18nLocale(claim, "EN")).toBe("en");
     expect(resolveI18nLocale({ ...claim, enabled: false }, "ja")).toBe("");

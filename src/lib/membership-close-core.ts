@@ -22,6 +22,40 @@ import { planRevenueRenewalLedger } from "./revenue-renewal-ledger-core";
 import { planRevenueFuel } from "./revenue-fuel-core";
 
 const PENDING = ["final_price", "payment_opening", "deployment"];
+/** Own-enumerable `today` snapshot, read once: this verdict
+ * feeds the same day to the progress face and the ops face,
+ * so a flipping/inherited/hidden today must not judge
+ * freshness on one day and wiring on another, nor impersonate
+ * a declared record day. Extra own superset fields from
+ * grand/mothership callers are not read; an own enumerable
+ * sellable ghost throws; inherited stray sellable is ignored
+ * and the verdict still lands price=null, sellable=0. */
+function snapshotToday(input: Record<string, unknown>): string | undefined {
+  const bad = () => { throw new Error("bad_membership_close_input"); };
+  let today: unknown;
+  try {
+    const sellable = Object.getOwnPropertyDescriptor(input, "sellable");
+    if (sellable?.enumerable) bad();
+    const desc = Object.getOwnPropertyDescriptor(input, "today");
+    if (!desc || !desc.enumerable) return undefined;
+    today = input.today;
+  } catch (e) {
+    if (e instanceof Error && e.message === "bad_membership_close_input") throw e;
+    bad();
+  }
+  if (today === undefined) return undefined;
+  if (typeof today !== "string" || today.length > 64) bad();
+  for (let i = 0; i < today.length; i++) {
+    const c = today.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = today.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) bad();
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) bad();
+  }
+  return today as string;
+}
+
 
 export function evaluateMembershipClose(
   backends: UiBackends,
@@ -30,6 +64,7 @@ export function evaluateMembershipClose(
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new Error("bad_membership_close_input");
   }
+  const today = snapshotToday(input);
   const pkg = planPackageFinalAcceptance();
   const copy = planCopyFinalAudit();
   const revPlan = planRevenueLedgerAcceptance();
@@ -40,7 +75,7 @@ export function evaluateMembershipClose(
     monthly_burn_units: 1,
     addon_rows: [{ source: "shop", cash_units: 4, recognized_units: 4, deferred_units: 0, refunded_units: 0 }],
   });
-  const prog = evaluateProgressRecordAcceptance(backends, input);
+  const prog = evaluateProgressRecordAcceptance(backends, today === undefined ? {} : { today });
   // Newer closing faces truly run here too: package close
   // (时效/分配/文案), revenue six-face total (evaluators all
   // run), membership ops wiring (运营面真接线). Without them
@@ -58,7 +93,7 @@ export function evaluateMembershipClose(
     agent_share_units: 14, running_cost_units: 34.4, development_units: 25.8,
     survival_reserve_units: 17.2, owner_living_units: 8.6, cashout_units: 0,
   });
-  const ops = planMembershipCockpitCloseCheck(backends, typeof input.today === "string" ? input.today : undefined);
+  const ops = planMembershipCockpitCloseCheck(backends, today);
   // 真跑补核: same-ledger 12-month and renewal 24-month
   // monthly faces landed after this verdict; without truly
   // running them here their regression would not fail the

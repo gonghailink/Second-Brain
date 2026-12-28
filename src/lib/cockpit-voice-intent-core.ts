@@ -35,14 +35,44 @@ export interface VoiceIntentEnvelope {
   local_only: true; uploaded: false; price: null;
 }
 
+// Own-face snapshot: the microphone grant and the local-only
+// proof must be own enumerable data properties declared by the
+// caller. Inherited, hidden, or accessor fields read as absent
+// (accessors are never invoked), so a prototype cannot
+// impersonate a grant nobody gave or a local recognizer nobody
+// proved; ghost/hidden/symbol keys reject by name.
+function snapshotVoiceOpts(opts: unknown):
+  | { granted: unknown; localOnly: unknown } | null {
+  if (opts === undefined) return { granted: undefined, localOnly: undefined };
+  if (typeof opts !== "object" || opts === null || Array.isArray(opts))
+    return null;
+  const out: Record<string, unknown> = Object.create(null);
+  for (const key of Reflect.ownKeys(opts)) {
+    if (key !== "granted" && key !== "localOnly") return null;
+    const desc = Object.getOwnPropertyDescriptor(opts, key);
+    if (!desc || !desc.enumerable) return null;
+    out[key] = "value" in desc ? desc.value : undefined;
+  }
+  return { granted: out.granted, localOnly: out.localOnly };
+}
+
+const LONE_SURROGATE =
+  /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
 export function parseVoiceIntent(
   transcript: unknown,
   opts: { localOnly?: unknown; granted?: unknown } = {},
 ): VoiceIntentEnvelope | { ok: false; reason: string; price: null } {
   const fail = (reason: string) => ({ ok: false as const, reason, price: null });
-  if (opts.granted !== true) return fail("microphone_grant_required");
-  if (opts.localOnly !== true) return fail("upload_recognition_forbidden");
+  const snap = snapshotVoiceOpts(opts);
+  if (!snap) return fail("invalid_voice_intent_input");
+  if (snap.granted !== true) return fail("microphone_grant_required");
+  if (snap.localOnly !== true) return fail("upload_recognition_forbidden");
   if (typeof transcript !== "string") return fail("transcript_required");
+  // A transcript carrying lone surrogates or replacement chars
+  // is not producer shape; never guess an intent from it.
+  if (LONE_SURROGATE.test(transcript) || transcript.includes("�"))
+    return fail("transcript_invalid");
   const text = transcript.trim().replace(/[，。！？、\s]/g, "");
   if (!text) return fail("transcript_empty");
   if (text.length > 120) return fail("transcript_too_long");

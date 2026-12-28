@@ -1,9 +1,12 @@
 import { STANDING_CACHE_MAX_AGE_MS, STANDING_ISOLATE_MEMO_MS, STANDING_KV_PREFIX, VECTORIZE_GET_BY_IDS_BATCH } from "../constants";
 import type { Config } from "../config";
 import type { Env } from "../env";
-import { encodeVector, parseStandingCache, type StandingCacheItem, type StandingCacheV1 } from "./codec";
+import {
+  encodeVector, isStandingEntryId, parseStandingCache, STANDING_PROJECT_SLUG_RE,
+  type StandingCacheItem, type StandingCacheV1,
+} from "./codec";
 import { currentValidityAt } from "../memory/validity";
-import { NOT_HELD_SQL } from "../quarantine/tags";
+import { isHeld, NOT_HELD_SQL, parseStoredTags } from "../quarantine/tags";
 
 /** The config keys this module needs. Passed explicitly (Task 3: "no config.ts edit is needed yet"); STANDING_MAX and EMBEDDING_DIM are Task 6 additions to DEFAULTS, EMBEDDING_MODEL already exists there today. */
 export type StandingCacheConfig = { STANDING_MAX: number; EMBEDDING_DIM: number } & Pick<Config, "EMBEDDING_MODEL">;
@@ -29,8 +32,21 @@ const sameContent = (a: StandingCacheV1, b: StandingCacheV1 | null): boolean =>
 /** "" is the pre-tenancy legacy workspace; KV keys cannot be empty. */
 export const standingKvKey = (workspaceId: string): string => `${STANDING_KV_PREFIX}${workspaceId || "-"}`;
 
-const projectsOf = (tags: readonly string[]): string[] =>
-  tags.filter(t => t.startsWith("project:")).map(t => t.slice("project:".length).toLowerCase());
+const projectsOf = (tags: readonly string[]): string[] => {
+  const out: string[] = [];
+  for (const t of tags) {
+    if (!t.startsWith("project:")) continue;
+    const slug = t.slice("project:".length).toLowerCase();
+    if (STANDING_PROJECT_SLUG_RE.test(slug) && !out.includes(slug)) out.push(slug);
+  }
+  return out.slice(0, 64);
+};
+
+/** A vector is usable only at exactly the cache dim, all finite — a
+ * wrong-shape known/fetched vector would write a cache item the codec
+ * read-back then drops (or, before brain151, threw on at fire time). */
+const usableVector = (vector: ArrayLike<number> | undefined, dim: number): vector is ArrayLike<number> =>
+  !!vector && vector.length === dim && Array.from(vector).every(Number.isFinite);
 
 interface EntryRow { id: string; tags: string; vector_ids: string; created_at: number }
 
@@ -80,12 +96,37 @@ async function buildStandingCacheNow(
   ).bind(workspaceId, cfg.STANDING_MAX, now).all<EntryRow>();
   const rows = results ?? [];
 
-  const knownFirstChunk = new Map(known.map(k => [k.id, k.vector]));
+  const knownFirstChunk = new Map<string, number[]>();
+  for (const k of known) {
+    if (isStandingEntryId(k.id) && usableVector(k.vector, cfg.EMBEDDING_DIM) && !knownFirstChunk.has(k.id)) {
+      knownFirstChunk.set(k.id, k.vector);
+    }
+  }
   const prevRaw = await env.OAUTH_KV.get(standingKvKey(workspaceId), "json");
   const prev = parseStandingCache(prevRaw, { model: cfg.EMBEDDING_MODEL, dim: cfg.EMBEDDING_DIM });
   const prevItemById = new Map((prev?.items ?? []).map(i => [i.id, i]));
 
-  const rowChunks = rows.map(row => ({ row, chunkIds: (JSON.parse(row.vector_ids || "[]") as string[]).slice(0, 2) }));
+  // Brain151: rows were bare JSON.parse casts — one corrupt tags column
+  // (the SQL substring pre-filter happily matches `["standing:active",`)
+  // threw the whole build away, a string-form vector_ids iterated as
+  // single characters into getByIds, and a space-variant hold tag
+  // (` quarantine:instruction `, which heldReason trims and recognizes)
+  // slipped past NOT_HELD_SQL's exact substring into the cache. Rows now
+  // rebuild to producer shape; unverifiable rows skip whole.
+  const seenIds = new Set<string>();
+  const rowChunks: { row: EntryRow; chunkIds: string[]; projects: string[] }[] = [];
+  for (const row of rows) {
+    if (!isStandingEntryId(row.id) || seenIds.has(row.id)) continue;
+    if (!Number.isSafeInteger(row.created_at) || row.created_at < 0 || row.created_at > now + 60_000) continue;
+    const tags = parseStoredTags(row.tags);
+    if (tags === null) continue;
+    const norm = tags.map(t => t.trim().toLowerCase());
+    if (!norm.includes("standing:active") || norm.includes("status:deprecated")
+      || norm.includes("conflict-held") || isHeld(tags)) continue;
+    const vectorIds = parseStoredTags(row.vector_ids || "[]");
+    seenIds.add(row.id);
+    rowChunks.push({ row, chunkIds: (vectorIds ?? []).slice(0, 2), projects: projectsOf(tags) });
+  }
 
   // Chunks that need a Vectorize fetch: every chunk except a row's first one when a just-written value is known.
   const toFetch: string[] = [];
@@ -104,20 +145,21 @@ async function buildStandingCacheNow(
 
   const droppedAges: number[] = [];
   const items: StandingCacheItem[] = [];
-  for (const { row, chunkIds } of rowChunks) {
+  for (const { row, chunkIds, projects } of rowChunks) {
     const prevItem = prevItemById.get(row.id);
     const vecs: string[] = [];
+    if (!chunkIds.length && knownFirstChunk.has(row.id)) vecs.push(encodeVector(knownFirstChunk.get(row.id)!));
     chunkIds.forEach((chunkId, i) => {
       if (i === 0 && knownFirstChunk.has(row.id)) { vecs.push(encodeVector(knownFirstChunk.get(row.id)!)); return; }
       const live = fetched.get(chunkId);
-      if (live) { vecs.push(encodeVector(live)); return; }
+      if (usableVector(live, cfg.EMBEDDING_DIM)) { vecs.push(encodeVector(live)); return; }
       // Vectorize upserts are async, so a just-written vector may not be readable yet: fall back to what the
       // previous cache had for this row's same chunk position rather than dropping a vector that still exists.
       const stale = prevItem?.vecs[i];
       if (stale) vecs.push(stale);
     });
     if (!vecs.length) { droppedAges.push(now - row.created_at); continue; }
-    items.push({ id: row.id, projects: projectsOf(JSON.parse(row.tags) as string[]), createdAt: row.created_at, vecs });
+    items.push({ id: row.id, projects, createdAt: row.created_at, vecs });
   }
 
   const cache: StandingCacheV1 = {

@@ -10,8 +10,11 @@
 // boundary (public/member accounts stay out), not a team-internal one.
 import { isSameOriginJsonRequest, type CockpitSession } from "./cockpit-gate-core";
 import { MembershipRateLimiter, readBodyCappedBytes } from "./membership-firewall";
+import { validateGroupsMembers } from "./cockpit-groups-members-core";
+import membersCanonical from "../../config/internal-groups-members.json";
 
 export const INTERNAL_GROUPS_MESSAGES_PATH = "/cockpit/api/groups/messages";
+export const INTERNAL_GROUPS_MEMBERS_PATH = "/cockpit/api/groups/members";
 
 // Write-face body cap: message body is at most 2000 chars, so 16KiB
 // covers worst-case JSON unicode escaping with room to spare. The
@@ -48,6 +51,8 @@ export interface InternalGroupsRouteDeps {
     session: CockpitSession,
     msg: { group: "daily" | "dev"; mention: string; body: string },
   ) => Promise<{ id: string }>;
+  /** Members canonical source override (tests); default config正本. */
+  loadMembers?: () => unknown;
 }
 
 // Bounded per-user brake (60/min): the old hand-rolled buckets Map
@@ -99,7 +104,37 @@ export async function handleInternalGroupsRoute(
   session: CockpitSession,
   deps: InternalGroupsRouteDeps = {},
 ): Promise<Response | null> {
-  if (url.pathname.toLowerCase() !== INTERNAL_GROUPS_MESSAGES_PATH) return null;
+  const pathLower = url.pathname.toLowerCase();
+  if (pathLower === INTERNAL_GROUPS_MEMBERS_PATH) {
+    // Members face: single canonical config正本, validated pure;
+    // non-admin gets no roster, invalid正本 is 503 fail-closed,
+    // never the old hardcoded HTML roster impersonating真源.
+    if (request.method !== "GET") return json(405, { ok: false, error: "method_not_allowed" });
+    if (!(deps.limiter ?? defaultLimiter).check(session.userId)) {
+      return json(429, { ok: false, error: "rate_limited" });
+    }
+    if (session.role !== "admin") {
+      return json(403, { ok: false, error: "internal_only" });
+    }
+    let raw: unknown;
+    try {
+      raw = deps.loadMembers ? deps.loadMembers() : membersCanonical;
+    } catch {
+      return json(503, { ok: false, error: "groups_members_unavailable" });
+    }
+    const verdict = validateGroupsMembers(raw);
+    if (!verdict.ok) {
+      return json(503, { ok: false, error: "groups_members_unavailable", defect: verdict.defect });
+    }
+    return json(200, {
+      ok: true,
+      groups: verdict.groups,
+      sellable: 0,
+      charging: false,
+      facade_ready: false,
+    });
+  }
+  if (pathLower !== INTERNAL_GROUPS_MESSAGES_PATH) return null;
   if (request.method === "POST") {
     // State-changing write face (mesh_publish on the team ledger):
     // same-origin JSON only, like login/ticket/admin faces. Without

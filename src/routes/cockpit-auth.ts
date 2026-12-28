@@ -45,7 +45,7 @@ import {
   handleMembershipWebhook,
   type MembershipRouteDeps,
 } from "../lib/membership-routes-core";
-import { handleInternalGroupsRoute, INTERNAL_GROUPS_MESSAGES_PATH } from "../lib/internal-groups-route-core";
+import { handleInternalGroupsRoute, INTERNAL_GROUPS_MEMBERS_PATH, INTERNAL_GROUPS_MESSAGES_PATH } from "../lib/internal-groups-route-core";
 import { listGwGroupMessages, sendGwGroupMessage } from "../lib/internal-groups-gw-core";
 import { handleWeatherRoute, WEATHER_PATH } from "../lib/weather-route-core";
 import { handleInternalOrgansRoute, INTERNAL_ORGANS_PREFIX } from "../lib/internal-organs-route-core";
@@ -652,7 +652,7 @@ export async function handleCockpitRoutes(
         }
         return handleGwTicket(request, cenv, decision.session);
       }
-      if (facePathLower === INTERNAL_GROUPS_MESSAGES_PATH) {
+      if (facePathLower === INTERNAL_GROUPS_MESSAGES_PATH || facePathLower === INTERNAL_GROUPS_MEMBERS_PATH) {
         if (!cockpitApiLimiter.check(decision.session.userId, request.method)) {
           return jsonError(429, "rate_limited");
         }

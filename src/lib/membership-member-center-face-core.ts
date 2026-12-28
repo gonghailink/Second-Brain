@@ -18,6 +18,21 @@ import { MEMBERSHIP_BASIC_FEATURES } from "./feature-registry-core";
 import { RESERVED_SWITCHES } from "./membership-tier-switch-core";
 import { hasLoneSurrogate } from "../text/chunk";
 
+
+// Own-face snapshot: an inherited admin role / allowed verdict /
+// tier-switch config must not impersonate a session, verdict or
+// canvas save nobody issued; accessors are never invoked (a
+// flipping getter could pass one gate and render another).
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return undefined;
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v) ? v : null;
+}
+
 type MemberCenterDb = {
   prepare(sql: string): {
     bind(...args: unknown[]): {
@@ -45,19 +60,30 @@ export async function planMemberCenterFace(
   nowMs: number = Date.now(),
   tierSwitchConfig: TierSwitchConfigLike = null,
 ) {
-  const accountId = targetUserId || session.userId;
-  if (session.role !== "admin" && accountId !== session.userId) {
+  const snapSession = {
+    userId: cleanCode(ownData(session, "userId"), 128),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+  const target = targetUserId === undefined ? undefined
+    : cleanCode(targetUserId, 128);
+  const accountId = target || snapSession.userId;
+  if (!accountId || target === null ||
+      (snapSession.role !== "admin" && accountId !== snapSession.userId)) {
     return { ok: false as const, reason: "cannot_read_other_user", price: null };
   }
+  const safeNow = Number.isSafeInteger(nowMs) && nowMs > 0 &&
+      nowMs <= 253402300799999 ? nowMs : Date.now();
   const record: any = await planAccountRecordFace(
-    db as never, session, targetUserId, new Date(nowMs).toISOString());
+    db as never,
+    { userId: snapSession.userId ?? accountId, role: snapSession.role ?? "" },
+    target, new Date(safeNow).toISOString());
   const summary = record.ok ? record.summary : null;
   const tier: string | null = summary
     ? (summary.tier_effective_now ?? summary.tier ?? null)
     : null;
   const tiers = planPackageFourTier().tiers;
   const idx = tier ? tiers.findIndex((t) => t.tier === tier) : -1;
-  const isAdmin = session.role === "admin" && accountId === session.userId;
+  const isAdmin = snapSession.role === "admin" && accountId === snapSession.userId;
 
   // Only boolean verdicts render; a malformed verdict is
   // dropped, never shown as on. Basic/advanced classifies by
@@ -73,7 +99,19 @@ export async function planMemberCenterFace(
   // can_use stays OFF_RESERVED/NEVER_SOLD. Whitespace variants
   // trim+dedupe first-wins so " matrix_social " cannot slip by.
   const seenFeatures = new Set<string>();
-  const switches = Object.entries(verdicts)
+  const verdictEntries: [string, SwitchVerdict][] = [];
+  if (verdicts && typeof verdicts === "object" && !Array.isArray(verdicts)) {
+    for (const feature of Object.keys(verdicts).slice(0, 512)) {
+      const v = ownData(verdicts, feature);
+      if (!v || typeof v !== "object" || Array.isArray(v)) continue;
+      verdictEntries.push([feature, {
+        allowed: ownData(v, "allowed"),
+        tier: ownData(v, "tier"),
+        reason: ownData(v, "reason"),
+      }]);
+    }
+  }
+  const switches = verdictEntries
     .filter(([feature, v]) => {
       const name = feature.trim();
       // Malformed identity dropped whole, never stripped into
@@ -111,19 +149,26 @@ export async function planMemberCenterFace(
   // 账号栏目要看得到): injected from the switch-config single
   // source, never re-derived here. Unknown tier or no injected
   // config stays honest null, never invented switches.
-  const tierSwitchList = tier && tierSwitchConfig?.tiers
-    ? tierSwitchConfig.tiers[tier]
-    : undefined;
+  const cfgTiers = ownData(tierSwitchConfig, "tiers");
+  const cfgVersion = ownData(tierSwitchConfig, "version");
+  const tierSwitchList = tier ? ownData(cfgTiers, tier) : undefined;
+  const denseList: unknown[] = [];
+  if (Array.isArray(tierSwitchList)) {
+    for (let i = 0; i < Math.min(tierSwitchList.length, 128); i++) {
+      const d = Object.getOwnPropertyDescriptor(tierSwitchList, String(i));
+      denseList.push(d && d.enumerable && "value" in d ? d.value : undefined);
+    }
+  }
   const tier_switches = Array.isArray(tierSwitchList)
-    ? [...new Set(tierSwitchList.slice(0, 128)
+    ? [...new Set(denseList
         .filter((f) => typeof f === "string" && f.trim().length > 0)
         .map((f) => (f as string).trim())
         .filter((f) => f.length <= 64 && !hasLoneSurrogate(f) &&
           !RESERVED_SWITCHES.has(f)))]
     : null;
   const tier_switch_config_version =
-    tier_switches && Number.isSafeInteger(tierSwitchConfig?.version)
-      ? (tierSwitchConfig?.version as number)
+    tier_switches && Number.isSafeInteger(cfgVersion)
+      ? (cfgVersion as number)
       : null;
 
   const next = idx >= 0 && idx < tiers.length - 1 ? tiers[idx + 1] : null;
@@ -149,7 +194,7 @@ export async function planMemberCenterFace(
   return {
     ok: true as const,
     account_id: accountId,
-    scope: session.role === "admin" && accountId !== session.userId
+    scope: snapSession.role === "admin" && accountId !== snapSession.userId
       ? "admin_panel" : "session_user",
     current_tier: tier,
     current_tier_zh,

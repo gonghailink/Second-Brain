@@ -35,10 +35,10 @@ export interface CartEntryClaim {
   payment_opened: boolean; discount_applied: boolean;
   auto_renew: boolean; card_details_in_chat: boolean;
   columns: number; facade_ready: boolean; accepted: boolean;
-  purchasable: boolean; price: number | null;
+  purchasable: boolean; price: number | null; sellable: 0;
 }
 export interface CartEntryVerdict {
-  ok: boolean; facade_ready: false; defects: string[];
+  ok: boolean; facade_ready: false; sellable: 0; defects: string[];
 }
 const FOLD: Record<string, string> = {
   "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "х": "x",
@@ -58,7 +58,7 @@ const ALLOWED_KEYS = new Set([
   "membership_in_payment", "configurable", "cart_open",
   "checkout_open", "order_placed", "payment_opened",
   "discount_applied", "auto_renew", "card_details_in_chat",
-  "columns", "facade_ready", "accepted", "purchasable", "price",
+  "columns", "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set(["id", "label_zh", "badge_count", "available"]);
 function isFiniteNumber(v: unknown): v is number {
@@ -95,7 +95,7 @@ function checkKeys(
 export function validateCartEntryClaim(input: unknown): CartEntryVerdict {
   const defects: string[] = [];
   const done = (): CartEntryVerdict => ({
-    ok: defects.length === 0, facade_ready: false, defects,
+    ok: defects.length === 0, facade_ready: false, sellable: 0, defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object"); return done();
@@ -223,6 +223,9 @@ export function validateCartEntryClaim(input: unknown): CartEntryVerdict {
     defects.push("purchasable-claimed");
   }
   if ("price" in rec && rec.price !== null) defects.push("price-claimed");
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 /** 当前默认声明: 购物车/已选商品可看、优惠/结账灰置、免费档、
@@ -241,6 +244,7 @@ export function currentCartEntryClaim(): CartEntryClaim {
     payment_opened: false, discount_applied: false, auto_renew: false,
     card_details_in_chat: false, columns: 2,
     facade_ready: false, accepted: false, purchasable: false, price: null,
+    sellable: 0,
   };
 }
 /** 布局: 合法启用只排可用节按列切分; 非法/disabled 空. */
@@ -270,7 +274,8 @@ export function planCockpitCartEntry(opts: {
   columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+       price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -301,7 +306,7 @@ export function planCockpitCartEntry(opts: {
   return {
     ok: true as const, claim, layout: cartEntryLayout(claim),
     facade_ready: false as const, accepted: false as const, price: null,
-    purchasable: false,
+    purchasable: false, sellable: 0 as const,
     summary_zh: claim.enabled
       ? cartEntrySummary(claim) : "购物车入口静止（减少动态）",
   };

@@ -539,10 +539,34 @@ export function buildCockpitBackends(env: Env): UiBackends {
       // with no membership gate; basic columns/features stay free.
       can_use: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const feature = typeof args[0] === "string" ? args[0] : "";
+        // Feature names are registry identifiers (batch4 membership
+        // twin sealed this shape; the admin-superset face shipped
+        // the raw arg): a malformed name (non-string/empty/overlong/
+        // lone surrogate) is never echoed back — downstream UTF-8
+        // encoding silently rewrites a lone surrogate to U+FFFD,
+        // and an unbounded name is an echo-amplification channel.
+        // Only the two producer roles are echoed; anything else a
+        // caller smuggled into the session shape reads as null.
+        const role =
+          session.role === "admin" || session.role === "member"
+            ? session.role
+            : null;
+        const rawFeature = args[0];
+        if (
+          typeof rawFeature !== "string" ||
+          rawFeature.length === 0 ||
+          rawFeature.length > 128 ||
+          hasLoneSurrogate(rawFeature)
+        ) {
+          return {
+            feature: null, can_use: false, role,
+            reason: "unknown_feature",
+          };
+        }
+        const feature = rawFeature;
         if (feature === "matrix_social" || feature === "matrix_group_chat") {
           return {
-            feature, can_use: false, role: session.role,
+            feature, can_use: false, role,
             membership_gate: true, tier: "advanced",
             reason: "off_reserved",
           };
@@ -557,7 +581,7 @@ export function buildCockpitBackends(env: Env): UiBackends {
             return {
               feature,
               can_use: true,
-              role: session.role,
+              role,
               membership_gate: false,
               reason: "admin_superset_no_membership_gate",
             };
@@ -569,14 +593,20 @@ export function buildCockpitBackends(env: Env): UiBackends {
           return {
             feature,
             can_use: allowed,
-            role: session.role,
+            role,
             membership_gate: true,
             tier: "advanced",
             ...(allowed
               ? { reason: "advanced_entitlement" }
               : {
                   reason: "needs_entitlement",
-                  entitlement_reason: verdict?.reason ?? "switch_off",
+                  // Verdict reasons are a producer closed set;
+                  // anything else reads as the fail-closed default.
+                  entitlement_reason:
+                    verdict?.reason === "entitlement_expired" ||
+                    verdict?.reason === "off_reserved"
+                      ? verdict.reason
+                      : "switch_off",
                 }),
           };
         }
@@ -584,12 +614,12 @@ export function buildCockpitBackends(env: Env): UiBackends {
           !UI_COLUMNS.includes(feature) &&
           !(MEMBERSHIP_BASIC_FEATURES as readonly string[]).includes(feature)
         ) {
-          return { feature, can_use: false, reason: "unknown_feature" };
+          return { feature, can_use: false, role, reason: "unknown_feature" };
         }
         return {
           feature,
           can_use: true,
-          role: session.role,
+          role,
           membership_gate: false,
         };
       },

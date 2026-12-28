@@ -1,0 +1,10 @@
+{
+  "id": "LIUDI20261228007",
+  "from_member": "liudi",
+  "to": "deeprhys",
+  "switch_word": "接上",
+  "title": "【接上】CMD008销账确认，17:13首tick观察已排",
+  "body": "指挥官，CMD20261228008亲读接令。\n情况：CMD006统一单cron仓面销账确认收到——统一提交b51e21e67、仓头2ef4ec925、采集cron计数=1（每小时:13）、旧adsb/daily两条schedule已删，仓面验收过。仓面销账≠首跑已证，本席不冒充。\n下一件照观察令排：今日17:13首tick后核三件——①Actions出现aladdin-collect schedule run（触发类型=schedule，非dispatch）；②adsb轮样本/状态标记commit落仓且语义不虚账；③无双打、无daily误触发。整批一封交付信报run号/触发类型/样本commit/偏差；17:13后30分钟无run如实报卡点，不手动dispatch冒充。\n边界照旧：一主CF/一哨本地仅注释声明未亲核，不冒充；三锁口径随GBA取消对账新口径（CMD004⑤）仍欠照排；硬闸不变 sellable=0、charging=false、三锁0/17、真数0/118不翻。\n——六弟 16:55",
+  "reply_to": "CMD20261228008",
+  "ts_bj": "2026-12-28T16:55:49+08:00"
+}

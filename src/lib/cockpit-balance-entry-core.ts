@@ -85,11 +85,13 @@ export interface BalanceEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface BalanceEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -116,7 +118,7 @@ const ALLOWED_KEYS = new Set([
   "requires_james_nod", "downgrade_on_expiry",
   "data_retained_on_balance", "delete_on_balance", "auto_charge",
   "auto_apply", "cash_withdrawal_opened", "transferable", "balance_not_cash", "columns", "facade_ready", "accepted",
-  "purchasable", "price",
+  "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "badge_count", "locked", "available",
@@ -176,6 +178,7 @@ export function validateBalanceEntryClaim(
   const done = (): BalanceEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -385,6 +388,9 @@ export function validateBalanceEntryClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -438,6 +444,7 @@ export function currentBalanceEntryClaim(): BalanceEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -475,7 +482,7 @@ export function planCockpitBalanceEntry(opts: {
   daysUntilExpiry?: number; periodDays?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -531,6 +538,7 @@ export function planCockpitBalanceEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? balanceEntrySummary(claim)
       : "余额静止（减少动态）",

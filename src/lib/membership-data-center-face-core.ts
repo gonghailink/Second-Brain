@@ -36,7 +36,38 @@ const STATE_ZH = { active: "生效中", expired: "已到期", revoked: "已回�
 // a null/absent/far-future expiry grant is polluted:
 // verdict "invalid", skipped here, never permanent.
 const MAX_PAYLOAD_CHARS = 16 * 1024;
+// Depth bound beside the char cap: a polluted payload can
+// nest thousands of brackets inside 16Ki chars and hit
+// JSON.parse as a depth bomb on every face read, while the
+// grant producer writes one flat record (depth 1). Scan
+// brackets before parsing (strings/escapes not counted);
+// over-depth rows are skipped like other polluted rows,
+// never read as a grant.
+const MAX_PAYLOAD_DEPTH = 8;
 const DATE_MAX_MS = 8640000000000000;
+
+function payloadTooDeep(raw: string): boolean {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") {
+      depth++;
+      if (depth > MAX_PAYLOAD_DEPTH) return true;
+    } else if (ch === "}" || ch === "]") {
+      if (depth > 0) depth--;
+    }
+  }
+  return false;
+}
 
 function storedAccountId(value: unknown): string | null {
   return typeof value === "string" && value.length > 0
@@ -119,7 +150,8 @@ export async function planDataCenterFace(
   for (const row of Array.isArray(rows) ? rows : []) {
     const rawPayload = ownData(row, "payload");
     if (typeof rawPayload !== "string"
-      || rawPayload.length > MAX_PAYLOAD_CHARS) continue;
+      || rawPayload.length > MAX_PAYLOAD_CHARS
+      || payloadTooDeep(rawPayload)) continue;
     let payload: Record<string, unknown>;
     try {
       payload = JSON.parse(rawPayload);

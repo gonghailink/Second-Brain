@@ -1,7 +1,7 @@
 import type { Env } from "../env";
 import { getStatus, withStatus, type MemoryStatus } from "../memory/status";
 import { deleteEntryVectors } from "../vectorize/batch";
-import { NOT_HELD_SQL, parseStoredTags } from "../quarantine/tags";
+import { NOT_HELD_SQL, parseStoredTags, storedTagsMayInclude } from "../quarantine/tags";
 import { reembedOrDegrade, discardUpload } from "./store";
 import type { Config } from "../config";
 import type { ChangeContext } from "../lib/audit";
@@ -85,8 +85,7 @@ export async function forgetEntry(
   }
 
   if (ctx) {
-    const tags = parseStoredTags(row.tags) ?? [];
-    if (tags.includes("standing:active")) standingTouched(env, ctx, opts.config, [row.workspace_id ?? ""]);
+    if (storedTagsMayInclude(row.tags, "standing:active")) standingTouched(env, ctx, opts.config, [row.workspace_id ?? ""]);
   }
   return { status: "deleted", vectorCount: vectorIds.length, trashed: plan.tier3.length === 0, edgesDropped: plan.tier2.length > 0, validity: outcomeOf(done) };
 }

@@ -6,7 +6,7 @@ import type { ChangeContext } from "../lib/audit";
 import { changesOf } from "../memory/versions";
 import { resolveConfig } from "../config";
 import { standingTouched } from "../standing/cache";
-import { isHeld, parseStoredTags } from "../quarantine/tags";
+import { isHeld, parseStoredTags, storedTagsMayInclude } from "../quarantine/tags";
 import { hasLoneSurrogate } from "../text/chunk";
 
 /** Move entries between personal and company workspaces; sharing is not a copy. */
@@ -109,9 +109,8 @@ export async function moveEntry(
   }
 
   if (ctx) {
-    const tags: string[] = parseStoredTags(row.tags) ?? [];
     // A move names BOTH workspaces (spec 15 2.6): the row left one and entered the other.
-    if (tags.includes("standing:active")) standingTouched(env, ctx, await resolveConfig(env), [row.workspace_id, targetWorkspaceId]);
+    if (storedTagsMayInclude(row.tags, "standing:active")) standingTouched(env, ctx, await resolveConfig(env), [row.workspace_id, targetWorkspaceId]);
   }
   return { status: event, workspaceId: targetWorkspaceId, vectorIds, fromWorkspaceId: row.workspace_id };
 }

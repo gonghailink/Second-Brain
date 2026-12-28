@@ -14,7 +14,7 @@ import { upsertEntryVectors, deleteStaleVectors, discardUpload } from "../captur
 import { isVectorizeUnavailable } from "../vectorize/health";
 import { resolveConfig, type Config } from "../config";
 import { getStatus } from "./status";
-import { isHeld, parseStoredTags } from "../quarantine/tags";
+import { isHeld, parseStoredTags, storedTagsMayInclude } from "../quarantine/tags";
 import { normalizeTagList } from "../tags/system";
 import { Params } from "./params";
 import { chunkText } from "../text/chunk";
@@ -404,7 +404,7 @@ export async function trashMirroredEntries(
     // Bulk: once per workspace this chunk touched, not per row (spec 15 2.6).
     if (ctx) {
       const touchedWorkspaces = [...new Set(
-        done.filter(r => (parseStoredTags(r.tags) ?? []).includes("standing:active"))
+        done.filter(r => storedTagsMayInclude(r.tags, "standing:active"))
           .map(r => r.workspace_id ?? ""),
       )];
       if (touchedWorkspaces.length) standingTouched(env, ctx, cfg ?? await resolveConfig(env), touchedWorkspaces);

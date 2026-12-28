@@ -19,7 +19,7 @@ import { buildDerivedSnapshot, changesOf, Params, pruneStatement, snapshotStatem
 import { buildStandingCache, standingTouched } from "../standing/cache";
 // This used to hand-roll its own quarantine:-prefix LIKE check instead of the shared exact-match
 // notHeldSqlFor (the aliased form: this query joins two tag-bearing tables).
-import { notHeldSqlFor } from "../quarantine/tags";
+import { notHeldSqlFor, storedTagsMayInclude } from "../quarantine/tags";
 
 /**
  * A stated start of "unknown": a fact told only with its end ("I lived in Boston until 2020"),
@@ -664,9 +664,9 @@ export async function updateEntryValidity(
   // checked here — a standing row is never itself in a supersede chain via valid_from/until
   // propagation, and if it were, the same 24h self-heal applies.
   {
-    let tags: string[] = [];
-    try { tags = JSON.parse(row.tags ?? "[]"); } catch { /* leave empty: an unparsable tags column touches nothing */ }
-    if (tags.includes("standing:active")) {
+    // Brain159: an unverifiable tags column may be a standing row --
+    // touch (rebuild) rather than leave the cache firing stale.
+    if (storedTagsMayInclude(row.tags, "standing:active")) {
       // ctx is optional here (unlike the other lane D writers): a validity edit is rare enough
       // that a caller with no ExecutionContext to defer into still gets a correct rebuild, just
       // an awaited one instead of one off the response path.

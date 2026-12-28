@@ -126,6 +126,20 @@ export function parseStoredTagsStrict(raw: unknown): string[] | null {
   return parsed as string[];
 }
 
+/**
+ * Brain159: for invalidation gates that ask "might this row carry tag X"
+ * (standing-cache touches on delete/move/validity/purge). The lenient
+ * parse filters oversized elements and callers fell back to [], so a
+ * string-form, padded or corrupt column read as not-standing and the
+ * cache kept firing a deleted/moved/expired row for up to 24h. Strict
+ * shape: unverifiable means MAY include -- touching is the safe side.
+ * A null column is verifiably no tags.
+ */
+export function storedTagsMayInclude(raw: unknown, tag: string): boolean {
+  const tags = parseStoredTagsStrict(raw);
+  return tags === null || tags.includes(tag);
+}
+
 export function excludeHeld<T extends { tags: string | null | undefined }>(rows: readonly T[]): T[] {
   // Body126: this gate used to fail OPEN — unparseable tags caught and
   // kept the row, and a non-array column (object/number/string form)

@@ -19,7 +19,7 @@ describe("cockpit-downgrade-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentDowngradeSubscriptionClaim();
     expect(validateDowngradeSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(downgradeSubscriptionLayout(c)).toHaveLength(4);
     expect(downgradeSubscriptionSummary(c)).toContain("无订阅可降级");

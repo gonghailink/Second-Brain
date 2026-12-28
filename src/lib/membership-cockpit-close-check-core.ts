@@ -41,15 +41,46 @@ export const COCKPIT_UI_OPS: ReadonlyArray<readonly [string, string]> = [
   ["call-placeholder", "placeholder"],
 ];
 
+// Own-enumerable descriptor read only: an inherited column/method
+// (Object.create(realBackends)) must not impersonate injected ops,
+// and accessor getters are never invoked (a flipping getter could
+// pass this check and vanish at dispatch). Producer backends are
+// plain object literals, so own enumerable data properties are
+// exactly the injected shape.
+function ownDataValue(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object") return undefined;
+  const desc = Object.getOwnPropertyDescriptor(obj, key);
+  if (!desc || !desc.enumerable || !("value" in desc)) return undefined;
+  return desc.value;
+}
+
 function wired(backends: UiBackends, column: string, method: string): boolean {
   return (
     (UI_WHITELIST[column] ?? []).includes(method) &&
-    typeof backends[column]?.[method] === "function"
+    typeof ownDataValue(ownDataValue(backends, column), method) === "function"
   );
+}
+
+function hasLoneSurrogate(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = s.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return true;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return true;
+  }
+  return false;
 }
 
 export function planMembershipCockpitCloseCheck(backends: UiBackends, today?: string) {
   if (!backends || typeof backends !== "object" || Array.isArray(backends)) {
+    throw new Error("bad_membership_cockpit_close_check_input");
+  }
+  if (
+    today !== undefined &&
+    (typeof today !== "string" || today.length > 64 || hasLoneSurrogate(today))
+  ) {
     throw new Error("bad_membership_cockpit_close_check_input");
   }
   const fin = planCockpitMembershipFinalAcceptance(backends);

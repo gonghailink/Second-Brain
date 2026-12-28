@@ -85,9 +85,10 @@ export interface ContactsEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 export interface ContactsEntryVerdict {
-  ok: boolean; facade_ready: false; defects: string[];
+  ok: boolean; facade_ready: false; defects: string[]; sellable: 0;
 }
 
 const FOLD: Record<string, string> = {
@@ -115,7 +116,7 @@ const ALLOWED_KEYS = new Set([
   "pending_contacts_count", "granted_contacts_count", "denied_contacts_count",
   "grant_ttl_days", "review_interval_days", "max_contacts_grant_count",
   "contacts_entry_available", "grant_available", "revoke_available", "columns",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set(["id", "label_zh", "badge_count", "locked"]);
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -148,8 +149,10 @@ export function validateContactsEntryClaim(
   input: unknown): ContactsEntryVerdict {
   const defects: string[] = [];
   if (!isPlainObject(input)) {
-    return { ok: false, facade_ready: false, defects: ["not-object"] };
+    return { ok: false, facade_ready: false, defects: ["not-object"],
+      sellable: 0 };
   }
+  if (input.sellable !== 0) defects.push("sellable-claimed");
   checkKeys(input, ALLOWED_KEYS, defects, "");
   const boolKeys = [
     "enabled", "signed_in", "write_scope_enabled",
@@ -298,7 +301,8 @@ export function validateContactsEntryClaim(
       defects.push("active-section-locked");
     }
   }
-  return { ok: defects.length === 0, facade_ready: false, defects };
+  return { ok: defects.length === 0, facade_ready: false, defects,
+    sellable: 0 };
 }
 
 export function currentContactsEntryClaim(): ContactsEntryClaim {
@@ -348,6 +352,7 @@ export function currentContactsEntryClaim(): ContactsEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 

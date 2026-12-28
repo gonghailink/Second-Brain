@@ -841,6 +841,26 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       .map((r) => parsePayload(r.payload));
   }
 
+  // Monthly creation quota count (document/code/design/image):
+  // the bare `created_at >= since` count let future and
+  // text-time rows (text sorts above every integer in SQLite)
+  // eat the monthly quota forever, refusing true creations.
+  // Producer rows are stamped at write time, so the same
+  // now+60s ceiling as the other ledger faces applies; the
+  // count itself is rebuilt to a bounded safe integer.
+  async function monthlyUsedCount(userId: string, event: string) {
+    const now = Date.now();
+    const row = await db.prepare(
+      `SELECT COUNT(*) AS n FROM admin_events
+        WHERE actor_id = ? AND event = ?
+          AND created_at >= ? AND created_at <= ?`,
+    ).bind(userId, event, now - 30 * 86400000, now + 60_000)
+      .first<{ n: number }>();
+    const n = row?.n;
+    return typeof n === "number" && Number.isSafeInteger(n) && n > 0
+      ? n : 0;
+  }
+
   async function shopAdsAction(action: "open_shop" | "place_ad", args: unknown[]) {
     const { session } = ctxOf(args);
     const graceRefusal = await graceWriteRefusal(session);
@@ -1813,18 +1833,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         }
         const verdicts = await membershipCanUseMany(env, session, [
           DOCUMENT_CREATION_ADVANCED_FEATURE]);
-        const since = Date.now() - 30 * 86400000;
-        const usedRow = await db.prepare(
-          `SELECT COUNT(*) AS n FROM admin_events
-            WHERE actor_id = ? AND event = 'document_created'
-              AND created_at >= ?`,
-        ).bind(session.userId, since).first<{ n: number }>();
+        const usedThisMonth = await monthlyUsedCount(
+          session.userId, "document_created");
         const verdict = planDocumentCreation({
           kind,
           advancedAllowed:
             verdicts[DOCUMENT_CREATION_ADVANCED_FEATURE]?.allowed === true,
           isAdmin: session.role === "admin",
-          usedThisMonth: usedRow?.n ?? 0,
+          usedThisMonth,
         });
         if (!verdict.ok) return { ...verdict, purchasable: false };
         if (content.length > verdict.content_max) {
@@ -1873,12 +1889,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const verdicts = await membershipCanUseMany(env, session, [
           DEV_ASSISTANT_ADVANCED_FEATURE]);
-        const since = Date.now() - 30 * 86400000;
-        const usedRow = await db.prepare(
-          `SELECT COUNT(*) AS n FROM admin_events
-            WHERE actor_id = ? AND event = 'code_created'
-              AND created_at >= ?`,
-        ).bind(session.userId, since).first<{ n: number }>();
+        const usedThisMonth = await monthlyUsedCount(
+          session.userId, "code_created");
         const advancedOpen = session.role === "admin"
           || verdicts[DEV_ASSISTANT_ADVANCED_FEATURE]?.allowed === true;
         return {
@@ -1886,7 +1898,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           basic_kinds: [...DEV_BASIC_KINDS],
           advanced_kinds: [...DEV_ADVANCED_KINDS],
           kind_zh: DEV_KIND_ZH,
-          used_this_month: usedRow?.n ?? 0,
+          used_this_month: usedThisMonth,
           price: null, purchasable: false,
         };
       },
@@ -1900,18 +1912,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         }
         const verdicts = await membershipCanUseMany(env, session, [
           DEV_ASSISTANT_ADVANCED_FEATURE]);
-        const since = Date.now() - 30 * 86400000;
-        const usedRow = await db.prepare(
-          `SELECT COUNT(*) AS n FROM admin_events
-            WHERE actor_id = ? AND event = 'code_created'
-              AND created_at >= ?`,
-        ).bind(session.userId, since).first<{ n: number }>();
+        const usedThisMonth = await monthlyUsedCount(
+          session.userId, "code_created");
         const verdict = planDevAssistant({
           kind,
           advancedAllowed:
             verdicts[DEV_ASSISTANT_ADVANCED_FEATURE]?.allowed === true,
           isAdmin: session.role === "admin",
-          usedThisMonth: usedRow?.n ?? 0,
+          usedThisMonth,
         });
         if (!verdict.ok) return { ...verdict, purchasable: false };
         if (content.length > verdict.content_max) {
@@ -1966,18 +1974,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         }
         const verdicts = await membershipCanUseMany(env, session, [
           DESIGN_CREATION_ADVANCED_FEATURE]);
-        const since = Date.now() - 30 * 86400000;
-        const usedRow = await db.prepare(
-          `SELECT COUNT(*) AS n FROM admin_events
-            WHERE actor_id = ? AND event = 'design_created'
-              AND created_at >= ?`,
-        ).bind(session.userId, since).first<{ n: number }>();
+        const usedThisMonth = await monthlyUsedCount(
+          session.userId, "design_created");
         const verdict = planDesignCreation({
           kind,
           advancedAllowed:
             verdicts[DESIGN_CREATION_ADVANCED_FEATURE]?.allowed === true,
           isAdmin: session.role === "admin",
-          usedThisMonth: usedRow?.n ?? 0,
+          usedThisMonth,
         });
         if (!verdict.ok) return { ...verdict, purchasable: false };
         if (content.length > verdict.content_max) {
@@ -2031,18 +2035,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         }
         const verdicts = await membershipCanUseMany(env, session, [
           IMAGE_CREATION_ADVANCED_FEATURE]);
-        const since = Date.now() - 30 * 86400000;
-        const usedRow = await db.prepare(
-          `SELECT COUNT(*) AS n FROM admin_events
-            WHERE actor_id = ? AND event = 'image_created'
-              AND created_at >= ?`,
-        ).bind(session.userId, since).first<{ n: number }>();
+        const usedThisMonth = await monthlyUsedCount(
+          session.userId, "image_created");
         const verdict = planImageCreation({
           kind,
           advancedAllowed:
             verdicts[IMAGE_CREATION_ADVANCED_FEATURE]?.allowed === true,
           isAdmin: session.role === "admin",
-          usedThisMonth: usedRow?.n ?? 0,
+          usedThisMonth,
         });
         if (!verdict.ok) return { ...verdict, purchasable: false };
         if (content.length > verdict.content_max) {

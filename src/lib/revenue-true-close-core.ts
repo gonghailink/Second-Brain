@@ -60,8 +60,17 @@ export function evaluateRevenueTrueClose(input: RevenueTrueCloseInput) {
   for (const v of [shares.running_costs, shares.development_token, shares.survival_reserve, shares.owner_living_small_share, shares.cashout]) {
     if (typeof v !== "number" || !Number.isFinite(v) || v < 0) bad();
   }
-  const ledger = evaluateRevenueLedgerAcceptance(input);
-  const fin = evaluateRevenueFinalAcceptance(input);
+  const ledger = evaluateRevenueLedgerAcceptance({
+    counts: input.counts,
+    monthly_burn_units: input.monthly_burn_units,
+    addon_rows: input.addon_rows,
+  });
+  const fin = evaluateRevenueFinalAcceptance({
+    counts: input.counts,
+    monthly_burn_units: input.monthly_burn_units,
+    addon_rows: input.addon_rows,
+    allocation_shares: shares,
+  });
   const audit = auditPackageRevenue(input.addon_rows);
   const recognized = ledger.totals.recognized_units;
   if (!(recognized > 0)) bad();

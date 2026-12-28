@@ -9,7 +9,24 @@
 // when every check passes; survival_line_met reported separately
 // (ledger correct != survival line met). Relative units,
 // price=null, pending final_price/payment/deployment reserved.
+//
+// Own-face: the input, the subscriber counts and every addon
+// row are read as own-enumerable snapshots, each declared
+// field exactly once, and the SAME counts/rows snapshots feed
+// every downstream face. Counts used to be re-read by the
+// prepaid aggregate and again by the survival audit, so a
+// flipping period getter could book one subscriber mix in the
+// cash identity and another in the survival verdict; an addon
+// row's source was checked here then re-read by the revenue
+// audit, so a flipping source could pass as shop and book as
+// tier. Prototype-inherited counts/addon rows impersonated a
+// book nobody declared, ghost keys (sellable/price) were
+// silently swallowed and a throwing getter crashed unnamed.
+// Inherited fields never enter the snapshots; undeclared,
+// non-enumerable or symbol keys, array holes/ghost properties
+// and throwing getters throw the named bad-input error.
 import { aggregatePrepaidCashflow } from "./prepaid-cashflow-core";
+import { BILLING_PERIODS } from "./billing-period-ladder-core";
 import { auditPackageRevenue, planPackageRevenueAudit, type RevenueRow } from "./package-revenue-audit-core";
 import { evaluateSurvivalCashflowAudit } from "./survival-cashflow-audit-core";
 import { planRevenueFuel } from "./revenue-fuel-core";
@@ -49,17 +66,77 @@ export function planRevenueLedgerAcceptance() {
   };
 }
 
-export function evaluateRevenueLedgerAcceptance(input: {
+/** Own-enumerable declared-field snapshot, read once. Inherited
+ * fields are absent, never impersonating a declared book;
+ * undeclared / non-enumerable / symbol keys, arrays and
+ * throwing getters throw the named bad-input error. */
+function snapshotOwn<T extends object>(input: T, fields: readonly string[]): T {
+  if (!input || typeof input !== "object" || Array.isArray(input)) bad();
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string" || !fields.includes(key)) bad();
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) bad();
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch (e) {
+    if (e instanceof Error && e.message === "bad_revenue_ledger_acceptance_input")
+      throw e;
+    bad();
+  }
+  return out as T;
+}
+
+const ROW_FIELDS = [
+  "source", "cash_units", "recognized_units",
+  "deferred_units", "refunded_units",
+] as const;
+
+/** Dense own-index addon rows, each row snapshotted once; the
+ * source check and the revenue audit judge the same snapshot. */
+function snapshotAddonRows(rawRows: unknown): RevenueRow[] {
+  if (!Array.isArray(rawRows)) bad();
+  const rows: RevenueRow[] = [];
+  try {
+    for (const key of Reflect.ownKeys(rawRows)) {
+      if (key === "length") continue;
+      if (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key)
+        || Number(key) >= rawRows.length) bad();
+      const desc = Object.getOwnPropertyDescriptor(rawRows, key);
+      if (!desc || !desc.enumerable) bad();
+    }
+    for (let i = 0; i < rawRows.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(rawRows, i)) bad();
+      rows.push(snapshotOwn(rawRows[i], ROW_FIELDS) as RevenueRow);
+    }
+  } catch (e) {
+    if (e instanceof Error && e.message === "bad_revenue_ledger_acceptance_input")
+      throw e;
+    bad();
+  }
+  return rows;
+}
+
+export function evaluateRevenueLedgerAcceptance(rawInput: {
   counts: Parameters<typeof aggregatePrepaidCashflow>[0];
   monthly_burn_units: number;
   addon_rows: RevenueRow[];
 }) {
-  if (!input || typeof input !== "object" || !Array.isArray(input.addon_rows)) bad();
-  for (const r of input.addon_rows) {
-    if (!r || (r.source !== "shop" && r.source !== "ads")) bad();
+  const input = snapshotOwn(rawInput, ["counts", "monthly_burn_units", "addon_rows"]);
+  if (!("counts" in input) || !("monthly_burn_units" in input)
+    || !("addon_rows" in input)) bad();
+  // One counts snapshot for both the prepaid aggregate and the
+  // survival audit: a flipping period getter is read once, so
+  // both faces judge the same subscriber mix.
+  const counts = snapshotOwn(
+    input.counts, BILLING_PERIODS.map((p) => p.period));
+  const addonRows = snapshotAddonRows(input.addon_rows);
+  for (const r of addonRows) {
+    if (r.source !== "shop" && r.source !== "ads") bad();
   }
-  const agg = aggregatePrepaidCashflow(input.counts);
-  const surv = evaluateSurvivalCashflowAudit({ counts: input.counts, monthly_burn_units: input.monthly_burn_units });
+  const agg = aggregatePrepaidCashflow(counts);
+  const surv = evaluateSurvivalCashflowAudit({ counts, monthly_burn_units: input.monthly_burn_units });
   const tierRow: RevenueRow = {
     source: "advanced",
     cash_units: agg.cash_collected_units,
@@ -67,7 +144,7 @@ export function evaluateRevenueLedgerAcceptance(input: {
     deferred_units: agg.deferred_liability_units,
     refunded_units: 0,
   };
-  const rev = auditPackageRevenue([tierRow, ...input.addon_rows]);
+  const rev = auditPackageRevenue([tierRow, ...addonRows]);
   const plan = planPackageRevenueAudit();
   const fuel = planRevenueFuel();
   const results: Record<(typeof CHECKS)[number], boolean> = {

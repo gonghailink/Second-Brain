@@ -7,6 +7,15 @@
 // money never spent as earned, no auto-renew, price=null.
 // Audit pass = invariants hold; survival_line_met is reported
 // separately (coverage + runway gates). Relative units only.
+//
+// Own-face: the input is read as an own-enumerable snapshot,
+// each declared field exactly once. Prototype-inherited
+// counts/burn used to impersonate a survival book nobody
+// declared, ghost keys (sellable/price) were silently
+// swallowed and a throwing getter crashed unnamed. Inherited
+// fields never enter the snapshot; undeclared, non-enumerable
+// or symbol keys and throwing getters throw the named
+// bad-input error.
 import { aggregatePrepaidCashflow, planPrepaidCashflow } from "./prepaid-cashflow-core";
 import { evaluateCashflowSurvival, planCashflowSurvival } from "./cashflow-survival-core";
 import { planRevenueFuel } from "./revenue-fuel-core";
@@ -44,11 +53,34 @@ export function planSurvivalCashflowAudit() {
   };
 }
 
-export function evaluateSurvivalCashflowAudit(input: {
+/** Own-enumerable declared-field snapshot, read once. Inherited
+ * fields are absent, never impersonating a declared book;
+ * undeclared / non-enumerable / symbol keys, arrays and
+ * throwing getters throw the named bad-input error. */
+function snapshotOwn<T extends object>(input: T, fields: readonly string[]): T {
+  if (!input || typeof input !== "object" || Array.isArray(input)) bad();
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string" || !fields.includes(key)) bad();
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) bad();
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch (e) {
+    if (e instanceof Error && e.message === "bad_survival_cashflow_audit_input")
+      throw e;
+    bad();
+  }
+  return out as T;
+}
+
+export function evaluateSurvivalCashflowAudit(rawInput: {
   counts: Parameters<typeof aggregatePrepaidCashflow>[0];
   monthly_burn_units: number;
 }) {
-  if (!input || typeof input !== "object") bad();
+  const input = snapshotOwn(rawInput, ["counts", "monthly_burn_units"]);
+  if (!("counts" in input) || !("monthly_burn_units" in input)) bad();
   const agg = aggregatePrepaidCashflow(input.counts);
   const surv = evaluateCashflowSurvival({
     cash_units: agg.cash_collected_units,

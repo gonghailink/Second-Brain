@@ -75,7 +75,11 @@ export function evaluateRevenueFinalAcceptance(input: {
   for (const v of [shares.running_costs, shares.development_token, shares.survival_reserve, shares.owner_living_small_share, shares.cashout]) {
     if (typeof v !== "number" || !Number.isFinite(v) || v < 0) bad();
   }
-  const ledger = evaluateRevenueLedgerAcceptance(input);
+  const ledger = evaluateRevenueLedgerAcceptance({
+    counts: input.counts,
+    monthly_burn_units: input.monthly_burn_units,
+    addon_rows: input.addon_rows,
+  });
   const recognised = ledger.totals.recognized_units;
   const deferred = ledger.totals.deferred_units;
   const pool = ledger.totals.cash_units;

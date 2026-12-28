@@ -3,7 +3,7 @@
 // breakpoints, touch-target floor and feature parity —
 // a feature that exists on desktop but not mobile (or
 // vice versa) fails by name, never silently. Pure config
-// core; client renders/applies only. price=null, not deployed.
+// core; client renders/applies only. price=null, sellable=0, not deployed.
 export type ResponsiveBreakpoint = "mobile" | "tablet" | "desktop";
 
 export const RESPONSIVE_BREAKPOINTS = [
@@ -31,6 +31,43 @@ export function classifyViewport(width: number): ResponsiveBreakpoint | null {
   return "desktop";
 }
 
+
+// Own-face snapshot: only own enumerable data properties count
+// as declared options/features. Inherited/hidden values read
+// absent (never impersonate a declared option), accessors are
+// never invoked, ghost/symbol keys reject the whole input.
+function snapshotOwn(input: unknown, keys: Set<string>):
+  | { ok: true; values: Record<string, unknown> } | { ok: false } {
+  if (input === undefined) return { ok: true, values: Object.create(null) };
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const values: Record<string, unknown> = Object.create(null);
+  for (const key of Reflect.ownKeys(input)) {
+    if (typeof key !== "string" || !keys.has(key)) return { ok: false };
+    const desc = Object.getOwnPropertyDescriptor(input, key);
+    if (!desc || !desc.enumerable) continue;
+    if (!("value" in desc)) return { ok: false };
+    if (desc.value !== undefined) values[key] = desc.value;
+  }
+  return { ok: true, values };
+}
+const OPT_KEYS = new Set(["width", "pointerFine", "touchTargetPx",
+  "fontPx", "horizontalScroll", "hoverOnly", "features"]);
+const FEATURE_KEYS = new Set(["key", "mobile", "desktop"]);
+function cleanKey(v: unknown): v is string {
+  if (typeof v !== "string" || v.length === 0 || v.length > 128) return false;
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    if (c < 0x20 || c === 0x7f || c === 0xfffd) return false;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = v.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return false;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return false;
+  }
+  return true;
+}
+
 type FeatureInput = { key?: unknown; mobile?: unknown; desktop?: unknown };
 
 export function planCockpitResponsiveAcceptance(opts: {
@@ -39,40 +76,49 @@ export function planCockpitResponsiveAcceptance(opts: {
   horizontalScroll?: boolean; hoverOnly?: boolean;
   features?: FeatureInput[];
 } = {}) {
-  const width = opts.width ?? 390;
+  const snap = snapshotOwn(opts, OPT_KEYS);
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_responsive_acceptance_input",
+      price: null, sellable: 0 as const };
+  const o = snap.values as typeof opts;
+  const width = o.width ?? 390;
   const bp = classifyViewport(width);
   if (!bp || !Number.isInteger(width))
-    return { ok: false as const, reason: "width_must_be_positive_integer", price: null };
-  for (const [k, v] of [["pointerFine", opts.pointerFine],
-    ["horizontalScroll", opts.horizontalScroll],
-    ["hoverOnly", opts.hoverOnly]] as const) {
+    return { ok: false as const, reason: "width_must_be_positive_integer", price: null, sellable: 0 as const };
+  for (const [k, v] of [["pointerFine", o.pointerFine],
+    ["horizontalScroll", o.horizontalScroll],
+    ["hoverOnly", o.hoverOnly]] as const) {
     if (v !== undefined && typeof v !== "boolean")
-      return { ok: false as const, reason: `${k}_must_be_boolean`, price: null };
+      return { ok: false as const, reason: `${k}_must_be_boolean`, price: null, sellable: 0 as const };
   }
   const spec = RESPONSIVE_BREAKPOINTS.find((b) => b.key === bp)!;
-  const touchTarget = opts.touchTargetPx ?? spec.touch_min_px;
+  const touchTarget = o.touchTargetPx ?? spec.touch_min_px;
   if (typeof touchTarget !== "number" || !Number.isFinite(touchTarget) || touchTarget <= 0)
-    return { ok: false as const, reason: "touchTargetPx_must_be_positive_number", price: null };
-  const fontPx = opts.fontPx ?? spec.font_min_px;
+    return { ok: false as const, reason: "touchTargetPx_must_be_positive_number", price: null, sellable: 0 as const };
+  const fontPx = o.fontPx ?? spec.font_min_px;
   if (typeof fontPx !== "number" || !Number.isFinite(fontPx) || fontPx <= 0)
-    return { ok: false as const, reason: "fontPx_must_be_positive_number", price: null };
-  const features = opts.features ??
+    return { ok: false as const, reason: "fontPx_must_be_positive_number", price: null, sellable: 0 as const };
+  const features = o.features ??
     PARITY_FEATURES.map((key) => ({ key, mobile: true, desktop: true }));
-  if (!Array.isArray(features) || features.length === 0)
-    return { ok: false as const, reason: "features_must_be_nonempty_array", price: null };
+  if (!Array.isArray(features) || features.length === 0 || features.length > 256)
+    return { ok: false as const, reason: "features_must_be_nonempty_array", price: null, sellable: 0 as const };
   const seen = new Set<string>();
   const parity: { key: string; mobile: boolean; desktop: boolean; pass: boolean }[] = [];
-  for (const f of features) {
-    if (!f || typeof f.key !== "string" || f.key.length === 0 ||
+  for (const raw of features) {
+    const fs = snapshotOwn(raw, FEATURE_KEYS);
+    if (!fs.ok)
+      return { ok: false as const, reason: "invalid_responsive_acceptance_input", price: null, sellable: 0 as const };
+    const f = fs.values as FeatureInput;
+    if (!cleanKey(f.key) ||
         typeof f.mobile !== "boolean" || typeof f.desktop !== "boolean")
-      return { ok: false as const, reason: "feature_must_have_key_mobile_desktop_booleans", price: null };
+      return { ok: false as const, reason: "feature_must_have_key_mobile_desktop_booleans", price: null, sellable: 0 as const };
     if (seen.has(f.key))
-      return { ok: false as const, reason: `duplicate_feature:${f.key}`, price: null };
+      return { ok: false as const, reason: `duplicate_feature:${f.key}`, price: null, sellable: 0 as const };
     seen.add(f.key);
     parity.push({ key: f.key, mobile: f.mobile, desktop: f.desktop,
       pass: f.mobile && f.desktop });
   }
-  const touchRequired = bp === "desktop" && opts.pointerFine === true
+  const touchRequired = bp === "desktop" && o.pointerFine === true
     ? spec.touch_min_px : Math.max(spec.touch_min_px, 44);
   const checklist = [
     { key: "breakpoint", label_zh: "断点归类", pass: true,
@@ -82,11 +128,11 @@ export function planCockpitResponsiveAcceptance(opts: {
     { key: "font_floor", label_zh: "字号下限", pass: fontPx >= spec.font_min_px,
       detail_zh: `字号${fontPx}px，要求≥${spec.font_min_px}px` },
     { key: "no_horizontal_scroll", label_zh: "无横向滚动",
-      pass: opts.horizontalScroll !== true,
-      detail_zh: opts.horizontalScroll === true ? "存在横向滚动" : "无横向滚动" },
+      pass: o.horizontalScroll !== true,
+      detail_zh: o.horizontalScroll === true ? "存在横向滚动" : "无横向滚动" },
     { key: "no_hover_only", label_zh: "非悬停独占",
-      pass: bp === "desktop" || opts.hoverOnly !== true,
-      detail_zh: bp !== "desktop" && opts.hoverOnly === true
+      pass: bp === "desktop" || o.hoverOnly !== true,
+      detail_zh: bp !== "desktop" && o.hoverOnly === true
         ? "触摸端功能只靠悬停" : "触摸可直达" },
     { key: "feature_parity", label_zh: "双端功能对等",
       pass: parity.every((p) => p.pass),
@@ -104,6 +150,6 @@ export function planCockpitResponsiveAcceptance(opts: {
     summary_zh: failures.length === 0
       ? `${spec.label_zh}端响应式验收通过 · ${parity.length}项功能双端对等`
       : `${spec.label_zh}端响应式验收未过：${failures.join("、")}`,
-    price: null, purchasable: false,
+    price: null, purchasable: false, sellable: 0 as const,
   };
 }

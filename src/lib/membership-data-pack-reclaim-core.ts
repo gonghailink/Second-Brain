@@ -95,10 +95,22 @@ export function planDataPackReclaims(
   // reclaim another. Inherited fields read absent; a row
   // whose verdict fields throw blocks its pack (never lets
   // an older expired row reclaim past an unreadable newer
-  // one). Scan is capped — the caller reads one user's
-  // entitlement rows, producer-bounded.
+  // one). The row list itself is descriptor-snapshotted:
+  // slice() invoked element accessors, and silently
+  // truncating past the cap could hide a newer revoke /
+  // renewal row and reclaim past it — an over-cap or
+  // unreadable-element list reclaims nothing (fail-closed).
+  // The caller reads one user's entitlement rows,
+  // producer-bounded well under the cap.
+  if (rows.length > 10_000) return [];
+  const snapshot: unknown[] = [];
+  for (let i = 0; i < rows.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(rows, String(i));
+    if (!d || !d.enumerable || !("value" in d)) return [];
+    snapshot.push(d.value);
+  }
   const latest = new Map<string, Record<string, unknown> | null>();
-  for (const row of rows.slice(0, 10_000)) {
+  for (const row of snapshot) {
     if (!row || typeof row !== "object" || Array.isArray(row)) continue;
     const feature = readOwnField(row, "feature");
     if (typeof feature !== "string" || !feature.startsWith("data_pack:"))

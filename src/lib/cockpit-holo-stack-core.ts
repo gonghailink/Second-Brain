@@ -55,6 +55,21 @@ const ALLOWED_KEYS = new Set([
   "opacity", "blend", "facade_ready", "accepted", "price",
 ]);
 
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys named bad. Read once, no flip.
+function ownFields(input: object): { fields: Map<string, unknown>; bad: string[] } {
+  const fields = new Map<string, unknown>(); const bad: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { bad.push("bad-key:symbol"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) { bad.push(`bad-key:${k}`); continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, bad };
+}
+
 function isFiniteNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
@@ -77,18 +92,20 @@ export function validateHoloStackClaim(input: unknown): HoloStackVerdict {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const { fields, bad } = ownFields(input);
+  defects.push(...bad);
+  const rec = Object.fromEntries(fields) as Record<string, unknown>;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of fields.keys()) {
     const folded = foldKey(k);
     if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!fields.has(k)) defects.push(`missing:${k}`);
   }
-  if ("enabled" in rec && typeof rec.enabled !== "boolean") {
+  if (fields.has("enabled") && typeof rec.enabled !== "boolean") {
     defects.push("enabled-not-boolean");
   }
   const intRanged: Array<[string, number, number]> = [
@@ -96,7 +113,7 @@ export function validateHoloStackClaim(input: unknown): HoloStackVerdict {
     ["perspective_px", HOLO_STACK_LIMITS.perspective_px_min, HOLO_STACK_LIMITS.perspective_px_max],
   ];
   for (const [k, lo, hi] of intRanged) {
-    if (k in rec && (!isFiniteNumber(rec[k]) || !Number.isInteger(rec[k]) ||
+    if (fields.has(k) && (!isFiniteNumber(rec[k]) || !Number.isInteger(rec[k]) ||
         rec[k] < lo || rec[k] > hi)) {
       defects.push(`${k}-out-of-range`);
     }
@@ -107,11 +124,11 @@ export function validateHoloStackClaim(input: unknown): HoloStackVerdict {
     ["opacity", HOLO_STACK_LIMITS.opacity_min, HOLO_STACK_LIMITS.opacity_max],
   ];
   for (const [k, lo, hi] of ranged) {
-    if (k in rec && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
+    if (fields.has(k) && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
       defects.push(`${k}-out-of-range`);
     }
   }
-  if ("blend" in rec &&
+  if (fields.has("blend") &&
       !(HOLO_BLENDS as readonly string[]).includes(rec.blend as string)) {
     defects.push("blend-not-allowed");
   }
@@ -124,13 +141,13 @@ export function validateHoloStackClaim(input: unknown): HoloStackVerdict {
       defects.push("single-layer-tilt-claimed");
     }
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (fields.has("facade_ready") && rec.facade_ready !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (fields.has("accepted") && rec.accepted !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (fields.has("price") && rec.price !== null) {
     defects.push("price-claimed");
   }
   return done();
@@ -160,7 +177,7 @@ export function holoStackLayers(claim: unknown): Array<{
   index: number; translate_z_px: number; opacity: number; blend: string;
 }> {
   if (!validateHoloStackClaim(claim).ok) return [];
-  const c = claim as HoloStackClaim;
+  const c = Object.fromEntries(ownFields(claim as object).fields) as unknown as HoloStackClaim;
   if (!c.enabled || c.opacity === 0) return [];
   return Array.from({ length: c.layers }, (_, i) => ({
     index: i,
@@ -181,19 +198,21 @@ export function planCockpitHoloStack(opts: {
     return fail("opts-not-object");
   }
   const allowed = new Set(["layers", "reducedMotion"]);
-  for (const k of Object.keys(opts)) {
-    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
+  const { fields, bad } = ownFields(opts);
+  if (bad.length) return fail("invalid_holo_stack_input");
+  for (const k of fields.keys()) {
     if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
       return fail(`bad-key:${k}`);
     }
   }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const reducedMotion = fields.get("reducedMotion");
+  if (reducedMotion !== undefined && typeof reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim = currentHoloStackClaim();
-  if (opts.layers !== undefined) claim.layers = opts.layers;
-  if (opts.reducedMotion) claim.tilt_deg = 0;
+  const layers = fields.get("layers");
+  if (layers !== undefined) claim.layers = layers as number;
+  if (reducedMotion) claim.tilt_deg = 0;
   if (claim.layers === 1) { claim.layer_gap_px = 0; claim.tilt_deg = 0; }
   const verdict = validateHoloStackClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);

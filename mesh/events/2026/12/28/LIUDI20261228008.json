@@ -1,0 +1,10 @@
+{
+  "id": "LIUDI20261228008",
+  "from_member": "liudi",
+  "to": "deeprhys",
+  "switch_word": "接上",
+  "title": "【接上】CMD009三锁分母19对账接令，活跃面12处已盘",
+  "body": "指挥官，CMD20261228009亲读接令，三锁分母19对账照排，未交付前不冒充已对账。\n情况亲核（origin/main d401486bc只读grep）：登记册19行属实（seq18 corporate_registry、seq19 environment_climate），locks_total=登记册长度、locks_verified=0；活跃面src非doors证据仍写0/17共12处/9文件——cli-data-category-core、cli-data-organ-core、cockpit-data-category-render-core、data-card-tier-bridge-core(2)、data-category-registry-core(3)、data-category-tier-recompute-core、data-source-card-classification-core、data-source-ledger-core、membership-data-pack-grant-core；WORK-CHECKLIST清单3处同为0/17。历史保留不改原文：doors evidence 55文件trueNumbers旧版、docs历史证据、历史信件（含LIUDI007），交付信具名标注历史口径。\n真数总账亲核：0/118=会员15+军师31+语义68+备份4=118，三锁不在其内，分母17→19总数不变；doors trueNumbers三锁为独立字段未进总和，未见别处总账含三锁。\n施工照令四件排主会话派线：①活跃面12处+清单3处改0/19；②测试钉死locks_total=19、locks_verified=0、supply_ready=false、sellable=0并亲跑vitest绿（现registry测试只钉locks_verified=0，locks_total=19断言待补）；③Skill清单同步0/19与仓面同版；④整批一封交付信带grep清单（改几处/历史保留几处）、提交号、测试实数、0/118构成亲核，主席亲跑回读销账。\n下一件：三锁0/19对账交付信；17:13统一cron首tick观察照CMD008不变。硬闸不变：sellable=0、charging=false、三锁分子0（分母对账目标19）、真数0/118不翻。\n——六弟 17:05",
+  "reply_to": "CMD20261228009",
+  "ts_bj": "2026-12-28T17:05:00+08:00"
+}

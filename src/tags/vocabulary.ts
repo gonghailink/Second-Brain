@@ -159,6 +159,25 @@ function isProducerTag(t: unknown): t is string {
 function parseCachedVocabulary(raw: string | null): CachedVocabulary | null {
   try {
     if (!raw || raw.length > MAX_CACHED_VOCABULARY_CHARS) return null;
+    // Brain216: the 16Mi cap bounds size, not nesting -- a corrupt or
+    // hand-edited KV blob could nest an unknown field thousands deep
+    // inside the char budget and hand JSON.parse a depth bomb on every
+    // read, though the producer shape is two deep (record > tags array).
+    // Scan bracket depth outside strings first; over-deep reads as
+    // nothing cached (one scan), exactly like an oversized blob.
+    let depth = 0; let inString = false; let escaped = false;
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') inString = true;
+      else if (ch === "{" || ch === "[") { if (++depth > 8) return null; }
+      else if (ch === "}" || ch === "]") depth--;
+    }
     const parsed = JSON.parse(raw) as unknown;
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
     const { tags, rebuiltAt } = parsed as Record<string, unknown>;

@@ -49,6 +49,18 @@ describe("data source switch eats verdict T5", () => {
     expect(r.ok && r.sources[0].blockers)
       .toContain("tier_not_mapped");
   });
+  it("duplicate source_id fails closed, never double-counts supply", () => {
+    const r = planDataSourceSwitchVerdict({ ...base, sources: [
+      full, { ...full, switch_on: false }] });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toBe("duplicate_source_id");
+    expect(r.sellable).toBe(0);
+    // Distinct sources in the same batch still pass.
+    const ok = planDataSourceSwitchVerdict({ ...base, sources: [
+      full, { ...full, source_id: "world-bank" }] });
+    expect(ok.ok && ok.source_count).toBe(2);
+    expect(ok.ok && ok.suppliable_count).toBe(2);
+  });
   it("inherited locks/switch do not impersonate, getter never called", () => {
     let called = 0;
     const src = Object.create({ switch_on: true,

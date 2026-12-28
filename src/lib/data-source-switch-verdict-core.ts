@@ -63,12 +63,20 @@ export function planDataSourceSwitchVerdict(input: unknown = {}) {
   const list = (rawSources ?? []) as unknown[];
   if (list.length > 1024) return fail("too_many_sources");
   const rows = [];
+  const seenSourceIds = new Set<string>();
   for (const raw of list) {
     const sourceId = cleanCode(ownData(raw, "source_id"));
     const categoryId = cleanCode(ownData(raw, "category_id"), 64);
     if (!sourceId || !categoryId || !entitled.has(categoryId)) {
       return fail("unknown_data_category");
     }
+    // One ledger source, one verdict row: a repeated source_id
+    // would double-count supply and let a later row's route
+    // relabel an earlier row at the supply face.
+    if (seenSourceIds.has(sourceId)) {
+      return fail("duplicate_source_id");
+    }
+    seenSourceIds.add(sourceId);
     const cat = entitled.get(categoryId)!;
     const switchOn = ownData(raw, "switch_on") === true;
     const verdict = dataSourceFusionVerdict({

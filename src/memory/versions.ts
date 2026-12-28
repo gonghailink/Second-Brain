@@ -4,7 +4,7 @@ import type { Identity } from "../lib/identity";
 import { assertCanEditContent } from "../lib/entry-access";
 import { readableWorkspaces } from "../lib/scope";
 import { ensureTenantBootstrap } from "../lib/tenancy";
-import { VERSIONS_SINCE_KV_KEY } from "../constants";
+import { parseStoredEpochMs, VERSIONS_SINCE_KV_KEY } from "../constants";
 import { isHeld } from "../quarantine/tags";
 
 export type VersionReason = "update" | "append" | "merge" | "replace" | "rollup" | "status" | "due" | "mirror" | "revert" | "validity";
@@ -331,8 +331,11 @@ export function changesOf(result: { meta?: { changes?: number; rows_written?: nu
 /** When history began: the marker init writes, else a conservative MIN(created_at) (pruning can only raise it). */
 export async function getVersionsSince(env: Env): Promise<number> {
   const stored = await env.OAUTH_KV.get(VERSIONS_SINCE_KV_KEY);
-  const parsed = stored === null ? NaN : Number(stored);
-  if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  // Brain167: a planted future/huge marker is unverifiable, not history's
+  // start — fall through to the MIN(created_at) recovery below, which also
+  // rewrites the marker clean.
+  const parsed = parseStoredEpochMs(stored);
+  if (parsed !== null) return parsed;
   // scope-exempt: system job: a deployment-wide bootstrap of the versions:since marker, one cursor
   // shared by every workspace, not driven by any caller's identity — recovery only, run once
   const row = await env.DB.prepare(`SELECT MIN(created_at) AS first FROM entry_versions`).first<{ first: number | null }>();

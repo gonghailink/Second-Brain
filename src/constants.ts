@@ -313,6 +313,23 @@ export const RECEIPT_TIME_BUCKET_MS = 60 * 1000;
 // ── Content versions and trash (4.0, Track 1) ──
 /** KV key holding when entry_versions came into being; history before it does not exist. Read through getVersionsSince. */
 export const VERSIONS_SINCE_KV_KEY = "versions:since";
+
+/**
+ * Brain167: stored epoch-ms KV markers (`versions:since`, the vectorize
+ * filter latch) were read back with bare `Number(raw)` — any finite positive
+ * value passed, so a planted far-future `versions:since` (9e15) claimed
+ * history began in the future and every as-of read reported
+ * notRecordedBefore that date, and health echoed the raw number verbatim.
+ * Producers only ever write `String(Date.now())`: decimal digits, a safe
+ * integer, never ahead of the write. Anything else is unverifiable and
+ * reads absent (callers recover / omit), never a guessed time.
+ */
+export function parseStoredEpochMs(raw: string | null, now: number = Date.now()): number | null {
+  if (typeof raw !== "string" || !/^[0-9]{1,16}$/.test(raw)) return null;
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value <= 0 || value > now + 60_000) return null;
+  return value;
+}
 /** Versions kept for a mirrored (integration-synced) row that no user has edited. */
 export const MIRROR_VERSION_KEEP = 3;
 /** Ceiling on trash rows purged after one forget; the version-count read may choose fewer. */

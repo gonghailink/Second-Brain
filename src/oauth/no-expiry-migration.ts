@@ -191,10 +191,24 @@ export function resetOAuthNoExpiryMigrationLatch(): void {
   retryAfter = 0;
 }
 
+/**
+ * Brain167: the attempts counter was bare `Number(raw)` — a planted negative
+ * value (-999) pushed the give-up bound MAX_FAILED_RUNS effectively forever
+ * (every request rescans OAuth keys), a planted huge value gave up on the
+ * first imperfect run, and fractions/scientific forms were trusted. The
+ * producer only writes String(attempts) for attempts in 1..MAX_FAILED_RUNS;
+ * anything else is unverifiable and restarts the count at 0 (bounded again
+ * by the same cap, never unbounded).
+ */
+export function parseStoredAttempts(raw: string | null): number {
+  if (typeof raw !== "string" || !/^[0-9]{1,2}$/.test(raw)) return 0;
+  const n = Number(raw);
+  return n <= MAX_FAILED_RUNS ? n : 0;
+}
+
 async function readAttempts(kv: KVNamespace): Promise<number> {
   const raw = await kv.get(OAUTH_NO_EXPIRY_ATTEMPTS_KEY).catch(() => null);
-  const n = raw === null ? 0 : Number(raw);
-  return Number.isFinite(n) ? n : 0;
+  return parseStoredAttempts(raw);
 }
 
 /**

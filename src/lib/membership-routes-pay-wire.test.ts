@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { handleMembershipSessionRoute } from "./membership-routes-core";
+import { handleMembershipSessionRoute, type MembershipCatalogueEntry } from "./membership-routes-core";
 
 const session = { userId: "u1", role: "member" as const, exp: 9999999999 };
 const contract = (sellable: 0 | 1, charging: boolean) => ({
   catalog: [{ tier: "entry", priceCents: 1500, currency: "USD", switches: ["data_basic"] }],
   sellable, charging, hardOff: [], neverSold: [], graceDays: 7,
 });
-const deps = (sellable: 0 | 1, charging: boolean, catalogue: unknown[] = []) => ({
+const deps = (sellable: 0 | 1, charging: boolean, catalogue: MembershipCatalogueEntry[] = []) => ({
   canUse: async () => ({ allowed: false }),
   features: ["data_basic"],
   catalogue,
@@ -15,7 +15,7 @@ const deps = (sellable: 0 | 1, charging: boolean, catalogue: unknown[] = []) => 
   intentLimiter: { check: () => true },
   newIntentId: () => "intent-1",
 });
-const call = (sellable: 0 | 1, charging: boolean, period?: string, catalogue?: unknown[]) =>
+const call = (sellable: 0 | 1, charging: boolean, period?: string, catalogue?: MembershipCatalogueEntry[]) =>
   handleMembershipSessionRoute(
     new Request("https://x/cockpit/api/membership/intent", {
       method: "POST",

@@ -50,6 +50,7 @@
 import type { Env } from "../env";
 import { scopeWorkspaces } from "../lib/scope";
 import type { Identity } from "../lib/identity";
+import { hasLoneSurrogate } from "../text/chunk";
 
 // Prefixed to coexist with workers-oauth-provider's token:/grant:/client: keys,
 // config:overrides, and the integrations: blobs in the same namespace.
@@ -137,15 +138,33 @@ async function readCaches(env: Env, keys: readonly string[]): Promise<(CachedVoc
   }
 }
 
+/**
+ * Brain148: the cached blob was parsed unbounded and its tags served as-is —
+ * an oversized/hand-edited blob whole-parsed on every read, and unbounded or
+ * lone-surrogate tag strings (which no producer writes: stored tags are
+ * capped at 512 chars, surrogate-clean — see parseStoredTags) went straight
+ * into GET /tags and query-tag inference, where UTF-8 encoding silently
+ * rewrites a lone surrogate to U+FFFD. Rebuild to the producer shape: raw
+ * capped, tags deduped and bounded, anything unverifiable reads as nothing
+ * cached (one scan), never as a served vocabulary.
+ */
+const MAX_CACHED_VOCABULARY_CHARS = 16 * 1024 * 1024;
+const MAX_VOCABULARY_TAGS = 100_000;
+const MAX_TAG_CHARS = 512;
+
+function isProducerTag(t: unknown): t is string {
+  return typeof t === "string" && t.length > 0 && t.length <= MAX_TAG_CHARS && !hasLoneSurrogate(t);
+}
+
 function parseCachedVocabulary(raw: string | null): CachedVocabulary | null {
   try {
-    if (!raw) return null;
+    if (!raw || raw.length > MAX_CACHED_VOCABULARY_CHARS) return null;
     const parsed = JSON.parse(raw) as unknown;
-    if (typeof parsed !== "object" || parsed === null) return null;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
     const { tags, rebuiltAt } = parsed as Record<string, unknown>;
-    if (!Array.isArray(tags)) return null;
+    if (!Array.isArray(tags) || tags.length > MAX_VOCABULARY_TAGS) return null;
     return {
-      tags: tags.filter((t): t is string => typeof t === "string"),
+      tags: [...new Set(tags.filter(isProducerTag))],
       // A missing or unusable timestamp reads as "never reconciled" — 0 — so the value
       // is still served and a rebuild is still scheduled. A timestamp in the future is
       // unusable in exactly that sense: nothing can have been reconciled at a moment
@@ -164,7 +183,7 @@ function parseCachedVocabulary(raw: string | null): CachedVocabulary | null {
       // *reading* isolate's clock, so the slowest clock involved wins and every later
       // read sees a past timestamp. There is no oscillation to trade off against.
       rebuiltAt:
-        typeof rebuiltAt === "number" && Number.isFinite(rebuiltAt) && rebuiltAt <= Date.now()
+        typeof rebuiltAt === "number" && Number.isSafeInteger(rebuiltAt) && rebuiltAt >= 0 && rebuiltAt <= Date.now()
           ? rebuiltAt
           : 0,
     };
@@ -198,11 +217,15 @@ function parseCachedVocabulary(raw: string | null): CachedVocabulary | null {
 async function scanTagVocabulary(env: Env): Promise<string[]> {
   const { results } = await env.DB.prepare(
     // scope-exempt: legacy: identity-less scan retained for pre-tenancy callers; the scoped scan is scanTagVocabularyByWorkspace below
-    `SELECT DISTINCT value FROM entries, json_each(entries.tags)`
+    // Brain148: json_each throws "malformed JSON" on one corrupt tags row,
+    // killing the whole rebuild (stale/empty vocabulary forever). The
+    // json_valid/array guard skips unverifiable rows instead.
+    `SELECT DISTINCT value FROM entries, json_each(entries.tags)
+     WHERE json_valid(entries.tags) AND json_type(entries.tags) = 'array'`
   ).all();
   return (results as { value: unknown }[])
     .map(r => r.value)
-    .filter((v): v is string => typeof v === "string")
+    .filter(isProducerTag)
     .sort();
 }
 
@@ -225,14 +248,16 @@ async function scanTagVocabularyByWorkspace(
 ): Promise<Map<string, string[]>> {
   const placeholders = workspaceIds.map(() => "?").join(", ");
   const { results } = await env.DB.prepare(
-    `SELECT DISTINCT workspace_id, value FROM entries, json_each(entries.tags) WHERE workspace_id IN (${placeholders})`
+    `SELECT DISTINCT workspace_id, value FROM entries, json_each(entries.tags)
+     WHERE workspace_id IN (${placeholders})
+       AND json_valid(entries.tags) AND json_type(entries.tags) = 'array'`
   ).bind(...workspaceIds).all();
 
   // Seed every requested workspace so one with no entries yet caches an empty
   // vocabulary rather than re-scanning on every read.
   const byWorkspace = new Map<string, string[]>(workspaceIds.map(w => [w, []]));
   for (const row of results as { workspace_id: unknown; value: unknown }[]) {
-    if (typeof row.value !== "string") continue;
+    if (!isProducerTag(row.value)) continue;
     const wid = typeof row.workspace_id === "string" ? row.workspace_id : "";
     byWorkspace.get(wid)?.push(row.value);
   }
@@ -470,7 +495,7 @@ async function admitInto(env: Env, key: string, tags: string[]): Promise<void> {
     if (!cached) return;
 
     const known = new Set(cached.tags);
-    const additions = tags.filter(t => typeof t === "string" && t && !known.has(t));
+    const additions = tags.filter(t => isProducerTag(t) && !known.has(t));
     if (!additions.length) return;
 
     // Re-read immediately before writing, and merge onto whatever is there now.

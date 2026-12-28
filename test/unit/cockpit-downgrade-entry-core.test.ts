@@ -16,7 +16,7 @@ describe("cockpit downgrade entry core", () => {
   it("当前声明合法, 布局只排可用节, 摘要明标暂无与未开通", () => {
     const c = currentDowngradeEntryClaim();
     expect(validateDowngradeEntryClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(downgradeEntryLayout(c)).toEqual([
       ["downgrade-overview", "downgrade-target"],

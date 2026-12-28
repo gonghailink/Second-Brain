@@ -6,7 +6,7 @@
 // 到期先降级, 不立刻删数据). Pure logic, no bindings, no real
 // downgrade / money movement. Facade is NOT finished:
 // facade_ready pinned strictly false — 未完成不冒充.
-// accepted=false, price=null, purchasable=false until
+// accepted=false, price=null, purchasable=false, sellable=0 until
 // Commander acceptance / James pricing.
 export const DOWNGRADE_SECTION_IDS = [
   "downgrade-overview", "downgrade-target", "downgrade-confirm", "downgrade-receipt",
@@ -68,12 +68,14 @@ export interface DowngradeEntryClaim {
   facade_ready: boolean;
   accepted: boolean;
   purchasable: boolean;
+  sellable: 0;
   price: number | null;
 }
 
 export interface DowngradeEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -100,7 +102,7 @@ const ALLOWED_KEYS = new Set([
   "requires_james_nod", "downgrade_on_expiry",
   "data_retained_on_expiry", "delete_on_expiry", "auto_charge",
   "immediate_downgrade", "columns", "facade_ready", "accepted",
-  "purchasable", "price",
+  "purchasable", "sellable", "price",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "badge_count", "locked", "available",
@@ -148,7 +150,7 @@ function checkKeys(
  *  charge/immediate_downgrade 恒严格 false (声称已收款/已开降级/
  *  到期即删/自动扣费/立即降级拒); columns 整数 1..4;
  *  字符串数/NaN/Infinity/boolean 冒充数拒; facade_ready/
- *  accepted/purchasable 恒严格 false; price 恒 null.
+ *  accepted/purchasable 恒严格 false; sellable 恒 0; price 恒 null.
  *  Fail-closed, 不抛错. */
 export function validateDowngradeEntryClaim(
   input: unknown,
@@ -157,6 +159,7 @@ export function validateDowngradeEntryClaim(
   const done = (): DowngradeEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -340,6 +343,9 @@ export function validateDowngradeEntryClaim(
   if ("purchasable" in rec && rec.purchasable !== false) {
     defects.push("purchasable-claimed");
   }
+  if (rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
@@ -387,6 +393,7 @@ export function currentDowngradeEntryClaim(): DowngradeEntryClaim {
     facade_ready: false,
     accepted: false,
     purchasable: false,
+    sellable: 0,
     price: null,
   };
 }
@@ -426,7 +433,7 @@ export function planCockpitDowngradeEntry(opts: {
   daysUntilExpiry?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, sellable: 0 as const, price: null });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -469,6 +476,7 @@ export function planCockpitDowngradeEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? downgradeEntrySummary(claim)
       : "降级入口静止（减少动态）",

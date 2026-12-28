@@ -145,28 +145,52 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
         let green = 0;
         let stale = 0;
         let unlabelled = 0;
+        let invalidColor = 0;
+        const independent = new Set<string>();
         for (const raw of signals) {
-          const s: Signal = raw && typeof raw === "object" ? raw : {};
-          if (!storedLabel(s.source)) unlabelled += 1;
+          // Own-enumerable snapshot, each field read once: inherited
+          // source/color/freshness must not impersonate a declared
+          // signal, a throwing getter must not crash the verdict,
+          // and a flipping getter must not pass one gate as fresh
+          // and count as another source.
+          const s: Signal = {};
+          if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+            for (const k of ["source", "freshness", "color"] as const) {
+              try {
+                const d = Object.getOwnPropertyDescriptor(raw, k);
+                if (d?.enumerable) s[k] = (raw as Signal)[k];
+              } catch { /* unreadable field stays absent */ }
+            }
+          }
+          const label = storedLabel(s.source);
+          if (!label) unlabelled += 1;
           if (s.color === "red") red += 1;
-          if (s.color === "green") green += 1;
+          else if (s.color === "green") green += 1;
+          else if (s.color !== "yellow") invalidColor += 1;
           const fresh =
             typeof s.freshness === "number" ? s.freshness : Number.NaN;
           // Future-dated signals are not fresh: a forged tomorrow
           // timestamp must not carry a verdict to 过.
-          if (!Number.isFinite(fresh) || fresh <= 0 ||
-              fresh > now + SKEW_MS || now - fresh > 7 * 86_400_000) {
-            stale += 1;
-          }
+          const isStale = !Number.isFinite(fresh) || fresh <= 0 ||
+            fresh > now + SKEW_MS || now - fresh > 7 * 86_400_000;
+          if (isStale) stale += 1;
+          // Independence counts distinct fresh labelled sources:
+          // three copies of one signal are one source, not three.
+          else if (label) independent.add(label);
         }
         const reasons: string[] = [];
         if (signals.length === 0) reasons.push("NO_SIGNALS_PENDING");
         if (unlabelled > 0) reasons.push("UNLABELLED_SIGNAL");
+        if (invalidColor > 0) reasons.push("INVALID_SIGNAL_COLOR");
         if (signals.length > 0 && stale === signals.length) {
           reasons.push("ALL_STALE_PENDING");
         }
+        if (signals.length > 0 && independent.size < 3) {
+          reasons.push(`INDEPENDENT_SOURCES_${independent.size}_OF_3`);
+        }
         const verdict =
-          signals.length >= 3 && unlabelled === 0 && stale === 0 && red === 0
+          independent.size >= 3 && unlabelled === 0 && stale === 0 &&
+          red === 0 && invalidColor === 0
             ? "过"
             : "待补";
         return {
@@ -176,10 +200,12 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
           verdict,
           color: red > 0 ? "red" : verdict === "过" ? "green" : "yellow",
           signals: signals.length,
+          independent_sources: independent.size,
           red,
           green,
           stale,
           unlabelled,
+          invalid_color: invalidColor,
           reasons,
           helmsman_final: "pending",
           sold: false,

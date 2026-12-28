@@ -17,6 +17,21 @@ import {
 
 export type GraceAction = "write" | "read" | "export" | "renew";
 
+const MAX_ROWS = 10000;
+function cleanCode(v: unknown, max: number): v is string {
+  if (typeof v !== "string" || v.length === 0 || v.length > max) return false;
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    if (c <= 0x1f || c === 0x7f || c === 0xfffd) return false;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = v.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return false;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return false;
+  }
+  return true;
+}
+
 export function decideGraceAction(
   rows: AccountRecordEvent[],
   accountId: string,
@@ -32,15 +47,21 @@ export function decideGraceAction(
   if (action !== "write" && action !== "read" &&
       action !== "export" && action !== "renew") {
     return { allowed: false, action: null, state: null as string | null,
-      readonly: true, reason: "grace_action_invalid", price: null };
+      readonly: true, reason: "grace_action_invalid", price: null, sellable: 0, purchasable: false };
   }
   if (action !== "write") {
     return { allowed: true, action, state: null as string | null,
-      readonly: false, reason: "grace_open_action", price: null };
+      readonly: false, reason: "grace_open_action", price: null, sellable: 0, purchasable: false };
   }
   if (!Array.isArray(rows)) {
     return { allowed: false, action, state: null,
-      readonly: true, reason: "account_ledger_invalid", price: null };
+      readonly: true, reason: "account_ledger_invalid", price: null, sellable: 0, purchasable: false };
+  }
+  if (rows.length > MAX_ROWS || !cleanCode(accountId, 128) ||
+      !cleanCode(nowIso, 64) || Number.isNaN(Date.parse(nowIso))) {
+    return { allowed: false, action, state: null,
+      readonly: true, reason: "account_ledger_invalid",
+      price: null, sellable: 0, purchasable: false };
   }
   const result = queryAccountRecord(rows, {
     accountId, viewerId: accountId, viewerIsAdmin: false, now: nowIso,
@@ -50,10 +71,10 @@ export function decideGraceAction(
     // a present-but-broken chain fails closed.
     if (rows.length === 0) {
       return { allowed: true, action, state: "free",
-        readonly: false, reason: "no_ledger_chain", price: null };
+        readonly: false, reason: "no_ledger_chain", price: null, sellable: 0, purchasable: false };
     }
     return { allowed: false, action, state: null,
-      readonly: true, reason: "account_ledger_invalid", price: null };
+      readonly: true, reason: "account_ledger_invalid", price: null, sellable: 0, purchasable: false };
   }
   const term = result.summary.paid_term;
   if (term.state === "grace") {
@@ -63,9 +84,9 @@ export function decideGraceAction(
       expires_at: term.expires_at, grace_ends_at: term.grace_ends_at,
       grace_days_remaining: term.grace_days_remaining,
       summary_zh: "付费档宽限期只读保留：可查看与导出，续费后恢复写入",
-      price: null,
+      price: null, sellable: 0, purchasable: false,
     };
   }
   return { allowed: true, action, state: term.state,
-    readonly: term.readonly, reason: "not_in_grace", price: null };
+    readonly: term.readonly, reason: "not_in_grace", price: null, sellable: 0, purchasable: false };
 }

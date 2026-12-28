@@ -376,7 +376,7 @@ export function buildCockpitBackends(env: Env): UiBackends {
           days,
           series: "entries_per_day",
           points,
-          total: results.reduce((s, r) => s + r.entries, 0),
+          total: points.reduce((sum, pt) => sum + pt.entries, 0),
           scope: "session_workspaces",
         };
       },

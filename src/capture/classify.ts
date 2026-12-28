@@ -16,20 +16,29 @@ function normalizeKind(raw: unknown): MemoryKind | null {
   return null;
 }
 
-function parseClassification(text: string): { importance: number; canonical: boolean; kind: MemoryKind | null } {
+// Brain140: the classify verdict was a bare JSON.parse read whose range
+// check coerced — importance:"5" / true / [5] all passed >=1 && <=5 and
+// were returned verbatim (string/boolean/array bound into the numeric
+// importance_score column), and 3.5 landed as a fractional score the
+// producer never emits. The regex fallback likewise mined "importance":55
+// as 5 and 3.5 as 3. Rebuild by producer shape: bounded reply (80-token
+// call), importance only a strict integer 1-5, fallback digits not part of
+// a longer/decimal number.
+export function parseClassification(text: string): { importance: number; canonical: boolean; kind: MemoryKind | null } {
+  if (typeof text !== "string" || text.length > 4096) return { importance: 3, canonical: false, kind: null };
   const obj = text.match(/\{[^{}]*\}/);
   if (obj) {
     try {
       const p = JSON.parse(obj[0]);
       return {
-        importance: p.importance >= 1 && p.importance <= 5 ? p.importance : 3,
+        importance: Number.isInteger(p.importance) && p.importance >= 1 && p.importance <= 5 ? p.importance : 3,
         canonical: p.canonical === true,
         kind: normalizeKind(p.kind),
       };
     } catch { /* fall through */ }
   }
-  const imp = text.match(/"importance"\s*:\s*([1-5])/);
-  const can = text.match(/"canonical"\s*:\s*(true|false)/i);
+  const imp = text.match(/"importance"\s*:\s*([1-5])(?![0-9.])/);
+  const can = text.match(/"canonical"\s*:\s*(true|false)(?![a-zA-Z])/i);
   const knd = text.match(/"kind"\s*:\s*"?([a-zA-Z]+)/);
   return {
     importance: imp ? parseInt(imp[1], 10) : 3,

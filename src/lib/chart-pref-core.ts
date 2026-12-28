@@ -297,18 +297,52 @@ export type ChartColor = "green" | "yellow" | "red";
 /** 真实序列零填: D1 GROUP BY 只回有数据的日子, 缺日若直接连线会把
  *  断流画成连续。render 前按 UTC 日窗补齐 days 个点, 缺日 entries=0
  *  明示无数据; 窗外/坏点丢弃, 同日重复求和。Pure, now injectable. */
+// Stored/caller chart points rebuilt to producer shape before any
+// render or verdict: day is a real UTC calendar day not in the
+// future (a polluted future row topped freshness and faked a green
+// verdict, latest_age clamped to 0), entries is a bounded count
+// (duplicate huge points summed to Infinity), same-day rows merge
+// before active/coverage counting (duplicates inflated both past
+// the window). Unverifiable points are dropped, never clamped
+// into a fake count. sellable=0 unchanged.
+const MAX_CHART_ENTRIES = 1_000_000_000_000;
+function chartNow(nowMs: number): number {
+  return typeof nowMs === "number" && Number.isFinite(nowMs) && nowMs > 0
+    ? nowMs : Date.now();
+}
+function cleanChartPoints(points: unknown, nowMs: number): ChartPoint[] {
+  if (!Array.isArray(points)) return [];
+  const todayMs = Math.floor(chartNow(nowMs) / 86_400_000) * 86_400_000;
+  const byDay = new Map<string, number>();
+  const poisoned = new Set<string>();
+  for (const p of points.slice(0, 10_000)) {
+    if (!p || typeof p !== "object" || Array.isArray(p)) continue;
+    const day = (p as ChartPoint).day;
+    const entries = (p as ChartPoint).entries;
+    if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+    const ms = Date.parse(`${day}T00:00:00Z`);
+    if (!Number.isFinite(ms) || ms > todayMs ||
+        new Date(ms).toISOString().slice(0, 10) !== day) continue;
+    if (typeof entries !== "number" || !Number.isFinite(entries) ||
+        entries < 0 || entries > MAX_CHART_ENTRIES) continue;
+    if (poisoned.has(day)) continue;
+    const merged = (byDay.get(day) ?? 0) + entries;
+    if (merged > MAX_CHART_ENTRIES) { byDay.delete(day); poisoned.add(day); continue; }
+    byDay.set(day, merged);
+  }
+  return [...byDay.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([day, entries]) => ({ day, entries }));
+}
+
 export function fillChartSeries(
   points: ChartPoint[],
   days: number,
   nowMs: number = Date.now(),
 ): ChartPoint[] {
   const n = Math.min(Math.max(Math.floor(days) || 1, 1), 90);
-  const byDay = new Map<string, number>();
-  for (const p of points) {
-    if (typeof p?.day !== "string" || !Number.isFinite(p.entries) || p.entries < 0) continue;
-    byDay.set(p.day, (byDay.get(p.day) ?? 0) + p.entries);
-  }
-  const todayMs = Math.floor(nowMs / 86_400_000) * 86_400_000;
+  const byDay = new Map(cleanChartPoints(points, nowMs).map((p) => [p.day, p.entries]));
+  const todayMs = Math.floor(chartNow(nowMs) / 86_400_000) * 86_400_000;
   const out: ChartPoint[] = [];
   for (let i = n - 1; i >= 0; i--) {
     const day = new Date(todayMs - i * 86_400_000).toISOString().slice(0, 10);
@@ -339,17 +373,21 @@ export function judgeChartColor(
     baseline_entries: number;
   };
 } {
-  const clean = points
-    .filter((p) => typeof p?.day === "string" && Number.isFinite(p.entries) && p.entries > 0)
-    .sort((a, b) => a.day.localeCompare(b.day));
+  const now = chartNow(nowMs);
+  const windowDays = Math.min(Math.max(Math.floor(days) || 1, 1), 90);
+  const todayMs = Math.floor(now / 86_400_000) * 86_400_000;
+  const windowStartMs = todayMs - (windowDays - 1) * 86_400_000;
+  const clean = cleanChartPoints(points, now).filter(
+    (p) => p.entries > 0 && Date.parse(`${p.day}T00:00:00Z`) >= windowStartMs,
+  );
   const total = clean.reduce((s, p) => s + p.entries, 0);
   const active = clean.length;
   const latest = active ? clean[active - 1].day : null;
   const latestMs = latest ? Date.parse(`${latest}T00:00:00Z`) : Number.NaN;
   const latestAge = Number.isFinite(latestMs)
-    ? Math.max(0, Math.floor((nowMs - latestMs) / 86_400_000))
+    ? Math.floor((todayMs - latestMs) / 86_400_000)
     : null;
-  const halfMs = nowMs - (days / 2) * 86_400_000;
+  const halfMs = now - (windowDays / 2) * 86_400_000;
   let recent = 0;
   let baseline = 0;
   for (const p of clean) {
@@ -360,7 +398,7 @@ export function judgeChartColor(
   const signals = {
     total,
     active_days: active,
-    coverage: days > 0 ? Math.round((active / days) * 1000) / 1000 : 0,
+    coverage: Math.round((active / windowDays) * 1000) / 1000,
     latest_day: latest,
     latest_age_days: latestAge,
     recent_entries: recent,
@@ -417,13 +455,13 @@ export async function getChartSourceForRender(
   return null;
 }
 
-/** Normalize caller-supplied source series: sort by day, same-day sum. */
-export function normalizeSourceSeries(series: ChartPoint[]): ChartPoint[] {
-  const byDay = new Map<string, number>();
-  for (const pt of series) byDay.set(pt.day, (byDay.get(pt.day) ?? 0) + pt.entries);
-  return [...byDay.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([day, entries]) => ({ day, entries }));
+/** Normalize caller-supplied source series: producer-shape rebuild
+ *  (real non-future day, bounded entries), sort by day, same-day sum. */
+export function normalizeSourceSeries(
+  series: ChartPoint[],
+  nowMs: number = Date.now(),
+): ChartPoint[] {
+  return cleanChartPoints(series, nowMs);
 }
 
 // --- 六格图表自己设置严格校验 (驾驶舱设置显示 2026-12-24 设计) ---

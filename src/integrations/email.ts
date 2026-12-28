@@ -59,6 +59,23 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 export function parseEmailToken(token: string): EmailCreds {
   try {
     if (typeof token !== "string" || token.length === 0 || token.length > EMAIL_TOKEN_MAX_CHARS) throw new Error("shape");
+    // Brain219: the 16Ki cap bounds bytes, not nesting -- a polluted token
+    // could nest an unknown field thousands deep inside the budget and hand
+    // JSON.parse a depth bomb, though the producer shape is one flat
+    // {email, appPassword} object. Scan bracket depth outside strings
+    // first; over-deep is not a producer token, same reconnect degrade.
+    let depth = 0; let inString = false; let escaped = false;
+    for (const ch of token) {
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') inString = true;
+      else if (ch === "{" || ch === "[") { if (++depth > 8) throw new Error("shape"); }
+      else if (ch === "}" || ch === "]") depth--;
+    }
     const o: unknown = JSON.parse(token);
     if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("shape");
     const { email, appPassword } = o as { email?: unknown; appPassword?: unknown };

@@ -12,6 +12,15 @@ import { evaluateDataFreshness } from "./data-freshness-core";
 
 export const DATA_RHYTHM_WINDOW_DAYS = 90;
 const DAY_MS = 86400_000;
+const MAX_ROWS = 4096;
+const MAX_ACTIVE_AT = 4096;
+const ROW_KEYS = [
+  "source",
+  "entries",
+  "latest_at",
+  "active_at",
+  "expected_interval_days",
+] as const;
 
 export type DataRhythmRow = {
   source: string;
@@ -21,39 +30,85 @@ export type DataRhythmRow = {
   expected_interval_days: number;
 };
 
+// Rows arrive from a stored/DB face: read every field and active
+// timestamp once from own-enumerable data descriptors. Inherited
+// fields cannot impersonate a producer row, accessors are refused
+// without being called, and hidden/symbol/ghost keys or polluted
+// arrays refuse the whole input instead of changing between the
+// freshness validation and rhythm calculation.
+function snapshotArray(raw: unknown, max: number): unknown[] {
+  const bad = () => {
+    throw new Error("bad_data_rhythm_input");
+  };
+  if (!Array.isArray(raw) || raw.length > max) bad();
+  const keys = Reflect.ownKeys(raw);
+  if (keys.length !== raw.length + 1) bad();
+  const out: unknown[] = [];
+  for (const k of keys) {
+    if (k === "length") continue;
+    if (typeof k !== "string" || !/^(0|[1-9]\d*)$/.test(k)) bad();
+    const idx = Number(k);
+    if (idx >= raw.length) bad();
+    const d = Object.getOwnPropertyDescriptor(raw, k);
+    if (!d || !d.enumerable || !("value" in d)) bad();
+    out[idx] = d.value;
+  }
+  if (out.length !== raw.length) bad();
+  return out;
+}
+
+function snapshotRow(raw: unknown, nowMs: number): DataRhythmRow {
+  const bad = () => {
+    throw new Error("bad_data_rhythm_input");
+  };
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad();
+  if (Reflect.ownKeys(raw as object).length !== ROW_KEYS.length) bad();
+  const out: Record<string, unknown> = {};
+  for (const k of ROW_KEYS) {
+    const d = Object.getOwnPropertyDescriptor(raw as object, k);
+    if (!d || !d.enumerable || !("value" in d)) bad();
+    out[k] = d.value;
+  }
+  const activeAt = snapshotArray(out.active_at, MAX_ACTIVE_AT);
+  for (const t of activeAt) {
+    if (typeof t !== "number" || !Number.isFinite(t) || t < 0 || t > nowMs)
+      bad();
+  }
+  return { ...out, active_at: activeAt } as DataRhythmRow;
+}
+
 export function evaluateDataRhythm(
   sources: DataRhythmRow[],
   nowMs: number,
   windowDays: number = DATA_RHYTHM_WINDOW_DAYS,
 ) {
   if (
-    !Array.isArray(sources) ||
+    !Number.isFinite(nowMs) ||
+    nowMs <= 0 ||
     !Number.isInteger(windowDays) ||
     windowDays < 7 ||
     windowDays > 366
   )
     throw new Error("bad_data_rhythm_input");
+  const snapshot = snapshotArray(sources, MAX_ROWS).map((raw) =>
+    snapshotRow(raw, nowMs),
+  );
   // Freshness sub-evaluator validates source/entries/latest/interval
   // (incl. duplicates and future latest) and throws on garbage.
   const fresh = evaluateDataFreshness(
-    sources.map((s) => ({
-      source: s?.source,
-      entries: s?.entries,
-      latest_at: s?.latest_at,
-      expected_interval_days: s?.expected_interval_days,
-    })) as never,
+    snapshot.map((s) => ({
+      source: s.source,
+      entries: s.entries,
+      latest_at: s.latest_at,
+      expected_interval_days: s.expected_interval_days,
+    })),
     nowMs,
   );
   const todayIdx = Math.floor(nowMs / DAY_MS);
   const firstIdx = todayIdx - windowDays + 1;
   const counts = { pass: 0, degraded: 0, fail: 0 };
   const mismatches: { source: string; kind: string }[] = [];
-  const rows = sources.map((s, i) => {
-    if (
-      !Array.isArray(s.active_at) ||
-      s.active_at.some((t) => !Number.isFinite(t) || t < 0 || t > nowMs)
-    )
-      throw new Error("bad_data_rhythm_input");
+  const rows = snapshot.map((s, i) => {
     const f = fresh.sources[i];
     const active = [
       ...new Set(

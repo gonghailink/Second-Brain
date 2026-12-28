@@ -3,11 +3,11 @@
 // tampered payloads (counts/price/shares/state) rejected
 // whole. Empty / not-connected rail renders the nebula
 // fallback explicitly labelled 未接通 — never a black box,
-// never a fake market. price=null prototype, not deployed.
+// never a fake market. price=null, sellable=0, not deployed.
 (function () {
   "use strict";
   function validRightMarket(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
+    if (!r || r.ok !== true || r.price !== null || r.sellable !== 0 || r.purchasable !== false) return false;
     if (r.column !== "right") return false;
     if (!Array.isArray(r.zones) || r.zone_count !== r.zones.length || r.zone_count !== 3) return false;
     if (!Array.isArray(r.shops) || r.shop_count !== r.shops.length) return false;
@@ -22,7 +22,7 @@
     if (typeof r.connected !== "boolean") return false;
     var e = r.empty_state;
     if (!e || e.ok !== true || e.face !== "right_market" ||
-        e.price !== null || e.purchasable !== false) return false;
+        e.price !== null || e.sellable !== 0 || e.purchasable !== false) return false;
     if (r.state === "not_connected") {
       if (r.connected !== false || r.shop_count !== 0 || r.can_buy !== false) return false;
     } else if (r.state === "empty") {

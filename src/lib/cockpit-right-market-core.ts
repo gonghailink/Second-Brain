@@ -11,7 +11,7 @@
 // is not connected yet shows the empty-state nebula instead
 // of a black box, explicitly labelled 未接通 when the market
 // backend is not wired — never a fake market. price=null,
-// purchasable=false.
+// sellable=0, purchasable=false, not deployed.
 import { planCockpitEmptyNebula } from "./cockpit-empty-nebula-core";
 import { decideShopAdsAction } from "./shop-ads-switch-gate-core";
 
@@ -21,12 +21,53 @@ export const RIGHT_MARKET_ZONES = [
   { id: "creator_zone", label_zh: "创作者区", label_en: "Creator Zone", tint: "#f0abfc" },
 ] as const;
 
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent (an inherited role:"admin"
+// or shopRows must not impersonate a declaration), accessors
+// never invoked, ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+const deny = (reason: string) =>
+  ({ ok: false as const, reason, price: null, sellable: 0 as const, purchasable: false as const });
+
+function cleanId(v: unknown): string | null {
+  if (typeof v !== "string" || !v.trim() || v.length > 80) return null;
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    if (c === 0xfffd || c < 0x20 || c === 0x7f) return null;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = v.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return null;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return null;
+  }
+  return v;
+}
+
 function cleanIds(rows: unknown, key: string): string[] {
   if (!Array.isArray(rows)) return [];
   const seen = new Set<string>();
-  for (const r of rows) {
-    const v = r && typeof r === "object" ? (r as Record<string, unknown>)[key] : null;
-    if (typeof v === "string" && v.trim() && v.length <= 80) seen.add(v);
+  // Bounded scan: ledger rows beyond the cap are not read, and
+  // only an own enumerable data field counts — an inherited or
+  // accessor shop_id/ad_id never impersonates a ledger row.
+  for (const r of rows.slice(0, 1024)) {
+    if (!r || typeof r !== "object" || Array.isArray(r)) continue;
+    const d = Object.getOwnPropertyDescriptor(r, key);
+    if (!d || !d.enumerable || !("value" in d)) continue;
+    const id = cleanId(d.value);
+    if (id !== null) seen.add(id);
+    if (seen.size >= 512) break;
   }
   return [...seen];
 }
@@ -41,28 +82,38 @@ export function planRightMarketFace(input: {
   motion?: unknown;
   reducedMotion?: unknown;
 } = {}) {
-  if (input.connected !== undefined && typeof input.connected !== "boolean") {
-    return { ok: false as const, reason: "connected_must_be_boolean", price: null, purchasable: false as const };
+  const snap = ownSnapshot(input, new Set([
+    "role", "entitlements", "split", "shopRows", "adRows",
+    "connected", "motion", "reducedMotion",
+  ]));
+  if (!snap.ok) return deny("invalid_right_market_input");
+  const f = snap.fields;
+  const connectedIn = f.get("connected");
+  if (connectedIn !== undefined && typeof connectedIn !== "boolean") {
+    return deny("connected_must_be_boolean");
   }
-  const connected = input.connected ?? true;
-  const buy = decideShopAdsAction({ action: "buy", role: input.role, entitlements: input.entitlements, split: input.split });
-  const shop = decideShopAdsAction({ action: "open_shop", role: input.role, entitlements: input.entitlements, split: input.split });
-  const ad = decideShopAdsAction({ action: "place_ad", role: input.role, entitlements: input.entitlements, split: input.split });
+  const connected = connectedIn ?? true;
+  const role = f.get("role");
+  const entitlements = f.get("entitlements") as Record<string, unknown> | null;
+  const split = f.get("split");
+  const buy = decideShopAdsAction({ action: "buy", role, entitlements, split });
+  const shop = decideShopAdsAction({ action: "open_shop", role, entitlements, split });
+  const ad = decideShopAdsAction({ action: "place_ad", role, entitlements, split });
   if (!shop.platform_share_pct) {
-    return { ok: false as const, reason: "shop_ads_split_invalid", price: null, purchasable: false as const };
+    return deny("shop_ads_split_invalid");
   }
   // Not connected: claim no shops/ads at all — the nebula
   // fallback is labelled 未接通, ledger rows are not shown
   // as a live market.
-  const shops = connected ? cleanIds(input.shopRows, "shop_id").map((id) => ({
+  const shops = connected ? cleanIds(f.get("shopRows"), "shop_id").map((id) => ({
     shop_id: id, feature: "virtual_shop" as const, state: "open" as const,
   })) : [];
-  const ads = connected ? cleanIds(input.adRows, "ad_id") : [];
+  const ads = connected ? cleanIds(f.get("adRows"), "ad_id") : [];
   const state = !connected ? "not_connected" as const
     : shops.length ? "live" as const : "empty" as const;
   const emptyState = planCockpitEmptyNebula({
     face: "right_market", count: shops.length,
-    motion: input.motion as never, reducedMotion: input.reducedMotion as never,
+    motion: f.get("motion") as never, reducedMotion: f.get("reducedMotion") as never,
   });
   return {
     ok: true as const,
@@ -89,6 +140,6 @@ export function planRightMarketFace(input: {
       ? "右栏市场未接通 · 星云兜底 · 接通后店铺会出现在这里"
       : `右栏市场 · 三区 · 我的店铺 ${shops.length} · 广告 ${ads.length} · ` +
         (shop.allowed ? "店铺开关已开" : "店铺开关未开（额外付费）"),
-    price: null, purchasable: false as const,
+    price: null, sellable: 0 as const, purchasable: false as const,
   };
 }

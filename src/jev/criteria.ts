@@ -128,11 +128,18 @@ if (typeof x !== "number" || !Number.isFinite(x)) throw new Error("jev: breakdow
 return Math.max(0, Math.min(1, x));
 }
 
+// Brain204: cleanLines/hard_gate rejected lone surrogates but let
+// U+FFFD and control chars through verbatim into the judgment of
+// record (persisted reasons/risks, displayed hard gate) — the same
+// dirty-text shape brain203 sealed on the when-commitment reply.
+// A dirty reason line is dropped, never rewritten; a dirty hard
+// gate is unreadable and throws (retry/skip), never guessed.
+const DIRTY_TEXT = /[\uFFFD\u0000-\u001f\u007f]/;
 function cleanLines(x: unknown): string[] {
 if (!Array.isArray(x)) return [];
 const out: string[] = [];
 for (const r of x) {
-if (typeof r !== "string" || hasLoneSurrogate(r)) continue;
+if (typeof r !== "string" || hasLoneSurrogate(r) || DIRTY_TEXT.test(r)) continue;
 out.push(sliceWholeChars(r, 500));
 if (out.length >= 20) break;
 }
@@ -165,7 +172,7 @@ timeliness: clamp01(bd.timeliness),
 };
 const score = trustScore(breakdown);
 const modelScore = typeof raw.score === "number" && Number.isFinite(raw.score) && raw.score >= 0 && raw.score <= 1? raw.score: null;
-if (typeof raw.hard_gate !== "string" || hasLoneSurrogate(raw.hard_gate)) throw new Error("jev: hard_gate missing");
+if (typeof raw.hard_gate !== "string" || hasLoneSurrogate(raw.hard_gate) || DIRTY_TEXT.test(raw.hard_gate)) throw new Error("jev: hard_gate missing");
 const hardGate = sliceWholeChars(raw.hard_gate.trim(), 500);
 if (!/^(pass|fail)\b/i.test(hardGate)) throw new Error("jev: hard_gate unrecognized");
 const hardFail = /^fail/i.test(hardGate);

@@ -31,7 +31,7 @@ import { defaultHandler } from "./routes";
 import { classifyD1DailyLimitError, dailyLimitMcpResponse, dailyLimitRestResponse } from "./lib/daily-limit";
 import { json } from "./lib/http";
 import { withSecurityHeaders } from "./lib/security-headers";
-import { canonicalMembershipPath, inspectMembershipRequest, isMembershipPath, membershipDenyResponse, MembershipRateLimiter, MEMBERSHIP_ROUTES, readBodyCapped } from "./lib/membership-firewall";
+import { canonicalMembershipPath, inspectMembershipRequest, isMembershipPath, membershipDenyResponse, MembershipRateLimiter, MEMBERSHIP_ROUTES, parseMembershipIntentBody, readBodyCapped } from "./lib/membership-firewall";
 import { COCKPIT_COOKIE } from "./lib/cockpit-gate-core";
 import { ScopeWriteError, ScopeReadError } from "./lib/scope";
 
@@ -143,11 +143,7 @@ export default {
             measuredLength = intentRoute.maxBodyBytes + 1;
           } else {
             measuredLength = new TextEncoder().encode(raw).byteLength;
-            try {
-              body = JSON.parse(raw);
-            } catch {
-              body = undefined;
-            }
+            body = parseMembershipIntentBody(raw);
           }
         }
         const verdict = inspectMembershipRequest({

@@ -206,6 +206,41 @@ export function validateIntentBody(body: unknown): string | null {
   return null;
 }
 
+/** Brain228: the intent body had only the 16Ki byte cap — a caller
+ *  could nest brackets thousands deep inside that budget and hand
+ *  both JSON.parse faces (the gate scan in index.ts and the route
+ *  handler) a depth bomb, though the producer shape is one flat
+ *  { package_id, period? } record. Scan bracket depth before parsing
+ *  (brackets inside strings/escapes do not count); over 8 levels read
+ *  as unparseable (undefined), so the gate skips its scan and the
+ *  route refuses bad_json — fail-closed, never a mint, and no
+ *  forbidden field can hide past the cap because nothing downstream
+ *  parses the body again without this same helper. */
+export function parseMembershipIntentBody(raw: string): unknown {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") {
+      depth++;
+      if (depth > 8) return undefined;
+    } else if (ch === "}" || ch === "]") depth--;
+  }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Inspect one request aimed at the membership prefix.
  * `body` is the already-parsed JSON (or undefined); signature verification

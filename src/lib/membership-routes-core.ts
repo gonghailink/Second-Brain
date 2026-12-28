@@ -18,6 +18,7 @@ import {
   MembershipRateLimiter,
   MEMBERSHIP_PREFIX,
   MEMBERSHIP_ROUTES,
+  parseMembershipIntentBody,
   readBodyCappedBytes,
   validateIntentBody,
 } from "./membership-firewall";
@@ -876,9 +877,11 @@ export async function handleMembershipSessionRoute(
       // byte sequence to U+FFFD, so distinct wire bytes would
       // parse as the same package_id and could mint against a
       // replacement-char catalogue entry the client never named.
-      body = JSON.parse(
+      const parsed = parseMembershipIntentBody(
         new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(rawBytes),
-      ) as typeof body;
+      );
+      if (parsed === undefined) return json(400, { ok: false, error: "bad_json" });
+      body = parsed as typeof body;
     } catch {
       return json(400, { ok: false, error: "bad_json" });
     }

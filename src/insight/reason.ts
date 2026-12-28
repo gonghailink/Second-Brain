@@ -306,7 +306,11 @@ export function parseInsightResponse(raw: string): ReasonedInsight | null {
   const text = typeof parsed.text === "string" ? parsed.text.trim() : "";
   if (text.length < MIN_INSIGHT_TEXT_CHARS) return null;
   if (text.length > MAX_INSIGHT_TEXT_CHARS) return null;
-  if (hasLoneSurrogate(text)) return null;
+  // Brain207: brain138 stopped lone surrogates, but a literal U+FFFD or
+  // control character still published into the brain and the dashboard
+  // card -- the same dirty class brain204 closed on the jev face.
+  // Newline/tab stay legitimate in a one-or-two-sentence text.
+  if (hasLoneSurrogate(text) || /[\uFFFD\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(text)) return null;
 
   return { shape: shape as InsightShape, text };
 }

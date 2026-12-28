@@ -45,6 +45,14 @@ export type MergeAction =
 // rewrite on a verdict we could not read.
 const MERGED_CONTENT_MAX_CHARS = 400;
 const CONTRADICTION_REASON_MAX_CHARS = 200;
+// Brain207: brain137 stopped lone surrogates, but a literal U+FFFD or a
+// control character in merged_content still rewrote the target entry,
+// and the same in reason rode into the audit/response -- text no
+// producer wrote, same dirty class brain204 closed on the jev face.
+// The merged body is entry text, so newline/tab stay legitimate; the
+// reason is a one-line audit string, so every C0 control drops it.
+const DIRTY_BODY_TEXT = /[\uFFFD\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+const DIRTY_REASON_TEXT = /[\uFFFD\u0000-\u001F\u007F]/;
 
 function parseVerdictObject(text: string): Record<string, unknown> | null {
   if (typeof text !== "string" || text.length > 64 * 1024) return null;
@@ -63,7 +71,8 @@ function offeredId(value: unknown, offeredIds: readonly string[]): string | null
 }
 
 function verdictReason(value: unknown): string | undefined {
-  return typeof value === "string" && value.length <= CONTRADICTION_REASON_MAX_CHARS && !hasLoneSurrogate(value)
+  return typeof value === "string" && value.length <= CONTRADICTION_REASON_MAX_CHARS
+    && !hasLoneSurrogate(value) && !DIRTY_REASON_TEXT.test(value)
     ? value
     : undefined;
 }
@@ -92,7 +101,8 @@ export function parseMergeVerdict(
   if (parsed.action === "merge") {
     const validId = offeredId(parsed.target_id, offeredIds);
     const body = typeof parsed.merged_content === "string" ? parsed.merged_content.trim() : "";
-    if (!validId || !body || body.length > MERGED_CONTENT_MAX_CHARS || hasLoneSurrogate(body)) return keepBoth;
+    if (!validId || !body || body.length > MERGED_CONTENT_MAX_CHARS
+      || hasLoneSurrogate(body) || DIRTY_BODY_TEXT.test(body)) return keepBoth;
     return {
       contradiction: { detected: false },
       mergeAction: { action: "merge", target_id: validId, merged_content: body },

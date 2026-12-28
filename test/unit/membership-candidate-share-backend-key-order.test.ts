@@ -23,9 +23,12 @@ describe("candidate shares backend exact key order (price=null)", () => {
   });
   it("final-acceptance backend rejects reordered/ghost shares by allocation_shares_reverified", () => {
     const a: any = planRevenueFuel().candidate_shares;
-    expect(evaluateRevenueFinalAcceptance({ ...good, allocation_shares: a }).accepted).toBe(true);
+    // Final face takes its exact declared subset; the agent
+    // fields belong to true-close, not this face.
+    const { agent_channel_share_of_recognized: _a, platform_share_of_agent_pct: _p, ...finalGood } = good;
+    expect(evaluateRevenueFinalAcceptance({ ...finalGood, allocation_shares: a }).accepted).toBe(true);
     for (const bad of [reversed(a), { ...a, ghost_bucket: 0 }]) {
-      const r = evaluateRevenueFinalAcceptance({ ...good, allocation_shares: bad });
+      const r = evaluateRevenueFinalAcceptance({ ...finalGood, allocation_shares: bad });
       expect(r.accepted).toBe(false);
       expect(r.failed_checks).toContain("allocation_shares_reverified");
       expect(r.price).toBeNull();

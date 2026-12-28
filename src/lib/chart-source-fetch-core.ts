@@ -11,6 +11,36 @@ import { normalizeSourceSeries, type ChartPoint } from "./chart-pref-core";
 
 export const SOURCE_FETCH_MAX_BYTES = 262_144;
 export const SOURCE_FETCH_TIMEOUT_MS = 5_000;
+// Brain217: the 256KB byte cap alone left nesting depth unbounded — a
+// hostile/broken endpoint can nest brackets ~131k deep inside the byte
+// budget and hand JSON.parse a depth bomb, though the producer shape is
+// three levels (wrapper > array > point). Scan bracket depth outside
+// strings first; over-deep refuses as bad_source_response, same caliber
+// as any other unparseable body. Brackets inside strings do not count.
+export const SOURCE_FETCH_MAX_JSON_DEPTH = 32;
+
+function exceedsJsonDepth(text: string): boolean {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") {
+      depth++;
+      if (depth > SOURCE_FETCH_MAX_JSON_DEPTH) return true;
+    } else if (ch === "}" || ch === "]") {
+      if (depth > 0) depth--;
+    }
+  }
+  return false;
+}
 // 严格校验 (2026-12-24): 凭证参数按规范化名 (去 -/_ 后小写) 判,
 // 变体 x-api-key / client_secret / refresh_token / signature 等全拒.
 function isCredentialParam(key: string): boolean {
@@ -139,6 +169,7 @@ export async function fetchChartSource(
   try { text = await res.text(); } catch { throw new Error("source_unreachable"); }
   if (new TextEncoder().encode(text).length > SOURCE_FETCH_MAX_BYTES)
     throw new Error("source_response_too_large");
+  if (exceedsJsonDepth(text)) throw new Error("bad_source_response");
   let body: unknown;
   try { body = JSON.parse(text); } catch { throw new Error("bad_source_response"); }
   return { points: parseFetchedSeries(body), fetched_at: new Date().toISOString() };

@@ -156,6 +156,22 @@ export const parseTags = (raw: string): string[] => {
 // would skip a year-plus of new entries), bounded clean id. Anything else restarts from the top.
 export function parseCursor(raw: string | null): AccrualCursor | null {
   if (!raw || typeof raw !== "string" || raw.length > 4096) return null;
+  // Brain217: the 4096-char cap left nesting depth unbounded — a corrupt
+  // KV value could nest an unknown field ~2000 deep inside the budget and
+  // hand JSON.parse a depth bomb, though the producer shape is one flat
+  // {createdAt, id} object (depth 1). Scan bracket depth before parsing
+  // (brackets inside strings/escapes do not count); over 8 restarts from
+  // the top, the same degrade as an oversized/unreadable cursor.
+  let depth = 0, inString = false, escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "[" || ch === "{") { if (++depth > 8) return null; }
+    else if (ch === "]" || ch === "}") depth--;
+  }
   try {
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;

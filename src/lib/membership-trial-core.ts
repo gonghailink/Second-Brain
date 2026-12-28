@@ -41,20 +41,35 @@ export function planAdvancedTrial(input: {
   const prior: TrialTier = TIERS.includes(input.prior_tier as TrialTier)
     ? (input.prior_tier as TrialTier)
     : current === "advanced" ? "free" : current;
-  const expiresAt =
-    typeof input.trial_expires_at === "string" && input.trial_expires_at
-      ? input.trial_expires_at
-      : null;
-  const nowMs =
-    typeof input.now === "string" && input.now
-      ? Date.parse(input.now)
-      : Date.now();
-  const expiresMs = expiresAt ? Date.parse(expiresAt) : NaN;
+  // Stored expiry face: the sole producer grants now+days and
+  // stores epoch ms, read back as canonical ISO. A polluted
+  // row (old writer, hand-edited DB) with a far-future expiry
+  // used to read "active" forever — advanced tier with no
+  // reclaim — and lenient Date.parse forms echoed unbounded.
+  // Only strict ISO within the grant window (+60s skew) can
+  // be active; anything else is unverifiable: used, never
+  // active, never eligible again, no raw echo.
+  const ISO_RE =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/;
+  const strictMs = (v: unknown): number =>
+    typeof v === "string" && v.length <= 40 && ISO_RE.test(v)
+      ? Date.parse(v)
+      : NaN;
+  const nowGiven = typeof input.now === "string" && input.now !== "";
+  const nowMs = nowGiven ? strictMs(input.now) : Date.now();
+  const expiresMs = strictMs(input.trial_expires_at);
+  const windowMs = days * 86400000 + 60000;
+  const expiryVerifiable =
+    Number.isFinite(nowMs) && Number.isFinite(expiresMs) &&
+    expiresMs <= nowMs + windowMs;
+  const expiresAt = expiryVerifiable
+    ? new Date(expiresMs).toISOString()
+    : null;
 
   let state: TrialState;
-  if (used && expiresAt && Number.isFinite(expiresMs) && expiresMs > nowMs)
+  if (used && expiryVerifiable && expiresMs > nowMs)
     state = "active";
-  else if (used && expiresAt && Number.isFinite(expiresMs))
+  else if (used && expiryVerifiable)
     state = "expired";
   else if (used) state = "used";
   else if (current === "advanced") state = "already_advanced";

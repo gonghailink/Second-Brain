@@ -39,6 +39,7 @@ import { planDataSourceTier } from "./data-source-tier-core";
 import { planVanityPrestige } from "./vanity-prestige-core";
 import { planPackagePage } from "./package-page-core";
 import { planAdvancedTrial, advancedTrialDays } from "./membership-trial-core";
+import { parseStoredPayload } from "./membership-stored-payload-core";
 import { planTrialConversion, TIER_FEATURES } from "./membership-trial-conversion-core";
 import { getBillingCountry, resolveBillingCountry, setBillingCountry } from "./membership-billing-country-core";
 import { planAccountRecordFace } from "./membership-account-record-face-core";
@@ -648,7 +649,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       .bind(userId)
       .all<EventRow>();
     const row = results?.[0];
-    return row ? { row, payload: parsePayload(row.payload) } : null;
+    // Bounded producer-shape parse: a polluted oversized or
+    // non-object payload reads {} (row still counts as used
+    // for repeat prevention), never an unbounded parse.
+    return row
+      ? { row, payload: parseStoredPayload(row.payload) ?? {} }
+      : null;
   }
 
 
@@ -3868,8 +3874,16 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const trial = session.role === "admin" ? null : await latestTrial(session.userId);
         const trialInput = {
           trial_used: !!trial,
-          trial_expires_at: typeof trial?.payload.expires_at === "number"
-            ? new Date(trial.payload.expires_at).toISOString() : null,
+          // Stored expiry guard: a polluted epoch outside the
+          // Date range (or NaN) made toISOString throw
+          // RangeError and crash the whole package page.
+          // Unverifiable reads null; trial core then reports
+          // used, never active.
+          trial_expires_at:
+            typeof trial?.payload.expires_at === "number" &&
+            Number.isFinite(trial.payload.expires_at) &&
+            Math.abs(trial.payload.expires_at) <= 8.64e15
+              ? new Date(trial.payload.expires_at).toISOString() : null,
           trial_prior_tier: typeof trial?.payload.prior_tier === "string"
             ? trial.payload.prior_tier : undefined,
         };

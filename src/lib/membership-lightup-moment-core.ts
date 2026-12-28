@@ -44,6 +44,32 @@ const TIER_ZH: Record<string, string> = {
   advanced: "高级档",
 };
 
+// Own-enumerable snapshot, read once: an inherited
+// role:"admin" / userId must not impersonate an admin
+// session nobody authenticated, accessor properties are
+// never invoked (a flipping getter could pass the gate
+// and vanish at render), and the target is a bounded
+// clean code, never unbounded raw text downstream.
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return undefined;
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v) ? v : null;
+}
+function snapSession(session: unknown) {
+  return {
+    userId: cleanCode(ownData(session, "userId"), 128),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+}
+function cleanNow(nowMs: number): number {
+  return typeof nowMs === "number" && Number.isSafeInteger(nowMs) && nowMs > 0
+    ? nowMs : Date.now();
+}
+
 export function lightupGlow(kind: "switch_on" | "tier_upgrade") {
   return kind === "tier_upgrade"
     ? {
@@ -61,15 +87,30 @@ export function lightupGlow(kind: "switch_on" | "tier_upgrade") {
 export function decideLightupSeen(
   momentId: unknown, pendingIds: readonly string[],
 ) {
-  if (typeof momentId !== "string" || !momentId.trim()) {
+  const id = cleanCode(momentId, 128);
+  if (!id || !id.trim()) {
     return { ok: false as const, reason: "invalid_lightup_moment",
       price: null };
   }
-  if (!pendingIds.includes(momentId)) {
+  // Pending ids are read own-index once, bounded: an
+  // inherited/accessor entry must not impersonate a
+  // pending moment, and an unbounded list is not scanned.
+  let known = false;
+  if (Array.isArray(pendingIds)) {
+    const n = Math.min(pendingIds.length, 1024);
+    for (let i = 0; i < n; i++) {
+      const d = Object.getOwnPropertyDescriptor(pendingIds, String(i));
+      if (d && d.enumerable && "value" in d && d.value === id) {
+        known = true;
+        break;
+      }
+    }
+  }
+  if (!known) {
     return { ok: false as const, reason: "unknown_lightup_moment",
       price: null };
   }
-  return { ok: true as const, moment_id: momentId,
+  return { ok: true as const, moment_id: id,
     already_seen: false, price: null };
 }
 
@@ -87,19 +128,29 @@ export async function planLightupFace(
   targetUserId?: string,
   now: number = Date.now(),
 ) {
-  const accountId = targetUserId || session.userId;
-  if (session.role !== "admin" && accountId !== session.userId) {
+  const snap = snapSession(session);
+  const target = cleanCode(targetUserId, 128);
+  if (targetUserId && !target) {
     return { ok: false as const, reason: "cannot_read_other_user",
       price: null };
   }
+  const accountId = target || snap.userId;
+  if (!accountId
+    || (snap.role !== "admin" && accountId !== snap.userId)) {
+    return { ok: false as const, reason: "cannot_read_other_user",
+      price: null };
+  }
+  const nowMs = cleanNow(now);
   const rows = (
     await db.prepare(
       `SELECT id, event, payload, created_at FROM admin_events
         WHERE target_user_id = ?
           AND event IN ('membership_entitlement_set',
                         'lightup_moment_seen')
+          AND created_at > 0 AND created_at <= ?
+          AND length(payload) BETWEEN 1 AND 16384
         ORDER BY created_at ASC, rowid ASC LIMIT 500`,
-    ).bind(accountId)
+    ).bind(accountId, nowMs + 60000)
       .all<{ id: string; event: string; payload: string;
         created_at: number }>()
   ).results ?? [];
@@ -110,29 +161,30 @@ export async function planLightupFace(
     id: string; action: string; expiresAt: number | null;
     createdAt: number;
   }>();
-  for (const row of rows) {
-    if (!validStoredCreatedAt(row.created_at, now)) continue;
-    const p = parseStoredPayload(row.payload);
+  for (const rawRow of rows) {
+    // Row fields own-read once: inherited/accessor row
+    // identity must not impersonate a ledger row.
+    const createdAt = ownData(rawRow, "created_at");
+    if (!validStoredCreatedAt(createdAt, nowMs)) continue;
+    const p = parseStoredPayload(ownData(rawRow, "payload"));
     if (!p) continue;
-    if (row.event === "lightup_moment_seen") {
-      if (typeof p.moment_id === "string" && p.moment_id
-        && p.moment_id.length <= 128 && !hasLoneSurrogate(p.moment_id)) {
-        seen.add(p.moment_id);
-      }
+    const event = ownData(rawRow, "event");
+    if (event === "lightup_moment_seen") {
+      const momentId = cleanCode(ownData(p, "moment_id"), 128);
+      if (momentId) seen.add(momentId);
       continue;
     }
-    const feature = typeof p.feature === "string" ? p.feature : "";
-    const action = typeof p.action === "string" ? p.action : "";
-    if (!feature || feature.length > 128 || hasLoneSurrogate(feature)
-      || !action || action.length > 64 || hasLoneSurrogate(action)
-      || typeof row.id !== "string" || !row.id
-      || row.id.length > 128 || hasLoneSurrogate(row.id)) {
-      continue;
-    }
+    if (event !== "membership_entitlement_set") continue;
+    const feature = cleanCode(ownData(p, "feature"), 128);
+    const action = cleanCode(ownData(p, "action"), 64);
+    const rowId = cleanCode(ownData(rawRow, "id"), 128);
+    if (!feature || !action || !rowId) continue;
+    const expiresRaw = ownData(p, "expires_at");
     latest.set(feature, {
-      id: row.id, action,
-      expiresAt: typeof p.expires_at === "number" ? p.expires_at : null,
-      createdAt: row.created_at,
+      id: rowId, action,
+      expiresAt: typeof expiresRaw === "number"
+        && Number.isSafeInteger(expiresRaw) ? expiresRaw : null,
+      createdAt: createdAt as number,
     });
   }
   type Moment = {
@@ -143,7 +195,7 @@ export async function planLightupFace(
   const pending: Moment[] = [];
   for (const [feature, row] of latest) {
     if (row.action !== "grant" || seen.has(row.id)) continue;
-    if (row.expiresAt !== null && row.expiresAt <= now) continue;
+    if (row.expiresAt !== null && row.expiresAt <= nowMs) continue;
     const tierKey = feature.startsWith("tier:")
       ? feature.slice(5) : "";
     const isTier = Object.hasOwn(TIER_ZH, tierKey);
@@ -169,5 +221,6 @@ export async function planLightupFace(
       : "暂无新的点亮时刻",
     price: null,
     purchasable: false,
+    sellable: 0,
   };
 }

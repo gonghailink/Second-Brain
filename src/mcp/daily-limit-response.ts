@@ -1,4 +1,5 @@
 import { classifyD1DailyLimitError, dailyLimitMcpMessage } from "../lib/daily-limit";
+import { readBoundedBody, passthroughResponse } from "./bounded-body";
 
 /**
  * R3 (budget audit, MAJOR): a D1 daily-cap error thrown inside a tool handler is already caught by
@@ -41,8 +42,19 @@ export async function rewriteDailyLimitToolErrors(response: Response): Promise<R
     return response;
   }
 
+  // Brain154: bounded materialize — a daily-limit error result is
+  // small; an oversize tool result splices back byte-intact instead
+  // of being buffered whole to learn nothing matches.
+  const { text: raw, passthrough } = await readBoundedBody(response.body, 8 * 1024 * 1024);
+  if (raw === null) return passthroughResponse(response, passthrough!);
+  const intact = () => new Response(raw, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+
   if (contentType.includes("text/event-stream")) {
-    const body = await response.clone().text();
+    const body = raw;
     let changedAny = false;
     const rewritten = body.split("\n").map(line => {
       if (!line.startsWith("data: ")) return line;
@@ -55,7 +67,7 @@ export async function rewriteDailyLimitToolErrors(response: Response): Promise<R
         return line;
       }
     }).join("\n");
-    if (!changedAny) return response;
+    if (!changedAny) return intact();
     const headers = new Headers(response.headers);
     headers.delete("content-length");
     return new Response(rewritten, { status: response.status, statusText: response.statusText, headers });
@@ -63,12 +75,12 @@ export async function rewriteDailyLimitToolErrors(response: Response): Promise<R
 
   let parsed: unknown;
   try {
-    parsed = await response.clone().json();
+    parsed = JSON.parse(raw);
   } catch {
-    return response;
+    return intact();
   }
   const { payload, changed } = rewriteToolErrorPayload(parsed);
-  if (!changed) return response;
+  if (!changed) return intact();
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   return new Response(JSON.stringify(payload), { status: response.status, statusText: response.statusText, headers });

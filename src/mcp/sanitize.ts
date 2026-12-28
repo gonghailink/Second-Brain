@@ -9,18 +9,33 @@
 // Bug discovered, and fix originally authored, in the
 // guoyingwei6/second-brain-cloudflare fork (commit a3fa15f).
 
+import { readBoundedBody, passthroughResponse } from "./bounded-body";
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export async function isMcpToolsListRequest(request: Request): Promise<boolean> {
-  if (request.method !== "POST") return false;
-  try {
-    const payload = await request.clone().json();
-    return isRecord(payload) && payload.method === "tools/list";
-  } catch {
-    return false;
+export async function probeToolsListRequest(
+  request: Request,
+): Promise<{ isToolsList: boolean; request: Request }> {
+  if (request.method !== "POST") return { isToolsList: false, request };
+  // Brain154: bounded materialize — a producer tools/list request is a
+  // few hundred bytes; anything past 64KiB is not one, and buffering it
+  // whole just to learn that is the leak. Oversize/invalid splices the
+  // prefix back onto the remainder for the SDK, byte-intact.
+  const { text, passthrough } = await readBoundedBody(request.body, 64 * 1024);
+  if (text === null) {
+    return {
+      isToolsList: false,
+      request: new Request(request, { body: passthrough, duplex: "half" } as RequestInit),
+    };
   }
+  let isToolsList = false;
+  try {
+    const payload: unknown = JSON.parse(text);
+    isToolsList = isRecord(payload) && payload.method === "tools/list";
+  } catch { /* not JSON: not a tools/list request */ }
+  return { isToolsList, request: new Request(request, { body: text }) };
 }
 
 // zod 4.6 writes an optional-nullable field as `type: ["string", "null"]`, where
@@ -87,8 +102,14 @@ export async function sanitizeToolsListResponse(response: Response): Promise<Res
   const headers = new Headers(response.headers);
   headers.delete("content-length");
 
+  // Brain154: bounded materialize; oversize/invalid splices back
+  // byte-intact instead of buffering whole (and a parse failure no
+  // longer returns an already-consumed body).
+  const { text: raw, passthrough } = await readBoundedBody(response.body, 8 * 1024 * 1024);
+  if (raw === null) return passthroughResponse(response, passthrough!);
+
   if (contentType.includes("text/event-stream")) {
-    const body = await response.text();
+    const body = raw;
     const sanitized = body.split("\n").map(line => {
       if (!line.startsWith("data: ")) return line;
       try {
@@ -106,13 +127,17 @@ export async function sanitizeToolsListResponse(response: Response): Promise<Res
   }
 
   try {
-    const payload = await response.json();
+    const payload: unknown = JSON.parse(raw);
     return new Response(JSON.stringify(removeToolExecutionMetadata(payload)), {
       status: response.status,
       statusText: response.statusText,
       headers,
     });
   } catch {
-    return response;
+    return new Response(raw, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
   }
 }

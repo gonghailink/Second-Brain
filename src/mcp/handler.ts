@@ -4,7 +4,7 @@ import { extractToken, requireIdentityForMcp } from "../lib/identity";
 import { ensureDbReady } from "../runtime/state";
 import { buildMcpServer } from "./server";
 import type { McpClientProps } from "./client-label";
-import { isMcpToolsListRequest, sanitizeToolsListResponse } from "./sanitize";
+import { probeToolsListRequest, sanitizeToolsListResponse } from "./sanitize";
 import { rewriteDailyLimitToolErrors } from "./daily-limit-response";
 
 type McpExecutionContext = ExecutionContext & { props?: { userId?: string } & McpClientProps };
@@ -26,8 +26,8 @@ export function createApiHandler() {
         ? { clientId: props.clientId, clientName: props.clientName, via: props.via }
         : undefined;
       const server = buildMcpServer(env, ctx, auth, clientProps, extractToken(request));
-      const isToolsList = await isMcpToolsListRequest(request);
-      const response = await createMcpHandler(server)(request, env, ctx);
+      const probe = await probeToolsListRequest(request);
+      const response = await createMcpHandler(server)(probe.request, env, ctx);
       // Only a POST carries a JSON-RPC message whose response body ends. A GET opens the
       // standalone server-to-client SSE stream, which stays open indefinitely, so buffering it
       // below (rewriteDailyLimitToolErrors reads the whole SSE body) would hang this request
@@ -39,7 +39,7 @@ export function createApiHandler() {
       // node_modules/@modelcontextprotocol/sdk .../server/mcp.js's tool-call catch. This is the
       // one place that response is visible to rewrite it into the named MCP sentence.
       const withDailyLimit = await rewriteDailyLimitToolErrors(response);
-      return isToolsList ? sanitizeToolsListResponse(withDailyLimit) : withDailyLimit;
+      return probe.isToolsList ? sanitizeToolsListResponse(withDailyLimit) : withDailyLimit;
     },
   };
 }

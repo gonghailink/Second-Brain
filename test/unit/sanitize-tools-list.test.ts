@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  isMcpToolsListRequest,
+  probeToolsListRequest,
   normalizeNullableTypes,
   removeToolExecutionMetadata,
   sanitizeToolsListResponse,
@@ -19,26 +19,25 @@ const TOOL_WITH_EXECUTION = {
   execution: { taskSupport: "optional" },
 };
 
-describe("isMcpToolsListRequest()", () => {
+describe("probeToolsListRequest()", () => {
   const post = (body: string) =>
     new Request("https://example.com/mcp", { method: "POST", body });
 
   it("detects a JSON-RPC tools/list POST", async () => {
-    expect(await isMcpToolsListRequest(post(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" })))).toBe(true);
+    expect((await probeToolsListRequest(post(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" })))).isToolsList).toBe(true);
   });
 
   it("rejects other methods, non-POSTs, and unparseable bodies", async () => {
-    expect(await isMcpToolsListRequest(post(JSON.stringify({ method: "tools/call" })))).toBe(false);
-    expect(await isMcpToolsListRequest(new Request("https://example.com/mcp", { method: "GET" }))).toBe(false);
-    expect(await isMcpToolsListRequest(post("not json")).catch(() => false)).toBe(false);
-    expect(await isMcpToolsListRequest(post(JSON.stringify(["tools/list"])))).toBe(false);
+    expect((await probeToolsListRequest(post(JSON.stringify({ method: "tools/call" })))).isToolsList).toBe(false);
+    expect((await probeToolsListRequest(new Request("https://example.com/mcp", { method: "GET" }))).isToolsList).toBe(false);
+    expect((await probeToolsListRequest(post("not json"))).isToolsList).toBe(false);
+    expect((await probeToolsListRequest(post(JSON.stringify(["tools/list"])))).isToolsList).toBe(false);
   });
 
   it("leaves the request body readable for the downstream handler", async () => {
     const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" });
-    const request = post(body);
-    await isMcpToolsListRequest(request);
-    expect(await request.text()).toBe(body);
+    const probe = await probeToolsListRequest(post(body));
+    expect(await probe.request.text()).toBe(body);
   });
 });
 
@@ -107,7 +106,7 @@ describe("sanitizeToolsListResponse()", () => {
 
     const broken = new Response("not json", { headers: { "content-type": "application/json" } });
     const out = await sanitizeToolsListResponse(broken);
-    expect(out).toBe(broken);
+    expect(await out.text()).toBe("not json");
   });
 
   it("sanitizes only parseable data lines in multi-line SSE payloads", async () => {

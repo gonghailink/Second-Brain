@@ -29,10 +29,34 @@ export const BODY_TYPE_ROLES = [
   { role: "numeral", selector: "#cockpit-control-room .cockpit-numeral" },
 ] as const;
 
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+
 export function planCockpitBodyTypography(opts: {
   density?: TypeDensity; strokeWidth?: number;
 } = {}) {
-  const base = planCockpitLuxuryTypography(opts);
+  const snap = ownSnapshot(opts, new Set(["density", "strokeWidth"]));
+  if (!snap.ok)
+    return { ok: false as const, error: "invalid_body_typography_input",
+      price: null, purchasable: false };
+  const base = planCockpitLuxuryTypography({
+    density: snap.fields.get("density") as never,
+    strokeWidth: snap.fields.get("strokeWidth") as never,
+  });
   if (!base.ok) return base;
   const byKey = new Map(base.icons.map((i) => [i.key, i]));
   const buttons = BODY_TYPE_BUTTONS.map((b) => ({

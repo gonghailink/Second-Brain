@@ -1250,7 +1250,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             semiannual: { period: "half", granted: 6 },
             annual: { period: "year", granted: 12 },
           };
-          const termInfo = TERM_PERIOD[termRaw];
+          // Own-key only: a prototype term ("toString"/
+          // "constructor"/"__proto__") read the inherited
+          // function, slipped the invalid gate, and landed a
+          // pending order with months_granted undefined,
+          // months_paid a function and term_due_cents NaN.
+          const termInfo = Object.hasOwn(TERM_PERIOD, termRaw)
+            ? TERM_PERIOD[termRaw] : undefined;
           if (!termInfo) {
             return { ...tierReject("term_invalid", "ORDER_TERM_INVALID", "期限不存在", cents), term: termRaw || null };
           }
@@ -1259,7 +1265,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             return tierReject("pricing_config_invalid", "ORDER_CONFIG_INVALID", "定价配置无效，暂不可下单", cents);
           }
           const monthsPaid = pricing.term_months_paid[termRaw as "monthly" | "quarterly" | "semiannual" | "annual"];
-          if (monthsPaid == null) {
+          if (typeof monthsPaid !== "number" ||
+              !Number.isFinite(monthsPaid) || monthsPaid <= 0) {
             return { ...tierReject("term_discount_pending", "ORDER_TERM_PENDING", "该期限折扣待定，暂不可下单", cents), term: termRaw, months_granted: termInfo.granted };
           }
           const termDueCents = Math.round(cents * monthsPaid);
@@ -2831,11 +2838,18 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         ).bind(reviewId).all<EventRow & { actor_id: string }>()).results ?? [];
         let submission: { review_id: string; submitter_id: string; status: string } | null = null;
         for (const row of rows) {
-          let payload: Record<string, unknown>;
-          try { payload = JSON.parse(row.payload); } catch { continue; }
+          // Stored-row rebuild: unbounded parse, a "null" payload
+          // crashing on .decision, a future decided row deciding
+          // today, and a raw actor_id all came from polluted rows;
+          // producer rows are bounded objects at write time.
+          if (!validStoredCreatedAt(row.created_at)) continue;
+          const payload = parseStoredPayload(row.payload);
+          if (!payload || payload.review_id !== reviewId) continue;
           if (row.event === "content_review_submitted" && !submission) {
+            const submitter = str(row.actor_id, 128);
+            if (!submitter) continue;
             submission = { review_id: reviewId,
-              submitter_id: row.actor_id, status: "pending" };
+              submitter_id: submitter, status: "pending" };
           } else if (row.event === "content_review_decided" && submission &&
               (payload.decision === "approved" || payload.decision === "rejected")) {
             submission.status = payload.decision;
@@ -3108,26 +3122,40 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
                   AND NOT EXISTS (SELECT 1 FROM admin_events ack
                                    WHERE ack.actor_id = ?
                                      AND ack.event = 'notification_ack'
-                                     AND json_extract(ack.payload, '$.ack_event_id') = ev.id)`,
+                                     AND CASE WHEN json_valid(ack.payload)
+                                         THEN json_extract(ack.payload, '$.ack_event_id') END = ev.id)`,
             ).bind(session.userId, session.userId, session.userId)
              .first<{ n: number }>(),
           ]);
         const member = await planMemberCenterFace(db, session, target, verdicts);
         const orders: TaskOrder[] = [];
+        const seenOrders = new Set<string>();
         for (const r of ordersRes.results ?? []) {
-          try {
-            const p = JSON.parse(r.payload) as Record<string, unknown>;
-            orders.push({
-              order_id: String(p.order_id ?? ""), title: String(p.title ?? ""),
-              creator: String(p.creator ?? ""), assignee: String(p.assignee ?? ""),
-              state: r.event, updated_at: r.created_at,
-              scheduled_at: typeof p.scheduled_at === "number" ? p.scheduled_at : null,
-            });
-          } catch { /* corrupt ledger row skipped, never faked */ }
+          // Stored-row rebuild: unbounded parse and raw String()
+          // fields let a polluted row ship oversize/lone-surrogate
+          // text and a future updated_at into the task face.
+          if (!validStoredCreatedAt(r.created_at)) continue;
+          const p = parseStoredPayload(r.payload);
+          if (!p) continue;
+          const orderId = str(p.order_id, 128);
+          if (!orderId || seenOrders.has(orderId)) continue;
+          seenOrders.add(orderId);
+          const sched = p.scheduled_at;
+          orders.push({
+            order_id: orderId, title: str(p.title, 200),
+            creator: str(p.creator, 128), assignee: str(p.assignee, 128),
+            state: r.event, updated_at: r.created_at,
+            scheduled_at: typeof sched === "number" && Number.isFinite(sched)
+              && sched > 0 && sched <= Date.now() + 366 * 86_400_000
+              ? sched : null,
+          });
         }
+        const unreadN = typeof unreadRow?.n === "number"
+          && Number.isFinite(unreadRow.n) && unreadRow.n > 0
+          ? Math.min(Math.floor(unreadRow.n), 10_000) : 0;
         const task = buildTaskCenter({
           orders,
-          notifications: Array.from({ length: unreadRow?.n ?? 0 },
+          notifications: Array.from({ length: unreadN },
             (_, i) => ({ id: `unread-${i}`, event: "unread", created_at: 0, read: false })),
           switchAllowed: session.role === "admin" ||
             verdicts[TASK_CENTER_FEATURE]?.allowed === true,

@@ -1116,15 +1116,22 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
             ? (
                 await db
                   .prepare(
+                    // Duplicate membership rows must not inflate
+                    // the workspace count, and negative/text/
+                    // future created_at polluted users must not
+                    // sort first and eat the LIMIT window hiding
+                    // true members (text sorts above integers).
                     `SELECT u.id AS user_id, u.role AS role, u.suspended AS suspended,
-                            COUNT(m.workspace_id) AS workspaces
+                            COUNT(DISTINCT m.workspace_id) AS workspaces
                        FROM users u
                        LEFT JOIN memberships m ON m.user_id = u.id
+                      WHERE u.created_at > 0 AND u.created_at <= ?
+                        AND length(u.id) BETWEEN 1 AND 128
                       GROUP BY u.id, u.role, u.suspended
                       ORDER BY u.created_at ASC
                       LIMIT ?`,
                   )
-                  .bind(limit)
+                  .bind(Date.now() + 60_000, limit)
                   .all<{
                     user_id: string;
                     role: string;
@@ -1136,7 +1143,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
                 await db
                   .prepare(
                     `SELECT u.id AS user_id, u.role AS role, u.suspended AS suspended,
-                            COUNT(m.workspace_id) AS workspaces
+                            COUNT(DISTINCT m.workspace_id) AS workspaces
                        FROM users u
                        LEFT JOIN memberships m ON m.user_id = u.id
                       WHERE u.id = ?
@@ -2133,14 +2140,22 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           // has_more must end when matches end (no empty pages).
           const scan = await scanMatches<{ user_id: string; name: string | null }>(
             async (scanOffset, chunkSize) => (await db.prepare(query
+              // Negative/text/future created_at polluted users
+              // sort first (or last) and eat the page/scan
+              // window hiding true members; producer rows are
+              // bounded ids at a real registration time.
               ? `SELECT id AS user_id, name FROM users
-                 WHERE id LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\'
+                 WHERE created_at > 0 AND created_at <= ?
+                   AND length(id) BETWEEN 1 AND 128
+                   AND (id LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\')
                  ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`
               : `SELECT id AS user_id, name FROM users
+                 WHERE created_at > 0 AND created_at <= ?
+                   AND length(id) BETWEEN 1 AND 128
                  ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`,
             ).bind(...(query
-              ? [like, like, chunkSize, scanOffset]
-              : [chunkSize, scanOffset]))
+              ? [Date.now() + 60_000, like, like, chunkSize, scanOffset]
+              : [Date.now() + 60_000, chunkSize, scanOffset]))
               .all<{ user_id: string; name: string | null }>()).results ?? [],
             async (u) => {
               const nowMs = Date.now();
@@ -2170,10 +2185,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         } else {
           const fetched = (await db.prepare(query
             ? `SELECT id AS user_id, name FROM users
-               WHERE id LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\'
+               WHERE created_at > 0 AND created_at <= ?
+                 AND length(id) BETWEEN 1 AND 128
+                 AND (id LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\')
                ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`
-            : `SELECT id AS user_id, name FROM users ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`,
-          ).bind(...(query ? [like, like, limit + 1, offset] : [limit + 1, offset]))
+            : `SELECT id AS user_id, name FROM users
+               WHERE created_at > 0 AND created_at <= ?
+                 AND length(id) BETWEEN 1 AND 128
+               ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?`,
+          ).bind(...(query
+            ? [Date.now() + 60_000, like, like, limit + 1, offset]
+            : [Date.now() + 60_000, limit + 1, offset]))
             .all<{ user_id: string; name: string | null }>()).results ?? [];
           hasMore = fetched.length > limit;
           users = hasMore ? fetched.slice(0, limit) : fetched;

@@ -33,7 +33,27 @@ export interface ChatPopupClaim {
 export interface ChatPopupVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
+}
+
+// own-face 快照: 只认自有可枚举数据描述符, 单次读值. 继承字段读
+// 缺席 (不能冒充声明), accessor 具名拒且零调用, hidden/symbol 键
+// 整单拒. 校验/CSS/plan 共用同一快照, 不再回读原对象.
+function ownSnapshot(input: object): {
+  fields: Map<string, unknown>; defects: string[];
+} {
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k === "symbol") { defects.push("symbol-key"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d) continue;
+    if (!d.enumerable) { defects.push(`hidden-key:${k}`); continue; }
+    if (!("value" in d)) { defects.push(`accessor-key:${k}`); continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, defects };
 }
 
 // 同形字折叠: 西里尔/希腊/全角/零宽伪装键名一律规范化后比对.
@@ -67,12 +87,18 @@ function isFiniteNumber(v: unknown): v is number {
  *  opacity 有限数 0..1; blur_px 有限数 0..48 (字符串数/NaN/Infinity/
  *  boolean 冒充数一律拒); facade_ready/accepted 恒严格 false;
  *  price 恒 null. Fail-closed, 不抛错. */
-export function validateChatPopupClaim(input: unknown): ChatPopupVerdict {
+function snapshotChatPopupClaim(input: unknown): {
+  verdict: ChatPopupVerdict; claim: ChatPopupClaim | null;
+} {
   const defects: string[] = [];
-  const done = (): ChatPopupVerdict => ({
-    ok: defects.length === 0,
-    facade_ready: false,
-    defects,
+  const done = (claim: ChatPopupClaim | null = null) => ({
+    verdict: {
+      ok: defects.length === 0,
+      facade_ready: false as const,
+      sellable: 0 as const,
+      defects,
+    },
+    claim: defects.length === 0 ? claim : null,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object");
@@ -83,9 +109,11 @@ export function validateChatPopupClaim(input: unknown): ChatPopupVerdict {
     defects.push("not-plain-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input);
+  defects.push(...snap.defects);
+  const rec = Object.fromEntries(snap.fields) as Record<string, unknown>;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of snap.fields.keys()) {
     const folded = foldKey(k);
     if (k !== folded || !ALLOWED_KEYS.has(k)) {
       defects.push(`unknown-key:${k}`);
@@ -117,7 +145,11 @@ export function validateChatPopupClaim(input: unknown): ChatPopupVerdict {
   if (rec.facade_ready !== false) defects.push("facade_ready-not-false");
   if (rec.accepted !== false) defects.push("accepted-not-false");
   if (rec.price !== null) defects.push("price-not-null");
-  return done();
+  return done(rec as unknown as ChatPopupClaim);
+}
+
+export function validateChatPopupClaim(input: unknown): ChatPopupVerdict {
+  return snapshotChatPopupClaim(input).verdict;
 }
 
 export function currentChatPopupClaim(): ChatPopupClaim {
@@ -137,9 +169,9 @@ export function currentChatPopupClaim(): ChatPopupClaim {
 
 /** 弹窗定位 CSS: 绝对定位于输入框上方 (bottom = 输入框高 + offset),
  *  玻璃模糊一层. 非法/禁用/零不透明返回空串, 不假装能弹. */
-export function chatPopupCss(claim: unknown, inputHeightPx: unknown): string {
-  if (!validateChatPopupClaim(claim).ok) return "";
-  const c = claim as ChatPopupClaim;
+function chatPopupCssFromClaim(
+  c: ChatPopupClaim, inputHeightPx: unknown,
+): string {
   if (!c.enabled || c.opacity === 0) return "";
   if (!isFiniteNumber(inputHeightPx) || inputHeightPx < 0 || inputHeightPx > 400) {
     return "";
@@ -156,9 +188,16 @@ export function chatPopupCss(claim: unknown, inputHeightPx: unknown): string {
   ].join(";");
 }
 
+export function chatPopupCss(claim: unknown, inputHeightPx: unknown): string {
+  const { claim: c } = snapshotChatPopupClaim(claim);
+  if (!c) return "";
+  return chatPopupCssFromClaim(c, inputHeightPx);
+}
+
 export interface ChatPopupPlan {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   css: string;
   defects: string[];
 }
@@ -173,6 +212,7 @@ export function planCockpitChatPopup(
   const done = (css: string): ChatPopupPlan => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     css: defects.length === 0 ? css : "",
     defects,
   });
@@ -180,20 +220,24 @@ export function planCockpitChatPopup(
     defects.push("opts-not-object");
     return done("");
   }
-  const o = opts as Record<string, unknown>;
-  for (const k of Object.keys(o)) {
+  const snap = ownSnapshot(opts);
+  defects.push(...snap.defects);
+  const o = Object.fromEntries(snap.fields) as Record<string, unknown>;
+  for (const k of snap.fields.keys()) {
     if (k !== "inputHeightPx" && k !== "reducedMotion") {
       defects.push(`unknown-opt:${k}`);
     }
   }
-  if (!("inputHeightPx" in o)) defects.push("missing-opt:inputHeightPx");
-  if ("reducedMotion" in o && typeof o.reducedMotion !== "boolean") {
+  if (!snap.fields.has("inputHeightPx")) {
+    defects.push("missing-opt:inputHeightPx");
+  }
+  if (snap.fields.has("reducedMotion") &&
+      typeof o.reducedMotion !== "boolean") {
     defects.push("bad-reducedMotion");
   }
-  const verdict = validateChatPopupClaim(claim);
+  const { verdict, claim: c } = snapshotChatPopupClaim(claim);
   defects.push(...verdict.defects);
-  if (defects.length > 0) return done("");
-  const c = claim as ChatPopupClaim;
+  if (defects.length > 0 || !c) return done("");
   const effective = o.reducedMotion === true ? { ...c, blur_px: 0 } : c;
-  return done(chatPopupCss(effective, o.inputHeightPx));
+  return done(chatPopupCssFromClaim(effective, o.inputHeightPx));
 }

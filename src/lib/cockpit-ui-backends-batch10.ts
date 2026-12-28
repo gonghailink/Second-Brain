@@ -768,6 +768,27 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
   }
 
 
+
+  // Moderation ledger read (封号申诉执法): deriveModerationState
+  // re-checks producer time in JS, but without a SQL window 500
+  // future/text-time polluted rows topped ORDER BY created_at
+  // DESC, ate the whole LIMIT and hid the true sanction/appeal
+  // history — status read none, sanction ladder restarted from
+  // zero, appeal found nothing to appeal. Window in SQL, closed
+  // event set instead of LIKE 'moderation_%' (a polluted
+  // moderation_future_ban row no longer eats the window either).
+  async function moderationRows(target: string) {
+    const rows = (await db.prepare(
+      `SELECT event, payload, created_at FROM admin_events
+        WHERE target_user_id = ?
+          AND event IN ('moderation_sanction', 'moderation_appeal',
+            'moderation_appeal_review')
+          AND created_at > 0 AND created_at <= ?
+        ORDER BY created_at DESC, rowid DESC LIMIT 500`,
+    ).bind(target, Date.now() + 60_000).all<EventRow>()).results ?? [];
+    return rows.filter((r) => validStoredCreatedAt(r.created_at));
+  }
+
   // Grace readonly gate (宽限只读执法): paid term in grace
   // (expiry+7d configurable in ledger core) refuses member
   // writes named grace_readonly, no ledger row; read/export/
@@ -4248,11 +4269,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       moderation_status: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const target = session.role === "admin" && str(args[0], 80) ? str(args[0], 80) : session.userId;
-        const rows = (await db.prepare(
-          `SELECT event, payload, created_at FROM admin_events
-            WHERE target_user_id = ? AND event LIKE 'moderation_%'
-            ORDER BY created_at DESC, rowid DESC LIMIT 500`,
-        ).bind(target).all<EventRow>()).results ?? [];
+        const rows = await moderationRows(target);
         return { ok: true, user_id: target, ...deriveModerationState(rows), sellable: 0, purchasable: false };
       },
       moderation_sanction: async (...args: unknown[]) => {
@@ -4261,11 +4278,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const target = str(args[0], 80);
         if (!target) return { ok: false, reason: "target_required", price: null };
         if (target === session.userId) return { ok: false, reason: "cannot_sanction_self", price: null };
-        const rows = (await db.prepare(
-          `SELECT event, payload, created_at FROM admin_events
-            WHERE target_user_id = ? AND event LIKE 'moderation_%'
-            ORDER BY created_at DESC, rowid DESC LIMIT 500`,
-        ).bind(target).all<EventRow>()).results ?? [];
+        const rows = await moderationRows(target);
         const state = deriveModerationState(rows);
         const d = decideSanction({
           actorRole: session.role, currentLevel: state.level,
@@ -4280,11 +4293,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       },
       moderation_appeal: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const rows = (await db.prepare(
-          `SELECT event, payload, created_at FROM admin_events
-            WHERE target_user_id = ? AND event LIKE 'moderation_%'
-            ORDER BY created_at DESC, rowid DESC LIMIT 500`,
-        ).bind(session.userId).all<EventRow>()).results ?? [];
+        const rows = await moderationRows(session.userId);
         const state = deriveModerationState(rows);
         const d = decideAppeal({
           currentLevel: state.level, hasOpenAppeal: state.has_open_appeal, statement: args[0],
@@ -4299,11 +4308,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const target = str(args[0], 80);
         if (!target) return { ok: false, reason: "target_required", price: null };
-        const rows = (await db.prepare(
-          `SELECT event, payload, created_at FROM admin_events
-            WHERE target_user_id = ? AND event LIKE 'moderation_%'
-            ORDER BY created_at DESC, rowid DESC LIMIT 500`,
-        ).bind(target).all<EventRow>()).results ?? [];
+        const rows = await moderationRows(target);
         const state = deriveModerationState(rows);
         const d = decideAppealReview({
           actorRole: session.role, hasOpenAppeal: state.has_open_appeal,
@@ -4324,10 +4329,24 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // readonly. price=null.
       export_my_data: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const orders = (await db.prepare(
-          `SELECT id, sku, feature_key, status, created_at FROM membership_orders
-            WHERE user_id = ? ORDER BY created_at DESC LIMIT 100`,
-        ).bind(session.userId).all<PendingOrder>()).results ?? [];
+        // SQL window + producer-shape rebuild: future/text-time
+        // polluted order rows topped ORDER BY created_at DESC,
+        // ate the LIMIT 100 window and hid true orders from the
+        // export, and raw rows echoed unbounded ids/statuses.
+        const nowMs = Date.now();
+        const orders = ((await db.prepare(
+          `SELECT id, user_id, sku, feature_key, status, created_at
+             FROM membership_orders
+            WHERE user_id = ?
+              AND created_at > 0 AND created_at <= ?
+            ORDER BY created_at DESC LIMIT 100`,
+        ).bind(session.userId, nowMs + 60_000).all<PendingOrder>()).results ?? [])
+          .map((r) => rebuildStoredOrder(r, nowMs))
+          .filter((r): r is PendingOrder => r !== null && r.user_id === session.userId)
+          .map((r) => ({
+            id: r.id, sku: r.sku, feature_key: r.feature_key,
+            status: r.status, created_at: r.created_at,
+          }));
         let accountLedger: unknown[] = [];
         try {
           accountLedger = (await db.prepare(
@@ -4336,11 +4355,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
               WHERE account_id = ? ORDER BY seq ASC LIMIT 5000`,
           ).bind(session.userId).all()).results ?? [];
         } catch { accountLedger = []; }
-        const entitlementRows = (await db.prepare(
+        const entitlementRows = ((await db.prepare(
           `SELECT event, payload, created_at FROM admin_events
             WHERE target_user_id = ? AND event = 'membership_entitlement_set'
+              AND created_at > 0 AND created_at <= ?
             ORDER BY created_at DESC, rowid DESC LIMIT 200`,
-        ).bind(session.userId).all<EventRow>()).results ?? [];
+        ).bind(session.userId, nowMs + 60_000).all<EventRow>()).results ?? [])
+          .filter((r) => validStoredCreatedAt(r.created_at, nowMs));
         return {
           ok: true, user_id: session.userId, scope: "own_data_export",
           orders, account_ledger: accountLedger,

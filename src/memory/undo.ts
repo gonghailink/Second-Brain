@@ -76,6 +76,31 @@ const asRecordedIncoming = (v: unknown): RecordedIncoming[] =>
   Array.isArray(v) ? v.slice(0, 1024).filter(isRecordedIncoming).map(e => ({ id: e.id, merge_seq: e.merge_seq })) : [];
 
 /**
+ * Brain227: the four stored reads below (version meta/state, gone-event
+ * payload, mirror row) carry char caps up to 2M but left nesting depth
+ * unbounded — a corrupt or planted column could nest arrays/objects
+ * thousands deep inside the budget and hand JSON.parse a depth bomb on
+ * every undo hop, though every producer shape is shallow (meta depth 3:
+ * hold.reasons / recreated_incoming rows; state, gone payload and the
+ * mirror row are flat records). Scan bracket depth before parsing
+ * (brackets inside strings/escapes do not count); over 8 reads absent,
+ * the same degrade as an oversized/corrupt column.
+ */
+function storedJsonTooDeep(raw: string): boolean {
+  let depth = 0, inString = false, escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") { if (++depth > 8) return true; }
+    else if (ch === "}" || ch === "]") depth--;
+  }
+  return false;
+}
+
+/**
  * Brain178: a version row's meta/state columns were bare JSON.parse casts in undo -- a corrupt
  * meta threw the whole undo away, an oversized blob parsed whole on every hop of the chain, and
  * planted fields rode straight into the restore: string/Infinity when_at and valid_until bound
@@ -97,7 +122,7 @@ export interface StoredVersionMeta {
   target_seq?: number;
 }
 export function parseStoredVersionMeta(raw: string | null | undefined): StoredVersionMeta {
-  if (typeof raw !== "string" || raw.length > 2_000_000) return {};
+  if (typeof raw !== "string" || raw.length > 2_000_000 || storedJsonTooDeep(raw)) return {};
   let parsed: unknown;
   try { parsed = JSON.parse(raw || "{}"); } catch { return {}; }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
@@ -127,7 +152,7 @@ export function parseStoredVersionMeta(raw: string | null | undefined): StoredVe
   return out;
 }
 export function parseStoredVersionState(raw: string | null | undefined): StateChange {
-  if (typeof raw !== "string" || raw.length > 8192) return {};
+  if (typeof raw !== "string" || raw.length > 8192 || storedJsonTooDeep(raw)) return {};
   let parsed: unknown;
   try { parsed = JSON.parse(raw || "{}"); } catch { return {}; }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
@@ -305,7 +330,7 @@ async function releaseHeldAfterEdit(
  * restore stays plain — never guessed, never a crash.
  */
 export function parseGoneEventPayload(raw: string | null | undefined): { reason?: string; trash?: boolean } {
-  if (typeof raw !== "string" || raw.length > 65536) return {};
+  if (typeof raw !== "string" || raw.length > 65536 || storedJsonTooDeep(raw)) return {};
   let parsed: unknown;
   try { parsed = JSON.parse(raw || "{}"); } catch { return {}; }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
@@ -317,7 +342,7 @@ export function parseGoneEventPayload(raw: string | null | undefined): { reason?
 }
 
 export function parseMirrorRowSource(raw: string | null | undefined): string | undefined {
-  if (typeof raw !== "string" || raw.length > 2 * 1024 * 1024) return undefined;
+  if (typeof raw !== "string" || raw.length > 2 * 1024 * 1024 || storedJsonTooDeep(raw)) return undefined;
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return undefined; }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;

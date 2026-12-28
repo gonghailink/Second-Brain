@@ -61,6 +61,37 @@ function json(status: number, body: unknown): Response {
     },
   });
 }
+// Session own face: the effective session was read naked —
+// Object.create({role:"admin"}) impersonated an admin nobody
+// authenticated, a hidden/accessor role counted the same, and
+// a flipping userId getter could pass the admin gate as one
+// identity and land in the audit trail as another. Only own
+// enumerable data descriptors snapshot once; accessors are
+// never invoked. sellable=0 unchanged.
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object") return undefined;
+  try {
+    const d = Object.getOwnPropertyDescriptor(obj, key);
+    return d && d.enumerable && "value" in d ? d.value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function cleanActor(v: unknown): v is string {
+  return typeof v === "string" && !!v.trim() && v === v.trim() &&
+    v.length <= 500 && v === v.normalize("NFC") &&
+    !/[\u0000-\u001f\u007f-\u009f]/u.test(v) && !/\p{Cf}/u.test(v) &&
+    !/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/u
+      .test(v);
+}
+function snapshotAdminSession(
+  session: unknown,
+): { userId: string } | null {
+  if (ownData(session, "role") !== "admin") return null;
+  const userId = ownData(session, "userId");
+  return cleanActor(userId) ? { userId } : null;
+}
+
 function fail(status: number, reason: string): Response {
   return json(status, {
     ok: false, reason,
@@ -86,7 +117,8 @@ export async function handleTierSwitchAdminRoute(
     if (!resolved) return fail(403, "admin_only");
     effective = resolved;
   }
-  if (effective.role !== "admin") return fail(403, "admin_only");
+  const admin = snapshotAdminSession(effective);
+  if (!admin) return fail(403, "admin_only");
   const read = await readBodyCappedUtf8(request, MAX_BODY_BYTES);
   if (!read.ok) {
     return read.error === "body_too_large"
@@ -133,7 +165,7 @@ export async function handleTierSwitchAdminRoute(
   }
   const result = adminSetTierSwitches(config, {
     actor_is_admin: true,
-    actor: effective.userId,
+    actor: admin.userId,
     changes: body.changes as never,
     at,
     reason: body.reason as string,

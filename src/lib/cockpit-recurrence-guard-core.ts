@@ -7,17 +7,31 @@
 // failures, never silent. price=null.
 import { BANNED_ENDPOINTS, judgeEndpoint } from "./cockpit-endpoint-guard-core";
 
-export const RECURRENCE_CLASSES = [
+
+const MAX_TEXT = 8 * 1024 * 1024;
+function cleanName(v: unknown): v is string {
+  return typeof v === "string" && v.length >= 1 && v.length <= 128 &&
+    !/[\uD800-\uDFFF\uFFFD\u0000-\u001F\u007F]/.test(v.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ""));
+}
+function ownValue<T>(table: Readonly<Record<string, T>>, key: string): T | undefined {
+  const d = Object.getOwnPropertyDescriptor(table, key);
+  return d && "value" in d ? (d.value as T) : undefined;
+}
+function boundedText(v: unknown): v is string {
+  return typeof v === "string" && v.length <= MAX_TEXT;
+}
+
+export const RECURRENCE_CLASSES = Object.freeze([
   "hardcoded_color",
   "endpoint_truncation",
   "merge_truncation",
-] as const;
+ ] as const);
 
 const COLOR_LITERAL =
   /#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(\s*\d|\bhsla?\s*\(\s*\d/g;
 
 export function judgeHardcodedColor(text: unknown) {
-  if (typeof text !== "string")
+  if (!boundedText(text))
     return { ok: false, named: "hardcoded_color_not_text" };
   const hits = [...text.matchAll(COLOR_LITERAL)].map((m) => m[0]);
   return hits.length
@@ -29,17 +43,17 @@ export function judgeHardcodedColor(text: unknown) {
  *  Ratchet: counts may only fall. Hex is zero-tolerance above;
  *  new files start at zero. Lower a baseline when you clean a
  *  file; raising one is the recurrence this guard exists for. */
-export const COLOR_LITERAL_BASELINE: Record<string, number> = {"cockpit-body-motion.js": 2, "cockpit-body-opening.js": 3, "cockpit-body-stardust.js": 1, "cockpit-boot-sequence.js": 5, "cockpit-control-room-layout.js": 2, "cockpit-cursor-stardust.js": 1, "cockpit-deep-space.js": 7, "cockpit-empty-nebula.js": 1, "cockpit-evolution-interface.js": 3, "cockpit-fleet-medal-rank.js": 1, "cockpit-glass-panel.js": 1, "cockpit-glow-brain.js": 5, "cockpit-head-parallax.js": 1, "cockpit-holo-button.js": 1, "cockpit-hologram-brain.js": 5, "cockpit-hologram-starmap.js": 4, "cockpit-knowledge-starmap.js": 3, "cockpit-left-column.js": 2, "cockpit-motion-light.js": 5, "cockpit-nebula-fallback.js": 16, "cockpit-reactor-ring.js": 1, "cockpit-reference-align.js": 5, "cockpit-right-market.js": 4, "cockpit-starfield.js": 1};
+export const COLOR_LITERAL_BASELINE: Readonly<Record<string, number>> = Object.freeze({"cockpit-body-motion.js": 2, "cockpit-body-opening.js": 3, "cockpit-body-stardust.js": 1, "cockpit-boot-sequence.js": 5, "cockpit-control-room-layout.js": 2, "cockpit-cursor-stardust.js": 1, "cockpit-deep-space.js": 7, "cockpit-empty-nebula.js": 1, "cockpit-evolution-interface.js": 3, "cockpit-fleet-medal-rank.js": 1, "cockpit-glass-panel.js": 1, "cockpit-glow-brain.js": 5, "cockpit-head-parallax.js": 1, "cockpit-holo-button.js": 1, "cockpit-hologram-brain.js": 5, "cockpit-hologram-starmap.js": 4, "cockpit-knowledge-starmap.js": 3, "cockpit-left-column.js": 2, "cockpit-motion-light.js": 5, "cockpit-nebula-fallback.js": 16, "cockpit-reactor-ring.js": 1, "cockpit-reference-align.js": 5, "cockpit-right-market.js": 4, "cockpit-starfield.js": 1});
 
 export function judgeColorRatchet(file: unknown, text: unknown) {
-  if (typeof file !== "string" || typeof text !== "string")
+  if (!cleanName(file) || !boundedText(text))
     return { ok: false, named: "color_ratchet_not_text" };
   const hex = text.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
   if (hex.length)
     return { ok: false, named: "hardcoded_color:" + file + ":" + hex[0] };
   const count = (text.match(/\brgba?\s*\(\s*\d|\bhsla?\s*\(\s*\d/g) ?? [])
     .length;
-  const allowed = COLOR_LITERAL_BASELINE[file] ?? 0;
+  const allowed = ownValue(COLOR_LITERAL_BASELINE, file) ?? 0;
   return count <= allowed
     ? { ok: true, count, allowed }
     : {
@@ -51,7 +65,7 @@ export function judgeColorRatchet(file: unknown, text: unknown) {
 }
 
 export function judgeEndpointText(text: unknown) {
-  if (typeof text !== "string")
+  if (!boundedText(text))
     return { ok: false, named: "endpoint_not_text" };
   for (const banned of Object.keys(BANNED_ENDPOINTS))
     if (text.includes('"' + banned + '"') || text.includes("'" + banned + "'"))
@@ -80,7 +94,7 @@ function prevSignificant(text: string, i: number): string {
  *  inserted inside another handler (stolen closure) and any
  *  truncated merge tail. */
 export function judgeTruncation(text: unknown) {
-  if (typeof text !== "string")
+  if (!boundedText(text))
     return { ok: false, named: "truncation_not_text" };
   const stack: string[] = [];
   const pair: Record<string, string> = { "}": "{", ")": "(", "]": "[" };
@@ -148,16 +162,26 @@ export function judgeCorrespondence(
   whitelist: unknown,
   handlers: unknown,
 ) {
-  if (!Array.isArray(whitelist) || !Array.isArray(handlers))
-    return { ok: false, named: "correspondence_not_arrays" };
+  const dense = (v: unknown): string[] | null => {
+    if (!Array.isArray(v) || v.length > 4096) return null;
+    const out: string[] = [];
+    for (let i = 0; i < v.length; i++) {
+      const d = Object.getOwnPropertyDescriptor(v, i);
+      if (!d || !d.enumerable || !("value" in d) || !cleanName(d.value))
+        return null;
+      out.push(d.value);
+    }
+    return out;
+  };
+  const wl = dense(whitelist);
+  const hd = dense(handlers);
+  if (!wl || !hd) return { ok: false, named: "correspondence_bad_method" };
   const seen = new Set<string>();
-  for (const m of whitelist) {
-    if (typeof m !== "string")
-      return { ok: false, named: "correspondence_bad_method" };
+  for (const m of wl) {
     if (seen.has(m)) return { ok: false, named: "whitelist_duplicate:" + m };
     seen.add(m);
   }
-  const handlerSet = new Set(handlers as string[]);
+  const handlerSet = new Set<string>(hd);
   for (const m of seen)
     if (!handlerSet.has(m))
       return { ok: false, named: "whitelist_orphan:" + m };
@@ -171,7 +195,7 @@ export function judgeCorrespondence(
  *  so a missing definition is a runtime ReferenceError that kills
  *  the draw loop (hologram-starmap, 2026-12-23). */
 export function judgeHoloVarDefined(file: unknown, text: unknown) {
-  if (typeof file !== "string" || typeof text !== "string")
+  if (!cleanName(file) || !boundedText(text))
     return { ok: false, named: "holovar_not_text" };
   const uses = (text.match(/\bholoVar\s*\(/g) ?? []).length;
   const defs = (text.match(/function\s+holoVar\s*\(/g) ?? []).length;
@@ -187,17 +211,17 @@ export function judgeHoloVarDefined(file: unknown, text: unknown) {
  *  missing from screenshots (2026-12-23/24). Exemptions are
  *  named: fps measurement, DOM text already visible, and the
  *  interaction-only button ripple. */
-export const FIRST_FRAME_EXEMPT: Record<string, string> = {
+export const FIRST_FRAME_EXEMPT: Readonly<Record<string, string>> = Object.freeze({
   "cockpit-fps-guard.js": "measurement_only_no_paint",
   "cockpit-en-labels.js": "dom_text_already_visible",
   "cockpit-holo-button.js": "interaction_ripple_only",
-};
+});
 
 export function judgeFirstFrameSync(file: unknown, text: unknown) {
-  if (typeof file !== "string" || typeof text !== "string")
+  if (!cleanName(file) || !boundedText(text))
     return { ok: false, named: "first_frame_not_text" };
   if (!text.includes("requestAnimationFrame")) return { ok: true };
-  const exempt = FIRST_FRAME_EXEMPT[file];
+  const exempt = ownValue(FIRST_FRAME_EXEMPT, file);
   if (exempt) return { ok: true, exempt };
   const sync = text
     .split("\n")
@@ -216,7 +240,16 @@ export function judgeFirstFrameSync(file: unknown, text: unknown) {
 }
 
 export function planCockpitRecurrenceGuard(input: { silent?: unknown } = {}) {
-  if (input.silent === true)
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    throw new Error("invalid_recurrence_guard_input");
+  let silent: unknown;
+  for (const key of Reflect.ownKeys(input)) {
+    const d = Object.getOwnPropertyDescriptor(input, key)!;
+    if (key !== "silent" || !d.enumerable || !("value" in d))
+      throw new Error("invalid_recurrence_guard_input");
+    silent = d.value;
+  }
+  if (silent === true)
     throw new Error("recurrence_guard_silent_forbidden");
   return {
     classes: [...RECURRENCE_CLASSES],

@@ -47,10 +47,41 @@ export interface RenewalPriceLockInput {
 }
 
 export function evaluateRenewalPriceLock(input: RenewalPriceLockInput) {
-  if (!input || typeof input !== "object") bad();
+  // Own-enumerable snapshot, read once (same gate auto-tier /
+  // proration carry): bare input.* reads let prototype-inherited
+  // is_existing/notice impersonate a rooted user nobody declared,
+  // swallowed ghost sellable/price keys, and re-invoked caller
+  // getters on every read — a throwing getter crashed the gate,
+  // a flipping notice/renewals getter could pass validation as
+  // one value and decide the price basis as another. Producer
+  // shape is plain JSON: own, enumerable, declared keys only.
+  const DECLARED_KEYS = ["is_existing", "renewals_since_raise",
+    "days_lapsed", "notice_days_given"];
+  if (!input || typeof input !== "object" || Array.isArray(input)) bad();
+  const ownNames = Object.getOwnPropertyNames(input);
+  if (Object.getOwnPropertySymbols(input).length > 0 ||
+      ownNames.some((k) => !DECLARED_KEYS.includes(k) ||
+        !Object.getOwnPropertyDescriptor(input, k)?.enumerable))
+    bad();
+  const snap: Record<string, unknown> = Object.create(null);
+  try {
+    for (const k of ownNames)
+      snap[k] = (input as Record<string, unknown>)[k];
+  } catch {
+    bad();
+  }
+  input = snap as RenewalPriceLockInput;
   if (typeof input.is_existing !== "boolean") bad();
-  for (const v of [input.renewals_since_raise, input.days_lapsed, input.notice_days_given]) {
-    if (!Number.isInteger(v) || (v as number) < 0) bad();
+  // Counts are producer-bounded: an unbounded notice_days_given
+  // (1e308 is an "integer") faked sufficient notice, and huge
+  // renewal/lapse counts are not shapes any producer writes.
+  const BOUNDS: Array<[number, number]> = [
+    [input.renewals_since_raise, 10_000],
+    [input.days_lapsed, 36_500],
+    [input.notice_days_given, 3_650],
+  ];
+  for (const [v, cap] of BOUNDS) {
+    if (!Number.isSafeInteger(v) || v < 0 || v > cap) bad();
   }
   const notice_sufficient = input.notice_days_given >= NOTICE_DAYS_REQUIRED;
   const continuous = input.is_existing && input.days_lapsed <= ANNUAL_GRACE_DAYS;

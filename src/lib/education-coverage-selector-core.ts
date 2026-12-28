@@ -109,12 +109,63 @@ export interface CellSupply { iso: string; band: string; subject: string; source
 
 function ownSnapshot(input: unknown): Record<string, unknown> | null {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return null;
-  const out: Record<string, unknown> = {};
+  const out: Record<string, unknown> = Object.create(null);
   for (const key of Reflect.ownKeys(input)) {
     if (typeof key !== "string") return null;
     const d = Object.getOwnPropertyDescriptor(input, key);
     if (!d || !d.enumerable || !("value" in d)) return null;
     out[key] = d.value;
+  }
+  return out;
+}
+
+const MAX_COUNTRIES = 512;
+const MAX_SYSTEMS = 512;
+const MAX_SUPPLIES = 16384;
+const ISO_RE = /^[A-Z]{2,3}$/;
+
+function cleanText(v: unknown, max: number): string | null {
+  if (typeof v !== "string" || !v.length || v.length > max) return null;
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    if (c < 0x20 || c === 0x7f || c === 0xfffd) return null;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = v.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return null;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return null;
+  }
+  return v;
+}
+
+// Arrays are snapshotted through own-enumerable data descriptors
+// only: element accessors are never invoked, inherited/hidden/
+// sparse/extra-key shapes are named dirty, and over-cap lists are
+// refused whole instead of exploding the cell grid.
+function snapshotArray(
+  v: unknown, max: number, name: string, defects: string[],
+): unknown[] {
+  if (v === undefined) return [];
+  if (!Array.isArray(v)) { defects.push(`dirty-${name}`); return []; }
+  if (v.length > max) { defects.push(`${name}-over-cap`); return []; }
+  const out: unknown[] = [];
+  for (const key of Reflect.ownKeys(v)) {
+    if (key === "length") continue;
+    if (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key) ||
+        Number(key) >= v.length) {
+      defects.push(`dirty-${name}`); return [];
+    }
+    const d = Object.getOwnPropertyDescriptor(v, key);
+    if (!d || !d.enumerable || !("value" in d)) {
+      defects.push(`dirty-${name}`); return [];
+    }
+  }
+  for (let i = 0; i < v.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(v, String(i));
+    if (!d || !d.enumerable || !("value" in d)) {
+      defects.push(`dirty-${name}`); return [];
+    }
+    out.push(d.value);
   }
   return out;
 }
@@ -142,19 +193,57 @@ export function buildEducationSelector(input: unknown): SelectorVerdict {
   const defects: string[] = [];
   if (snap.sellable !== 0) defects.push("sellable-claimed");
   if (snap.column_state !== undefined && snap.column_state !== "OFF_RESERVED") defects.push("column-flip-rejected");
-  const countries = Array.isArray(snap.countries) ? snap.countries : [];
-  const systems = new Map<string, SchoolSystemMap>();
-  if (Array.isArray(snap.systems)) for (const s of snap.systems as SchoolSystemMap[]) if (s && typeof s.iso === "string") systems.set(s.iso, s);
+  const countryRows = snapshotArray(snap.countries, MAX_COUNTRIES, "countries", defects);
+  const systemRows = snapshotArray(snap.systems, MAX_SYSTEMS, "systems", defects);
+  const supplyRows = snapshotArray(snap.supplies, MAX_SUPPLIES, "supplies", defects);
+  const systems = new Map<string, { mapped: boolean }>();
+  for (const raw of systemRows) {
+    const s = ownSnapshot(raw);
+    if (!s || typeof s.iso !== "string" || !ISO_RE.test(s.iso) ||
+        typeof s.mapped !== "boolean") {
+      defects.push("dirty-system-row"); continue;
+    }
+    if (systems.has(s.iso)) { defects.push(`duplicate-system:${s.iso}`); continue; }
+    systems.set(s.iso, { mapped: s.mapped });
+  }
   const supplies = new Map<string, CellSupply>();
-  if (Array.isArray(snap.supplies)) for (const s of snap.supplies as CellSupply[]) {
-    if (!s) continue;
-    if (!(EDUCATION_SUBJECTS as readonly string[]).includes(s.subject)) { defects.push(`unknown-subject:${String(s.subject)}`); continue; }
-    if (!(EDUCATION_GRADE_BANDS as readonly string[]).includes(s.band)) { defects.push(`unknown-band:${String(s.band)}`); continue; }
-    supplies.set(`${s.iso}|${s.band}|${s.subject}`, s);
+  for (const raw of supplyRows) {
+    const s = ownSnapshot(raw);
+    if (!s) { defects.push("dirty-supply-row"); continue; }
+    if (typeof s.iso !== "string" || !ISO_RE.test(s.iso)) {
+      defects.push("unknown-country-supply"); continue;
+    }
+    if (!(EDUCATION_SUBJECTS as readonly string[]).includes(s.subject as string)) {
+      defects.push(`unknown-subject:${cleanText(s.subject, 32) ?? "dirty"}`); continue;
+    }
+    if (!(EDUCATION_GRADE_BANDS as readonly string[]).includes(s.band as string)) {
+      defects.push(`unknown-band:${cleanText(s.band, 32) ?? "dirty"}`); continue;
+    }
+    const source = cleanText(s.source_zh, 128);
+    const freshness = cleanText(s.freshness_zh, 64);
+    const language = cleanText(s.language, 32);
+    const key = `${s.iso}|${s.band as string}|${s.subject as string}`;
+    if (!source || !freshness || !language) {
+      defects.push(`dirty-supply:${key}`); continue;
+    }
+    if (supplies.has(key)) { defects.push(`duplicate-supply:${key}`); continue; }
+    supplies.set(key, {
+      iso: s.iso, band: s.band as string, subject: s.subject as string,
+      source_zh: source, freshness_zh: freshness, language,
+    });
   }
   const cells: SelectorVerdict["cells"] = [];
-  for (const c of countries as SelectorCountry[]) {
-    if (!c || typeof c.iso !== "string" || !/^[A-Z]{2,3}$/.test(c.iso)) { defects.push(`unknown-country:${String((c as SelectorCountry)?.iso)}`); continue; }
+  const seenCountries = new Set<string>();
+  for (const raw of countryRows) {
+    const c = ownSnapshot(raw);
+    if (!c) { defects.push("dirty-country-row"); continue; }
+    if (typeof c.iso !== "string" || !ISO_RE.test(c.iso)) {
+      defects.push(`unknown-country:${cleanText(c.iso, 32) ?? "dirty"}`); continue;
+    }
+    if (seenCountries.has(c.iso)) {
+      defects.push(`duplicate-country:${c.iso}`); continue;
+    }
+    seenCountries.add(c.iso);
     const sys = systems.get(c.iso);
     for (const band of EDUCATION_GRADE_BANDS) {
       for (const subject of EDUCATION_SUBJECTS) {

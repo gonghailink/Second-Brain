@@ -27,10 +27,30 @@ const CATEGORY_ZH: Record<string, string> = Object.fromEntries(
 
 type Verdict = { allowed?: unknown; reason?: unknown } | null | undefined;
 
+// Own-enumerable snapshot, read once: an inherited
+// allowed:true must not impersonate a switch nobody judged
+// on, an inherited/hidden role:"admin" must not impersonate
+// an authenticated admin (create + read another user's
+// copies), accessor properties are never invoked (a flipping
+// getter could pass one gate and vanish at render), and the
+// verdict reason is a bounded clean code, never echoed raw.
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    return undefined;
+  }
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v)
+    ? v : null;
+}
+
 export function decideMarketingCopyCreate(
   verdict: Verdict, category: unknown, title: unknown,
 ) {
-  if (!verdict || verdict.allowed !== true) {
+  if (ownData(verdict, "allowed") !== true) {
     return { ok: false as const, reason: "marketing_copy_switch_off", price: null };
   }
   if (typeof category !== "string" || !Object.hasOwn(CATEGORY_ZH, category)) {
@@ -59,11 +79,24 @@ export async function planMarketingCopyFace(
   verdict: Verdict,
   targetUserId?: string,
 ) {
-  const accountId = targetUserId || session.userId;
-  if (session.role !== "admin" && accountId !== session.userId) {
+  const snap = {
+    userId: cleanCode(ownData(session, "userId"), 128),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+  const verdictSnap = {
+    allowed: ownData(verdict, "allowed") === true,
+    reason: cleanCode(ownData(verdict, "reason"), 128),
+  };
+  const target = targetUserId === undefined
+    ? null : cleanCode(targetUserId, 128);
+  if (targetUserId !== undefined && !target) {
     return { ok: false as const, reason: "cannot_read_other_user", price: null };
   }
-  const canCreate = session.role === "admin" || verdict?.allowed === true;
+  const accountId = target || snap.userId;
+  if (!accountId || (snap.role !== "admin" && accountId !== snap.userId)) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  const canCreate = snap.role === "admin" || verdictSnap.allowed;
   const counts: Record<string, number> = Object.fromEntries(
     MARKETING_COPY_CATEGORIES.map((c) => [c.key, 0]));
   type Copy = {
@@ -74,15 +107,27 @@ export async function planMarketingCopyFace(
   if (canCreate) {
     const rows = (
       await db.prepare(
+        // SQL window: future/text-time copy rows and
+        // unbounded payloads were fetched whole (and could
+        // eat the LIMIT 200) before the JS rebuild below
+        // could drop them.
         `SELECT payload, created_at FROM admin_events
           WHERE event = 'marketing_copy_created' AND actor_id = ?
+            AND created_at > 0 AND created_at <= ?
+            AND length(payload) BETWEEN 1 AND 16384
           ORDER BY created_at DESC, rowid DESC LIMIT 200`,
-      ).bind(accountId)
+      ).bind(accountId, Date.now() + 60000)
         .all<{ payload: string; created_at: number }>()
     ).results ?? [];
-    rows.sort((a, b) => b.created_at - a.created_at);
+    const snapRows = rows.map((row) => ({
+      payload: ownData(row, "payload"),
+      created_at: ownData(row, "created_at"),
+    }));
+    snapRows.sort((a, b) =>
+      (typeof b.created_at === "number" ? b.created_at : 0)
+      - (typeof a.created_at === "number" ? a.created_at : 0));
     const seen = new Set<string>();
-    for (const row of rows) {
+    for (const row of snapRows) {
       if (!validStoredCreatedAt(row.created_at)) continue;
       const p = parseStoredPayload(row.payload);
       if (!p) continue;
@@ -105,10 +150,10 @@ export async function planMarketingCopyFace(
     account_id: accountId,
     feature: MARKETING_COPY_FEATURE,
     can_create: canCreate,
-    can_create_reason: session.role === "admin"
+    can_create_reason: snap.role === "admin"
       ? "admin_superset_no_membership_gate"
       : canCreate ? "advanced_entitlement"
-      : typeof verdict?.reason === "string" ? verdict.reason : "switch_off",
+      : verdictSnap.reason ?? "switch_off",
     categories: MARKETING_COPY_CATEGORIES.map((c) => ({
       ...c, count: counts[c.key],
     })),

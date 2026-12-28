@@ -5,7 +5,7 @@ import { assertCanEditContent } from "../lib/entry-access";
 import { readableWorkspaces } from "../lib/scope";
 import { ensureTenantBootstrap } from "../lib/tenancy";
 import { parseStoredEpochMs, VERSIONS_SINCE_KV_KEY } from "../constants";
-import { isHeld } from "../quarantine/tags";
+import { isHeld, parseStoredTagsStrict } from "../quarantine/tags";
 
 export type VersionReason = "update" | "append" | "merge" | "replace" | "rollup" | "status" | "due" | "mirror" | "revert" | "validity";
 export type ContentChange = { kind: "unchanged" } | { kind: "suffix" } | { kind: "next"; content: string };
@@ -478,22 +478,26 @@ export function buildChain(
 
 // ── Held / released text, shared by every reader of a version's reconstructed content ──
 
-function parseTagsSafe(raw: string): string[] {
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function parseMetaSafe(raw: string): Record<string, unknown> {
-  try {
-    const parsed = JSON.parse(raw || "{}");
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
-  } catch {
-    return {};
-  }
+/**
+ * Brain187: this face failed OPEN. A corrupt, string-form or oversized
+ * tags column parsed to [] and read as not held, a hold tag padded past
+ * the lenient filter was dropped the same way, and a corrupt meta column
+ * read as {} -- no hold, and (worse) a planted release shape could vouch
+ * for text nobody released. Every reader of reconstructed version text
+ * (history-view, as-of) redacts through textHeldAt/wasReleasedContent,
+ * so unverifiable held state must redact, never expose: strict tags
+ * (null = unverifiable = held), bounded meta (null = unverifiable =
+ * hold transition, never a release vouch). An empty meta column keeps
+ * its long-standing read as no meta.
+ */
+function parseMetaStored(raw: unknown): Record<string, unknown> | null {
+  if (raw === null || raw === undefined || raw === "") return {};
+  if (typeof raw !== "string" || raw.length > 64 * 1024) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? parsed as Record<string, unknown>
+    : null;
 }
 
 /** A `reason: "status"` version whose meta records a hold (5.4): the same structural check
@@ -501,7 +505,8 @@ function parseMetaSafe(raw: string): Record<string, unknown> {
  * concern from the display-redaction rule below, and lane ownership keeps the two independent). */
 export function isHoldVersion(v: Pick<VersionRow, "reason" | "meta">): boolean {
   if (v.reason !== "status") return false;
-  return !!parseMetaSafe(v.meta).hold;
+  const meta = parseMetaStored(v.meta);
+  return meta === null || !!meta.hold;
 }
 
 /**
@@ -511,7 +516,8 @@ export function isHoldVersion(v: Pick<VersionRow, "reason" | "meta">): boolean {
  * whose reconstructed content IS the sensitive text (T-0102 cross-vendor review MAJOR).
  */
 export function textHeldAt(v: Pick<VersionRow, "reason" | "meta" | "tags">): boolean {
-  return isHeld(parseTagsSafe(v.tags)) || isHoldVersion(v);
+  const tags = parseStoredTagsStrict(v.tags);
+  return tags === null || isHeld(tags) || isHoldVersion(v);
 }
 
 /**
@@ -530,8 +536,8 @@ export function textHeldAt(v: Pick<VersionRow, "reason" | "meta" | "tags">): boo
 export function wasReleasedContent(chain: Pick<VersionChain, "rows" | "text">, text: string): boolean {
   return chain.rows.some(v => {
     if (v.reason !== "status") return false;
-    const meta = parseMetaSafe(v.meta);
-    return meta.release != null && chain.text(v.seq) === text;
+    const meta = parseMetaStored(v.meta);
+    return meta !== null && meta.release != null && chain.text(v.seq) === text;
   });
 }
 

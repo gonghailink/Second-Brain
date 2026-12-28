@@ -8,6 +8,18 @@
 // revenue (另外收费); deferred stays fully reserved, future
 // money is never counted as earned. Imbalance fails the audit
 // loudly in failed_checks; garbage input throws.
+//
+// Own-face: each row is read as an own-enumerable snapshot,
+// every declared field exactly once. Prototype-inherited
+// source/units used to impersonate revenue nobody declared,
+// ghost keys (sellable/price) were silently swallowed, a
+// throwing getter crashed the audit and a flipping getter
+// could pass the row identity against one cash figure and
+// book another into the totals; unbounded rows/units booked
+// Infinity totals. Inherited fields never enter the
+// snapshot; undeclared, non-enumerable or symbol keys, array
+// holes/ghost properties and throwing getters throw the
+// named bad-input error.
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
 function bad(): never {
@@ -42,20 +54,72 @@ export interface RevenueRow {
   refunded_units: number;
 }
 
+const DECLARED = new Set([
+  "source", "cash_units", "recognized_units",
+  "deferred_units", "refunded_units",
+]);
+// Producer rows are per-source aggregates (four sources);
+// caps sit far above that while keeping totals finite/exact.
+const MAX_ROWS = 10_000;
+const MAX_UNITS = 1_000_000_000;
+
 function num(v: unknown): number {
-  if (typeof v !== "number" || !Number.isFinite(v) || v < 0) bad();
+  if (typeof v !== "number" || !Number.isFinite(v) || v < 0
+    || v > MAX_UNITS) bad();
   return v;
 }
 
-export function auditPackageRevenue(rows: RevenueRow[]) {
-  if (!Array.isArray(rows)) bad();
+/** Own-enumerable declared-field snapshot, read once; null on
+ * any undeclared / non-enumerable / symbol key or a throwing
+ * getter. Inherited fields are absent, never impersonating. */
+function snapshotRow(input: unknown): Record<string, unknown> | null {
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    return null;
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string" || !DECLARED.has(key)) return null;
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) return null;
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch {
+    return null;
+  }
+  return out;
+}
+
+export function auditPackageRevenue(rawRows: RevenueRow[]) {
+  if (!Array.isArray(rawRows) || rawRows.length > MAX_ROWS) bad();
+  // Dense own indices only: holes and ghost array properties
+  // are not producer rows. Each element read exactly once.
+  const rows: unknown[] = [];
+  try {
+    for (const key of Reflect.ownKeys(rawRows)) {
+      if (key === "length") continue;
+      if (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key)
+        || Number(key) >= rawRows.length) bad();
+      const desc = Object.getOwnPropertyDescriptor(rawRows, key);
+      if (!desc || !desc.enumerable) bad();
+    }
+    for (let i = 0; i < rawRows.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(rawRows, i)) bad();
+      rows.push(rawRows[i]);
+    }
+  } catch (e) {
+    if (e instanceof Error
+      && e.message === "bad_package_revenue_audit_input") throw e;
+    bad();
+  }
   const totals = { cash_units: 0, recognized_units: 0, deferred_units: 0, refunded_units: 0 };
   let tierCash = 0;
   let addonCash = 0;
   let rowIdentity = true;
-  for (const row of rows) {
-    if (!row || typeof row !== "object") bad();
-    if (!(REVENUE_SOURCES as readonly string[]).includes(row.source)) bad();
+  for (const rawRow of rows) {
+    const row = snapshotRow(rawRow);
+    if (!row) bad();
+    const source = row.source;
+    if (!(REVENUE_SOURCES as readonly unknown[]).includes(source)) bad();
     const cash = num(row.cash_units);
     const rec = num(row.recognized_units);
     const def = num(row.deferred_units);
@@ -65,7 +129,7 @@ export function auditPackageRevenue(rows: RevenueRow[]) {
     totals.recognized_units += rec;
     totals.deferred_units += def;
     totals.refunded_units += ref;
-    if (row.source === "medium" || row.source === "advanced") tierCash += cash;
+    if (source === "medium" || source === "advanced") tierCash += cash;
     else addonCash += cash;
   }
   const failed: string[] = [];

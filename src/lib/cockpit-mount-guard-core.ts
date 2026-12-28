@@ -4,7 +4,8 @@
 // catch swallowed the error, so a broken layer looked like
 // a plain face and nobody knew which organ was missing.
 // Registry of the 28 single-face layers + pure judgement
-// over mount reports. price=null, not deployed.
+// over mount reports. price=null, sellable=0 hard gate on
+// every return, not deployed.
 import {
   hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates,
 } from "../text/chunk";
@@ -171,6 +172,7 @@ export function judgeMountReports(
     // optional failures are named but do not fake a pass.
     face_ok: requiredDown.length === 0,
     silent: false as const,
+    sellable: 0 as const, purchasable: false as const,
   };
 }
 export function planCockpitMountGuard(opts: {
@@ -189,20 +191,21 @@ export function planCockpitMountGuard(opts: {
   const silentOpt = ownData(rawOpts, "silent");
   const deadlineOpt = ownData(rawOpts, "deadlineMs");
   if (Array.isArray(extra) && extra.length > 0)
-    return { ok: false as const, reason: "mount_guard_trailing_args_rejected", price: null };
+    return { ok: false as const, reason: "mount_guard_trailing_args_rejected", price: null, sellable: 0 as const, purchasable: false as const };
   // Tamper gate: fallback mount may never be switched off;
   // a failed layer must never leave the face dark.
   if (fallbackOpt !== ABSENT && fallbackOpt !== undefined && fallbackOpt !== true)
-    return { ok: false as const, reason: "mount_fallback_never_off", price: null };
+    return { ok: false as const, reason: "mount_fallback_never_off", price: null, sellable: 0 as const, purchasable: false as const };
   // Tamper gate: a guard that may stay silent is no guard.
   if (silentOpt !== ABSENT && silentOpt !== undefined && silentOpt !== false)
-    return { ok: false as const, reason: "mount_guard_never_silent", price: null };
+    return { ok: false as const, reason: "mount_guard_never_silent", price: null, sellable: 0 as const, purchasable: false as const };
   const deadline = deadlineOpt === ABSENT || deadlineOpt === undefined
     ? 6000 : deadlineOpt;
   if (!Number.isInteger(deadline) || deadline < 1000 || deadline > 30000)
-    return { ok: false as const, reason: "deadline_out_of_band", price: null };
+    return { ok: false as const, reason: "deadline_out_of_band", price: null, sellable: 0 as const, purchasable: false as const };
   return {
     ok: true as const, price: null,
+    sellable: 0 as const, purchasable: false as const,
     model: "mount_guard" as const,
     // Copies, never live registry refs: a caller mutating
     // the plan must not rewrite the guard's own registry.

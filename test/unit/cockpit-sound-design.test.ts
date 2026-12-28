@@ -107,4 +107,59 @@ describe("cockpit sound design", () => {
       { enabled: true, volume: 999, categories: {} });
     expect(bad.ok).toBe(false);
   });
+
+  it("polluted stored row reads OFF, never sound-on", async () => {
+    const db = fakeDb();
+    // Header contract: corrupt stored values read as OFF. Each of
+    // these used to read enabled=true (categories "null"/non-string
+    // as all-true, string volume as ON at 40, unbounded padded
+    // categories JSON parsed and kept sound on).
+    const polluted: Record<string, unknown>[] = [
+      { sound_enabled: 1, volume: 80, categories: "null" },
+      { sound_enabled: 1, volume: 80, categories: 123 },
+      { sound_enabled: 1, volume: "80", categories: "{}" },
+      { sound_enabled: 1, volume: true, categories: "{}" },
+      { sound_enabled: 1, volume: 80,
+        categories: " ".repeat(100_000) + '{"notify":false}' },
+      { sound_enabled: 1, volume: 80, categories: '["notify"]' },
+      { sound_enabled: 2, volume: 80, categories: "{}" },
+    ];
+    for (const [i, row] of polluted.entries()) {
+      db.rows.set(`p${i}`, row);
+      const read = await getSoundDesign(db as never, `p${i}`);
+      expect(read.enabled).toBe(false);
+      expect(cueAllowed(read, "click")).toBe(false);
+    }
+    // Legacy additive-column row (null volume/categories) and a
+    // genuine row still read through.
+    db.rows.set("legacy", { sound_enabled: 1, volume: null,
+      categories: null });
+    expect(await getSoundDesign(db as never, "legacy")).toEqual({
+      enabled: true, volume: 40, categories: {
+        operation: true, ritual: true, notify: true } });
+    db.rows.set("real", { sound_enabled: 1, volume: 65,
+      categories: '{"operation":true,"ritual":false,"notify":true}' });
+    expect((await getSoundDesign(db as never, "real")).volume).toBe(65);
+  });
+
+  it("polluted settings object never crashes or echoes raw", () => {
+    // Missing categories used to throw TypeError in cueAllowed.
+    expect(cueAllowed({ enabled: true, volume: 50 } as never,
+      "click")).toBe(false);
+    expect(cueAllowed(null as never, "click")).toBe(false);
+    expect(cueAllowed({ enabled: true, volume: Number.NaN,
+      categories: { operation: true, ritual: true, notify: true } },
+      "click")).toBe(false);
+    const face = planSoundDesignFace({ enabled: true, volume: 999,
+      categories: { operation: true }, price: 999 } as never);
+    expect(face.settings).toEqual(defaultSoundSettings());
+    expect(face.price).toBeNull();
+    // Smuggled fields / explicit null categories refused on write.
+    expect(decideSoundSettings({ enabled: true, volume: 10,
+      categories: {}, role: "admin" }).ok).toBe(false);
+    expect(decideSoundSettings({ enabled: true, volume: 10,
+      categories: null }).ok).toBe(false);
+    expect(decideSoundSettings({ enabled: true, volume: 10 }).ok)
+      .toBe(true);
+  });
 });

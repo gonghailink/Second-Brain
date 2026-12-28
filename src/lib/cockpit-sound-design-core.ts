@@ -71,6 +71,13 @@ export function decideSoundSettings(input: unknown):
     return { ok: false, reason: "invalid_sound_settings" };
   }
   const o = input as Record<string, unknown>;
+  // Whitelist face: smuggled fields (role/price/…) are refused,
+  // not ignored — settings are exactly enabled/volume/categories.
+  for (const k of Object.keys(o)) {
+    if (k !== "enabled" && k !== "volume" && k !== "categories") {
+      return { ok: false, reason: "invalid_sound_settings" };
+    }
+  }
   if (typeof o.enabled !== "boolean") {
     return { ok: false, reason: "invalid_sound_enabled" };
   }
@@ -78,8 +85,12 @@ export function decideSoundSettings(input: unknown):
       o.volume < 0 || o.volume > 100) {
     return { ok: false, reason: "invalid_sound_volume" };
   }
-  const cats = o.categories ?? {};
-  if (typeof cats !== "object" || Array.isArray(cats)) {
+  // Absent categories = defaults; an explicit null/scalar is a
+  // corrupt shape the producer never writes, not defaults — the
+  // old `?? {}` read stored categories "null" as all-true ON.
+  const cats = o.categories === undefined ? {} : o.categories;
+  if (!cats || typeof cats !== "object" || Array.isArray(cats) ||
+      Object.keys(cats).length > SOUND_CATEGORIES.length) {
     return { ok: false, reason: "invalid_sound_categories" };
   }
   const categories = { ...defaultSoundSettings().categories };
@@ -97,15 +108,27 @@ export function decideSoundSettings(input: unknown):
 export function cueAllowed(
   settings: SoundSettings, cueKey: unknown,
 ): boolean {
-  if (!settings.enabled || settings.volume <= 0) return false;
+  // Runtime settings may be polluted (body-sound opts pass through
+  // unchecked): missing categories used to throw TypeError and
+  // crash the face; unverifiable settings are silent, never sound.
+  if (!settings || settings.enabled !== true ||
+      typeof settings.volume !== "number" ||
+      !Number.isFinite(settings.volume) || settings.volume <= 0) {
+    return false;
+  }
   const cue = SOUND_CUES.find((c) => c.key === cueKey);
-  return !!cue && settings.categories[cue.category] === true;
+  return !!cue && !!settings.categories &&
+    typeof settings.categories === "object" &&
+    settings.categories[cue.category] === true;
 }
 
 export function planSoundDesignFace(settings: SoundSettings) {
+  // Rebuild producer shape: a polluted settings object (extra
+  // fields, NaN volume, missing categories) is never echoed raw.
+  const parsed = decideSoundSettings(settings);
   return {
     ok: true as const,
-    settings,
+    settings: parsed.ok ? parsed.settings : defaultSoundSettings(),
     categories: SOUND_CATEGORIES,
     cues: SOUND_CUES,
     max_gain: SOUND_MAX_GAIN,
@@ -148,14 +171,31 @@ export async function getSoundDesign(
       sound_enabled: unknown; volume: unknown; categories: unknown;
     }>();
     if (!row) return defaultSoundSettings();
+    // Producer-shape rebuild (header contract: corrupt stored
+    // values read as OFF). Legacy additive columns may be null
+    // (volume 40 / categories defaults); anything else the writer
+    // never writes is corrupt: string volume used to read ON at
+    // 40, non-string categories ON all-true, and the categories
+    // JSON.parse was unbounded (100k whitespace padding parsed
+    // fine and kept sound on). Writer emits ~61 chars of JSON.
+    if (row.sound_enabled !== 0 && row.sound_enabled !== 1) {
+      return defaultSoundSettings();
+    }
+    if (row.volume !== null && typeof row.volume !== "number") {
+      return defaultSoundSettings();
+    }
+    if (row.categories !== null &&
+        (typeof row.categories !== "string" ||
+         row.categories.length > 1024)) {
+      return defaultSoundSettings();
+    }
     const parsed = decideSoundSettings({
       enabled: row.sound_enabled === 1,
-      volume: typeof row.volume === "number" ? row.volume : 40,
-      categories: typeof row.categories === "string"
-        ? JSON.parse(row.categories) : {},
+      volume: row.volume === null ? 40 : row.volume,
+      categories: row.categories === null
+        ? {} : JSON.parse(row.categories as string),
     });
-    if (!parsed.ok || (row.sound_enabled !== 0 &&
-        row.sound_enabled !== 1)) return defaultSoundSettings();
+    if (!parsed.ok) return defaultSoundSettings();
     return parsed.settings;
   } catch {
     return defaultSoundSettings();
@@ -178,6 +218,7 @@ export async function setSoundDesign(
     "volume = excluded.volume, categories = excluded.categories, " +
     "updated_at = excluded.updated_at",
   ).bind(userId, s.enabled ? 1 : 0, s.volume,
-    JSON.stringify(s.categories), now).run();
+    JSON.stringify(s.categories),
+    Number.isFinite(now) && now > 0 ? Math.floor(now) : Date.now()).run();
   return { ok: true as const, settings: s, price: null };
 }

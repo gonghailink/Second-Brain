@@ -109,13 +109,28 @@ export function findForbiddenField(value: unknown): string | null {
     const cur = stack.pop();
     if (cur === null || typeof cur !== "object" || seen.has(cur)) continue;
     seen.add(cur);
-    if (Array.isArray(cur)) {
-      stack.push(...cur);
-      continue;
-    }
-    for (const [key, child] of Object.entries(cur as Record<string, unknown>)) {
-      if (FORBIDDEN_CLIENT_FIELDS.has(normalizeFieldKey(key))) return key;
-      stack.push(child);
+    // Own-key descriptor scan, read once: Object.entries only saw
+    // own enumerable string keys and invoked getters, so a hidden
+    // or accessor-carried forbidden field (sellable/price/role)
+    // slipped the scan while a flipping getter could present one
+    // value here and another to the route. Every own key counts
+    // (hidden/symbol included); an accessor value is unreadable
+    // by construction and refuses by its key name, getter never
+    // called. Inherited fields are not the client's body and do
+    // not count.
+    let keys: (string | symbol)[];
+    try { keys = Reflect.ownKeys(cur); } catch { return "__unreadable__"; }
+    for (const key of keys) {
+      let desc: PropertyDescriptor | undefined;
+      try { desc = Object.getOwnPropertyDescriptor(cur, key); }
+      catch { return "__unreadable__"; }
+      if (typeof key !== "string") return "__symbol_key__";
+      if (Array.isArray(cur) && key === "length") continue;
+      if (FORBIDDEN_CLIENT_FIELDS.has(normalizeFieldKey(key)) ||
+          normalizeFieldKey(key) === "sellable" ||
+          normalizeFieldKey(key) === "charging") return key;
+      if (!desc || !("value" in desc)) return key;
+      stack.push(desc.value);
     }
   }
   return null;
@@ -144,9 +159,29 @@ export function validateIntentBody(body: unknown): string | null {
   if (body === null || typeof body !== "object" || Array.isArray(body)) {
     return "bad_body";
   }
-  for (const key of Object.keys(body as Record<string, unknown>)) {
-    if (key !== "package_id" && key !== "period") return `unknown_field:${key}`;
+  // Own-enumerable data-descriptor snapshot, read once:
+  // Object.keys + bare reads let a prototype-inherited
+  // package_id impersonate a declared intent, hidden/symbol
+  // ghost fields pass unseen, and a flipping getter pass this
+  // gate with one package and plan another in the route.
+  // Inherited fields read as absent, ghost/accessor fields
+  // refuse, getters are never called.
+  const snap: Record<string, unknown> = Object.create(null);
+  let ownKeys: (string | symbol)[];
+  try { ownKeys = Reflect.ownKeys(body); } catch { return "bad_body"; }
+  for (const key of ownKeys) {
+    let desc: PropertyDescriptor | undefined;
+    try { desc = Object.getOwnPropertyDescriptor(body, key); }
+    catch { return "bad_body"; }
+    if (typeof key !== "string" || !desc?.enumerable ||
+        !("value" in desc)) return "bad_body";
+    if (key !== "package_id" && key !== "period") {
+      return key.length <= 128 && !hasLoneSurrogate(key)
+        ? `unknown_field:${key}` : "unknown_field";
+    }
+    snap[key] = desc.value;
   }
+  body = snap;
   // Billing period (month/quarter/half/year, blueprint pay-upfront
   // ladder): optional, defaults month in the route; anything else
   // is refused here so a typo can never mint a month intent the

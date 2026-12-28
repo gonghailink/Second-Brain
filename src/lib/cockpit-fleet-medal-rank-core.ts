@@ -73,7 +73,9 @@ export function planFleetMedalRank(opts: {
 } = {}) {
   const rawTier = opts.tier ?? "free";
   const tier = (rawTier === "high" ? "advanced" : rawTier) as MedalTier;
-  if (!(tier in TIER_INDEX))
+  // Own keys only: `in` lets "toString"/"constructor" impersonate a
+  // tier and the inherited function becomes the tier index.
+  if (typeof tier !== "string" || !Object.hasOwn(TIER_INDEX, tier))
     return { ok: false as const, reason: "unknown_tier", price: null };
   if (opts.isAdmin !== undefined && typeof opts.isAdmin !== "boolean")
     return { ok: false as const, reason: "isAdmin_must_be_boolean", price: null };

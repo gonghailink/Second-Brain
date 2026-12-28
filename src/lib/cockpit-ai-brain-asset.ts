@@ -1449,7 +1449,9 @@ export function validateCockpitAiBrainAsset(input: unknown):
   const { id, kind, url, mime, bytes, width, height, sha256, license, source, alt_zh } = input;
 
   if (typeof id !== "string" || !ID_RE.test(id)) return fail("invalid_id");
-  if (typeof kind !== "string" || !(kind in MIME_BY_KIND))
+  // Own keys only: "toString" in MIME_BY_KIND is true via the
+  // prototype chain and the inherited function crashed .includes.
+  if (typeof kind !== "string" || !Object.hasOwn(MIME_BY_KIND, kind))
     return fail("unknown_kind");
   const k = kind as BrainAssetKind;
   if (typeof mime !== "string" || !MIME_BY_KIND[k].includes(mime))

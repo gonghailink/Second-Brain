@@ -59,7 +59,8 @@ export function planCockpitOpeningCeremony(opts: {
   motion?: boolean; reducedMotion?: boolean; seed?: string;
 } = {}) {
   const tier = opts.tier ?? "free";
-  if (!(tier in BADGE))
+  // Own keys only: prototype keys must not impersonate a tier.
+  if (typeof tier !== "string" || !Object.hasOwn(BADGE, tier))
     return { ok: false as const, reason: "unknown_tier", price: null };
   for (const [k, v] of [["admin", opts.admin], ["firstLogin", opts.firstLogin],
     ["motion", opts.motion], ["reducedMotion", opts.reducedMotion]] as const) {

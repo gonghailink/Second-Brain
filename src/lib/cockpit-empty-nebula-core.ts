@@ -101,7 +101,8 @@ export function planCockpitEmptyNebula(opts: {
   motion?: boolean; reducedMotion?: boolean; seed?: string;
 } = {}) {
   const face = opts.face ?? "skill_center";
-  if (!(face in FACES))
+  // Own keys only: prototype keys must not impersonate a face.
+  if (typeof face !== "string" || !Object.hasOwn(FACES, face))
     return { ok: false as const, reason: "unknown_face", price: null };
   const count = opts.count ?? 0;
   if (typeof count !== "number" || !Number.isInteger(count) || count < 0)

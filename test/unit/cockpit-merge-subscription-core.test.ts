@@ -19,7 +19,7 @@ describe("cockpit-merge-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentMergeSubscriptionClaim();
     expect(validateMergeSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(mergeSubscriptionLayout(c)).toHaveLength(4);
     expect(mergeSubscriptionSummary(c)).toContain("无订阅可合并");

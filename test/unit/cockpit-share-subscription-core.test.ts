@@ -19,7 +19,7 @@ describe("cockpit-share-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentShareSubscriptionClaim();
     expect(validateShareSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(shareSubscriptionLayout(c)).toHaveLength(4);
     expect(shareSubscriptionSummary(c)).toContain("无订阅可分享");

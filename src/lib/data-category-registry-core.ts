@@ -97,9 +97,20 @@ function ownSnapshot(
 function idList(v: unknown): DataCategoryId[] | null {
   if (v === undefined) return [];
   if (!Array.isArray(v) || v.length > DATA_CATEGORY_REGISTRY.length) return null;
+  // Element snapshot via own enumerable data descriptors:
+  // for-of would invoke element accessors (a getter could
+  // impersonate a chosen/purchased category or throw), and
+  // ghost/hidden/symbol keys on the array were ignored.
+  for (const key of Reflect.ownKeys(v)) {
+    if (key === "length") continue;
+    if (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key) ||
+        Number(key) >= v.length) return null;
+  }
   const seen = new Set<string>(); const out: DataCategoryId[] = [];
-  for (const item of v) {
-    const id = cleanCode(item);
+  for (let i = 0; i < v.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(v, String(i));
+    if (!d || !d.enumerable || !("value" in d)) return null;
+    const id = cleanCode(d.value);
     if (!id || !BY_ID.has(id as DataCategoryId)) return null;
     if (!seen.has(id)) { seen.add(id); out.push(id as DataCategoryId); }
   }

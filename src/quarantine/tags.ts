@@ -2,6 +2,7 @@
 // the canonical-edit label, and the caller-tag guard for both. A change to
 // this file is a spec revision, not a lane decision (16-t3-t4-trust-spec.md 6.1).
 import { withStatus } from "../memory/status";
+import { hasLoneSurrogate } from "../text/chunk";
 
 export const QUARANTINE_TAG_PREFIX = "quarantine:";
 export const EDITED_CANONICAL_TAG_PREFIX = "edited-canonical:";
@@ -85,9 +86,34 @@ export function isHeld(tags: readonly string[]): boolean {
  * model call must select `tags` and filter its results through this before any row's content is
  * spliced into a prompt. See test/unit/model-prompt-held-inventory.test.ts.
  */
+/**
+ * Brain blueprint body126: stored tags parsed to producer shape, or null
+ * when the held state is unverifiable. The raw column is bounded before
+ * parsing (producer tags cap at 64x128 chars; 256KiB is far past it),
+ * only a JSON array counts, and elements keep only bounded clean
+ * strings. A corrupt, non-array or oversized column returns null —
+ * never an empty list a caller could mistake for "not held".
+ */
+export function parseStoredTags(raw: string | null | undefined): string[] | null {
+  if (raw === null || raw === undefined) return [];
+  if (typeof raw !== "string" || raw.length > 256 * 1024) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (!Array.isArray(parsed)) return null;
+  return parsed
+    .filter((t): t is string => typeof t === "string" && t.length <= 512 && !hasLoneSurrogate(t))
+    .slice(0, 1024);
+}
+
 export function excludeHeld<T extends { tags: string | null | undefined }>(rows: readonly T[]): T[] {
+  // Body126: this gate used to fail OPEN — unparseable tags caught and
+  // kept the row, and a non-array column (object/number/string form)
+  // either threw inside heldReason into the same keep, or iterated as
+  // characters and read as not held. Unverifiable held state now
+  // excludes the row from model prompts, same as a recognized hold.
   return rows.filter(r => {
-    try { return !isHeld(JSON.parse(r.tags ?? "[]")); } catch { return true; }
+    const tags = parseStoredTags(r.tags);
+    return tags !== null && !isHeld(tags);
   });
 }
 

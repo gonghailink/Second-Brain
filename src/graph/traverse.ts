@@ -11,8 +11,8 @@ import { projectFilterSql } from "../projects/filter";
 import type { ProjectRow } from "../projects/registry";
 import { edgeLabel } from "./edges";
 import type { Connection, EdgeProvenance, GraphNeighbor, GraphView } from "./types";
-import { isHeld, NOT_HELD_SQL } from "../quarantine/tags";
-import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
+import { isHeld, NOT_HELD_SQL, parseStoredTags } from "../quarantine/tags";
+import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 // Brain blueprint body117: the canvas node label was a raw
 // slice(0, 80) of stored content — an astral character straddling
@@ -29,11 +29,11 @@ export function graphNodeLabel(content: unknown): string {
 // return null — held/machine-authored state is unverifiable, so
 // the caller skips the node rather than showing it unchecked.
 export function graphNodeTags(raw: unknown): string[] | null {
-  let parsed: unknown;
-  try { parsed = JSON.parse(typeof raw === "string" ? raw : "[]"); } catch { return null; }
-  if (!Array.isArray(parsed)) return null;
-  return parsed.filter((t): t is string =>
-    typeof t === "string" && t.length > 0 && t.length <= 512 && !hasLoneSurrogate(t));
+  // Body126: same bounded stored-tags parser as the held gate — the
+  // raw column was parsed unbounded here, with no element count cap.
+  const parsed = parseStoredTags(typeof raw === "string" ? raw : null);
+  if (parsed === null) return null;
+  return parsed.filter(t => t.length > 0);
 }
 
 export const GRAPH_MAX_HOPS = 3;
@@ -160,9 +160,13 @@ async function readableAndDeprecatedAmong(
     ).bind(...batch, ...(scope?.bindings ?? [])).all() as { results: Record<string, any>[] };
     for (const r of results) {
       readable.add(r.id as string);
-      const tags = JSON.parse(r.tags ?? "[]");
-      if (getStatus(tags) === "deprecated") deprecated.add(r.id as string);
-      if (isHeld(tags)) held.add(r.id as string);
+      // Body126: raw JSON.parse here crashed the whole walk on one
+      // corrupt tags column, and a string-form column iterated as
+      // characters. Unverifiable tags read as held — the node is
+      // skipped rather than walked unchecked.
+      const tags = parseStoredTags(r.tags as string | null);
+      if (tags === null || isHeld(tags)) held.add(r.id as string);
+      else if (getStatus(tags) === "deprecated") deprecated.add(r.id as string);
       validUntil.set(r.id as string, (r.valid_until as number | null | undefined) ?? null);
       effectiveFrom.set(r.id as string, (r.valid_from as number | null | undefined) ?? (r.created_at as number));
     }
@@ -338,7 +342,7 @@ export async function getConnections(id: string, type: string | undefined, env: 
     out.push({
       id: n.id,
       content: row.content as string,
-      tags: JSON.parse(row.tags ?? "[]"),
+      tags: parseStoredTags(row.tags as string | null) ?? [],
       source: row.source as string,
       created_at: row.created_at as number,
       type: n.viaType,

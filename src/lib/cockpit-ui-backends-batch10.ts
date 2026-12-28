@@ -672,7 +672,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           WHERE account_id = ? ORDER BY seq ASC LIMIT 5000`,
       ).bind(session.userId).all<AccountRecordEvent>();
       rows = r.results ?? [];
-    } catch { return null; }
+    } catch {
+      // Ledger unreadable is a broken ledger, not "not in
+      // grace": returning null here waved member writes
+      // through whenever the ledger query failed, undoing
+      // the core's fail-closed broken-chain gate. Refuse
+      // named, same shape as a grace refusal.
+      return { ok: false, allowed: false, action: "write",
+        state: null, readonly: true,
+        reason: "account_ledger_invalid", price: null,
+        purchasable: false };
+    }
     const d = decideGraceAction(rows, session.userId,
       new Date().toISOString(), "write");
     return d.allowed ? null : { ok: false, ...d, purchasable: false };

@@ -23,9 +23,24 @@ export function decideGraceAction(
   nowIso: string,
   action: GraceAction,
 ) {
+  // Closed action set: anything outside the four named actions
+  // (a typo'd "Write"/"write ", a lone-surrogate string, a
+  // non-string from a JS caller) used to fall into the open
+  // branch — allowed:true with the raw value echoed back, so a
+  // misspelled write bypassed grace entirely. Unknown actions
+  // fail closed and are never echoed.
+  if (action !== "write" && action !== "read" &&
+      action !== "export" && action !== "renew") {
+    return { allowed: false, action: null, state: null as string | null,
+      readonly: true, reason: "grace_action_invalid", price: null };
+  }
   if (action !== "write") {
     return { allowed: true, action, state: null as string | null,
       readonly: false, reason: "grace_open_action", price: null };
+  }
+  if (!Array.isArray(rows)) {
+    return { allowed: false, action, state: null,
+      readonly: true, reason: "account_ledger_invalid", price: null };
   }
   const result = queryAccountRecord(rows, {
     accountId, viewerId: accountId, viewerIsAdmin: false, now: nowIso,

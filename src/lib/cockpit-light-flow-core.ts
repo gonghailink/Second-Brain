@@ -45,7 +45,38 @@ export interface LightFlowClaim {
 export interface LightFlowVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
+  purchasable: false;
   defects: string[];
+}
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// symbol/hidden/accessor keys reject the whole input.
+type OwnSnap = { fields: Map<string, unknown>; bad: boolean };
+function ownSnapshot(input: object): OwnSnap {
+  const fields = new Map<string, unknown>();
+  let bad = false;
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { bad = true; continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) { bad = true; continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, bad };
+}
+function cleanKeyEcho(k: string): boolean {
+  if (k.length > 64) return false;
+  for (let i = 0; i < k.length; i++) {
+    const c = k.charCodeAt(i);
+    if (c === 0xfffd || c < 0x20 || c === 0x7f) return false;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = k.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return false;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return false;
+  }
+  return true;
 }
 
 // 同形字折叠: 西里尔/希腊/全角/零宽伪装键名一律规范化后比对.
@@ -85,30 +116,36 @@ export function validateLightFlowClaim(input: unknown): LightFlowVerdict {
   const done = (): LightFlowVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
+    purchasable: false,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input);
+  if (snap.bad) defects.push("invalid-claim-input");
+  const rec = snap.fields;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of rec.keys()) {
     const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
+    if (k !== folded || !ALLOWED_KEYS.has(k))
+      defects.push(cleanKeyEcho(k) ? `bad-key:${k}` : "bad-key");
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!rec.has(k)) defects.push(`missing:${k}`);
   }
-  if ("enabled" in rec && typeof rec.enabled !== "boolean") {
+  if (rec.has("enabled") && typeof rec.get("enabled") !== "boolean") {
     defects.push("enabled-not-boolean");
   }
-  if ("streaks" in rec && (!isFiniteNumber(rec.streaks) ||
-      !Number.isInteger(rec.streaks) ||
-      rec.streaks < LIGHT_FLOW_LIMITS.streaks_min ||
-      rec.streaks > LIGHT_FLOW_LIMITS.streaks_max)) {
+  const streaks = rec.get("streaks");
+  if (rec.has("streaks") && (!isFiniteNumber(streaks) ||
+      !Number.isInteger(streaks) ||
+      streaks < LIGHT_FLOW_LIMITS.streaks_min ||
+      streaks > LIGHT_FLOW_LIMITS.streaks_max)) {
     defects.push("streaks-out-of-range");
   }
   const ranged: Array<[string, number, number]> = [
@@ -126,30 +163,34 @@ export function validateLightFlowClaim(input: unknown): LightFlowVerdict {
       LIGHT_FLOW_LIMITS.opacity_max],
   ];
   for (const [k, lo, hi] of ranged) {
-    if (k in rec && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
+    const v = rec.get(k);
+    if (rec.has(k) && (!isFiniteNumber(v) || v < lo || v > hi)) {
       defects.push(`${k}-out-of-range`);
     }
   }
-  if ("tint" in rec &&
-      !(LIGHT_FLOW_TINTS as readonly string[]).includes(rec.tint as string)) {
+  if (rec.has("tint") &&
+      !(LIGHT_FLOW_TINTS as readonly string[]).includes(
+        rec.get("tint") as string)) {
     defects.push("tint-not-allowed");
   }
-  if ("path" in rec &&
-      !(LIGHT_FLOW_PATHS as readonly string[]).includes(rec.path as string)) {
+  if (rec.has("path") &&
+      !(LIGHT_FLOW_PATHS as readonly string[]).includes(
+        rec.get("path") as string)) {
     defects.push("path-not-allowed");
   }
-  if (rec.enabled === true && isFiniteNumber(rec.opacity) &&
-      rec.opacity > 0 && isFiniteNumber(rec.speed_px_s) &&
-      rec.speed_px_s === 0) {
+  const opacity = rec.get("opacity");
+  const speed = rec.get("speed_px_s");
+  if (rec.get("enabled") === true && isFiniteNumber(opacity) &&
+      opacity > 0 && isFiniteNumber(speed) && speed === 0) {
     defects.push("static-claimed-flowing");
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (rec.has("facade_ready") && rec.get("facade_ready") !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (rec.has("accepted") && rec.get("accepted") !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (rec.has("price") && rec.get("price") !== null) {
     defects.push("price-claimed");
   }
   return done();
@@ -187,7 +228,8 @@ const TINT_RGB: Record<string, string> = {
  *  光带 (拖尾 trail_pct 渐隐), 束间相位均布, blur 出辉光. */
 export function lightFlowCss(claim: unknown): string {
   if (!validateLightFlowClaim(claim).ok) return "";
-  const c = claim as LightFlowClaim;
+  const c = Object.fromEntries(
+    ownSnapshot(claim as object).fields) as unknown as LightFlowClaim;
   if (!c.enabled || c.opacity === 0) return "";
   const rgb = TINT_RGB[c.tint];
   const layers: string[] = [];
@@ -215,7 +257,8 @@ export function planCockpitLightFlow(opts: {
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+       price: null, sellable: 0 as const, purchasable: false as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -223,32 +266,46 @@ export function planCockpitLightFlow(opts: {
     "enabled", "streaks", "speedPxS", "widthPx", "blurPx", "trailPct",
     "angleDeg", "opacity", "tint", "path", "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
+  const snap = ownSnapshot(opts);
+  if (snap.bad) return fail("invalid_light_flow_input");
+  const f = snap.fields;
+  for (const k of f.keys()) {
     // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
     if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
+      return fail(cleanKeyEcho(k) ? `bad-key:${k}` : "bad-key");
     }
   }
-  if (opts.enabled !== undefined && typeof opts.enabled !== "boolean") {
+  const enabled = f.get("enabled");
+  if (enabled !== undefined && typeof enabled !== "boolean") {
     return fail("enabled-must-be-boolean");
   }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const reducedMotion = f.get("reducedMotion");
+  if (reducedMotion !== undefined && typeof reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
+  const pick = <T,>(k: string) => f.get(k) as T | undefined;
+  const streaks = pick<number>("streaks");
+  const speedPxS = pick<number>("speedPxS");
+  const widthPx = pick<number>("widthPx");
+  const blurPx = pick<number>("blurPx");
+  const trailPct = pick<number>("trailPct");
+  const angleDeg = pick<number>("angleDeg");
+  const opacity = pick<number>("opacity");
+  const tint = pick<string>("tint");
+  const path = pick<string>("path");
   const claim: LightFlowClaim = {
     ...currentLightFlowClaim(),
-    ...(opts.enabled !== undefined ? { enabled: opts.enabled } : {}),
-    ...(opts.streaks !== undefined ? { streaks: opts.streaks } : {}),
-    ...(opts.speedPxS !== undefined ? { speed_px_s: opts.speedPxS } : {}),
-    ...(opts.widthPx !== undefined ? { width_px: opts.widthPx } : {}),
-    ...(opts.blurPx !== undefined ? { blur_px: opts.blurPx } : {}),
-    ...(opts.trailPct !== undefined ? { trail_pct: opts.trailPct } : {}),
-    ...(opts.angleDeg !== undefined ? { angle_deg: opts.angleDeg } : {}),
-    ...(opts.opacity !== undefined ? { opacity: opts.opacity } : {}),
-    ...(opts.tint !== undefined ? { tint: opts.tint } : {}),
-    ...(opts.path !== undefined ? { path: opts.path } : {}),
-    ...(opts.reducedMotion === true ? { enabled: false } : {}),
+    ...(enabled !== undefined ? { enabled: enabled as boolean } : {}),
+    ...(streaks !== undefined ? { streaks } : {}),
+    ...(speedPxS !== undefined ? { speed_px_s: speedPxS } : {}),
+    ...(widthPx !== undefined ? { width_px: widthPx } : {}),
+    ...(blurPx !== undefined ? { blur_px: blurPx } : {}),
+    ...(trailPct !== undefined ? { trail_pct: trailPct } : {}),
+    ...(angleDeg !== undefined ? { angle_deg: angleDeg } : {}),
+    ...(opacity !== undefined ? { opacity } : {}),
+    ...(tint !== undefined ? { tint } : {}),
+    ...(path !== undefined ? { path } : {}),
+    ...(reducedMotion === true ? { enabled: false } : {}),
   };
   const verdict = validateLightFlowClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
@@ -259,6 +316,7 @@ export function planCockpitLightFlow(opts: {
     facade_ready: false as const,
     accepted: false as const,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
     summary_zh: claim.enabled
       ? `光流束开 · ${claim.streaks} 束 · ${claim.path} · ${claim.speed_px_s}px/s`

@@ -5,7 +5,7 @@
 // 接线不冒充真数). Pure logic, no bindings, no real
 // citations. Facade NOT finished: facade_ready pinned
 // strictly false — 未完成不冒充. accepted=false,
-// price=null, purchasable=false until Commander
+// price=null, purchasable=false, sellable=0 until Commander
 // acceptance. Not deployed.
 export const CITATION_ENTRY_SECTION_IDS = [
   "citation-list", "citation-detail",
@@ -72,11 +72,13 @@ export interface CitationEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface CitationEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -100,6 +102,7 @@ const ALLOWED_KEYS = new Set([
   "citation_style", "citation_count", "verified_count",
   "pending_count", "source_count", "max_citations_per_source",
   "columns", "facade_ready", "accepted", "purchasable", "price",
+  "sellable",
 ]);
 const ENTRY_KEYS = new Set(["id", "label_zh", "locked", "badge_count"]);
 
@@ -151,7 +154,8 @@ function checkKeys(
  *  整数 1..100; columns 整数 1..2; 关面时四计数恒 0;
  *  字符串数/NaN/Infinity/boolean/小数冒充数拒;
  *  facade_ready/accepted/purchasable 恒严格 false;
- *  price 恒 null. Fail-closed, 不抛错. */
+ *  price 恒 null; sellable 恒严格 0 (翻转/缺失拒).
+ *  Fail-closed, 不抛错. */
 export function validateCitationEntryClaim(
   input: unknown,
 ): CitationEntryVerdict {
@@ -159,6 +163,7 @@ export function validateCitationEntryClaim(
   const done = (): CitationEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -312,6 +317,9 @@ export function validateCitationEntryClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -345,6 +353,7 @@ export function currentCitationEntryClaim(): CitationEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -379,7 +388,8 @@ export function citationEntrySummary(claim: unknown): string {
 
 /** 规划引用入口: opts 精确键集严格校验, pending 自动重算
  *  (citation-verified), reducedMotion 关面清计数. 非法
- *  返回 ok=false + reason, 不抛错, price 恒 null. */
+ *  返回 ok=false + reason, 不抛错, price 恒 null,
+ *  sellable 恒 0. */
 export function planCockpitCitationEntry(opts: {
   citationCount?: number; verifiedCount?: number;
   sourceCount?: number; citationStyle?: string;
@@ -387,7 +397,8 @@ export function planCockpitCitationEntry(opts: {
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+      price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -438,6 +449,7 @@ export function planCockpitCitationEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? citationEntrySummary(claim)
       : "引用入口静止（减少动态）",

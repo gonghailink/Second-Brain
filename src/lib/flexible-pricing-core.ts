@@ -164,6 +164,26 @@ const PACK_KEY_RE = /^[a-z0-9_-]{1,64}$/;
 const MAX_QUOTE_PACKS = 128;
 const ownKey = (obj: object, key: string) =>
   Object.prototype.hasOwnProperty.call(obj, key);
+// Batch failure echo: failed_field named the offending field
+// raw, so a malformed field name (unbounded, or carrying a
+// JSON "\ud800" lone surrogate) was echoed whole into the
+// admin response — UTF-8 encoding then silently rewrites the
+// half-character to U+FFFD, corrupting the diagnostic. Every
+// legitimate field fits 128 chars (longest: pack:<64-char
+// SKU>); echo only a bounded lone-surrogate-free name, omit
+// the echo otherwise. The refusal itself is unchanged.
+const echoableField = (field: string): string | undefined => {
+  if (field.length === 0 || field.length > 128) return undefined;
+  for (let i = 0; i < field.length; i++) {
+    const c = field.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const d = field.charCodeAt(i + 1);
+      if (!(d >= 0xdc00 && d <= 0xdfff)) return undefined;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return undefined;
+  }
+  return field;
+};
 // Exact input shape (same gate renewal already has): ghost keys
 // beside the declared fields — sellable/purchasable on a price
 // set, discount_cents on a quote — were silently swallowed, so
@@ -515,7 +535,7 @@ export function adminSetPrices(
   if (!cleanAttribution(input.actor) || !cleanAttribution(input.reason) || typeof input.at !== "string" || !input.at.trim()) return { ok: false, reason: "audit_attribution_required" };
   const seen = new Set<string>();
   for (const c of input.changes) {
-    if (seen.has(c.field)) return { ok: false, reason: "duplicate_field", failed_field: c.field };
+    if (seen.has(c.field)) return { ok: false, reason: "duplicate_field", failed_field: echoableField(c.field) };
     seen.add(c.field);
   }
   const atMs = parseAuditTime(input.at);
@@ -527,7 +547,7 @@ export function adminSetPrices(
   const olds: (number | null)[] = [];
   for (const c of input.changes) {
     const applied = applyPriceField(next, c.field, c.price_cents);
-    if (!applied.ok) return { ok: false, reason: applied.reason, failed_field: c.field };
+    if (!applied.ok) return { ok: false, reason: applied.reason, failed_field: echoableField(c.field) };
     olds.push(applied.old);
   }
   if (!tierPricesMonotonic(next.tier_monthly_cents)) return { ok: false, reason: "tier_price_monotonicity_broken" };

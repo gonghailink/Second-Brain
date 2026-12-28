@@ -44,6 +44,7 @@ const MAX_PAYLOAD_CHARS = 16 * 1024;
 // over-depth rows are skipped like other polluted rows,
 // never read as a grant.
 const MAX_PAYLOAD_DEPTH = 8;
+const MAX_GRANT_ROWS = 200;
 const DATE_MAX_MS = 8640000000000000;
 
 function payloadTooDeep(raw: string): boolean {
@@ -90,6 +91,25 @@ function ownData(obj: unknown, key: string): unknown {
   const d = Object.getOwnPropertyDescriptor(obj, key);
   return d && d.enumerable && "value" in d ? d.value : undefined;
 }
+// The SQL face caps grant rows at 200, but the returned
+// results list itself must not be trusted: bare iteration
+// invokes element accessors and an over-cap list could hide
+// a newer revoke behind truncation. Snapshot own-enumerable
+// data descriptors only; any polluted/over-cap list reads
+// as no packs (fail-closed), never a partial face.
+function snapshotGrantRows(result: unknown): unknown[] {
+  const rows = ownData(result, "results");
+  if (!Array.isArray(rows) || rows.length > MAX_GRANT_ROWS) return [];
+  const keys = Reflect.ownKeys(rows);
+  if (keys.length !== rows.length + 1) return [];
+  const out: unknown[] = [];
+  for (let i = 0; i < rows.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(rows, String(i));
+    if (!d || !d.enumerable || !("value" in d)) return [];
+    out.push(d.value);
+  }
+  return out;
+}
 function cleanCode(v: unknown, max: number): string | null {
   return typeof v === "string" && v.length >= 1 && v.length <= max
     && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v)
@@ -124,7 +144,7 @@ export async function planDataCenterFace(
   // Latest row per data_pack feature, newest first (rowid
   // breaks created_at ties, CASE guards non-JSON payloads —
   // same rule as can_use's latestEntitlement).
-  const rows = (
+  const rows = snapshotGrantRows(
     await db
       .prepare(
         `SELECT payload, created_at FROM (
@@ -143,11 +163,11 @@ export async function planDataCenterFace(
          ORDER BY created_at DESC LIMIT 200`,
       )
       .bind(accountId, nowMs + 60000)
-      .all<{ payload: string; created_at: number }>()
-  ).results;
+      .all<{ payload: string; created_at: number }>(),
+  );
   const seen = new Set<string>();
   const packs = [];
-  for (const row of Array.isArray(rows) ? rows : []) {
+  for (const row of rows) {
     const rawPayload = ownData(row, "payload");
     if (typeof rawPayload !== "string"
       || rawPayload.length > MAX_PAYLOAD_CHARS

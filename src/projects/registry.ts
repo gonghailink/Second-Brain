@@ -60,6 +60,22 @@ type RawRow = Omit<ProjectRow, "aliases"> & { aliases: string };
  */
 export function parseStoredAliases(raw: unknown): string[] {
   if (typeof raw !== "string" || raw.length > 16 * 1024) return [];
+  // Brain220: the 16Ki cap bounds size, not nesting — a planted cell could
+  // nest arrays thousands deep inside the budget and hand JSON.parse a
+  // depth bomb on every project read, though the producer shape is one
+  // flat array of strings (depth 1). Scan bracket depth before parsing
+  // (brackets inside strings/escapes do not count); over 8 reads as no
+  // aliases, the same degrade as an oversized/corrupt cell.
+  let depth = 0, inString = false, escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "[" || ch === "{") { if (++depth > 8) return []; }
+    else if (ch === "]" || ch === "}") depth--;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return []; }
   if (!Array.isArray(parsed) || parsed.length > MAX_PROJECT_ALIASES) return [];

@@ -33,7 +33,7 @@ const row = (rowJson: string, edgesJson = "[]"): TrashedEntryRow => ({
   vector_ids: "[]", deleted_at: 1_798_423_200_000,
   reason: "forget", nonce: "nonce-1",
 });
-const change = { actorId: "actor-1", channel: "rest" };
+const change = { actorId: "actor-1", channel: "rest" as const };
 const cfg = DEFAULTS as unknown as Readonly<Config>;
 
 describe("trash restore depth face", () => {

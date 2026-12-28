@@ -52,7 +52,7 @@ describe("data source ledger import own face (sellable=0)", () => {
     expect(r.rejected).toContainEqual({ file: "input_1", reason: "input_not_own_data" });
 
     const polluted: unknown[] = [good("a.json", { ...base })];
-    (polluted as Record<string, unknown>).extra = 1;
+    (polluted as unknown as Record<string, unknown>).extra = 1;
     const r2 = importCatalogueCards(polluted as never);
     expect(r2.rows).toHaveLength(0);
     expect(r2.rejected).toContainEqual({ file: "", reason: "inputs_extra_key" });

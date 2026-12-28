@@ -6,19 +6,52 @@
 // INTO a hologram. Layer depths reuse holo-interact single
 // source. Tilt needs explicit user opt-in (iOS permission
 // gesture); sensor data stays on device, never uploaded.
-// Reduced motion = still. price=null, not deployed.
+// Reduced motion = still. price=null, sellable=0, not deployed.
 import { planCockpitHoloInteract } from "./cockpit-holo-interact-core";
 
 export const HEAD_PARALLAX_TARGET_ID = "cockpit-control-room";
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent (an inherited tiltOptIn
+// must not impersonate the user's own sensor opt-in), accessors
+// never invoked, ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+const deny = (reason: string) =>
+  ({ ok: false as const, reason, price: null,
+    sellable: 0 as const, purchasable: false as const });
 
 export function planCockpitHeadParallax(opts: {
   density?: "basic" | "luxury"; motion?: boolean;
   reducedMotion?: boolean; tiltOptIn?: boolean;
 } = {}) {
-  if (opts.tiltOptIn !== undefined && typeof opts.tiltOptIn !== "boolean")
-    return { ok: false as const, reason: "tilt_opt_in_must_be_boolean", price: null };
-  const base = planCockpitHoloInteract(opts);
-  if (!base.ok) return base;
+  const snap = ownSnapshot(opts, new Set([
+    "density", "motion", "reducedMotion", "tiltOptIn",
+  ]));
+  if (!snap.ok) return deny("invalid_head_parallax_input");
+  const tiltOptIn = snap.fields.get("tiltOptIn");
+  if (tiltOptIn !== undefined && typeof tiltOptIn !== "boolean")
+    return deny("tilt_opt_in_must_be_boolean");
+  // Only the holo-interact keys go downstream: passing the whole
+  // opts (with tiltOptIn) into its own-face snapshot rejected
+  // every tilt opt-in, including batch10's present-undefined.
+  const base = planCockpitHoloInteract({
+    density: snap.fields.get("density") as never,
+    motion: snap.fields.get("motion") as never,
+    reducedMotion: snap.fields.get("reducedMotion") as never,
+  });
+  if (!base.ok) return deny(base.reason);
   const luxury = base.density === "luxury";
   return {
     ok: true as const, density: base.density,
@@ -42,7 +75,7 @@ export function planCockpitHeadParallax(opts: {
       // Phone tilt: gamma (left-right) / beta (front-back),
       // clamped so normal holding angle is the neutral pose.
       requires_opt_in: true,
-      opt_in: opts.tiltOptIn ?? false,
+      opt_in: (tiltOptIn as boolean | undefined) ?? false,
       permission_gesture: "user_tap",
       gamma_range_deg: luxury ? 24 : 16,
       beta_neutral_deg: 45,
@@ -63,6 +96,6 @@ export function planCockpitHeadParallax(opts: {
       `头耦视差 · 鼠标/手机倾斜驱动三层位移（近层 ${luxury ? 26 : 12}px）` +
       ` · 倾斜须亲手开启 · 传感器不出设备` +
       (base.motion_enabled ? "" : " · 静止（减少动态）"),
-    price: null, purchasable: false,
+    price: null, sellable: 0 as const, purchasable: false,
   };
 }

@@ -14,7 +14,7 @@ import type { CockpitSession } from "./cockpit-gate-core";
 import type { UiBackends } from "./cockpit-ui-api-core";
 import { buildTaskCenter, TASK_CENTER_FEATURE, type TaskOrder } from "./task-center-core";
 import { membershipCanUseMany } from "./cockpit-ui-backends-batch10";
-import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+import { hasLoneSurrogate } from "../text/chunk";
 
 type Ctx = { session: CockpitSession };
 
@@ -48,8 +48,39 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
           LIMIT 50`,
       )
       .bind(userId, Date.now())
-      .all<{ source: string; entries: number; latest_at: number | null }>();
-    return results;
+      .all<Record<string, unknown>>();
+    // Stored catalogue rows rebuilt to producer shape (entries.source
+    // label, COUNT, MAX(created_at) ms): a polluted source label
+    // shipped raw before (unbounded / lone surrogate, which UTF-8
+    // encoding rewrites to U+FFFD and collides with the replacement
+    // label), a future latest_at faked freshness, and a malformed
+    // count poisoned total_entries. Unverifiable rows are skipped,
+    // never stripped into a colliding family; totals below only
+    // ever sum the rebuilt rows. sellable=0 unchanged.
+    const now = Date.now();
+    const seen = new Set<string>();
+    const families: { source: string; entries: number; latest_at: number | null }[] = [];
+    for (const r of results ?? []) {
+      const source = typeof r?.source === "string" &&
+        r.source.length > 0 && r.source.length <= 256 &&
+        r.source.trim() === r.source &&
+        !/[\u0000-\u001f\u007f]/.test(r.source) &&
+        !hasLoneSurrogate(r.source) ? r.source : null;
+      if (!source || seen.has(source)) continue;
+      if (typeof r.entries !== "number" || !Number.isSafeInteger(r.entries) ||
+        r.entries < 0) continue;
+      seen.add(source);
+      families.push({
+        source,
+        entries: Math.min(r.entries, 1_000_000_000),
+        latest_at: typeof r.latest_at === "number" &&
+          Number.isFinite(r.latest_at) && r.latest_at > 0 &&
+          r.latest_at <= now + 60_000 ? Math.floor(r.latest_at) : null,
+      });
+    }
+    return families
+      .sort((a, b) => b.entries - a.entries || a.source.localeCompare(b.source))
+      .slice(0, 50);
   }
 
   type ErpRow = { id: string; actor_id: string; event: string; payload: string; created_at: number };
@@ -77,6 +108,21 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
     if (typeof v !== "string" || v.length > max || hasLoneSurrogate(v)) return null;
     return v;
   }
+  // Identity fields (creator/assignee) are compared against the
+  // session userId for visibility and advance rights, so they are
+  // never truncated: the old slice(120) assigned the order to the
+  // 120-char prefix person, and the stored cap of 120 vs the
+  // session identity bound of 256 made a long-id creator's own
+  // order vanish from every read face. Producer bound is the
+  // session bound (<=256, no whitespace/control/lone surrogate);
+  // overlong reads as unverifiable, never as a prefix identity.
+  function cleanIdentity(v: unknown, allowEmpty = false): string | null {
+    if (typeof v !== "string" || v.length > 256 ||
+      v.trim() !== v || /[\s\u0000-\u001f\u007f]/.test(v) ||
+      hasLoneSurrogate(v)) return null;
+    if (!v && !allowEmpty) return null;
+    return v;
+  }
   function storedAt(v: unknown, now: number): number | null {
     return typeof v === "number" && Number.isFinite(v) && v > 0 && v <= now + 60_000
       ? Math.floor(v) : null;
@@ -93,9 +139,10 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
     const o = p as Record<string, unknown>;
     const orderId = cleanStored(o.order_id, 80);
     const title = cleanStored(o.title, 120);
-    const creator = cleanStored(o.creator, 120);
-    const assignee = cleanStored(o.assignee, 120);
-    if (!orderId || !ORDER_ID_RE.test(orderId) || !title || !creator || assignee === null)
+    const creator = cleanIdentity(o.creator);
+    const assignee = cleanIdentity(o.assignee, true);
+    if (!orderId || !ORDER_ID_RE.test(orderId) || !title ||
+      title.trim() !== title || !creator || assignee === null)
       return null;
     const sched = o.scheduled_at;
     return {
@@ -151,7 +198,9 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
       let assignee = assigneePrev;
       if (action === "assign") {
         const rawAssignee = typeof args[1] === "string" ? args[1].trim() : "";
-        assignee = hasLoneSurrogate(rawAssignee) ? "" : sliceWholeChars(rawAssignee, 120);
+        // Identity is never truncated to a prefix person (see
+        // cleanIdentity): overlong/whitespace/lone reads as unnamed.
+        assignee = cleanIdentity(rawAssignee) ?? "";
         if (!assignee) return { ok: false, reason: "指派须具名接单人" };
         if (session.role !== "admin" && creator !== session.userId)
           return { ok: false, reason: "只有建单人或管理员能指派" };
@@ -238,14 +287,21 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
         const verdict = session.role === "admin"
           ? { allowed: true }
           : (await membershipCanUseMany(env, session, [TASK_CENTER_FEATURE]))[TASK_CENTER_FEATURE];
+        // Unread is a count, never materialized: Array.from({length:n})
+        // allocated one object per unread row, so a huge inbox (or a
+        // polluted count) turned one face read into an unbounded
+        // allocation. Report the bounded count directly.
+        const unread = typeof unreadRow?.n === "number" &&
+          Number.isSafeInteger(unreadRow.n) && unreadRow.n > 0
+          ? Math.min(unreadRow.n, 1_000_000_000) : 0;
         return {
           ...buildTaskCenter({
             orders,
-            notifications: Array.from({ length: unreadRow?.n ?? 0 },
-              (_, i) => ({ id: `unread-${i}`, event: "unread", created_at: 0, read: false })),
+            notifications: [],
             switchAllowed: verdict?.allowed === true,
             now: Date.now(),
           }),
+          unread_notifications: unread,
           scope: "session_workspaces",
         };
       },

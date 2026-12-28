@@ -818,9 +818,17 @@ export function buildCockpitBackends(env: Env): UiBackends {
     ...buildCockpitBackendsBatch10(env),
   };
   // Batch11 method-gap fill: merge per column so existing injected
-  // methods stay and only the 40 missing whitelist methods are added.
+  // methods stay and only the missing whitelist methods are added.
+  // The spread order previously ran the other way, so batch11's
+  // gap-fill duplicates silently replaced production faces:
+  // erp create/assign/advance/approve/reject lost the batch8
+  // state machine, visibility and self-approve denial (and wrote
+  // payloads without creator/assignee that overview/task_center
+  // then skipped, so orders vanished), and collab-chat
+  // create_channel/join/post lost batch6 channel-existence and
+  // membership checks. Existing faces win; gap-fill only fills.
   for (const [column, methods] of Object.entries(buildCockpitBackendsBatch11(env))) {
-    backends[column] = { ...backends[column], ...methods };
+    backends[column] = { ...methods, ...backends[column] };
   }
   // superset_check真查 (2026-12-23): reconciles the whitelist against
   // the actually assembled backends above (batch spreads included) and

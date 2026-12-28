@@ -17,12 +17,21 @@ function fakeDb() {
         bind(...binds: unknown[]) {
           return {
             async all() {
-              if (sql.includes("FROM admin_events") && sql.includes("LIKE")) {
+              // Assembled erp is the batch8 production face (batch11
+              // only fills missing methods): latest-row scan reads a
+              // producer-shaped advanced order.
+              if (sql.includes("FROM admin_events") && sql.includes("LIMIT 200")) {
                 return {
                   results: [
                     {
-                      event: "erp_order_created",
-                      payload: JSON.stringify({ order_id: "erp-test1" }),
+                      id: "ev-erp-1",
+                      actor_id: "usr-m",
+                      event: "erp_order_advanced",
+                      payload: JSON.stringify({
+                        order_id: "erp-test1", title: "工单",
+                        creator: "usr-m", assignee: "usr-m",
+                      }),
+                      created_at: Date.now(),
                     },
                   ],
                 };
@@ -38,6 +47,9 @@ function fakeDb() {
               return { results: [] };
             },
             async first() {
+              // Assembled collab-chat is the batch6 production face:
+              // post checks channel membership in the ledger.
+              if (sql.includes("collab_channel_created")) return { id: "ev-ch-1" };
               if (sql.includes("FROM memberships") && sql.includes("workspace_id = ?")) {
                 return binds[1] === "ws-own" ? { workspace_id: "ws-own" } : null;
               }
@@ -104,12 +116,15 @@ describe("superset method-gap fill (batch11)", () => {
     expect(ch.ok).toBe(true);
     expect(await b["collab-chat"]!.post(ch.channel_id, "hi", member)).toMatchObject({ ok: true });
     expect(await b["collab-chat"]!.post("bad id!", "hi", member)).toMatchObject({ ok: false });
-    expect(await b.erp!.approve("erp-test1", member)).toMatchObject({ ok: false, reason: "admin_only" });
+    expect(await b.erp!.approve("erp-test1", member)).toMatchObject({ ok: false, reason: "批准驳回须管理员" });
     expect(await b.erp!.approve("erp-test1", admin)).toMatchObject({ ok: true });
-    expect(await b["matrix-social"]!.create_group("g", admin)).toMatchObject({ ok: true });
+    // Matrix stays OFF_RESERVED (switch face before admin quota):
+    // create_group refuses even for admin until the ruling flips.
+    expect(await b["matrix-social"]!.create_group("g", admin)).toMatchObject({ ok: false, reason: "off_reserved" });
     expect(await b.notification!.notify("usr-other", "hi", member)).toMatchObject({ ok: false, reason: "self_only" });
     expect(await b.notification!.set_pref("bogus", member)).toMatchObject({ ok: false });
-    expect(inserts.length).toBeGreaterThanOrEqual(4);
+    // Channel create + post + erp approve land; matrix refusal writes nothing.
+    expect(inserts.length).toBeGreaterThanOrEqual(3);
   });
 
   it("sovereignty put is membership-scoped; consent validates", async () => {

@@ -22,6 +22,10 @@ function fakeDb(entryContent = "") {
               if (sql.includes("FROM entries")) {
                 return { results: [{ id: "e1", content: entryContent, source: "s", created_at: 1 }] };
               }
+              if (sql.includes("admin_events") && inserts.length) {
+                const b = inserts[inserts.length - 1].binds;
+                return { results: [{ id: b[0], actor_id: b[1], event: b[3], payload: b[4], created_at: b[5] }] };
+              }
               return { results: [] };
             },
             async first() {
@@ -73,16 +77,21 @@ describe("cockpit backends text surrogate", () => {
     expect(inserts).toHaveLength(before);
   });
 
-  it("batch8 erp assignee whole-char cap, lone assignee refused unnamed", async () => {
+  it("batch8 erp assignee identity never truncated, overlong/lone refused unnamed", async () => {
     const { db, inserts } = fakeDb();
     const b = buildCockpitBackendsBatch8({ DB: db } as never);
     const created = await b.erp!.create("工单", member) as { order_id: string };
+    // Identity is compared to the session userId for visibility and
+    // advance rights: a >120-char assignee lands whole (session
+    // bound 256), never as its 120-char prefix person.
     const crossing = "a".repeat(119) + "\u{1F600}tail";
     expect(await b.erp!.assign(created.order_id, crossing, member)).toMatchObject({ ok: true });
     const payload = JSON.parse(String(inserts[inserts.length - 1].binds[4])) as { assignee: string };
-    expect(payload.assignee).toBe("a".repeat(119));
+    expect(payload.assignee).toBe(crossing);
     expect(hasLoneSurrogate(payload.assignee)).toBe(false);
     const before = inserts.length;
+    expect(await b.erp!.assign(created.order_id, "a".repeat(257), member))
+      .toMatchObject({ ok: false, reason: "指派须具名接单人" });
     expect(await b.erp!.assign(created.order_id, "bad\udc00", member))
       .toMatchObject({ ok: false, reason: "指派须具名接单人" });
     expect(inserts).toHaveLength(before);

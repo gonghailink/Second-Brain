@@ -6,6 +6,8 @@
 // (window.FIVE_CENTERS_CLAIM), 无 claim 用默认声明 (badge 0 未锁定,
 // 不冒充真数). 非法 claim fail-closed: 五中心全 locked + 具名 defects.
 // sellable 回显恒 0. 未部署, facade_ready=false 不变.
+// i18n: 标签走 i18n.js cockpit.center* 12语词条 (t 缺失/未命中回退中文核标签);
+// 语言切换 setLocale 整页 reload 后 boot 重渲染, 不另设监听.
 (function () {
   'use strict';
   var IDS = ['membership', 'data', 'task', 'creation', 'skill'];
@@ -13,6 +15,25 @@
     membership: '会员中心', data: '数据中心', task: '任务中心',
     creation: '创作中心', skill: '技能中心'
   };
+  var I18N_KEYS = {
+    membership: 'cockpit.centerMembership', data: 'cockpit.centerData',
+    task: 'cockpit.centerTask', creation: 'cockpit.centerCreation',
+    skill: 'cockpit.centerSkill'
+  };
+  function labelFor(id) {
+    if (typeof t === 'function') {
+      var v = t(I18N_KEYS[id]);
+      if (typeof v === 'string' && v && v !== I18N_KEYS[id]) return v;
+    }
+    return LABELS[id];
+  }
+  function lockedTitle() {
+    if (typeof t === 'function') {
+      var v = t('cockpit.centerLocked');
+      if (typeof v === 'string' && v && v !== 'cockpit.centerLocked') return v;
+    }
+    return 'locked-by-membership';
+  }
   var HREFS = {
     membership: '#cockpit-membership-member-center-head',
     data: '#cockpit-membership-data-center-head',
@@ -72,12 +93,12 @@
       var entry = verdict.ok ? claim.centers[i] : null;
       var locked = lockedAll || entry.locked === true;
       var a = document.createElement('a');
-      a.textContent = LABELS[id];
+      a.textContent = labelFor(id);
       a.setAttribute('data-center', id);
       a.setAttribute('data-locked', locked ? 'true' : 'false');
       if (locked) {
         a.setAttribute('aria-disabled', 'true');
-        a.title = verdict.ok ? 'locked-by-membership' : 'invalid-claim:' + verdict.defects[0];
+        a.title = verdict.ok ? lockedTitle() : 'invalid-claim:' + verdict.defects[0];
         a.style.opacity = '0.45';
         a.style.pointerEvents = 'none';
       } else {
@@ -101,7 +122,7 @@
     validateFiveCentersClaimUI: validateFiveCentersClaimUI,
     defaultClaim: defaultClaim,
     renderFiveCenters: renderFiveCenters,
-    IDS: IDS, LABELS: LABELS
+    IDS: IDS, LABELS: LABELS, I18N_KEYS: I18N_KEYS, labelFor: labelFor
   };
   if (typeof window !== 'undefined') {
     window.CockpitFiveCenters = api;

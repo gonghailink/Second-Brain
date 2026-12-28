@@ -6,7 +6,7 @@ import { MAX_CONTENT_BYTES } from "../lib/content-size";
 import { storeEntry, upsertEntryVectors, discardUpload } from "../capture/store";
 import { changedRows } from "../memory/trash";
 import { INDEXABLE_SQL } from "../capture/lifecycle";
-import { hasLoneSurrogate } from "../text/chunk";
+import { parseStoredTagsStrict } from "../quarantine/tags";
 
 /**
  * Deferred rows: vector_ids = '[]' past the grace window, not deprecated. POST /vectorize-pending
@@ -51,15 +51,7 @@ export interface PendingRow {
  * long-standing read as no tags.
  */
 export function storedTagsForEmbed(raw: unknown): string[] | null {
-  if (raw === null || raw === undefined) return [];
-  if (typeof raw !== "string" || raw.length > 256 * 1024) return null;
-  let parsed: unknown;
-  try { parsed = JSON.parse(raw); } catch { return null; }
-  if (!Array.isArray(parsed) || parsed.length > 1024) return null;
-  for (const t of parsed) {
-    if (typeof t !== "string" || t.length > 512 || hasLoneSurrogate(t)) return null;
-  }
-  return parsed as string[];
+  return parseStoredTagsStrict(raw);
 }
 
 /** Index one deferred row under its own workspace and author (never the caller's). False when the

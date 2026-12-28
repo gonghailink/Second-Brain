@@ -105,6 +105,27 @@ export function parseStoredTags(raw: string | null | undefined): string[] | null
     .slice(0, 1024);
 }
 
+/**
+ * Brain152/153: the strict twin of parseStoredTags, for faces that would
+ * REWRITE the column or act on a single tag's presence. The lenient parse
+ * filters oversized/lone-surrogate elements out, so a hold tag padded
+ * past 512 chars would be dropped and read as not held, and a rewrite
+ * would silently lose every filtered element. Here EVERY element must
+ * be a bounded clean string or the whole column is unverifiable (null).
+ * A null column keeps the long-standing read as no tags.
+ */
+export function parseStoredTagsStrict(raw: unknown): string[] | null {
+  if (raw === null || raw === undefined) return [];
+  if (typeof raw !== "string" || raw.length > 256 * 1024) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (!Array.isArray(parsed) || parsed.length > 1024) return null;
+  for (const t of parsed) {
+    if (typeof t !== "string" || t.length > 512 || hasLoneSurrogate(t)) return null;
+  }
+  return parsed as string[];
+}
+
 export function excludeHeld<T extends { tags: string | null | undefined }>(rows: readonly T[]): T[] {
   // Body126: this gate used to fail OPEN — unparseable tags caught and
   // kept the row, and a non-array column (object/number/string form)

@@ -46,11 +46,13 @@ export interface AuthEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface AuthEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -71,7 +73,7 @@ const ALLOWED_KEYS = new Set([
   "enabled", "primary_method", "methods", "scope", "write_scope",
   "credential_in_chat", "show_register", "remember_me",
   "session_days", "columns",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "available", "badge_count",
@@ -116,6 +118,7 @@ export function validateAuthEntryClaim(input: unknown): AuthEntryVerdict {
   const done = (): AuthEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -212,6 +215,9 @@ export function validateAuthEntryClaim(input: unknown): AuthEntryVerdict {
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -239,6 +245,7 @@ export function currentAuthEntryClaim(): AuthEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -272,7 +279,7 @@ export function planCockpitAuthEntry(opts: {
   sessionDays?: number; columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -311,6 +318,7 @@ export function planCockpitAuthEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? authEntrySummary(claim)
       : "鉴权入口静止（减少动态）",

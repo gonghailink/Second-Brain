@@ -82,9 +82,10 @@ export interface CameraEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 export interface CameraEntryVerdict {
-  ok: boolean; facade_ready: false; defects: string[];
+  ok: boolean; facade_ready: false; defects: string[]; sellable: 0;
 }
 
 const FOLD: Record<string, string> = {
@@ -111,7 +112,7 @@ const ALLOWED_KEYS = new Set([
   "pending_permission_count", "granted_device_count", "denied_permission_count",
   "preview_ttl_minutes", "code_length", "max_attempts",
   "camera_entry_available", "preview_available", "camera_available", "columns",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set(["id", "label_zh", "badge_count", "locked"]);
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -144,7 +145,7 @@ export function validateCameraEntryClaim(
   input: unknown): CameraEntryVerdict {
   const defects: string[] = [];
   if (!isPlainObject(input)) {
-    return { ok: false, facade_ready: false, defects: ["not-object"] };
+    return { ok: false, facade_ready: false, defects: ["not-object"], sellable: 0 };
   }
   checkKeys(input, ALLOWED_KEYS, defects, "");
   const boolKeys = [
@@ -182,6 +183,7 @@ export function validateCameraEntryClaim(
     if (input[k] !== false) defects.push(`must-be-false:${k}`);
   }
   if (input.price !== null) defects.push("price-not-null");
+  if (input.sellable !== 0) defects.push("sellable-claimed");
   // 恒严格 true: 数值可配置/用户验证/双端确认/预览单次
   for (const k of ["configurable", "camera_permission_required", "user_verification_required",
     "both_sides_confirmation_required",
@@ -291,7 +293,7 @@ export function validateCameraEntryClaim(
       defects.push("active-section-locked");
     }
   }
-  return { ok: defects.length === 0, facade_ready: false, defects };
+  return { ok: defects.length === 0, facade_ready: false, defects, sellable: 0 };
 }
 
 export function currentCameraEntryClaim(): CameraEntryClaim {
@@ -338,6 +340,7 @@ export function currentCameraEntryClaim(): CameraEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 

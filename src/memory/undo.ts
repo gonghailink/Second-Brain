@@ -94,6 +94,7 @@ export interface StoredVersionMeta {
   incomingSource?: string;
   incomingTruncated?: true;
   event_id?: string;
+  target_seq?: number;
 }
 export function parseStoredVersionMeta(raw: string | null | undefined): StoredVersionMeta {
   if (typeof raw !== "string" || raw.length > 2_000_000) return {};
@@ -122,6 +123,7 @@ export function parseStoredVersionMeta(raw: string | null | undefined): StoredVe
   }
   if (cleanStoredText(o.incomingSource, 512)) out.incomingSource = o.incomingSource;
   if (cleanStoredText(o.event_id, 128)) out.event_id = o.event_id;
+  if (Number.isSafeInteger(o.target_seq) && (o.target_seq as number) > 0) out.target_seq = o.target_seq as number;
   return out;
 }
 export function parseStoredVersionState(raw: string | null | undefined): StateChange {

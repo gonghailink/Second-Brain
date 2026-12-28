@@ -44,6 +44,20 @@ export const MOUNT_LAYERS: MountLayer[] = [
   { layer: "fullscreen_nav", method: "cockpit_fullscreen_nav", required: true },
   { layer: "boot_sequence", method: "cockpit_boot_sequence", required: false },
 ];
+// Own-enumerable data snapshot: inherited, hidden, or
+// accessor fields read as absent and accessors are never
+// called. Object.create({ok:true}) used to mount a layer
+// nobody reported, an inherited fallback faked never_dark,
+// and a flipping getter could pass one read and vanish on
+// the next. Producer reports are plain own data.
+const ABSENT = Symbol("absent");
+function ownData(obj: object, key: string): unknown {
+  let d: PropertyDescriptor | undefined;
+  try { d = Object.getOwnPropertyDescriptor(obj, key); }
+  catch { return ABSENT; }
+  if (!d || !d.enumerable || !("value" in d)) return ABSENT;
+  return d.value;
+}
 export type MountReport = { ok: boolean; reason?: string; fallback?: boolean };
 // Producer-shape rebuild of one report: only a plain object
 // with boolean ok counts. A truthy string ok ("false") used
@@ -61,18 +75,19 @@ function snapshotReport(
   if (!reports || typeof reports !== "object" || Array.isArray(reports)) {
     return missing;
   }
-  let r: unknown;
-  try {
-    if (!Object.hasOwn(reports, layer)) return missing;
-    r = (reports as Record<string, unknown>)[layer];
-  } catch { return malformed; }
-  if (r === undefined || r === null) return missing;
+  // A present enumerable accessor slot is a malformed
+  // report by name, never silently missing; hidden or
+  // inherited slots were never declared, so missing.
+  let slot: PropertyDescriptor | undefined;
+  try { slot = Object.getOwnPropertyDescriptor(reports, layer); }
+  catch { return malformed; }
+  if (slot && slot.enumerable && !("value" in slot)) return malformed;
+  const r = ownData(reports, layer);
+  if (r === ABSENT || r === undefined || r === null) return missing;
   if (typeof r !== "object" || Array.isArray(r)) return malformed;
-  let ok: unknown, reason: unknown, fallback: unknown;
-  try {
-    const o = r as Record<string, unknown>;
-    ok = o.ok; reason = o.reason; fallback = o.fallback;
-  } catch { return malformed; }
+  const ok = ownData(r, "ok");
+  const reason = ownData(r, "reason");
+  const fallback = ownData(r, "fallback");
   if (ok === true) return { state: "mounted", reason: "unknown", fallback: false };
   if (ok !== false) return malformed;
   const clean = typeof reason === "string"
@@ -93,13 +108,13 @@ function snapshotLayers(layers: unknown): MountLayer[] {
   if (!Array.isArray(layers)) return MOUNT_LAYERS;
   const seen = new Set<string>();
   const out: MountLayer[] = [];
-  for (const raw of layers.slice(0, 128)) {
+  const count = Math.min(layers.length, 128);
+  for (let i = 0; i < count; i++) {
+    const raw = ownData(layers, String(i));
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
-    let layer: unknown, method: unknown, required: unknown;
-    try {
-      const o = raw as Record<string, unknown>;
-      layer = o.layer; method = o.method; required = o.required;
-    } catch { continue; }
+    const layer = ownData(raw, "layer");
+    const method = ownData(raw, "method");
+    const required = ownData(raw, "required");
     if (typeof layer !== "string" || !layer || layer.length > 64 ||
         hasLoneSurrogate(layer) || seen.has(layer)) continue;
     seen.add(layer);
@@ -164,16 +179,26 @@ export function planCockpitMountGuard(opts: {
 } = {}) {
   // No trailing-arg stripping: unknown extra params are
   // rejected whole, never dropped into a false green.
-  if (opts.extraArgs && opts.extraArgs.length > 0)
+  // Opts snapshot own-enumerable data once: inherited or
+  // accessor silent/fallback/deadline never impersonate a
+  // declared call, and accessors are never called.
+  const rawOpts: object =
+    opts && typeof opts === "object" && !Array.isArray(opts) ? opts : {};
+  const extra = ownData(rawOpts, "extraArgs");
+  const fallbackOpt = ownData(rawOpts, "fallback");
+  const silentOpt = ownData(rawOpts, "silent");
+  const deadlineOpt = ownData(rawOpts, "deadlineMs");
+  if (Array.isArray(extra) && extra.length > 0)
     return { ok: false as const, reason: "mount_guard_trailing_args_rejected", price: null };
   // Tamper gate: fallback mount may never be switched off;
   // a failed layer must never leave the face dark.
-  if (opts.fallback !== undefined && opts.fallback !== true)
+  if (fallbackOpt !== ABSENT && fallbackOpt !== undefined && fallbackOpt !== true)
     return { ok: false as const, reason: "mount_fallback_never_off", price: null };
   // Tamper gate: a guard that may stay silent is no guard.
-  if (opts.silent !== undefined && opts.silent !== false)
+  if (silentOpt !== ABSENT && silentOpt !== undefined && silentOpt !== false)
     return { ok: false as const, reason: "mount_guard_never_silent", price: null };
-  const deadline = opts.deadlineMs ?? 6000;
+  const deadline = deadlineOpt === ABSENT || deadlineOpt === undefined
+    ? 6000 : deadlineOpt;
   if (!Number.isInteger(deadline) || deadline < 1000 || deadline > 30000)
     return { ok: false as const, reason: "deadline_out_of_band", price: null };
   return {

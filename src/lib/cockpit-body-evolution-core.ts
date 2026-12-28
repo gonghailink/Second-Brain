@@ -19,10 +19,32 @@ export const BODY_EVOLUTION_ORGANS: Record<string, string> = {
   ai_agent: "CockpitAiAgentIntent",
 };
 
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+
 export function planCockpitBodyEvolution(opts: {
   enableReserved?: boolean;
 } = {}) {
-  const base = planCockpitEvolutionInterface(opts);
+  const snap = ownSnapshot(opts, new Set(["enableReserved"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_body_evolution_input", price: null };
+  const enableReserved = snap.fields.get("enableReserved");
+  const base = planCockpitEvolutionInterface(
+    enableReserved === undefined ? {} : { enableReserved: enableReserved as boolean });
   if (!base.ok) return base;
   return {
     ...base,
@@ -152,11 +174,17 @@ export function validateBodyEvolutionClaim(
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  // Own-face: inherited/hidden claim fields read absent (missing),
+  // ghost/hidden/symbol/accessor keys are bad-keys, getters never run.
+  const rec: Record<string, unknown> = Object.create(null);
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { defects.push("bad-key:symbol"); continue; }
     const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (k !== folded || !ALLOWED_KEYS.has(k) || !d || !d.enumerable ||
+        !("value" in d)) defects.push(`bad-key:${k}`);
+    else rec[k] = d.value;
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
@@ -234,18 +262,17 @@ export function planCockpitBodyEvolutionStrict(opts: {
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
-  const allowed = new Set(["stage", "debt", "erpAppended"]);
-  for (const k of Object.keys(opts)) {
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
-  }
+  const snap = ownSnapshot(opts, new Set(["stage", "debt", "erpAppended"]));
+  if (!snap.ok) return fail("invalid_body_evolution_input");
+  const stage = snap.fields.get("stage");
+  const debt = snap.fields.get("debt");
+  const erpAppended = snap.fields.get("erpAppended");
   const claim: BodyEvolutionClaim = {
     ...currentBodyEvolutionClaim(),
-    ...(opts.stage !== undefined ? { stage: opts.stage } : {}),
-    ...(opts.debt !== undefined ? { debt: opts.debt } : {}),
-    ...(opts.erpAppended !== undefined
-      ? { erp_appended: opts.erpAppended } : {}),
+    ...(stage !== undefined ? { stage: stage as string } : {}),
+    ...(debt !== undefined ? { debt: debt as number } : {}),
+    ...(erpAppended !== undefined
+      ? { erp_appended: erpAppended as number } : {}),
   };
   const verdict = validateBodyEvolutionClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);

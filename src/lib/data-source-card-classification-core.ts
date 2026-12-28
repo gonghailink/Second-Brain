@@ -43,8 +43,16 @@ export function validateCardClassification(card: unknown) {
   const cards = ownData(card, "cards");
   let inner: unknown = card;
   if (Array.isArray(cards)) {
-    // Wrapper element via its own data descriptor: an accessor
+    // Wrapper is exactly one embedded card (crossref shape):
+    // extra elements or ghost/hidden/symbol list keys are
+    // refused whole, never silently ignored — a second
+    // unclassified card must not ride past on cards[0].
+    // Element via its own data descriptor: an accessor
     // element reads absent, getter never invoked.
+    if (cards.length !== 1 ||
+        Reflect.ownKeys(cards).some(
+          (k) => k !== "length" && k !== "0"))
+      return fail("invalid_card");
     inner = ownData(cards, "0");
   } else if (cards !== undefined) {
     // Own enumerable non-array `cards` is not a wrapper; the

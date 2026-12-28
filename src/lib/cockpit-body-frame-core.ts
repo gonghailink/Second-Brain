@@ -10,24 +10,56 @@
 import { planCockpitLuxuryFrame } from "./cockpit-luxury-frame-core";
 import { BACKDROP_COLUMN_IDS, BACKDROP_TARGET_ID } from "./cockpit-body-backdrop-core";
 
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+function cleanSeed(v: unknown): v is string {
+  return typeof v === "string" && v.length <= 128 &&
+    !/[\uD800-\uDFFF\uFFFD\u0000-\u001F\u007F]/.test(
+      v.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ""));
+}
 export type BodyFrameDensity = "basic" | "luxury";
 
 export function planCockpitBodyFrame(opts: {
   density?: BodyFrameDensity; motion?: boolean;
   reducedMotion?: boolean; seed?: string;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = ownSnapshot(opts,
+    new Set(["density", "motion", "reducedMotion", "seed"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_body_frame_input", price: null };
+  const density = snap.fields.get("density") ?? "luxury";
   if (density !== "basic" && density !== "luxury")
     return { ok: false as const, reason: "unknown_density", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
+  const motionIn = snap.fields.get("motion");
+  if (motionIn !== undefined && typeof motionIn !== "boolean")
     return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
+  const reducedIn = snap.fields.get("reducedMotion");
+  if (reducedIn !== undefined && typeof reducedIn !== "boolean")
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
-  if (opts.seed !== undefined && typeof opts.seed !== "string")
+  const seedIn = snap.fields.get("seed");
+  if (seedIn !== undefined && typeof seedIn !== "string")
     return { ok: false as const, reason: "seed_must_be_string", price: null };
+  if (typeof seedIn === "string" && seedIn !== "" && !cleanSeed(seedIn))
+    return { ok: false as const, reason: "invalid_seed", price: null };
   const frame = planCockpitLuxuryFrame({
-    density, motion: opts.motion, reducedMotion: opts.reducedMotion,
-    seed: opts.seed || "nexus-body-frame",
+    density, motion: motionIn as boolean | undefined,
+    reducedMotion: reducedIn as boolean | undefined,
+    seed: (seedIn as string) || "nexus-body-frame",
   });
   if (!frame.ok) return { ok: false as const, reason: frame.reason, price: null };
   return {
@@ -137,7 +169,19 @@ export function validateBodyFrameClaim(input: unknown): BodyFrameVerdict {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input, ALLOWED_KEYS);
+  const rec: Record<string, unknown> = Object.create(null);
+  if (!snap.ok) {
+    // Ghost/hidden/symbol/accessor keys: report bad-key for each
+    // own key outside the allowed set, missing for absent allowed.
+    for (const k of Reflect.ownKeys(input as object)) {
+      if (typeof k !== "string" || !ALLOWED_KEYS.has(k))
+        defects.push(`bad-key:${String(k)}`);
+    }
+    for (const k of ALLOWED_KEYS) defects.push(`missing:${k}`);
+    return done();
+  }
+  for (const [k, v] of snap.fields) rec[k] = v;
   const seen = new Set<string>();
   for (const k of Object.keys(rec)) {
     const folded = foldKey(k);
@@ -210,7 +254,9 @@ function hexToRgb(hex: string): [number, number, number] {
  *  输入先过严格校验, 不合法或 enabled=false 返回空串 (fail-closed). */
 export function bodyFrameCss(claim: unknown): string {
   if (!validateBodyFrameClaim(claim).ok) return "";
-  const c = claim as BodyFrameClaim;
+  const snap = ownSnapshot(claim, ALLOWED_KEYS);
+  if (!snap.ok) return "";
+  const c = Object.fromEntries(snap.fields) as unknown as BodyFrameClaim;
   if (!c.enabled || c.opacity === 0) return "";
   const [r, g, b] = hexToRgb(c.tint);
   const line = c.style === "circuit" ? "dashed" : "solid";
@@ -232,33 +278,30 @@ export function planCockpitBodyFrameStrict(opts: {
 } = {}) {
   const fail = (reason: string) =>
     ({ ok: false as const, reason, facade_ready: false as const, price: null });
-  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
-    return fail("opts-not-object");
-  }
   const allowed = new Set([
     "borderPx", "cornerRadiusPx", "insetPx", "opacity", "tint", "style",
     "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
-    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
-  }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const snap = ownSnapshot(opts, allowed);
+  if (!snap.ok) return fail("invalid_body_frame_input");
+  const get = (k: string) => snap.fields.get(k);
+  const reducedIn = get("reducedMotion");
+  if (reducedIn !== undefined && typeof reducedIn !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: BodyFrameClaim = {
     ...currentBodyFrameClaim(),
-    enabled: !(opts.reducedMotion ?? false),
-    ...(opts.borderPx !== undefined ? { border_px: opts.borderPx } : {}),
-    ...(opts.cornerRadiusPx !== undefined
-      ? { corner_radius_px: opts.cornerRadiusPx } : {}),
-    ...(opts.insetPx !== undefined ? { inset_px: opts.insetPx } : {}),
-    ...(opts.opacity !== undefined ? { opacity: opts.opacity } : {}),
-    ...(opts.tint !== undefined ? { tint: opts.tint } : {}),
-    ...(opts.style !== undefined ? { style: opts.style } : {}),
+    enabled: !(reducedIn ?? false),
+    ...(get("borderPx") !== undefined
+      ? { border_px: get("borderPx") as number } : {}),
+    ...(get("cornerRadiusPx") !== undefined
+      ? { corner_radius_px: get("cornerRadiusPx") as number } : {}),
+    ...(get("insetPx") !== undefined
+      ? { inset_px: get("insetPx") as number } : {}),
+    ...(get("opacity") !== undefined
+      ? { opacity: get("opacity") as number } : {}),
+    ...(get("tint") !== undefined ? { tint: get("tint") as string } : {}),
+    ...(get("style") !== undefined ? { style: get("style") as string } : {}),
   };
   const verdict = validateBodyFrameClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);

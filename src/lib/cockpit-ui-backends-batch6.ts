@@ -74,13 +74,18 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
   async function collabChannelExists(channelId: string): Promise<boolean> {
     const row = await db
       .prepare(
+        // Window in SQL: a future-planted channel row must not make
+        // the channel exist (or grant membership) today; payload
+        // length guard keeps json_extract off oversize rows.
         `SELECT id FROM admin_events
           WHERE event = 'collab_channel_created'
+            AND created_at > 0 AND created_at <= ?
+            AND length(payload) BETWEEN 1 AND 16384
             AND json_valid(payload) = 1
             AND json_extract(payload, '$.channel_id') = ?
           LIMIT 1`,
       )
-      .bind(channelId)
+      .bind(Date.now() + CLOCK_SKEW_MS, channelId)
       .first<{ id: string }>();
     return row !== null && row !== undefined;
   }
@@ -93,11 +98,13 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
         `SELECT id FROM admin_events
           WHERE event IN ('collab_channel_created', 'collab_channel_joined')
             AND actor_id = ?
+            AND created_at > 0 AND created_at <= ?
+            AND length(payload) BETWEEN 1 AND 16384
             AND json_valid(payload) = 1
             AND json_extract(payload, '$.channel_id') = ?
           LIMIT 1`,
       )
-      .bind(userId, channelId)
+      .bind(userId, Date.now() + CLOCK_SKEW_MS, channelId)
       .first<{ id: string }>();
     return row !== null && row !== undefined;
   }
@@ -256,17 +263,20 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
             `SELECT id, actor_id, payload, created_at FROM admin_events
               WHERE event = 'collab_message_posted'
                 AND created_at > ? AND created_at <= ?
+                AND length(payload) BETWEEN 1 AND 16384
                 AND json_valid(payload) = 1
                 AND json_extract(payload, '$.channel_id') IN (
                   SELECT json_extract(payload, '$.channel_id')
                     FROM admin_events
                    WHERE event IN ('collab_channel_created', 'collab_channel_joined')
                      AND actor_id = ?
+                     AND created_at > 0 AND created_at <= ?
+                     AND length(payload) BETWEEN 1 AND 16384
                      AND json_valid(payload) = 1)
               ORDER BY created_at ASC, rowid ASC
               LIMIT ?`,
           )
-          .bind(since, Date.now() + CLOCK_SKEW_MS, session.userId, limit)
+          .bind(since, Date.now() + CLOCK_SKEW_MS, session.userId, Date.now() + CLOCK_SKEW_MS, limit)
           .all<{
             id: string;
             actor_id: string;

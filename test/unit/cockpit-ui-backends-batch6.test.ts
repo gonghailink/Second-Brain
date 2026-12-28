@@ -127,10 +127,10 @@ describe("collab-chat write face (post/create/join ledger)", () => {
           },
           async first() {
             if (sql.includes("collab_channel_created") && sql.includes("LIMIT 1") && !sql.includes("actor_id = ?")) {
-              return rows.find((r) => r.event === "collab_channel_created" && JSON.parse(r.payload).channel_id === binds[0]) ?? null;
+              return rows.find((r) => r.event === "collab_channel_created" && JSON.parse(r.payload).channel_id === binds[1]) ?? null;
             }
             if (sql.includes("actor_id = ?")) {
-              return rows.find((r) => ["collab_channel_created", "collab_channel_joined"].includes(r.event) && r.actor_id === binds[0] && JSON.parse(r.payload).channel_id === binds[1]) ?? null;
+              return rows.find((r) => ["collab_channel_created", "collab_channel_joined"].includes(r.event) && r.actor_id === binds[0] && JSON.parse(r.payload).channel_id === binds[2]) ?? null;
             }
             return { members: 2, workspaces: 1, latest_at: Date.now() };
           },

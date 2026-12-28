@@ -143,9 +143,25 @@ interface Wm { rt: [number, string]; dg: [number, string] }
 // [0,""]); rebuild only that shape, per tier, so one poisoned tier
 // restarts from zero (bounded re-announce, LIMIT 300) without
 // dragging the healthy tier back with it.
+// Brain234: the 4096-char cap still let a planted KV blob nest ~2000
+// brackets deep inside the budget and hand JSON.parse a depth bomb on
+// every announcer poke, though the producer shape is depth 2. Pre-scan
+// bracket depth (strings/escapes not counted); over-cap reads fresh,
+// same fail-closed shape as an unverifiable blob.
+function announceWmTooDeep(raw: string): boolean {
+  let depth = 0, inStr = false, esc = false;
+  for (const ch of raw) {
+    if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === "{" || ch === "[") { if (++depth > 8) return true; }
+    else if (ch === "}" || ch === "]") depth--;
+  }
+  return false;
+}
+
 export function parseStoredAnnounceWm(raw: string | null, now = Date.now()): Wm {
   const fresh = (): Wm => ({ rt: [0, ""], dg: [0, ""] });
-  if (!raw || raw.length > 4096) return fresh();
+  if (!raw || raw.length > 4096 || announceWmTooDeep(raw)) return fresh();
   let p: unknown;
   try { p = JSON.parse(raw); } catch { return fresh(); }
   if (!p || typeof p !== "object" || Array.isArray(p)) return fresh();

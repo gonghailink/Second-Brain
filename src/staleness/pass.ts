@@ -6,6 +6,7 @@ import { getVolatility, withVolatility } from "../memory/volatility";
 import { hasStaleAsOf, withStaleAsOf, withoutStaleAsOf } from "../memory/stale";
 import { classifyVolatility, shouldFlagStale } from "./heuristic";
 import { currentValidityAt } from "../memory/validity";
+import { parseStoredTagsStrict } from "../quarantine/tags";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -81,8 +82,7 @@ function classify(tags: string[], content: string): string[] {
 // that a 128 MB isolate could have built. The candidate query already materialises all 25
 // bodies in one response, so the write side is not the first place this would break;
 // STALENESS_PASS_LIMIT is the knob if it ever does.
-function casWrite(env: Env, snap: Snapshot, now: number): { stmt: D1PreparedStatement; flags: boolean } {
-  const originalTags = JSON.parse(snap.tags);
+function casWrite(env: Env, snap: Snapshot, originalTags: string[], now: number): { stmt: D1PreparedStatement; flags: boolean } {
   const wasFlagged = hasStaleAsOf(originalTags);
   const nextTagsArr = classify(originalTags, snap.content);
   const flags = !wasFlagged && hasStaleAsOf(nextTagsArr);
@@ -103,11 +103,22 @@ function cursorWrite(env: Env, id: string, now: number): D1PreparedStatement {
 
 function planWrite(env: Env, snap: Snapshot, now: number): Write {
   try {
-    // A deprecated row is never classified; it only needs to stop being a candidate.
-    if (getStatus(JSON.parse(snap.tags)) === "deprecated") {
+    // Brain173: this pass REWRITES the tags column, so the read is the strict
+    // producer shape. The bare JSON.parse cast let a string/object-form or
+    // non-string-element column throw into the cursor-only path (fine), but an
+    // array carrying oversized, lone-surrogate or >1024 planted elements was
+    // classified and written back whole by the CAS, perpetuating the plant;
+    // an unbounded column was also whole-parsed per candidate. Unverifiable
+    // now reads exactly like unparseable: cursor only, column untouched.
+    const tags = parseStoredTagsStrict(snap.tags);
+    if (tags === null) {
       return { id: snap.id, stmt: cursorWrite(env, snap.id, now), retryable: false, flags: false };
     }
-    const { stmt, flags } = casWrite(env, snap, now);
+    // A deprecated row is never classified; it only needs to stop being a candidate.
+    if (getStatus(tags) === "deprecated") {
+      return { id: snap.id, stmt: cursorWrite(env, snap.id, now), retryable: false, flags: false };
+    }
+    const { stmt, flags } = casWrite(env, snap, tags, now);
     return { id: snap.id, stmt, retryable: true, flags };
   } catch (e) {
     // Tags that will not parse cannot be classified on this attempt or any other, so there

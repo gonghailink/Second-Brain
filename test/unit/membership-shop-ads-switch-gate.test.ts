@@ -37,7 +37,7 @@ function fakeEnv(grants: string[], opened: string[] = [], split: unknown = undef
     prepare(sql: string) {
       return {
         async first() {
-          if (sql.includes("shop_ads_split_set") && split !== undefined) return { payload: JSON.stringify(split) };
+          if (sql.includes("shop_ads_split_set") && split !== undefined) return { payload: JSON.stringify(split), created_at: Date.now() };
           return null;
         },
         bind(...args: unknown[]) {
@@ -53,7 +53,11 @@ function fakeEnv(grants: string[], opened: string[] = [], split: unknown = undef
               }
               return { results: [] };
             },
-            async first() { return null; },
+            async first() {
+              if (sql.includes("shop_ads_split_set") && split !== undefined)
+                return { payload: JSON.stringify(split), created_at: Date.now() };
+              return null;
+            },
             async run() { inserted.push(args); return { meta: { changes: 1 } }; },
           };
         },

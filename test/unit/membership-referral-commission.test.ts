@@ -51,19 +51,21 @@ function fakeEnv(opts: {
       return {
         async first() {
           if (sql.includes("referral_share_set") && opts.config !== undefined)
-            return { payload: JSON.stringify(opts.config) };
+            return { payload: JSON.stringify(opts.config), created_at: Date.now() };
           return null;
         },
         bind(...args: unknown[]) {
           return {
             async all() {
               if (sql.includes("referrer_bound") && opts.bound)
-                return { results: [{ payload: JSON.stringify({ referrer_id: opts.bound }) }] };
+                return { results: [{ payload: JSON.stringify({ referrer_id: opts.bound }), created_at: Date.now() }] };
               if (sql.includes("referral_commission_recorded") && opts.prior)
-                return { results: [{ payload: JSON.stringify({ order_id: args[0] }) }] };
+                return { results: [{ payload: JSON.stringify({ order_id: args[0] }), created_at: Date.now() }] };
               return { results: [] };
             },
             async first() {
+              if (sql.includes("referral_share_set") && opts.config !== undefined)
+                return { payload: JSON.stringify(opts.config), created_at: Date.now() };
               if (sql.includes("membership_orders")) return opts.order ?? null;
               return null;
             },

@@ -529,12 +529,18 @@ export async function membershipCanUseMany(
             WHERE target_user_id = ? AND event = 'membership_entitlement_set'
               AND CASE WHEN json_valid(payload)
                        THEN json_extract(payload, '$.feature') END IN (${placeholders})
+              AND created_at > 0 AND created_at <= ?
          )
         WHERE rn = 1`,
     )
-      .bind(session.userId, ...advanced)
+      .bind(session.userId, ...advanced, Date.now() + 60_000)
       .all<EventRow>();
     for (const row of results ?? []) {
+      // Future/bad-time rows never decide today's switch: the
+      // SQL window excludes them, and this re-check keeps an
+      // unwindowed reader from letting a future grant/revoke
+      // top the true latest row.
+      if (!validStoredCreatedAt(row.created_at)) continue;
       const payload = parsePayload(row.payload);
       const feature = typeof payload.feature === "string" ? payload.feature : "";
       // First row per feature wins: the SQL already keeps rn = 1, and
@@ -591,6 +597,38 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
     return id;
   }
 
+  // Latest-state config/binding reads share the entitlement
+  // time window: a future-dated split/share/bound row must not
+  // set today's split, commission rate or referrer. SQL
+  // excludes it so the true older row still wins; the JS
+  // re-check reads a polluted row as absent.
+  async function latestAdminConfigPayload(
+    event: "shop_ads_split_set" | "referral_share_set",
+  ) {
+    const cfg = await db.prepare(
+      `SELECT payload, created_at FROM admin_events
+        WHERE event = '${event}'
+          AND created_at > 0 AND created_at <= ?
+        ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+    ).bind(Date.now() + 60_000)
+      .first<{ payload: string; created_at: number }>();
+    return cfg && validStoredCreatedAt(cfg.created_at)
+      ? parsePayload(cfg.payload) : undefined;
+  }
+
+  async function earliestReferrerId(userId: string) {
+    const rows = await db.prepare(
+      `SELECT payload, created_at FROM admin_events
+        WHERE target_user_id = ? AND event = 'referrer_bound'
+          AND created_at > 0 AND created_at <= ?
+        ORDER BY created_at ASC, rowid ASC LIMIT 1`,
+    ).bind(userId, Date.now() + 60_000)
+      .all<{ payload: string; created_at: number }>();
+    const row = rows.results?.[0];
+    return row && validStoredCreatedAt(row.created_at)
+      ? parsePayload(row.payload)["referrer_id"] : undefined;
+  }
+
   async function latestEntitlement(userId: string, feature: string) {
     // Filter by feature in SQL and take only the latest row: a fixed
     // newest-50 window across ALL features silently switches a valid
@@ -607,12 +645,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           WHERE target_user_id = ? AND event = 'membership_entitlement_set'
             AND CASE WHEN json_valid(payload)
                      THEN json_extract(payload, '$.feature') END = ?
+            AND created_at > 0 AND created_at <= ?
           ORDER BY created_at DESC, rowid DESC
           LIMIT 1`,
       )
-      .bind(userId, feature)
+      .bind(userId, feature, Date.now() + 60_000)
       .first<EventRow>();
-    return r ? { row: r, payload: parsePayload(r.payload) } : null;
+    return r && validStoredCreatedAt(r.created_at)
+      ? { row: r, payload: parsePayload(r.payload) } : null;
   }
 
   // Single verdict road for every internal face (会员本体九):
@@ -713,15 +753,16 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       .prepare(
         `SELECT id, payload, created_at FROM admin_events
           WHERE target_user_id = ? AND event = 'membership_trial_grant'
+            AND created_at > 0 AND created_at <= ?
           ORDER BY created_at DESC, rowid DESC LIMIT 1`,
       )
-      .bind(userId)
+      .bind(userId, Date.now() + 60_000)
       .all<EventRow>();
     const row = results?.[0];
     // Bounded producer-shape parse: a polluted oversized or
     // non-object payload reads {} (row still counts as used
     // for repeat prevention), never an unbounded parse.
-    return row
+    return row && validStoredCreatedAt(row.created_at)
       ? { row, payload: parseStoredPayload(row.payload) ?? {} }
       : null;
   }
@@ -763,10 +804,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
     if (graceRefusal) return graceRefusal;
     const id = idStr(args[0], 80);
     if (!id) return { ok: false, reason: action === "open_shop" ? "invalid_shop_id" : "invalid_ad_id", price: null };
-    const cfg = await db.prepare(
-      `SELECT payload FROM admin_events WHERE event = 'shop_ads_split_set' ORDER BY created_at DESC, rowid DESC LIMIT 1`,
-    ).first<{ payload: string }>();
-    const split = cfg ? parsePayload(cfg.payload) : undefined;
+    const split = await latestAdminConfigPayload("shop_ads_split_set");
     const v = await membershipCanUseMany(env, session, ["virtual_shop", "virtual_ads"]);
     const decision = decideShopAdsAction({
       action, role: session.role, split,
@@ -2644,9 +2682,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // buy basic/free, open-shop/place-ad extra-fee switches.
       cockpit_right_market: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const cfg = await db.prepare(
-          `SELECT payload FROM admin_events WHERE event = 'shop_ads_split_set' ORDER BY created_at DESC, rowid DESC LIMIT 1`,
-        ).first<{ payload: string }>();
+        const split = await latestAdminConfigPayload("shop_ads_split_set");
         const v = await membershipCanUseMany(env, session, ["virtual_shop", "virtual_ads"]);
         const rowsOf = async (event: string) => {
           const rows = await db.prepare(
@@ -2656,7 +2692,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         };
         return planRightMarketFace({
           role: session.role,
-          split: cfg ? parsePayload(cfg.payload) : undefined,
+          split,
           entitlements: {
             virtual_shop: v["virtual_shop"]?.allowed === true,
             virtual_ads: v["virtual_ads"]?.allowed === true,
@@ -3510,10 +3546,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       // only. Refused writes nothing. price=null.
       bind_referrer: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const rows = await db.prepare(
-          `SELECT payload FROM admin_events WHERE target_user_id = ? AND event = 'referrer_bound' ORDER BY created_at ASC, rowid ASC LIMIT 1`,
-        ).bind(session.userId).all<{ payload: string }>();
-        const bound = rows.results?.[0] ? parsePayload(rows.results[0].payload)["referrer_id"] : undefined;
+        const bound = await earliestReferrerId(session.userId);
         const d = decideReferrerBind({
           buyer_id: session.userId, referrer_id: args[0],
           buyer_email: args[1], referrer_email: args[2],
@@ -3544,22 +3577,24 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (session.role !== "admin" && order.user_id !== session.userId) {
           return { ok: false, reason: "not_own_order", price: null, purchasable: false };
         }
-        const boundRows = await db.prepare(
-          `SELECT payload FROM admin_events WHERE target_user_id = ? AND event = 'referrer_bound' ORDER BY created_at ASC, rowid ASC LIMIT 1`,
-        ).bind(order.user_id).all<{ payload: string }>();
-        const referrer = boundRows.results?.[0] ? parsePayload(boundRows.results[0].payload)["referrer_id"] : undefined;
-        const cfg = await db.prepare(
-          `SELECT payload FROM admin_events WHERE event = 'referral_share_set' ORDER BY created_at DESC, rowid DESC LIMIT 1`,
-        ).first<{ payload: string }>();
+        const referrer = await earliestReferrerId(order.user_id);
+        const cfg = await latestAdminConfigPayload("referral_share_set");
         const prior = await db.prepare(
-          `SELECT payload FROM admin_events WHERE event = 'referral_commission_recorded' AND CASE WHEN json_valid(payload) THEN json_extract(payload, '$.order_id') END = ? LIMIT 1`,
-        ).bind(orderId).all<{ payload: string }>();
+          `SELECT payload, created_at FROM admin_events
+            WHERE event = 'referral_commission_recorded'
+              AND CASE WHEN json_valid(payload)
+                       THEN json_extract(payload, '$.order_id') END = ?
+              AND created_at > 0 AND created_at <= ?
+            LIMIT 1`,
+        ).bind(orderId, Date.now() + 60_000)
+          .all<{ payload: string; created_at: number }>();
         const d = decideReferralCommission({
           buyer_id: order.user_id, referrer_id: referrer,
           order_id: orderId, order_status: order.status,
           amount_cents: order.price_cents,
-          config: cfg ? parsePayload(cfg.payload) : undefined,
-          already_recorded: (prior.results?.length ?? 0) > 0,
+          config: cfg,
+          already_recorded: (prior.results ?? []).some(
+            (r) => validStoredCreatedAt(r.created_at)),
         });
         if (!d.allowed) return { ok: false, reason: d.reason, agent_share_pct: d.agent_share_pct, price: null, purchasable: false };
         if (d.duplicate) return { ok: true, duplicate: true, order_id: orderId, agent_share_pct: d.agent_share_pct, price: null, purchasable: false };

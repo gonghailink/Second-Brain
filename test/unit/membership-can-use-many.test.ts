@@ -186,7 +186,7 @@ describe("tier switch auto-open (付款→等级→自动开开关)", () => {
 
   it("explicit latest revoke overrides the tier switch", async () => {
     const env = tierEnv("2027-01-23T00:00:00Z", [
-      { payload: JSON.stringify({ feature: "group_chat", action: "revoke", expires_at: null, quota: null }) },
+      { payload: JSON.stringify({ feature: "group_chat", action: "revoke", expires_at: null, quota: null }), created_at: Date.now() },
     ]);
     const out = await membershipCanUseMany(env, member, ["group_chat"]) as Record<string, any>;
     expect(out.group_chat.allowed).toBe(false);
@@ -253,7 +253,7 @@ describe("tier switch on every internal face (会员本体九)", () => {
     });
     if (!saved.ok) throw new Error(saved.reason);
     const b = backend(tierEnv("2027-01-23T00:00:00Z", [
-      { payload: JSON.stringify({ feature: "learning_center", action: "revoke", expires_at: null, quota: null }) },
+      { payload: JSON.stringify({ feature: "learning_center", action: "revoke", expires_at: null, quota: null }), created_at: Date.now() },
     ], JSON.stringify(saved.config)));
     const face = await b.learning_center_face({ session: member });
     expect(face.can_learn).toBe(false);

@@ -71,6 +71,7 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
       .prepare(
         `SELECT id FROM admin_events
           WHERE event = 'collab_channel_created'
+            AND json_valid(payload) = 1
             AND json_extract(payload, '$.channel_id') = ?
           LIMIT 1`,
       )
@@ -87,6 +88,7 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
         `SELECT id FROM admin_events
           WHERE event IN ('collab_channel_created', 'collab_channel_joined')
             AND actor_id = ?
+            AND json_valid(payload) = 1
             AND json_extract(payload, '$.channel_id') = ?
           LIMIT 1`,
       )
@@ -206,10 +208,16 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
       },
       poll: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
-        const since =
+        // A future/huge cursor would poison polling forever (every
+        // later message sits below it); clamp into [0, now+skew].
+        const sinceRaw =
           typeof args[0] === "number" && Number.isFinite(args[0])
             ? Math.floor(args[0])
             : 0;
+        const since = Math.min(
+          Math.max(sinceRaw, 0),
+          Date.now() + CLOCK_SKEW_MS,
+        );
         const limit = clampLimit(args[1], 50, 200);
         const { results } = await db
           .prepare(
@@ -236,11 +244,13 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
             `SELECT id, actor_id, payload, created_at FROM admin_events
               WHERE event = 'collab_message_posted'
                 AND created_at > ?
+                AND json_valid(payload) = 1
                 AND json_extract(payload, '$.channel_id') IN (
                   SELECT json_extract(payload, '$.channel_id')
                     FROM admin_events
                    WHERE event IN ('collab_channel_created', 'collab_channel_joined')
-                     AND actor_id = ?)
+                     AND actor_id = ?
+                     AND json_valid(payload) = 1)
               ORDER BY created_at ASC, rowid ASC
               LIMIT ?`,
           )
@@ -298,7 +308,7 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
       create_channel: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const name = typeof args[0] === "string" ? args[0].trim() : "";
-        if (!name || name.length > 80)
+        if (!name || name.length > 80 || hasLoneSurrogate(name))
           return { ok: false, reason: "频道名须1到80字" };
         const channelId = "ch-" + crypto.randomUUID().slice(0, 12);
         const eventId = await collabAppend(session, "collab_channel_created", {
@@ -333,7 +343,7 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
         const body = typeof args[1] === "string" ? args[1].trim() : "";
         if (!CHANNEL_ID.test(channelId))
           return { ok: false, reason: "频道不存在" };
-        if (!body || body.length > 2000)
+        if (!body || body.length > 2000 || hasLoneSurrogate(body))
           return { ok: false, reason: "消息须1到2000字" };
         if (!(await collabIsMember(session.userId, channelId)))
           return { ok: false, reason: "先加入频道才能发帖" };

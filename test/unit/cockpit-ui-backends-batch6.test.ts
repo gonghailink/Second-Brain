@@ -208,3 +208,47 @@ describe("batch6 stored face rebuild", () => {
     expect(JSON.stringify(polled)).not.toContain("\ud800");
   });
 });
+
+describe("collab-chat json_valid + write face", () => {
+  it("malformed stored payload guarded in SQL, lone name/body rejected, future since clamped", async () => {
+    const sqls: string[] = [];
+    const bindsSeen: unknown[][] = [];
+    const rows: any[] = [];
+    const DB = {
+      prepare(sql: string) {
+        sqls.push(sql);
+        let binds: unknown[] = [];
+        return {
+          bind(...b: unknown[]) { binds = b; bindsSeen.push(b); return this; },
+          async run() { rows.push(binds); return { success: true }; },
+          async first() { return null; },
+          async all() { return { results: [] }; },
+        };
+      },
+    };
+    const b = buildCockpitBackendsBatch6({ DB } as never);
+    const c = b["collab-chat"]!;
+    // lone-surrogate channel name / message body never stored or echoed
+    expect(((await c.create_channel("频道\ud800x", { session: member })) as any).ok).toBe(false);
+    expect(rows).toHaveLength(0);
+    const created = (await c.create_channel("频道😀", { session: member })) as any;
+    expect(created.ok).toBe(true);
+    expect(created.name).toBe("频道😀");
+    expect(rows).toHaveLength(1);
+    // join/post lookups carry the json_valid guard (malformed stored
+    // payload throws json_extract and would kill the whole face)
+    await c.join(created.channel_id, { session: member });
+    expect(((await c.post(created.channel_id, "hi\ud800", { session: member })) as any).ok).toBe(false);
+    expect(rows).toHaveLength(1);
+    // future/huge poll cursor clamps to now+skew, never poisons polling
+    const before = Date.now();
+    const polled = (await c.poll(1e100, 50, { session: member })) as any;
+    const msgBinds = bindsSeen.filter((x) => typeof x[0] === "number");
+    for (const x of msgBinds) expect(x[0] as number).toBeLessThanOrEqual(before + 120_000);
+    expect(polled.cursor).toBeLessThanOrEqual(before + 120_000);
+    const extractSqls = sqls.filter((s) => s.includes("json_extract"));
+    expect(extractSqls.length).toBeGreaterThanOrEqual(2);
+    expect(sqls.join(" ").split("json_valid(payload) = 1").length - 1).toBeGreaterThanOrEqual(3);
+    for (const s of extractSqls) expect(s).toContain("json_valid(payload) = 1");
+  });
+});

@@ -9,7 +9,7 @@
 // so this core never re-derives entitlement), next tier from
 // planPackageFourTier. Upgrade entry is sku tier:<next> —
 // the same sku place_order gates on; price=null,
-// purchasable=false until payment opening. Session-scoped;
+// sellable=0, purchasable=false until payment opening. Session-scoped;
 // admin may audit a target. Unknown tier stays honest: no
 // invented tier, no upgrade entry.
 import { planAccountRecordFace } from "./membership-account-record-face-core";
@@ -69,7 +69,7 @@ export async function planMemberCenterFace(
   const accountId = target || snapSession.userId;
   if (!accountId || target === null ||
       (snapSession.role !== "admin" && accountId !== snapSession.userId)) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const safeNow = Number.isSafeInteger(nowMs) && nowMs > 0 &&
       nowMs <= 253402300799999 ? nowMs : Date.now();
@@ -175,18 +175,18 @@ export async function planMemberCenterFace(
   const upgrade = isAdmin
     ? { available: false, reason: "admin_superset_no_membership_gate",
         next_tier: null, next_tier_zh: null, sku: null,
-        price: null, purchasable: false }
+        price: null, sellable: 0, purchasable: false }
     : idx < 0
       ? { available: false, reason: "tier_unknown",
           next_tier: null, next_tier_zh: null, sku: null,
-          price: null, purchasable: false }
+          price: null, sellable: 0, purchasable: false }
       : next
         ? { available: true, reason: "next_tier_available",
             next_tier: next.tier, next_tier_zh: next.label_zh,
-            sku: `tier:${next.tier}`, price: null, purchasable: false }
+            sku: `tier:${next.tier}`, price: null, sellable: 0, purchasable: false }
         : { available: false, reason: "already_top_tier",
             next_tier: null, next_tier_zh: null, sku: null,
-            price: null, purchasable: false };
+            price: null, sellable: 0, purchasable: false };
 
   const current_tier_zh = idx >= 0
     ? tiers[idx].label_zh
@@ -215,6 +215,7 @@ export async function planMemberCenterFace(
       `${current_tier_zh} · 开关开${on}个关${switches.length - on}个` +
       (upgrade.available ? ` · 可升级${upgrade.next_tier_zh}` : ""),
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

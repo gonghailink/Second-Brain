@@ -7,7 +7,7 @@
 // No new store, no content body leaves: entries expose the
 // title line only. Membership switch decides depth: free
 // tier basic view (latest 20), paid tiers and admin full.
-// price=null, purchasable=false until payment opening.
+// sellable=0, price=null, sellable=0, purchasable=false until payment opening.
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 import {
@@ -83,11 +83,11 @@ export async function planCreationCenterFace(
   const target = targetUserId === undefined
     ? null : cleanCode(targetUserId, 128);
   if (targetUserId !== undefined && !target) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const accountId = target || snap.userId;
   if (!accountId || (snap.role !== "admin" && accountId !== snap.userId)) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const events = (
     await db.prepare(
@@ -210,6 +210,7 @@ export async function planCreationCenterFace(
       ` · 页面${counts.page} · 图片${counts.image} · 频道${counts.channel}）` +
       (canViewFull ? "" : ` · 免费基础版只看最近${CREATION_FREE_LIMIT}件，升级会员看全部`),
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

@@ -7,7 +7,7 @@
 // source (started + completed events, latest status wins).
 // Cockpit design fused: 学习 = brain knowledge, categories
 // mirror brain/skill/data/business/creation knowledge lines.
-// price=null, purchasable=false until payment opening.
+// sellable=0, price=null, sellable=0, purchasable=false until payment opening.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 import {
@@ -64,20 +64,21 @@ export function decideLearningProgress(
   verdict: Verdict, action: unknown, category: unknown, title: unknown,
 ) {
   if (!snapshotVerdict(verdict).allowed) {
-    return { ok: false as const, reason: "learning_center_switch_off", price: null };
+    return { ok: false as const, reason: "learning_center_switch_off", price: null, sellable: 0, purchasable: false };
   }
   if (action !== "start" && action !== "complete") {
-    return { ok: false as const, reason: "unknown_learning_action", price: null };
+    return { ok: false as const, reason: "unknown_learning_action", price: null, sellable: 0, purchasable: false };
   }
   if (typeof category !== "string" || !Object.hasOwn(CATEGORY, category)) {
-    return { ok: false as const, reason: "unknown_learning_category", price: null };
+    return { ok: false as const, reason: "unknown_learning_category", price: null, sellable: 0, purchasable: false };
   }
   const t = typeof title === "string" && !hasLoneSurrogate(title)
     ? sliceWholeChars(title.trim(), 80) : "";
-  if (!t) return { ok: false as const, reason: "invalid_lesson_title", price: null };
+  if (!t) return { ok: false as const, reason: "invalid_lesson_title", price: null, sellable: 0, purchasable: false };
   return {
     ok: true as const, action, category,
     category_zh: CATEGORY[category].name_zh, title: t, price: null,
+    sellable: 0, purchasable: false,
   };
 }
 
@@ -99,11 +100,11 @@ export async function planLearningCenterFace(
   const gate = snapshotVerdict(verdict);
   const target = cleanCode(targetUserId, 128);
   if (targetUserId && !target) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const accountId = target || snap.userId;
   if (!accountId || (snap.role !== "admin" && accountId !== snap.userId)) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const canLearn = snap.role === "admin" || gate.allowed;
   const counts: Record<string, number> = Object.fromEntries(
@@ -187,6 +188,7 @@ export async function planLearningCenterFace(
       ? `学习共${lessons.length}课，完成${completed}课`
       : "学习中心开关未开通：可看分类，开通会员后学习",
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

@@ -25,7 +25,37 @@ export const TIER_CONFIG_EDITABLE_FIELDS = [
   { field: "monthly_cents", label_zh: "月价", unit_zh: "分" },
 ] as const;
 
+// Own-enumerable data-descriptor snapshot, read once: the
+// validator's exactKeys uses `k in obj`, so inherited
+// version/tiers/audit/sellable (or inherited tier fields)
+// passed shape checks nobody stored, and flipping getters
+// could validate one config and render another. Inherited,
+// hidden, symbol and accessor fields read absent/invalid
+// here and fail closed; getters are never called.
+function ownSnapshot(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    const out: unknown[] = [];
+    for (const k of Reflect.ownKeys(value)) {
+      if (k === "length") continue;
+      const d = Object.getOwnPropertyDescriptor(value, k);
+      if (!d || !d.enumerable || !("value" in d)) return {};
+      if (typeof k !== "string" || !/^(0|[1-9]\d*)$/.test(k)) return {};
+      out[Number(k)] = ownSnapshot(d.value);
+    }
+    return out;
+  }
+  if (!value || typeof value !== "object") return value;
+  const out: Record<string, unknown> = {};
+  for (const k of Reflect.ownKeys(value)) {
+    const d = Object.getOwnPropertyDescriptor(value, k);
+    if (!d || !d.enumerable || !("value" in d) || typeof k !== "string") return {};
+    out[k] = ownSnapshot(d.value);
+  }
+  return out;
+}
+
 export function planTierConfigFace(config: TierConfig = defaultTierConfig()) {
+  config = ownSnapshot(config) as TierConfig;
   const verdict = validateTierConfig(config);
   if (!verdict.ok) {
     return {

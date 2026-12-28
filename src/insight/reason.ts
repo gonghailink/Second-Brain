@@ -18,7 +18,7 @@ import type { Env } from "../env";
 import { DEFAULTS, type Config } from "../config";
 import { INSIGHT_PASS_MAX_TOKENS } from "../constants";
 import { chatComplete } from "../lib/ai";
-import { sliceWholeChars } from "../text/chunk";
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 
 export type InsightShape = "contradiction" | "throughline" | "connection";
 
@@ -76,38 +76,44 @@ const RELATIONSHIP_TYPES: ReadonlySet<string> = new Set(["caused_by", "decided",
  * in order to answer at all, and that verdict is just as good on a response
  * that declined.
  */
+// Brain138: the insight verdicts below were bare JSON.parse reads with
+// String() coercion on every field — an array shape (["connection"])
+// stringified into a valid shape, ["A"] into a direction, and a text
+// bearing a JSON lone surrogate ("\ud800") cleared the length gates and
+// published, UTF-8 encoding silently rewriting it to U+FFFD. The raw
+// reply was also parsed unbounded. Rebuild both verdicts by producer
+// shape: bounded raw, plain object only, exact string fields, insight
+// text whole-char. Anything off-shape declines, never publishes.
+function parseVerdictObject(raw: string): Record<string, unknown> | null {
+  if (typeof raw !== "string" || raw.length > 64 * 1024) return null;
+  const match = raw.match(/\{[\s\S]*\}/);
+  if (!match) return null;
+  try {
+    const parsed: unknown = JSON.parse(match[0]);
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : null;
+  } catch { return null; }
+}
+
 /** Whether the response carries a JSON object that actually parses. */
 function isReadableJsonObject(raw: string): boolean {
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) return false;
-  try {
-    JSON.parse(match[0]);
-    return true;
-  } catch {
-    return false;
-  }
+  return parseVerdictObject(raw) !== null;
 }
 
 export function parseRelationship(raw: string): TypedRelationship | null {
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) return null;
+  const parsed = parseVerdictObject(raw);
+  if (!parsed) return null;
 
-  let parsed: Record<string, unknown>;
-  try {
-    parsed = JSON.parse(match[0]);
-  } catch {
-    return null;
-  }
-
-  const type = String(parsed.relationship ?? "");
+  const type = typeof parsed.relationship === "string" ? parsed.relationship : "";
   if (!RELATIONSHIP_TYPES.has(type)) return null;
 
   // No direction, no edge: a typed edge pointing the wrong way is worse than
   // the generic one it would replace. Both ends are required and they must
   // disagree — a response naming one memory as both source and target has not
   // committed to a direction, and reading `source` alone would invent one.
-  const source = String(parsed.source ?? "").toUpperCase();
-  const target = String(parsed.target ?? "").toUpperCase();
+  const source = typeof parsed.source === "string" ? parsed.source.toUpperCase() : "";
+  const target = typeof parsed.target === "string" ? parsed.target.toUpperCase() : "";
   if (source !== "A" && source !== "B") return null;
   if (target !== "A" && target !== "B") return null;
   if (source === target) return null;
@@ -290,23 +296,17 @@ export function isRestatementFraming(text: string): boolean {
 }
 
 export function parseInsightResponse(raw: string): ReasonedInsight | null {
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) return null;
-
-  let parsed: Record<string, unknown>;
-  try {
-    parsed = JSON.parse(match[0]);
-  } catch {
-    return null;
-  }
+  const parsed = parseVerdictObject(raw);
+  if (!parsed) return null;
 
   if (parsed.insight !== true) return null;
-  const shape = String(parsed.shape ?? "");
+  const shape = typeof parsed.shape === "string" ? parsed.shape : "";
   if (!SHAPES.has(shape)) return null;
 
-  const text = String(parsed.text ?? "").trim();
+  const text = typeof parsed.text === "string" ? parsed.text.trim() : "";
   if (text.length < MIN_INSIGHT_TEXT_CHARS) return null;
   if (text.length > MAX_INSIGHT_TEXT_CHARS) return null;
+  if (hasLoneSurrogate(text)) return null;
 
   return { shape: shape as InsightShape, text };
 }

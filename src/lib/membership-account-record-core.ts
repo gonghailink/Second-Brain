@@ -101,10 +101,52 @@ const isIso = (v: unknown): v is string => strictIsoMs(v) !== null;
 // price=null and honours viewerIsAdmin alone. Declared keys
 // only (undefined-valued optionals included); non-object
 // input fails closed instead of throwing.
-const exactInputKeys = (input: unknown, declared: string[]) =>
-  typeof input === "object" && input !== null &&
-  !Array.isArray(input) &&
-  Object.keys(input).every((k) => declared.includes(k));
+// Own-enumerable snapshot, read once: exactInputKeys only
+// saw Object.keys, so prototype-inherited declared fields
+// impersonated a declared append/query (an inherited
+// viewerIsAdmin audited any account, an inherited upgrade
+// landed a paid tier nobody declared), non-enumerable/symbol
+// ghost keys were invisible, a throwing getter crashed the
+// fail-closed core, and a flipping getter passed one gate
+// with one value and planned with another. Inherited fields
+// now read as absent, ghost keys refuse by name, unreadable
+// input refuses by name, and every field is read exactly once
+// into a null-prototype snapshot.
+const snapshotOwn = (input: unknown):
+  Record<string, unknown> | null => {
+  if (typeof input !== "object" || input === null ||
+      Array.isArray(input)) return null;
+  try {
+    const out: Record<string, unknown> = Object.create(null);
+    for (const key of Reflect.ownKeys(input)) {
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (typeof key !== "string" || !desc?.enumerable) return null;
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+    return out;
+  } catch { return null; }
+};
+const snapshotInput = (input: unknown, declared: string[]):
+  { ok: true; value: Record<string, unknown> } |
+  { ok: false; reason: "unexpected_input_keys" | "input_unreadable" } => {
+  if (typeof input !== "object" || input === null ||
+      Array.isArray(input))
+    return { ok: false, reason: "unexpected_input_keys" };
+  let keys: (string | symbol)[];
+  try { keys = Reflect.ownKeys(input); }
+  catch { return { ok: false, reason: "input_unreadable" }; }
+  for (const key of keys) {
+    let desc: PropertyDescriptor | undefined;
+    try { desc = Object.getOwnPropertyDescriptor(input, key); }
+    catch { return { ok: false, reason: "input_unreadable" }; }
+    if (typeof key !== "string" || !desc?.enumerable ||
+        !declared.includes(key))
+      return { ok: false, reason: "unexpected_input_keys" };
+  }
+  const value = snapshotOwn(input);
+  return value ? { ok: true, value }
+    : { ok: false, reason: "input_unreadable" };
+};
 // Account identity shape, one gate for append/verify/query:
 // auto-tier user ids are strict, but this ledger accepted any
 // non-empty string — a padded/control/oversized id opened a
@@ -257,15 +299,16 @@ const kindShapeOk = (
 
 export function appendAccountRecord(
   ledger: AccountRecordEvent[],
-  input: {
+  rawInput: {
     accountId: unknown; kind: unknown; at: unknown;
     tier?: unknown; detailZh?: unknown;
     orderRef?: unknown; expiresAt?: unknown;
   },
 ) {
-  if (!exactInputKeys(input, ["accountId", "kind", "at", "tier",
-      "detailZh", "orderRef", "expiresAt"]))
-    return { ok: false as const, reason: "unexpected_input_keys" };
+  const snap = snapshotInput(rawInput, ["accountId", "kind", "at", "tier",
+    "detailZh", "orderRef", "expiresAt"]);
+  if (!snap.ok) return { ok: false as const, reason: snap.reason };
+  const input = snap.value as typeof rawInput;
   if (!isAccountId(input.accountId))
     return { ok: false as const, reason: "unknown_account" };
   if (typeof input.kind !== "string" || !(KINDS as string[]).includes(input.kind))
@@ -417,15 +460,16 @@ export function verifyAccountLedger(
 
 export function queryAccountRecord(
   ledger: AccountRecordEvent[],
-  input: {
+  rawInput: {
     accountId: unknown; viewerId: unknown; viewerIsAdmin?: unknown;
     now?: unknown; reminderDays?: unknown; graceDays?: unknown;
     quotas?: unknown;
   },
 ) {
-  if (!exactInputKeys(input, ["accountId", "viewerId",
-      "viewerIsAdmin", "now", "reminderDays", "graceDays", "quotas"]))
-    return { ok: false as const, reason: "unexpected_input_keys" };
+  const snap = snapshotInput(rawInput, ["accountId", "viewerId",
+    "viewerIsAdmin", "now", "reminderDays", "graceDays", "quotas"]);
+  if (!snap.ok) return { ok: false as const, reason: snap.reason };
+  const input = snap.value as typeof rawInput;
   if (!isAccountId(input.accountId))
     return { ok: false as const, reason: "unknown_account" };
   // Viewer identity: owner access pins viewerId to the
@@ -473,11 +517,15 @@ export function queryAccountRecord(
         data_source_quota: DATA_SOURCE_DEFAULTS[t] }])) as never;
   if (input.quotas !== undefined) {
     const bad = { ok: false as const, reason: "invalid_quota_config" };
-    if (typeof input.quotas !== "object" || input.quotas === null ||
-        Array.isArray(input.quotas)) return bad;
-    for (const [tierName, override] of Object.entries(input.quotas)) {
-      if (!isTier(tierName) || typeof override !== "object" ||
-          override === null || Array.isArray(override)) return bad;
+    // Quota config snapshots own-enumerable once too: an
+    // inherited tier override or field impersonated admin
+    // config, ghost keys were invisible, and a throwing or
+    // flipping getter crashed or repriced the ladder.
+    const quotaSnap = snapshotOwn(input.quotas);
+    if (!quotaSnap) return bad;
+    for (const [tierName, overrideRaw] of Object.entries(quotaSnap)) {
+      const override = snapshotOwn(overrideRaw);
+      if (!isTier(tierName) || !override) return bad;
       for (const [field, value] of Object.entries(override)) {
         if (!(QUOTA_FIELDS as readonly string[]).includes(field) ||
             !(value === null && field === "data_source_quota" ||

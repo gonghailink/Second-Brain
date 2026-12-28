@@ -1,4 +1,4 @@
-// Card-to-tier bridge B1+B2+B3 (2026-12-28): the 17 card
+// Card-to-tier bridge B1+B2+B3+B4 (2026-12-28): the 17 card
 // categories (DCAT-mapped, data-source-card-classification)
 // and the 17 tier categories (data-category-registry) are
 // two distinct closed sets with no join — a classified card
@@ -18,7 +18,11 @@
 // map also names cross_border_finance_debt for this card
 // category, exposed as also_maps_to but not entitled
 // through this bridge - one card, one tier row, no double
-// grant. Other card categories reject as not yet bridged,
+// grant. B4 bridges 健康医药 (5/214 cards, dataset 4 +
+// indicator 1, no portal): topic data landing on tier
+// category health (seq 8); depth follows the tier matrix
+// entitlement, supply still waits on the locks. Other
+// card categories reject as not yet bridged,
 // never guessed.
 // Supply is not fabricated: locks 0/17, sellable=0.
 import { validateCardClassification } from
@@ -45,12 +49,20 @@ export const CARD_TIER_BRIDGE_B3 = {
   also_maps_to: ["cross_border_finance_debt"],
 } as const;
 
+export const CARD_TIER_BRIDGE_B4 = {
+  card_category_primary: "健康医药",
+  tier_category_id: "health",
+  max_depth: "deep_api",
+} as const;
+
 const BRIDGES = [
   { bridge: "B1" as const, also_maps_to: [] as readonly string[],
     ...CARD_TIER_BRIDGE_B1 },
   { bridge: "B2" as const, also_maps_to: [] as readonly string[],
     ...CARD_TIER_BRIDGE_B2 },
   { bridge: "B3" as const, ...CARD_TIER_BRIDGE_B3 },
+  { bridge: "B4" as const, also_maps_to: [] as readonly string[],
+    ...CARD_TIER_BRIDGE_B4 },
 ];
 
 function ownSnapshot(

@@ -30,6 +30,7 @@ import { isInsightEligible, isAssistantAuthored } from "./eligibility";
 import { hasLoneSurrogate } from "../text/chunk";
 import { NOT_HELD_SQL, notHeldSqlFor } from "../quarantine/tags";
 import { MIN_GAP_MS, MIN_SIMILARITY, normalisePair, scoreCandidate, type ScorableEntry } from "./score";
+import { vectorParentId } from "../vectorize/parents";
 
 /**
  * Authorship is a property of the PAIR, not the entry.
@@ -285,8 +286,8 @@ export async function runInsightAccrual(env: Env, ctx: ExecutionContext): Promis
       });
 
       for (const match of matches) {
-        const meta = (match.metadata ?? {}) as Record<string, any>;
-        const parentId = (meta.parentId ?? match.id) as string;
+        const parentId = vectorParentId(match);
+        if (parentId === null) continue;
         // Another chunk of the same entry is not a second memory. Decided
         // before paying for a D1 lookup that would only ever rehydrate the
         // seed's own row anyway (same id, same created_at — a self-match's

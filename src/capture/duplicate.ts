@@ -13,7 +13,7 @@ import {
 import { chatComplete, embed } from "../lib/ai";
 import { hasLoneSurrogate, sliceWholeRange } from "../text/chunk";
 import { excludeHeld } from "../quarantine/tags";
-import { nearestParents } from "../vectorize/parents";
+import { nearestParents, vectorParentId } from "../vectorize/parents";
 import { queryVectorizeScoped, singleWorkspaceFilter } from "../vectorize/scope";
 
 type DuplicateResult =
@@ -188,7 +188,7 @@ export async function checkDuplicateAndContradiction(
 
   const neighborScores = new Map<string, number>();
   for (const m of matches) {
-    const pid = (m.metadata as any)?.parentId ?? m.id;
+    const pid = vectorParentId(m) ?? m.id;
     neighborScores.set(pid, Math.max(neighborScores.get(pid) ?? 0, m.score));
   }
   let neighbors = [...neighborScores.entries()].map(([id, score]) => ({ id, score }));
@@ -199,7 +199,7 @@ export async function checkDuplicateAndContradiction(
   // path below always issued; it now runs before the duplicate verdict too.
   const writerWorkspaceId = workspaceId ?? "";
   const readThreshold = Math.min(CANDIDATE_SCORE_THRESHOLD, config.DUPLICATE_FLAG_THRESHOLD, config.DUPLICATE_BLOCK_THRESHOLD);
-  const readIds = [...new Set(matches.filter(m => m.score >= readThreshold).map(m => (m.metadata as any)?.parentId ?? m.id))] as string[];
+  const readIds = [...new Set(matches.filter(m => m.score >= readThreshold).map(m => vectorParentId(m)).filter((x): x is string => x !== null))];
   let candidateRows: { id: string; content: string }[] = [];
   const superseded = new Set<string>();
   // Ids of the matches the writer's workspace actually holds, held rows included.
@@ -225,7 +225,7 @@ export async function checkDuplicateAndContradiction(
   // verdict below names its id back to the writer. Every match that could reach a
   // verdict (score >= readThreshold) must be a row the scoped read returned.
   matches = matches.filter(m => {
-    const pid = (m.metadata as any)?.parentId ?? m.id;
+    const pid = vectorParentId(m) ?? m.id;
     return !superseded.has(pid) && (m.score < readThreshold || readable.has(pid));
   });
   // Same rule for edge inference, which would refuse a foreign pair after it had taken a slot.
@@ -234,7 +234,7 @@ export async function checkDuplicateAndContradiction(
   let duplicate: DuplicateResult = { status: "unique" };
   if (matches.length) {
     const top = matches[0];
-    const matchId = (top.metadata as any)?.parentId ?? top.id;
+    const matchId = vectorParentId(top) ?? top.id;
     if (top.score >= config.DUPLICATE_BLOCK_THRESHOLD) duplicate = { status: "blocked", matchId, score: top.score };
     else if (top.score >= config.DUPLICATE_FLAG_THRESHOLD) duplicate = { status: "flagged", matchId, score: top.score };
   }
@@ -245,7 +245,7 @@ export async function checkDuplicateAndContradiction(
   if (duplicate.status !== "blocked" && !opts.skipModelCall) {
     const candidates = matches.filter(m => m.score >= CANDIDATE_SCORE_THRESHOLD);
     if (candidates.length) {
-      const parentIds = new Set(candidates.map(m => (m.metadata as any)?.parentId ?? m.id));
+      const parentIds = new Set(candidates.map(m => vectorParentId(m)).filter((x): x is string => x !== null));
 
       // Scoped, not by-id-exempt. src/lib/scope.ts licenses an unscoped by-id
       // lookup when the ids came from an already-scoped read; these came from a

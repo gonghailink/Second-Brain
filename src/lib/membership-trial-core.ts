@@ -11,7 +11,47 @@
 // user falls back to the prior tier, data kept. One trial
 // per account ever — used stays used after expiry.
 // price=null, purchasable=false until payment opens.
+//
+// Own-face: input is read as an own-enumerable snapshot, each
+// declared field exactly once. A prototype-inherited
+// trial_used/trial_expires_at pair used to impersonate an
+// active trial nobody granted (effective_tier advanced with
+// no grant row), an inherited current_tier impersonated
+// already_advanced, ghost keys (sellable/price) were silently
+// swallowed, a null input or throwing getter crashed the
+// plan, and a flipping now getter could pass the expiry
+// window against one clock and render against another.
+// Inherited fields never enter the snapshot; undeclared,
+// non-enumerable or symbol keys, a null/non-object input or
+// a throwing getter make the trial unverifiable: used, never
+// eligible, never active, nothing granted by name.
 import { planPackageDetails } from "./package-details-core";
+
+const DECLARED = new Set([
+  "current_tier", "trial_used", "trial_expires_at", "prior_tier", "now",
+]);
+
+/** Own-enumerable declared-field snapshot, read once; null on
+ * any undeclared / non-enumerable / symbol key or a throwing
+ * getter. Inherited fields are absent, never impersonating. */
+function snapshotInput(
+  input: unknown,
+): Record<string, unknown> | null {
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    return null;
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string" || !DECLARED.has(key)) return null;
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) return null;
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch {
+    return null;
+  }
+  return out;
+}
 
 export type TrialTier = "free" | "entry" | "medium" | "advanced";
 export type TrialState =
@@ -26,7 +66,7 @@ export function advancedTrialDays(): number {
   return item.advanced_trial_days;
 }
 
-export function planAdvancedTrial(input: {
+export function planAdvancedTrial(rawInput: {
   current_tier: unknown;
   trial_used?: unknown;
   trial_expires_at?: unknown;
@@ -34,6 +74,22 @@ export function planAdvancedTrial(input: {
   now?: unknown;
 }) {
   const days = advancedTrialDays();
+  const input = snapshotInput(rawInput);
+  if (!input) {
+    return {
+      state: "used" as TrialState,
+      eligible: false,
+      trial_days: days,
+      grant_tier: "advanced" as const,
+      prior_tier: "free" as TrialTier,
+      reclaim_tier: "free" as TrialTier,
+      effective_tier: "free" as TrialTier,
+      expires_at: null,
+      label_zh: "试用状态不可核验",
+      price: null,
+      purchasable: false as const,
+    };
+  }
   const current: TrialTier = TIERS.includes(input.current_tier as TrialTier)
     ? (input.current_tier as TrialTier)
     : "free";

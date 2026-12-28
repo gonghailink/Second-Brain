@@ -141,6 +141,7 @@ function applyLang(lang){state.lang=COCKPIT_LANGS.includes(lang)?lang:'en';if(ty
  document.documentElement.lang=state.lang==='zh'?'zh-CN':state.lang;const lb=document.getElementById('langBtn');const NAMES={en:'English',zh:'中文',ja:'日本語',ko:'한국어',de:'Deutsch',fr:'Français',es:'Español',it:'Italiano',pt:'Português',nl:'Nederlands',sv:'Svenska',pl:'Polski'};if(lb)lb.textContent='🌐 '+(NAMES[state.lang]||state.lang);document.querySelectorAll('#langMenu [data-lang]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.lang===state.lang)));
  document.getElementById('q').placeholder=t.ask;
  document.getElementById('starSearch').placeholder=t.search;
+ const ki=document.getElementById('keyInput');if(ki)ki.placeholder=(t.keyPlaceholder&&t.keyPlaceholder!=='keyPlaceholder')?t.keyPlaceholder:(state.lang==='zh'?'粘贴模型 Key（OpenAI 兼容或 Claude 原生均可，自动识别）':'Paste your model key (OpenAI-compatible or Claude native, auto-detected)');
  document.getElementById('store').textContent=t.store;
  document.getElementById('send').textContent=t.send;
  document.getElementById('settingsBtn').textContent=t.settings;

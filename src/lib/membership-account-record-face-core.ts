@@ -13,6 +13,22 @@ import {
   type AccountRecordEvent,
 } from "./membership-account-record-core";
 import { planPackageFourTier } from "./package-four-tier-core";
+import { hasLoneSurrogate } from "../text/chunk";
+
+// Own-enumerable snapshot, read once: inherited
+// role:"admin"/userId must not impersonate an admin
+// nobody authenticated, accessor never invoked
+// (flipping getter could pass gate, vanish at render),
+// target bounded clean code. sellable=0 unchanged.
+function ownData(o: unknown, k: string): unknown {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return undefined;
+  const d = Object.getOwnPropertyDescriptor(o, k);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v) ? v : null;
+}
 
 type AccountRecordDb = {
   prepare(sql: string): {
@@ -28,8 +44,16 @@ export async function planAccountRecordFace(
   targetUserId?: string,
   nowIso: string = new Date().toISOString(),
 ) {
-  const accountId = targetUserId || session.userId;
-  if (session.role !== "admin" && accountId !== session.userId) {
+  const snap = {
+    userId: cleanCode(ownData(session, "userId"), 128),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+  const target = cleanCode(targetUserId, 128);
+  if (targetUserId && !target) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  const accountId = target || snap.userId;
+  if (!accountId || (snap.role !== "admin" && accountId !== snap.userId)) {
     return { ok: false as const, reason: "cannot_read_other_user", price: null };
   }
   const rows = (
@@ -37,7 +61,8 @@ export async function planAccountRecordFace(
       .prepare(
         `SELECT seq, account_id, kind, at, tier, detail_zh, order_ref, expires_at
            FROM membership_account_record_events
-          WHERE account_id = ?
+          WHERE account_id = ? AND seq > 0
+            AND (detail_zh IS NULL OR length(detail_zh) <= 4096)
           ORDER BY seq ASC
           LIMIT 5000`,
       )
@@ -46,8 +71,8 @@ export async function planAccountRecordFace(
   ).results ?? [];
   const result = queryAccountRecord(rows, {
     accountId,
-    viewerId: session.userId,
-    viewerIsAdmin: session.role === "admin",
+    viewerId: snap.userId as string,
+    viewerIsAdmin: snap.role === "admin",
     now: nowIso,
   });
   if (!result.ok) return { ...result, price: null };
@@ -60,7 +85,7 @@ export async function planAccountRecordFace(
     ...result,
     current_tier_zh,
     scope:
-      session.role === "admin" && accountId !== session.userId
+      snap.role === "admin" && accountId !== snap.userId
         ? "admin_panel"
         : "session_user",
   };

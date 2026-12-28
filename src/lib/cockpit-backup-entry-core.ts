@@ -5,7 +5,7 @@
 // 备份未开通不冒充可执行真备份/恢复). Pure logic, no
 // bindings, no real backups. Facade NOT finished:
 // facade_ready pinned strictly false — 未完成不冒充.
-// accepted=false, price=null, purchasable=false until
+// accepted=false, price=null, purchasable=false, sellable=0 until
 // Commander acceptance. Not deployed.
 export const BACKUP_ENTRY_SECTION_IDS = [
   "backup-scope", "backup-format",
@@ -78,11 +78,13 @@ export interface BackupEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface BackupEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -106,7 +108,7 @@ const ALLOWED_KEYS = new Set([
   "backup_scope", "backup_opened", "restore_available",
   "backup_count", "completed_count", "pending_count",
   "file_count", "max_file_mb", "columns", "facade_ready",
-  "accepted", "purchasable", "price",
+  "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set(["id", "label_zh", "locked", "badge_count"]);
 
@@ -160,7 +162,7 @@ function checkKeys(
  *  max_file_mb 整数 1..1024; columns 整数 1..2; 关面时
  *  四计数恒 0; 字符串数/NaN/Infinity/boolean/小数冒充
  *  数拒; facade_ready/accepted/purchasable 恒严格
- *  false; price 恒 null. Fail-closed, 不抛错. */
+ *  false; price 恒 null; sellable 恒 0 (翻转/缺失拒). Fail-closed, 不抛错. */
 export function validateBackupEntryClaim(
   input: unknown,
 ): BackupEntryVerdict {
@@ -168,6 +170,7 @@ export function validateBackupEntryClaim(
   const done = (): BackupEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -325,6 +328,9 @@ export function validateBackupEntryClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -361,6 +367,7 @@ export function currentBackupEntryClaim(): BackupEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -403,7 +410,7 @@ export function planCockpitBackupEntry(opts: {
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -456,6 +463,7 @@ export function planCockpitBackupEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? backupEntrySummary(claim)
       : "备份入口静止（减少动态）",

@@ -22,6 +22,34 @@ function cleanCode(v: unknown, max = 128): string | null {
   return v;
 }
 const ROUTES = new Set(["live", "lake"]);
+const MAX_SOURCES = 1024;
+
+// Snapshot the source list by own-enumerable data descriptors
+// before any iteration: the switch join caps at MAX_SOURCES,
+// but this face used to walk the raw list first, so an
+// unbounded list (or accessor elements) ran before the cap.
+// Accessor / hidden / inherited / ghost elements are refused
+// whole, getters never invoked.
+function snapshotSources(raw: unknown[]):
+  { ok: true; list: unknown[] } | { ok: false; error: string } {
+  if (raw.length > MAX_SOURCES)
+    return { ok: false, error: "too_many_sources" };
+  for (const key of Reflect.ownKeys(raw)) {
+    if (key === "length") continue;
+    const n = typeof key === "string" ? Number(key) : NaN;
+    if (!Number.isInteger(n) || n < 0 || n >= raw.length ||
+        String(n) !== key)
+      return { ok: false, error: "invalid_supply_face_input" };
+  }
+  const list: unknown[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(raw, i);
+    if (!d || !d.enumerable || !("value" in d))
+      return { ok: false, error: "invalid_supply_face_input" };
+    list.push(d.value);
+  }
+  return { ok: true, list };
+}
 
 /** Input: { ticket:{tier,chosen_category_ids,purchased_category_ids,
  *  entry_category_quota}|null, sources:[switch-verdict rows + route],
@@ -36,7 +64,10 @@ export function planDataSourceSupplyFace(input: unknown = {}) {
   const rawSources = ownData(input, "sources");
   if (rawSources !== undefined && !Array.isArray(rawSources))
     return { ok: false as const, status: 400, error: "invalid_supply_face_input", ...base };
-  const list = (rawSources ?? []) as unknown[];
+  const snap = snapshotSources((rawSources ?? []) as unknown[]);
+  if (!snap.ok)
+    return { ok: false as const, status: 400, error: snap.error, ...base };
+  const list = snap.list;
   const routes = new Map<string, string>();
   for (const raw of list) {
     const id = cleanCode(ownData(raw, "source_id"));

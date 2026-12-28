@@ -115,7 +115,9 @@ describe("cockpit UI backends batch7 (UI注入六)", () => {
     expect(r.switch).toBe("off_default");
     expect(r.events).toHaveLength(1);
     expect(r.key_storage).toBe("user_layer_never_bus");
-    expect(calls[0].binds).toEqual(["usr-m", 50]);
+    expect(calls[0].binds[0]).toBe("usr-m");
+    expect(calls[0].binds[2]).toBe(50);
+    expect(calls[0].sql).toContain("ev.created_at <= ?");
     expect(calls[0].sql).not.toContain("payload");
     expect(b["matrix-social"]!.create_group).toBeUndefined();
     expect(b["matrix-social"]!.post).toBeUndefined();
@@ -149,9 +151,11 @@ describe("cockpit UI backends batch7 (UI注入六)", () => {
       independent_sources: number;
       sources: { id: string; source: string | null; created_at: number | null }[];
     };
+    // Future/NaN-time rows are skipped whole (batch5/6口径): the
+    // future e1 no longer blocks the valid e1, and no source from a
+    // corrupt-time row counts toward independent_sources.
     expect(g.sources).toEqual([
-      { id: "e1", source: "src-\u{1F600}", created_at: null },
-      { id: "e2", source: null, created_at: null },
+      { id: "e1", source: "dup", created_at: 1 },
     ]);
     expect(g.independent_sources).toBe(1);
     await expect(b.guanshi!.ask("bad\ud800", { session: member }))
@@ -169,7 +173,7 @@ describe("cockpit UI backends batch7 (UI注入六)", () => {
       session: member,
     })) as { events: { id: string; created_at: number | null }[] };
     expect(m.events).toEqual([
-      { id: "ev1", entry_id: "e1", actor_id: "usr-x", event: "update", created_at: null },
+      { id: "ev1", entry_id: "e1", actor_id: "usr-y", event: "update", created_at: 1 },
     ]);
     expect(JSON.stringify([g, j, m])).not.toContain("\ufffd");
   });

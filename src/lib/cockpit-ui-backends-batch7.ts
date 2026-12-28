@@ -40,7 +40,10 @@ function storedAt(v: unknown, now: number): number | null {
     v <= now + SKEW_MS ? Math.floor(v) : null;
 }
 function storedCount(v: unknown): number {
-  return typeof v === "number" && Number.isFinite(v) && v > 0
+  // Producer counts come from COUNT(*): a polluted aggregate beyond
+  // any real row count reads as 0, never echoes 1e308 into the face.
+  return typeof v === "number" && Number.isFinite(v) && v > 0 &&
+    v <= 1_000_000_000_000
     ? Math.floor(v) : 0;
 }
 function cleanQuestion(v: unknown, max: number): string {
@@ -65,30 +68,38 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
         if (!question) throw new Error("EMPTY_QUESTION");
         const limit = clampLimit(args[1], 20, 50);
         const like = `%${question.replace(/[%_\\]/g, "\\$&")}%`;
+        const queryNow = Date.now();
         const { results } = await db
           .prepare(
             // validity: current: valid_until filter
+            // Future/corrupt rows are excluded in SQL so they cannot
+            // eat the LIMIT window or count as independent sources.
             `SELECT e.id AS id, e.source AS source,
                     e.created_at AS created_at
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ?
                 AND (e.valid_until IS NULL OR e.valid_until > ?)
+                AND e.created_at > 0 AND e.created_at <= ?
                 AND e.content LIKE ? ESCAPE '\\'
               ORDER BY e.created_at DESC
               LIMIT ?`,
           )
-          .bind(session.userId, Date.now(), like, limit)
+          .bind(session.userId, queryNow, queryNow + SKEW_MS, like, limit)
           .all<{ id: string; source: string | null; created_at: number }>();
         const now = Date.now();
         const seen = new Set<string>();
         const sources = [];
         for (const r of results ?? []) {
           const id = storedId(r?.id);
-          if (!id || seen.has(id)) continue;
+          // JS re-check (batch5/6 inbox/poll口径): a row the SQL
+          // window should have excluded — future/NaN/string time —
+          // is skipped whole, never retained with created_at null
+          // while its source counts toward independent_sources.
+          const created_at = storedAt(r?.created_at, now);
+          if (!id || created_at === null || seen.has(id)) continue;
           seen.add(id);
-          sources.push({ id, source: storedLabel(r.source),
-            created_at: storedAt(r.created_at, now) });
+          sources.push({ id, source: storedLabel(r.source), created_at });
         }
         const independent = new Set(
           sources.map((r) => r.source).filter((s): s is string => !!s),
@@ -225,6 +236,7 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
       audit_log: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const limit = clampLimit(args[0], 50, 200);
+        const queryNow = Date.now();
         const { results } = await db
           .prepare(
             `SELECT ev.id AS id, ev.entry_id AS entry_id,
@@ -234,10 +246,11 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
                JOIN entries e ON e.id = ev.entry_id
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ?
+                AND ev.created_at > 0 AND ev.created_at <= ?
               ORDER BY ev.created_at DESC
               LIMIT ?`,
           )
-          .bind(session.userId, limit)
+          .bind(session.userId, queryNow + SKEW_MS, limit)
           .all<{
             id: string;
             entry_id: string;
@@ -253,10 +266,11 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
           const entry_id = storedId(r?.entry_id);
           const actor_id = storedId(r?.actor_id);
           const event = storedLabel(r?.event, 64);
-          if (!id || !entry_id || !actor_id || !event || seen.has(id)) continue;
+          const created_at = storedAt(r?.created_at, now);
+          if (!id || !entry_id || !actor_id || !event ||
+              created_at === null || seen.has(id)) continue;
           seen.add(id);
-          events.push({ id, entry_id, actor_id, event,
-            created_at: storedAt(r.created_at, now) });
+          events.push({ id, entry_id, actor_id, event, created_at });
         }
         return {
           switch: "off_default",

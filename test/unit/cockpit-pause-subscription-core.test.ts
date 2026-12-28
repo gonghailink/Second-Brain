@@ -19,7 +19,7 @@ describe("cockpit-pause-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentPauseSubscriptionClaim();
     expect(validatePauseSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, defects: [], sellable: 0,
     });
     expect(pauseSubscriptionLayout(c)).toHaveLength(4);
     expect(pauseSubscriptionSummary(c)).toContain("无订阅可暂停");

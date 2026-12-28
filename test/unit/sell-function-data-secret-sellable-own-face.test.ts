@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { planSellFunctionDataSecret } from "../../src/lib/sell-function-data-secret-core";
-// @ts-expect-error plain JS client without types
 import client from "../../public/js/membership-sell-function-data-secret.js";
 
 describe("sell-function data-secret sellable own face", () => {

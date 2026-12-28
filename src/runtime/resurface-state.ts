@@ -1,4 +1,5 @@
 import type { Env } from "../env";
+import { hasLoneSurrogate } from "../text/chunk";
 
 /**
  * What GET /brief remembers about its own resurface pick, one record per
@@ -34,21 +35,71 @@ export function resurfaceStateKey(workspaceId: string): string {
   return `resurface:${workspaceId}`;
 }
 
+const cleanId = (v: unknown): v is string =>
+  typeof v === "string" && v.length > 0 && v.length <= 512 && v.trim() === v && !hasLoneSurrogate(v);
+
+/**
+ * Brain165: the stored blob was a bare unbounded JSON.parse whose fields
+ * were trusted on typeof alone — a planted future `day` (or 1e999) pinned
+ * the same-day pick forever, future-dated `recent` rows satisfy
+ * `today - day < window` for years so those ids stay excluded, and
+ * unbounded recent/dismissed arrays flowed straight into excludedIds'
+ * bound-parameter list. Rebuild to producer shape (withShown/withDismissed
+ * write day = days-since-epoch, recent capped 30 de-duplicated by id,
+ * dismissed capped 60 unique): bounded raw, safe-integer day no further
+ * than tomorrow (clock skew), clean bounded ids, caps and de-duplication
+ * re-applied keeping the newest. Invalid fields salvage-drop rather than
+ * discarding the whole record, so a corrupt `day` cannot resurrect a
+ * dismissed id; an invalid day also drops shownId, which only means
+ * anything as that day's pick.
+ */
+export function parseStoredResurfaceState(raw: string | null, now = Date.now()): ResurfaceState {
+  const empty = (): ResurfaceState => ({ day: -1, shownId: null, recent: [], dismissed: [] });
+  if (!raw || typeof raw !== "string" || raw.length > 64 * 1024) return empty();
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return empty(); }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return empty();
+  const rec = parsed as Record<string, unknown>;
+  const today = Math.floor(now / 86400000);
+  const validDay = (v: unknown): v is number =>
+    Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) <= today + 1;
+  const day = rec.day === -1 ? -1 : validDay(rec.day) ? rec.day : -1;
+  const shownId = day >= 0 && cleanId(rec.shownId) ? rec.shownId : null;
+  const recentById = new Map<string, { id: string; day: number }>();
+  if (Array.isArray(rec.recent)) {
+    for (const r of rec.recent) {
+      if (typeof r !== "object" || r === null || Array.isArray(r)) continue;
+      const keys = Object.keys(r);
+      if (keys.length !== 2 || !keys.includes("id") || !keys.includes("day")) continue;
+      const { id, day: rDay } = r as { id?: unknown; day?: unknown };
+      if (!cleanId(id) || !validDay(rDay)) continue;
+      recentById.delete(id);
+      recentById.set(id, { id, day: rDay });
+    }
+  }
+  const dismissed: string[] = [];
+  if (Array.isArray(rec.dismissed)) {
+    for (const d of rec.dismissed) {
+      if (!cleanId(d)) continue;
+      const at = dismissed.indexOf(d);
+      if (at >= 0) dismissed.splice(at, 1);
+      dismissed.push(d);
+    }
+  }
+  return {
+    day,
+    shownId,
+    recent: [...recentById.values()].slice(-RECENT_CAP),
+    dismissed: dismissed.slice(-DISMISSED_CAP),
+  };
+}
+
 /** Never throws: a read failure is treated as "no state yet", matching night-summary.ts. */
 export async function readResurfaceState(env: Env, workspaceId: string): Promise<ResurfaceState> {
   try {
     const raw = await env.OAUTH_KV.get(resurfaceStateKey(workspaceId));
     if (!raw) return { ...EMPTY_STATE };
-    const parsed = JSON.parse(raw) as Partial<ResurfaceState>;
-    return {
-      day: typeof parsed.day === "number" ? parsed.day : -1,
-      shownId: typeof parsed.shownId === "string" ? parsed.shownId : null,
-      recent: Array.isArray(parsed.recent)
-        ? parsed.recent.filter((r): r is { id: string; day: number } =>
-            !!r && typeof r.id === "string" && typeof r.day === "number")
-        : [],
-      dismissed: Array.isArray(parsed.dismissed) ? parsed.dismissed.filter((d): d is string => typeof d === "string") : [],
-    };
+    return parseStoredResurfaceState(raw);
   } catch (e) {
     console.error(`Resurface state read failed for workspace ${workspaceId} (non-fatal):`, e);
     return { ...EMPTY_STATE };

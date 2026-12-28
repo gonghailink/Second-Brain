@@ -49,11 +49,22 @@ export function planCockpitDataLedgerRender(input: unknown = {}) {
   const rowsIn = top.rows ?? [];
   if (!Array.isArray(rowsIn) || rowsIn.length > 1024)
     return fail("invalid_rows");
+  // Row list itself is an own-enumerable data snapshot:
+  // hidden/accessor/sparse elements and ghost/hidden/symbol
+  // list keys reject whole, getters never invoked.
+  for (const k of Reflect.ownKeys(rowsIn)) {
+    if (k === "length") continue;
+    if (typeof k !== "string" || !/^(0|[1-9]\d*)$/.test(k) ||
+        Number(k) >= rowsIn.length) return fail("invalid_rows");
+    const d = Object.getOwnPropertyDescriptor(rowsIn, k)!;
+    if (!d.enumerable || !("value" in d)) return fail("invalid_rows");
+  }
   const seen = new Set<string>();
   const rows = [];
   for (let i = 0; i < rowsIn.length; i++) {
     const d = Object.getOwnPropertyDescriptor(rowsIn, String(i));
-    if (!d || !("value" in d)) return fail("invalid_rows");
+    if (!d || !d.enumerable || !("value" in d))
+      return fail("invalid_rows");
     const r = snap(d.value, ROW_KEYS);
     if (!r) return fail("invalid_ledger_row");
     const id = clean(r.source_id);

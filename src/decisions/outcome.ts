@@ -4,7 +4,7 @@
  * no clock of its own — the caller (src/memory/actions.ts) reads the row, calls this, and
  * writes the CAS batch.
  */
-import { LEDGER_TAG, OUTCOME_TAG_PREFIX, REVIEW_REARMS_TAG_PREFIX } from "../tags/t7";
+import { LEDGER_TAG, OUTCOME_TAG_PREFIX, REVIEW_REARMS_TAG_PREFIX, storedReviewRearms } from "../tags/t7";
 import { shortDecision } from "./capture";
 import { formatMonthDayYear } from "../capture/t7-capture";
 
@@ -27,11 +27,9 @@ export interface OutcomeUpdate {
 /** True when the row carries the ledger:decision marker — the outcome/received/stop_standing precondition. */
 export const isLedgerDecision = (tags: readonly string[]): boolean => tags.includes(LEDGER_TAG);
 
-const rearmsOf = (tags: readonly string[]): number => {
-  const tag = tags.find(t => t.startsWith(REVIEW_REARMS_TAG_PREFIX));
-  const n = tag ? Number(tag.slice(REVIEW_REARMS_TAG_PREFIX.length)) : 0;
-  return Number.isFinite(n) ? n : 0;
-};
+// Brain168: producer-shape read (see storedReviewRearms) -- bare Number()
+// let a planted negative count re-arm reviews effectively forever.
+const rearmsOf = storedReviewRearms;
 
 /**
  * Builds the next tags, next when_*, and the reply for one outcome (Design 4.2). `content` is

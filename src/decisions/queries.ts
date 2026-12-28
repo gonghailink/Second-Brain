@@ -8,7 +8,7 @@ import type { Identity } from "../lib/identity";
 import type { ScopeClause } from "../lib/scope";
 import { CONFIDENCE_TAG_PREFIX, CONFIDENCE_SOURCE_TAG_PREFIX, LEDGER_DECISION_TAG, type ConfidenceSource } from "./capture";
 import type { DecisionOutcome, DecisionOutcomeRow } from "./calibration";
-import { REVIEW_REARMS_TAG_PREFIX } from "../tags/t7";
+import { isConfidenceValue, storedReviewRearms } from "../tags/t7";
 import { currentValidityAt } from "../memory/validity";
 import { parseStoredTags } from "../quarantine/tags";
 
@@ -138,8 +138,9 @@ export interface DecisionListRow {
 /** A decisionsListQuery row into the REST reply shape. */
 export function parseDecisionListRow(row: Record<string, unknown>): DecisionListRow {
   const outcomeRow = parseDecisionOutcomeRow(row.tags as string);
-  const rearmsTag = outcomeRow.tags.find(t => t.startsWith(REVIEW_REARMS_TAG_PREFIX));
-  const rearms = rearmsTag ? Number(rearmsTag.slice(REVIEW_REARMS_TAG_PREFIX.length)) : 0;
+  // Brain168: same producer-shape read as the outcome writer; a planted
+  // review-rearms:-999/1.5 no longer echoes as the row's count.
+  const rearms = storedReviewRearms(outcomeRow.tags);
   return {
     id: row.id as string,
     content: row.content as string,
@@ -148,7 +149,7 @@ export function parseDecisionListRow(row: Record<string, unknown>): DecisionList
     confidence_source: outcomeRow.source,
     outcome: outcomeRow.outcome,
     review_at: (row.when_at as number | null) ?? null,
-    rearms: Number.isFinite(rearms) ? rearms : 0,
+    rearms,
     edited_since_recorded: !!row.edited_since_recorded,
   };
 }
@@ -162,8 +163,11 @@ export function parseDecisionOutcomeRow(tagsJson: string): DecisionOutcomeRow {
 
   for (const tag of tags) {
     if (tag.startsWith(CONFIDENCE_TAG_PREFIX)) {
-      const value = Number(tag.slice(CONFIDENCE_TAG_PREFIX.length));
-      if (Number.isFinite(value)) confidence = value;
+      // Brain168: capture only writes the nineteen two-decimal values
+      // isConfidenceValue recognizes; bare Number() let a planted
+      // confidence:999/-5/1e308 straight into calibration statistics.
+      const raw = tag.slice(CONFIDENCE_TAG_PREFIX.length);
+      if (isConfidenceValue(raw)) confidence = Number(raw);
     } else if (tag.startsWith(CONFIDENCE_SOURCE_TAG_PREFIX)) {
       const value = tag.slice(CONFIDENCE_SOURCE_TAG_PREFIX.length);
       if (value === "stated" || value === "inferred") source = value;

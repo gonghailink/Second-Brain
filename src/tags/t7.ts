@@ -85,6 +85,24 @@ export function isReviewRearmsValue(value: string): boolean {
   return value === "1" || value === "2";
 }
 
+/**
+ * Brain168: the stored review-rearm count, rebuilt to producer shape.
+ * buildOutcomeUpdate only ever writes review-rearms:1 then :2 (the third
+ * "unknown" removes the tag), but the readers used bare Number() on the
+ * suffix -- a planted review-rearms:-999 read as -999, so each "unknown"
+ * wrote -998, -997, ... and re-arming never reached the stop; 1.5/0x1
+ * shapes likewise produced counts no producer wrote, and the list face
+ * echoed them verbatim. Only the recognized values count; absent or
+ * unverifiable reads 0, and since the writer rewrites the tag from this
+ * count, re-arming stays bounded at three unknowns either way.
+ */
+export function storedReviewRearms(tags: readonly string[]): number {
+  const tag = tags.find(t => typeof t === "string" && t.startsWith(REVIEW_REARMS_TAG_PREFIX));
+  if (!tag) return 0;
+  const value = tag.slice(REVIEW_REARMS_TAG_PREFIX.length);
+  return isReviewRearmsValue(value) ? Number(value) : 0;
+}
+
 /** True when a bare value (no prefix) is a valid counterparty slug. */
 export function isCounterpartyValue(value: string): boolean {
   return T7_SLUG_RE.test(value);

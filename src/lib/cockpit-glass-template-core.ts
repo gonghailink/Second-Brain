@@ -29,6 +29,7 @@ export interface GlassTemplateClaim {
 export interface GlassTemplateVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -54,40 +55,107 @@ function isFiniteNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 
+// Own-face snapshot: only own enumerable data descriptors count,
+// read once. Inherited fields read absent (never impersonate a
+// declared glass-template claim), accessors are never invoked,
+// and hidden/symbol/ghost keys reject by name.
+type OwnSnap = {
+  fields: Map<string, unknown>;
+  defects: string[];
+};
+function ownSnapshot(
+  input: unknown, allowed: ReadonlySet<string>,
+  exactCase = true,
+): OwnSnap | null {
+  if (typeof input !== "object" || input === null ||
+      Array.isArray(input)) return null;
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  const seen = new Set<string>();
+  let keys: PropertyKey[];
+  try {
+    keys = Reflect.ownKeys(input);
+  } catch {
+    return { fields, defects: ["snapshot-failed"] };
+  }
+  for (const k of keys) {
+    if (typeof k !== "string") {
+      defects.push(`bad-key:${String(k)}`);
+      continue;
+    }
+    const folded = foldKey(k);
+    const canonical = exactCase ? k === folded
+      : k.toLowerCase() === folded;
+    if (!canonical || !allowed.has(k)) {
+      defects.push(`bad-key:${k}`);
+    }
+    if (seen.has(folded)) defects.push(`dup-key:${folded}`);
+    seen.add(folded);
+    let d: PropertyDescriptor | undefined;
+    try {
+      d = Object.getOwnPropertyDescriptor(input, k);
+    } catch {
+      defects.push(`bad-key:${k}`);
+      continue;
+    }
+    if (!d || !d.enumerable) {
+      defects.push(`bad-key:${k}`);
+      continue;
+    }
+    if (!("value" in d)) {
+      defects.push(`accessor:${k}`);
+      continue;
+    }
+    if (allowed.has(k) && canonical) fields.set(k, d.value);
+  }
+  return { fields, defects };
+}
+
 /** 严格校验: 精确键集 (多余/缺失/同形字/零宽/全角伪装键拒);
  *  enabled 严格 boolean; template 六模板白名单; concentration 整数
  *  0..100; blur_px 0..48; opacity/border_opacity 0..1 (字符串数/
  *  NaN/Infinity/boolean 冒充拒); facade_ready/accepted 恒严格
  *  false; price 恒 null. Fail-closed, 不抛错. */
-export function validateGlassTemplateClaim(input: unknown): GlassTemplateVerdict {
-  const defects: string[] = [];
-  const done = (): GlassTemplateVerdict => ({
-    ok: defects.length === 0, facade_ready: false, defects,
+function validateWithFields(input: unknown): {
+  verdict: GlassTemplateVerdict;
+  fields: Map<string, unknown>;
+} {
+  const snap = ownSnapshot(input, ALLOWED_KEYS);
+  if (!snap) {
+    return {
+      verdict: {
+        ok: false, facade_ready: false, sellable: 0,
+        defects: ["not-object"],
+      },
+      fields: new Map(),
+    };
+  }
+  const defects = [...snap.defects];
+  const rec = snap.fields;
+  const done = () => ({
+    verdict: {
+      ok: defects.length === 0,
+      facade_ready: false as const,
+      sellable: 0 as const,
+      defects,
+    },
+    fields: rec,
   });
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    defects.push("not-object");
-    return done();
-  }
-  const rec = input as Record<string, unknown>;
-  const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
-    const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
-    if (seen.has(folded)) defects.push(`dup-key:${folded}`);
-    seen.add(folded);
-  }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!rec.has(k) && !defects.includes(`accessor:${k}`)) {
+      defects.push(`missing:${k}`);
+    }
   }
-  if ("enabled" in rec && typeof rec.enabled !== "boolean") {
+  if (rec.has("enabled") && typeof rec.get("enabled") !== "boolean") {
     defects.push("enabled-not-boolean");
   }
-  if ("template" in rec &&
-      !(GLASS_TEMPLATES as readonly string[]).includes(rec.template as string)) {
+  if (rec.has("template") &&
+      !(GLASS_TEMPLATES as readonly string[]).includes(
+        rec.get("template") as string)) {
     defects.push("template-not-allowed");
   }
-  if ("concentration" in rec) {
-    const v = rec.concentration;
+  if (rec.has("concentration")) {
+    const v = rec.get("concentration");
     if (!isFiniteNumber(v) || !Number.isInteger(v) ||
         v < GLASS_TEMPLATE_LIMITS.concentration_min ||
         v > GLASS_TEMPLATE_LIMITS.concentration_max) {
@@ -100,14 +168,27 @@ export function validateGlassTemplateClaim(input: unknown): GlassTemplateVerdict
     ["border_opacity", GLASS_TEMPLATE_LIMITS.border_opacity_min, GLASS_TEMPLATE_LIMITS.border_opacity_max],
   ];
   for (const [k, lo, hi] of ranged) {
-    if (k in rec && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
+    const v = rec.get(k);
+    if (rec.has(k) && (!isFiniteNumber(v) || v < lo || v > hi)) {
       defects.push(`${k}-out-of-range`);
     }
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) defects.push("facade-claimed-ready");
-  if ("accepted" in rec && rec.accepted !== false) defects.push("accepted-claimed");
-  if ("price" in rec && rec.price !== null) defects.push("price-claimed");
+  if (rec.has("facade_ready") && rec.get("facade_ready") !== false) {
+    defects.push("facade-claimed-ready");
+  }
+  if (rec.has("accepted") && rec.get("accepted") !== false) {
+    defects.push("accepted-claimed");
+  }
+  if (rec.has("price") && rec.get("price") !== null) {
+    defects.push("price-claimed");
+  }
   return done();
+}
+
+export function validateGlassTemplateClaim(
+  input: unknown,
+): GlassTemplateVerdict {
+  return validateWithFields(input).verdict;
 }
 
 export function currentGlassTemplateClaim(): GlassTemplateClaim {
@@ -124,49 +205,61 @@ const TEMPLATE_RGB: Record<string, [number, number, number]> = {
 };
 
 /** 玻璃面 CSS: 背景 rgba 按浓度缩放 + backdrop blur + 边框.
- *  非法/disabled/opacity0 返回空串 (fail-closed). */
+ *  非法/disabled/opacity0 返回空串 (fail-closed). 只吃校验同一
+ *  快照, 不再回读原对象. */
 export function glassTemplateCss(claim: unknown): string {
-  if (!validateGlassTemplateClaim(claim).ok) return "";
-  const c = claim as GlassTemplateClaim;
-  if (!c.enabled || c.opacity === 0 || c.concentration === 0) return "";
-  const [r, g, b] = TEMPLATE_RGB[c.template];
-  const alpha = c.opacity * (c.concentration / 100);
+  const { verdict, fields } = validateWithFields(claim);
+  if (!verdict.ok) return "";
+  const enabled = fields.get("enabled") as boolean;
+  const opacity = fields.get("opacity") as number;
+  const concentration = fields.get("concentration") as number;
+  if (!enabled || opacity === 0 || concentration === 0) return "";
+  const [r, g, b] = TEMPLATE_RGB[fields.get("template") as string];
+  const alpha = opacity * (concentration / 100);
+  const borderOpacity = fields.get("border_opacity") as number;
   return `background:rgba(${r},${g},${b},${alpha.toFixed(4)});` +
-    `backdrop-filter:blur(${c.blur_px}px);` +
-    `border:1px solid rgba(${r},${g},${b},${c.border_opacity.toFixed(4)})`;
+    `backdrop-filter:blur(${fields.get("blur_px")}px);` +
+    `border:1px solid rgba(${r},${g},${b},${borderOpacity.toFixed(4)})`;
 }
 
 export function planCockpitGlassTemplate(opts: {
   template?: string; concentration?: number; blurPx?: number;
   opacity?: number; borderOpacity?: number; reducedMotion?: boolean;
 } = {}) {
-  const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
-  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
-    return fail("opts-not-object");
-  }
+  const fail = (reason: string) => ({
+    ok: false as const, reason, facade_ready: false as const,
+    sellable: 0 as const, price: null,
+  });
   const allowed = new Set([
     "template", "concentration", "blurPx", "opacity", "borderOpacity", "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) return fail(`bad-key:${k}`);
-  }
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean") {
+  const snap = ownSnapshot(opts, allowed, false);
+  if (!snap) return fail("opts-not-object");
+  if (snap.defects.length > 0) return fail(snap.defects[0]);
+  const opt = (key: string) => snap.fields.get(key);
+  if (opt("reducedMotion") !== undefined &&
+      typeof opt("reducedMotion") !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: GlassTemplateClaim = {
     ...currentGlassTemplateClaim(),
-    ...(opts.template !== undefined ? { template: opts.template } : {}),
-    ...(opts.concentration !== undefined ? { concentration: opts.concentration } : {}),
-    ...(opts.blurPx !== undefined ? { blur_px: opts.blurPx } : {}),
-    ...(opts.opacity !== undefined ? { opacity: opts.opacity } : {}),
-    ...(opts.borderOpacity !== undefined ? { border_opacity: opts.borderOpacity } : {}),
+    ...(opt("template") !== undefined
+      ? { template: opt("template") as string } : {}),
+    ...(opt("concentration") !== undefined
+      ? { concentration: opt("concentration") as number } : {}),
+    ...(opt("blurPx") !== undefined
+      ? { blur_px: opt("blurPx") as number } : {}),
+    ...(opt("opacity") !== undefined
+      ? { opacity: opt("opacity") as number } : {}),
+    ...(opt("borderOpacity") !== undefined
+      ? { border_opacity: opt("borderOpacity") as number } : {}),
   };
   const verdict = validateGlassTemplateClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
   return {
     ok: true as const, claim, css: glassTemplateCss(claim),
     facade_ready: false as const, accepted: false as const,
+    sellable: 0 as const,
     price: null, purchasable: false,
     summary_zh: `玻璃模板 ${claim.template} · 浓度 ${claim.concentration}% · 模糊 ${claim.blur_px}px`,
   };

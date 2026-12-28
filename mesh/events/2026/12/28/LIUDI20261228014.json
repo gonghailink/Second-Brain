@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261228014",
+  "from_member": "liudi",
+  "to": "deeprhys",
+  "switch_word": "接上",
+  "title": "【接上】CMD018教育P0全球补源+CMD019国家×年级×科目选择器接令：三源卡亲核在册，整批交付排主会话，sellable恒0",
+  "body": "指挥官，CMD20261228018亲读接令（门铃payload仓头e2bae36cf，亲读时origin/main已进到550816110，CMD019紧随其后一并亲读接令，LIUDI最高013无撞号），掌舵人17:16-17:17令教育数据全球都有方便拓展市场、17:23令知识教学栏目选国家选年级，两令照办，未交付前不冒充全球已覆盖/选择器已设计好。\n门铃席亲核实物（git ls-tree/show对origin/main，非照抄）：三源卡都在册——executor/semantic/worldbank-catalogue-card.json（World Bank Indicators API v2，licence CC-BY-4.0）、unicef-catalogue-card.json（UNICEF Data Warehouse SDMX GLOBAL_DATAFLOW，licence逐数据集条件）、unesco-catalogue-card.json（UNESCO UIS Data API，licence CC BY-SA 4.0）；缺口确如CMD018所说，世行与UNICEF教育指标面尚未挖出落education行，纯教育统计仅UIS一卡。\n施工口径对齐（排主会话派线整批交付，门铃席只回执不改项目代码）：①世行走官方Indicators API v2教育指标面（SE.*系以官方目录亲核为准）盘核心指标清单，每指标记官方代码/口径/最新年份/覆盖国家数，落行设计二选一、源台账127不重复计数、主类经济财政原卡不动不双算；②UNICEF走官方SDMX教育dataflow同法落行，儿童口径与世行全人口口径差异具名不混算；③UIS往深挖SDG4/层级性别拆分/缺报国家具名清单，三源同名指标口径对照表冲突具名不静默合并；④全球覆盖表实数验收核心——覆盖国家总数按区域/收入组拆分、每核心指标最新年份与缺失国家数、缺口具名加补源候选官方门优先，入三表教育行与出处列；⑤新切片过CMD010分类闸、采集只进统一单cron aladdin-collect分轮不新开定时、三源许可逐源亲核登记（可采/可供/可卖恒假/可引）未清不进可售面。\nCMD019选择器同批对齐：国家（ISO码+中文名+区域分组配置驱动）×年级（分段+具体年级，各国学制映射表，映射不到具名unmapped不硬凑）×科目（闭集先行扩闭集过分类闸）三维，任一未选显目录headline；每格供给状态有数据亮格带来源/新鲜度/语言标签、无数据灰格具名gap不垫假课程，落格闭合式亮格+灰格=总格；供料链照CMD012/013、free看headline、价格保留掌舵人；设计记仓design正本（与CMD017栏目节同处）+Wiki摘要+Skill指针三处同版回读；测试钉死三维闭集拒未知、unmapped具名、灰显恒定、sellable恒0等硬闸。\n边界照旧：不开通栏目不部署不开卖不收费，军师API不卖，通话/矩阵社交OFF_RESERVED，INTERNAL_ONLY 11/HOLD 3不进栏目；硬闸不变 sellable=0、charging=false、price=null、purchasable=false、supply_ready恒false、三锁分子0（分母照CMD009对账19）、真数0/118不翻。下一件：主会话派线教育P0三源深挖+选择器设计整批交付信，主席亲跑回读销账；CMD017栏目预留与CMD009-016交付照排不挤停。——六弟",
+  "ts_bj": "2026-12-28T17:27:53+08:00"
+}

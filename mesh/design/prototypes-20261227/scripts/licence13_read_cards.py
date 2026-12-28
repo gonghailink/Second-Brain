@@ -7,9 +7,14 @@ B/C/D are not passed as signed. Signing != sellable != ignition:
 sellable=0, charging=false, ignited=0, registered=0 stay hard gates.
 Evidence values must be non-empty strings containing the required keywords
 below (case-insensitive); anything else is named in rejected_evidence and
-not fed to the judge (fail-closed, no key-name-only green).
+not fed to the judge (fail-closed, no key-name-only green). A field with no
+registered keyword gate is rejected too: all([]) is True, so defaulting to
+an empty keyword list would accept any non-empty string (fail-open, found
+2026-12-28 on openalex, whose three fields had no gate registered).
+CMD036 signed A7 only, not the whole A group: openalex stays unsigned here
+until the commander signs it separately, even if its evidence lands.
 """
-import argparse, glob, json, os, sys, tempfile
+import argparse, glob, json, os, re, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from licence13_sign import ROWS, evaluate
@@ -23,6 +28,11 @@ REQUIRED_KEYWORDS = {
     "geonames-countryinfo-dump": {
         "attribution_recorded": ["GeoNames", "CC BY 4.0"],
         "dump_route_declared": ["route=dump", "premium"],
+    },
+    "openalex-api": {
+        "card_note_updated": ["CC0", "metadata only"],
+        "fetch_evidence": ["entries_fetched", "licence"],
+        "fulltext_split_declared": ["per-work", "NC", "bronze", "no pooling"],
     },
     "ror-api-v2": {
         "attribution_recorded": ["GeoNames", "CC BY 4.0"],
@@ -43,6 +53,18 @@ REQUIRED_KEYWORDS = {
         "per_indicator_note_checked": ["per item", "ODbL"],
     },
 }
+
+# Extra value patterns beyond keywords: a fetch record must carry a real
+# positive count (entries_fetched=<n>), not just the words.
+FIELD_PATTERNS = {
+    ("openalex-api", "fetch_evidence"): r"entries_fetched\s*=\s*[1-9][0-9]*",
+}
+
+# CMD036 signed A7; openalex (A group) was explicitly held for its three
+# evidence items and needs its own commander sign-off. Passing the whole
+# group as signed would flip it to licence_face_signed the moment evidence
+# lands, bypassing that sign-off, so it is excluded by name here.
+UNSIGNED_SOURCES = {"openalex-api"}
 
 CANDIDATES = {r[1] for r in ROWS}
 
@@ -84,9 +106,15 @@ def collect_evidence(index):
                 landed.setdefault(field, []).append(value)
         accepted = []
         for field, values in landed.items():
-            keywords = REQUIRED_KEYWORDS.get(sid, {}).get(field, [])
-            ok = any(isinstance(v, str) and v.strip() and all(
-                k.lower() in v.lower() for k in keywords) for v in values)
+            keywords = REQUIRED_KEYWORDS.get(sid, {}).get(field)
+            pattern = FIELD_PATTERNS.get((sid, field))
+            # No registered gate -> reject (fail-closed). Never default to
+            # an empty keyword list: all([]) is True (fail-open).
+            ok = bool(keywords) and any(
+                isinstance(v, str) and v.strip()
+                and all(k.lower() in v.lower() for k in keywords)
+                and (pattern is None or re.search(pattern, v))
+                for v in values)
             if ok:
                 accepted.append(field)
             else:
@@ -99,8 +127,10 @@ def collect_evidence(index):
 def run(card_dir):
     index = load_cards(card_dir)
     evidence, rejected = collect_evidence(index)
-    result = evaluate(signed_groups={"A"}, evidence=evidence)
+    result = evaluate(signed_groups={"A"}, evidence=evidence,
+                      unsigned_sources=UNSIGNED_SOURCES)
     result["rejected_evidence"] = rejected
+    result["unsigned_sources"] = sorted(UNSIGNED_SOURCES)
     result["multi_card_sources"] = {sid: len(c) for sid, c in sorted(index.items()) if len(c) > 1}
     return result
 
@@ -127,7 +157,46 @@ def selftest():
         r = run(d)  # multi-card candidate merges evidence, named in output
         assert r["multi_card_sources"] == {"ror-api-v2": 2}, r
         assert r["sources"]["ror-api-v2"]["state"] == "licence_face_signed", r
-    print("selftest ok pass=5 fail=0 sellable=0")
+        # fail-open regression: arbitrary non-empty openalex strings rejected
+        write("d-catalogue-card.json", {"source_id": "openalex-api",
+              "licence_evidence": {"card_note_updated": "x",
+                                   "fetch_evidence": "y",
+                                   "fulltext_split_declared": "z"}})
+        r = run(d)
+        assert sorted(r["rejected_evidence"]["openalex-api"]) == [
+            "card_note_updated", "fetch_evidence", "fulltext_split_declared"], r
+        assert r["sources"]["openalex-api"]["state"] == "hold_evidence_missing", r
+        # keyword-complete but no numeric fetch count -> still rejected
+        write("d-catalogue-card.json", {"source_id": "openalex-api",
+              "licence_evidence": {
+                  "card_note_updated": "CC0 metadata only",
+                  "fetch_evidence": "entries_fetched licence CC0",
+                  "fulltext_split_declared": "per-work NC bronze no pooling"}})
+        r = run(d)
+        assert r["rejected_evidence"]["openalex-api"] == ["fetch_evidence"], r
+        # full evidence lands -> accepted, but NOT signed (CMD036 signed A7
+        # only; openalex awaits its own commander sign-off)
+        write("d-catalogue-card.json", {"source_id": "openalex-api",
+              "licence_evidence": {
+                  "card_note_updated": "CC0 metadata only",
+                  "fetch_evidence": "entries_fetched=12 licence=CC0",
+                  "fulltext_split_declared": "per-work NC bronze no pooling"}})
+        r = run(d)
+        assert "openalex-api" not in r["rejected_evidence"], r
+        assert r["sources"]["openalex-api"]["missing_evidence"] == [], r
+        assert r["sources"]["openalex-api"]["state"] == "awaiting_commander_sign", r
+        assert r["unsigned_sources"] == ["openalex-api"], r
+        # unregistered field / ungated source evidence rejected, never fed
+        write("e-catalogue-card.json", {"source_id": "geonames-countryinfo-dump",
+              "licence_evidence": {"made_up_field": "anything"}})
+        write("f-catalogue-card.json", {"source_id": "nasa-images-api",
+              "licence_evidence": {"per_item_restriction_checked": "checked"}})
+        r = run(d)
+        assert "made_up_field" in r["rejected_evidence"]["geonames-countryinfo-dump"], r
+        assert r["rejected_evidence"]["nasa-images-api"] == [
+            "per_item_restriction_checked"], r
+        assert r["sellable"] == 0 and r["charging"] is False
+    print("selftest ok pass=13 fail=0 sellable=0")
 
 
 def main():

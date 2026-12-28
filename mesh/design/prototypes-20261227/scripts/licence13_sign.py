@@ -53,7 +53,8 @@ ROWS = [
      ["per_dataset_license_id_verified"]),
 ]
 
-def evaluate(*, signed_groups=(), evidence=None, open_derivative_ruled=False,
+def evaluate(*, signed_groups=(), evidence=None, unsigned_sources=(),
+             open_derivative_ruled=False,
              fields_complete=False, three_locks_complete=False,
              james_first_grab_release=False):
     """Return per-source sign-off state. Unknown source/group/evidence fails closed by naming."""
@@ -61,6 +62,11 @@ def evaluate(*, signed_groups=(), evidence=None, open_derivative_ruled=False,
     known = {r[1] for r in ROWS}
     unknown_sources = sorted(set(evidence) - known)
     unknown_groups = sorted(set(signed_groups) - {"A", "B", "C", "D"})
+    # Per-source sign-off exclusion: a group sign-off must not silently
+    # cover a source the commander held back (CMD036 signed A7, openalex
+    # held). Unknown names are named, fail-closed.
+    unsigned = set(unsigned_sources)
+    unknown_unsigned_sources = sorted(unsigned - known)
     out = {}
     for group, sid, licence, obligation, required in ROWS:
         have = set(evidence.get(sid, ()))
@@ -71,7 +77,7 @@ def evaluate(*, signed_groups=(), evidence=None, open_derivative_ruled=False,
             state = "hold_share_alike_open_derivative_unruled"
         elif missing:
             state = "hold_evidence_missing"
-        elif group not in signed_groups:
+        elif group not in signed_groups or sid in unsigned:
             state = "awaiting_commander_sign"
         elif group == "C":
             state = "licence_face_signed_open_derivative_only"
@@ -94,6 +100,7 @@ def evaluate(*, signed_groups=(), evidence=None, open_derivative_ruled=False,
         }
     return {"sources": out, "unknown_sources": unknown_sources,
             "unknown_groups": unknown_groups,
+            "unknown_unsigned_sources": unknown_unsigned_sources,
             "sellable": 0, "charging": False, "ignited": 0, "registered": 0}
 
 def full_evidence():
@@ -158,6 +165,17 @@ def selftest():
     ok(r["sources"]["ror-api-v2"]["ignition_ready"])
     # even ignition-ready: this gate never ignites/sells/registers
     ok(r["ignited"] == 0 and r["sellable"] == 0 and r["registered"] == 0)
+    # unsigned source inside a signed group stays awaiting sign, others sign
+    r = evaluate(signed_groups={"A"}, evidence=full_evidence(),
+                 unsigned_sources={"openalex-api"})
+    ok(r["sources"]["openalex-api"]["state"] == "awaiting_commander_sign")
+    ok(r["sources"]["openalex-api"]["missing_evidence"] == [])
+    ok(all(v["state"] == "licence_face_signed" for k, v in r["sources"].items()
+           if v["group"] == "A" and k != "openalex-api"))
+    ok(r["unknown_unsigned_sources"] == [])
+    r = evaluate(signed_groups={"A"}, evidence=full_evidence(),
+                 unsigned_sources={"nope-api"})
+    ok(r["unknown_unsigned_sources"] == ["nope-api"])
     # unknown source/group named, fail-closed (no silent pass)
     r = evaluate(signed_groups={"Z"}, evidence={"nope-api": ["x"]})
     ok(r["unknown_sources"] == ["nope-api"] and r["unknown_groups"] == ["Z"])

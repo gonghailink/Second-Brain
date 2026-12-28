@@ -59,13 +59,68 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
     approve: { event: "erp_order_approved", from: ["erp_order_advanced"] },
     reject: { event: "erp_order_rejected", from: ["erp_order_assigned", "erp_order_advanced"] },
   };
-  async function erpLatest(orderId: string): Promise<ErpRow | null> {
-    return db.prepare(
+  // Stored-face rebuild (producer shape only): a polluted ledger row
+  // (old writer / hand-edited DB) must never impersonate order state.
+  // Future/unknown-event rows previously topped ORDER BY created_at
+  // DESC LIMIT 1 (a future "approved" row froze the order), payload
+  // "null" crashed prev.creator, and title/creator/assignee were
+  // echoed unbounded with lone surrogates (UTF-8 rewrites to U+FFFD).
+  const ERP_EVENTS = new Set([
+    "erp_order_created", "erp_order_assigned", "erp_order_advanced",
+    "erp_order_approved", "erp_order_rejected",
+  ]);
+  const ERP_EVENT_SQL =
+    "('erp_order_created','erp_order_assigned','erp_order_advanced'," +
+    "'erp_order_approved','erp_order_rejected')";
+  const ORDER_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/;
+  function cleanStored(v: unknown, max: number): string | null {
+    if (typeof v !== "string" || v.length > max || hasLoneSurrogate(v)) return null;
+    return v;
+  }
+  function storedAt(v: unknown, now: number): number | null {
+    return typeof v === "number" && Number.isFinite(v) && v > 0 && v <= now + 60_000
+      ? Math.floor(v) : null;
+  }
+  type ErpPayload = {
+    order_id: string; title: string; creator: string;
+    assignee: string; scheduled_at: number | null;
+  };
+  function storedErpPayload(raw: unknown, now: number): ErpPayload | null {
+    if (typeof raw !== "string" || raw.length > 16_384) return null;
+    let p: unknown;
+    try { p = JSON.parse(raw); } catch { return null; }
+    if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+    const o = p as Record<string, unknown>;
+    const orderId = cleanStored(o.order_id, 80);
+    const title = cleanStored(o.title, 120);
+    const creator = cleanStored(o.creator, 120);
+    const assignee = cleanStored(o.assignee, 120);
+    if (!orderId || !ORDER_ID_RE.test(orderId) || !title || !creator || assignee === null)
+      return null;
+    const sched = o.scheduled_at;
+    return {
+      order_id: orderId, title, creator, assignee,
+      scheduled_at: typeof sched === "number" && Number.isFinite(sched) &&
+        sched > 0 && sched <= now + 366 * 86_400_000 ? Math.floor(sched) : null,
+    };
+  }
+  async function erpLatest(orderId: string):
+    Promise<{ row: ErpRow; payload: ErpPayload } | null> {
+    const now = Date.now();
+    const { results } = await db.prepare(
       `SELECT id, actor_id, event, payload, created_at FROM admin_events
-        WHERE event LIKE 'erp_order_%'
+        WHERE event IN ${ERP_EVENT_SQL}
+          AND json_valid(payload) AND length(payload) <= 16384
+          AND created_at > 0 AND created_at <= ?
           AND json_extract(payload, '$.order_id') = ?
-        ORDER BY created_at DESC, rowid DESC LIMIT 1`,
-    ).bind(orderId).first<ErpRow>();
+        ORDER BY created_at DESC, rowid DESC LIMIT 200`,
+    ).bind(now + 60_000, orderId).all<ErpRow>();
+    for (const row of results ?? []) {
+      if (!ERP_EVENTS.has(row?.event) || storedAt(row?.created_at, now) === null) continue;
+      const payload = storedErpPayload(row.payload, now);
+      if (payload && payload.order_id === orderId) return { row, payload };
+    }
+    return null;
   }
   async function erpAppend(session: CockpitSession, event: string, payload: Record<string, unknown>) {
     const eventId = crypto.randomUUID();
@@ -85,14 +140,13 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
         return { ok: false, reason: "工单号不合规" };
       const latest = await erpLatest(orderId);
       if (!latest) return { ok: false, reason: "工单不存在" };
-      let prev: Record<string, unknown> = {};
-      try { prev = JSON.parse(latest.payload); } catch { return { ok: false, reason: "工单账本损坏，已拦截" }; }
-      const creator = String(prev.creator ?? "");
-      const assigneePrev = String(prev.assignee ?? "");
+      const prev = latest.payload;
+      const creator = prev.creator;
+      const assigneePrev = prev.assignee;
       const visible = session.role === "admin" || creator === session.userId || assigneePrev === session.userId;
       if (!visible) return { ok: false, reason: "工单不存在" };
       const spec = ERP_NEXT[action];
-      if (!spec.from.includes(latest.event))
+      if (!spec.from.includes(latest.row.event))
         return { ok: false, reason: "当前状态不能这样流转" };
       let assignee = assigneePrev;
       if (action === "assign") {
@@ -110,7 +164,7 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
       if (action === "approve" && creator === session.userId)
         return { ok: false, reason: "自批禁止" };
       const eventId = await erpAppend(session, spec.event,
-        { order_id: orderId, title: prev.title ?? "", creator, assignee });
+        { order_id: orderId, title: prev.title, creator, assignee });
       return { ok: true, state: spec.event, order_id: orderId, event_id: eventId, price: null };
     };
   }
@@ -120,7 +174,7 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
       create: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const title = typeof args[0] === "string" ? args[0].trim() : "";
-        if (!title || title.length > 120)
+        if (!title || title.length > 120 || hasLoneSurrogate(title))
           return { ok: false, reason: "工单标题须1到120字" };
         const orderId = "erp-" + crypto.randomUUID().slice(0, 8);
         const eventId = await erpAppend(session, "erp_order_created",
@@ -145,24 +199,30 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
                PARTITION BY json_extract(payload, '$.order_id')
                ORDER BY created_at DESC, rowid DESC) AS rn
                FROM admin_events
-              WHERE event LIKE 'erp_order_%' AND json_valid(payload)
+              WHERE event IN ${ERP_EVENT_SQL} AND json_valid(payload)
+                AND length(payload) <= 16384
+                AND created_at > 0 AND created_at <= ?
                 AND (? = 'admin'
                      OR json_extract(payload, '$.creator') = ?
                      OR json_extract(payload, '$.assignee') = ?)
            ) WHERE rn = 1 ORDER BY created_at DESC LIMIT ?`,
-        ).bind(session.role, session.userId, session.userId, limit)
+        ).bind(Date.now() + 60_000, session.role, session.userId, session.userId, limit)
          .all<{ event: string; payload: string; created_at: number }>();
         const orders: TaskOrder[] = [];
+        const seenOrders = new Set<string>();
+        const nowMs = Date.now();
         for (const r of results ?? []) {
-          try {
-            const p = JSON.parse(r.payload) as Record<string, unknown>;
-            orders.push({
-              order_id: String(p.order_id ?? ""), title: String(p.title ?? ""),
-              creator: String(p.creator ?? ""), assignee: String(p.assignee ?? ""),
-              state: r.event, updated_at: r.created_at,
-              scheduled_at: typeof p.scheduled_at === "number" ? p.scheduled_at : null,
-            });
-          } catch { /* corrupt ledger row skipped, never faked */ }
+          const updatedAt = storedAt(r?.created_at, nowMs);
+          const p = ERP_EVENTS.has(r?.event) && updatedAt !== null
+            ? storedErpPayload(r.payload, nowMs) : null;
+          if (!p || seenOrders.has(p.order_id)) continue;
+          seenOrders.add(p.order_id);
+          orders.push({
+            order_id: p.order_id, title: p.title,
+            creator: p.creator, assignee: p.assignee,
+            state: r.event, updated_at: updatedAt as number,
+            scheduled_at: p.scheduled_at,
+          });
         }
         const unreadRow = await db.prepare(
           `SELECT COUNT(*) AS n FROM entry_events ev
@@ -202,27 +262,31 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
                PARTITION BY json_extract(payload, '$.order_id')
                ORDER BY created_at DESC, rowid DESC) AS rn
                FROM admin_events
-              WHERE event LIKE 'erp_order_%' AND json_valid(payload)
+              WHERE event IN ${ERP_EVENT_SQL} AND json_valid(payload)
+                AND length(payload) <= 16384
+                AND created_at > 0 AND created_at <= ?
                 AND (? = 'admin'
                      OR json_extract(payload, '$.creator') = ?
                      OR json_extract(payload, '$.assignee') = ?)
            ) WHERE rn = 1 ORDER BY created_at DESC LIMIT ?`,
-        ).bind(session.role, session.userId, session.userId, limit)
+        ).bind(Date.now() + 60_000, session.role, session.userId, session.userId, limit)
          .all<{ event: string; payload: string; created_at: number }>();
         const orders: Record<string, unknown>[] = [];
         const counts: Record<string, number> = {};
+        const seenOrders = new Set<string>();
+        const nowMs = Date.now();
         for (const r of results ?? []) {
-          try {
-            const pl = JSON.parse(r.payload) as Record<string, unknown>;
-            const orderId = String(pl.order_id ?? "");
-            if (!orderId) continue;
-            orders.push({
-              order_id: orderId, title: String(pl.title ?? ""),
-              creator: String(pl.creator ?? ""), assignee: String(pl.assignee ?? ""),
-              state: r.event, updated_at: r.created_at,
-            });
-            counts[r.event] = (counts[r.event] ?? 0) + 1;
-          } catch { /* corrupt ledger row skipped, never faked */ }
+          const updatedAt = storedAt(r?.created_at, nowMs);
+          const pl = ERP_EVENTS.has(r?.event) && updatedAt !== null
+            ? storedErpPayload(r.payload, nowMs) : null;
+          if (!pl || seenOrders.has(pl.order_id)) continue;
+          seenOrders.add(pl.order_id);
+          orders.push({
+            order_id: pl.order_id, title: pl.title,
+            creator: pl.creator, assignee: pl.assignee,
+            state: r.event, updated_at: updatedAt,
+          });
+          counts[r.event] = (counts[r.event] ?? 0) + 1;
         }
         return {
           ok: true, orders, counts, total: orders.length, limit,
@@ -234,19 +298,36 @@ export function buildCockpitBackendsBatch8(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const limit = clampLimit(args[0], 50, 200);
         const { results } = await db.prepare(
-          `SELECT id, actor_id, event, created_at,
+          `SELECT id, actor_id, event, created_at, payload,
                   json_extract(payload, '$.order_id') AS entry_id
              FROM admin_events
-            WHERE event LIKE 'erp_order_%'
+            WHERE event IN ${ERP_EVENT_SQL}
+              AND json_valid(payload) AND length(payload) <= 16384
+              AND created_at > 0 AND created_at <= ?
               AND (? = 'admin' OR actor_id = ?
                    OR json_extract(payload, '$.creator') = ?
                    OR json_extract(payload, '$.assignee') = ?)
             ORDER BY created_at DESC, rowid DESC
             LIMIT ?`,
-        ).bind(session.role, session.userId, session.userId, session.userId, limit)
-         .all<{ id: string; actor_id: string; event: string; created_at: number; entry_id: string }>();
+        ).bind(Date.now() + 60_000, session.role, session.userId, session.userId, session.userId, limit)
+         .all<{ id: string; actor_id: string; event: string; created_at: number; payload: string; entry_id: string }>();
+        const nowMs = Date.now();
+        const seenEvents = new Set<string>();
+        const events = (results ?? []).flatMap((r) => {
+          const id = cleanStored(r?.id, 128);
+          const actorId = cleanStored(r?.actor_id, 128);
+          const entryId = cleanStored(r?.entry_id, 80);
+          const createdAt = storedAt(r?.created_at, nowMs);
+          const payload = storedErpPayload(r?.payload, nowMs);
+          if (!id || !actorId || !entryId || !ORDER_ID_RE.test(entryId) ||
+              !payload || payload.order_id !== entryId ||
+              !ERP_EVENTS.has(r?.event) || createdAt === null || seenEvents.has(id))
+            return [];
+          seenEvents.add(id);
+          return [{ id, actor_id: actorId, event: r.event, created_at: createdAt, entry_id: entryId }];
+        });
         return {
-          events: results,
+          events,
           limit,
           tiers: ["manual", "semi_auto", "full_auto"],
           reserved_never_auto: true,

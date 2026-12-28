@@ -24,11 +24,32 @@ function fakeEnv() {
           return { success: true };
         },
         async all() {
+          const ERP_EVENTS = new Set(["erp_order_created", "erp_order_assigned",
+            "erp_order_advanced", "erp_order_approved", "erp_order_rejected"]);
+          const parseObj = (raw: unknown) => {
+            try {
+              const v = JSON.parse(String(raw));
+              return v && typeof v === "object" && !Array.isArray(v) ? v : null;
+            } catch { return null; }
+          };
+          // erpLatest scan: return matching rows newest-first raw, so
+          // the JS stored-face rebuild is what skips polluted rows.
+          if (sql.includes("LIMIT 200")) {
+            const oid = call.binds[1];
+            return { results: ledger.filter((r) => parseObj(r.payload)?.order_id === oid)
+              .slice().reverse() };
+          }
           if (sql.includes("ROW_NUMBER")) {
-            const [role, uid, , limit] = call.binds as [string, string, string, number];
+            const [cutoff, role, uid, , limit] =
+              call.binds as [number, string, string, string, number];
             const latest = new Map<string, Record<string, unknown>>();
             for (const r of ledger) {
-              const pl = JSON.parse(String(r.payload));
+              // Emulate the SQL stored-face window before partitioning.
+              if (!ERP_EVENTS.has(String(r.event))) continue;
+              if (typeof r.created_at !== "number" || r.created_at <= 0 || r.created_at > cutoff) continue;
+              if (String(r.payload).length > 16384) continue;
+              const pl = parseObj(r.payload);
+              if (!pl) continue;
               if (!(role === "admin" || pl.creator === uid || pl.assignee === uid)) continue;
               latest.set(String(pl.order_id), r);
             }
@@ -36,12 +57,17 @@ function fakeEnv() {
               .map((r) => ({ event: r.event, payload: r.payload, created_at: r.created_at })) };
           }
           if (sql.includes("admin_events")) {
-            const [role, uid, , , limit] = call.binds as [string, string, string, string, number];
+            const [cutoff, role, uid, , , limit] =
+              call.binds as [number, string, string, string, string, number];
             const rows = ledger.filter((r) => {
-              const pl = JSON.parse(String(r.payload));
+              if (!ERP_EVENTS.has(String(r.event))) return false;
+              if (typeof r.created_at !== "number" || r.created_at <= 0 || r.created_at > cutoff) return false;
+              if (String(r.payload).length > 16384) return false;
+              const pl = parseObj(r.payload);
+              if (!pl) return false;
               return role === "admin" || r.actor_id === uid || pl.creator === uid || pl.assignee === uid;
             }).slice().reverse().slice(0, limit)
-              .map((r) => ({ id: r.id, actor_id: r.actor_id, event: r.event, created_at: r.created_at, entry_id: JSON.parse(String(r.payload)).order_id }));
+              .map((r) => ({ id: r.id, actor_id: r.actor_id, event: r.event, created_at: r.created_at, payload: r.payload, entry_id: parseObj(r.payload)?.order_id }));
             return { results: rows };
           }
           return {
@@ -54,7 +80,7 @@ function fakeEnv() {
         async first() {
           if (sql.includes("admin_events")) {
             const oid = call.binds[0];
-            const rows = ledger.filter((r) => JSON.parse(String(r.payload)).order_id === oid);
+            const rows = ledger.filter((r) => { try { return JSON.parse(String(r.payload))?.order_id === oid; } catch { return false; } });
             return rows.length ? rows[rows.length - 1] : null;
           }
           return null;
@@ -124,6 +150,46 @@ describe("cockpit UI backends batch8 (UI注入七)", () => {
     expect(hidden.total).toBe(0);
     const all = (await b.erp!.overview(50, { session: admin })) as { total: number; scope: string };
     expect(all.total).toBe(1); expect(all.scope).toBe("admin_panel");
+  });
+
+
+  it("erp stored face: polluted future/unknown/null rows never impersonate state", async () => {
+    const { env, ledger } = fakeEnv();
+    const b = buildCockpitBackendsBatch8(env);
+    const c = (await b.erp!.create("修水管😀", { session: member })) as { order_id: string };
+    await b.erp!.assign(c.order_id, "usr-m", { session: member });
+    const now = Date.now();
+    const pollute = (event: string, payload: unknown, created_at: unknown) =>
+      ledger.push({ id: `bad-${ledger.length}`, actor_id: "usr-m", target_user_id: "",
+        event, payload: typeof payload === "string" ? payload : JSON.stringify(payload), created_at });
+    // Future approved row would previously top latest and freeze the order.
+    pollute("erp_order_approved",
+      { order_id: c.order_id, title: "假批准", creator: "usr-m", assignee: "usr-m" }, now + 86_400_000);
+    pollute("erp_order_hacked",
+      { order_id: c.order_id, title: "未知事件", creator: "usr-m", assignee: "usr-m" }, now);
+    pollute("erp_order_advanced", "null", now); // previously crashed prev.creator
+    pollute("erp_order_advanced",
+      { order_id: c.order_id, title: "坏\ud800题", creator: "usr-m", assignee: "usr-m" }, now);
+    pollute("erp_order_advanced",
+      { order_id: c.order_id, title: "x".repeat(500), creator: "usr-m", assignee: "usr-m" }, now);
+    pollute("erp_order_advanced", "y".repeat(20_000), now);
+    // Real transition still works from the real assigned row.
+    const adv = (await b.erp!.advance(c.order_id, { session: member })) as { ok: boolean; state: string };
+    expect(adv).toMatchObject({ ok: true, state: "erp_order_advanced" });
+    const o = (await b.erp!.overview(50, { session: member })) as {
+      total: number; counts: Record<string, number>;
+      orders: { title: string; state: string }[];
+    };
+    expect(o.total).toBe(1);
+    expect(o.counts).toEqual({ erp_order_advanced: 1 });
+    expect(o.orders[0].title).toBe("修水管😀"); // astral kept whole
+    const audit = (await b.erp!.audit_log(50, { session: member })) as { events: { event: string }[] };
+    expect(audit.events.map((e) => e.event)).toEqual(
+      ["erp_order_advanced", "erp_order_assigned", "erp_order_created"]);
+    expect(JSON.stringify(o)).not.toContain("\ufffd");
+    // Lone-surrogate title refused at write, never stored.
+    const badTitle = (await b.erp!.create("坏\ud800题", { session: member })) as { ok: boolean };
+    expect(badTitle.ok).toBe(false);
   });
 
   it("data-sale catalogue metadata, sellable honestly 0 pricing null", async () => {

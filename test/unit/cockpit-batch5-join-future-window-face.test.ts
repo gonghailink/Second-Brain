@@ -64,8 +64,8 @@ describe("cockpit batch5 join/future window face", () => {
     const inboxCall = calls.find((c) => c.sql.includes("entry_events") && c.sql.includes("LIMIT ?"))!;
     expect(inboxCall.sql).toContain("ev.created_at > 0 AND ev.created_at <= ?");
     expect(inboxCall.sql).toContain("json_valid(ack.payload)");
-    expect(inboxCall.binds).toHaveLength(5);
-    expect(inboxCall.binds[4]).toBe(10);
+    expect(inboxCall.binds).toHaveLength(6);
+    expect(inboxCall.binds[5]).toBe(10);
 
     const un = await b.notification!.unread(123, { session: member }) as any;
     expect(un.unread).toBe(0);

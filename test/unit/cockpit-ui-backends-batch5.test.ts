@@ -83,9 +83,11 @@ describe("cockpit UI backends batch5 (UI注入五)", () => {
     expect(inbox.inbox).toHaveLength(1);
     expect(inbox.inbox[0].read).toBe(true);
     expect(inbox.read_state).toBe("ack_ledger");
-    expect(calls[0].binds.slice(0, 3)).toEqual(["usr-m", "usr-m", "usr-m"]);
-    expect(calls[0].binds[3] as number).toBeGreaterThan(Date.now());
-    expect(calls[0].binds[4]).toBe(10);
+    expect(calls[0].binds[0]).toBe("usr-m");
+    expect(calls[0].binds[1] as number).toBeGreaterThan(Date.now());
+    expect(calls[0].binds.slice(2, 4)).toEqual(["usr-m", "usr-m"]);
+    expect(calls[0].binds[4] as number).toBeGreaterThan(Date.now());
+    expect(calls[0].binds[5]).toBe(10);
     expect(calls[0].sql).toContain("notification_ack");
     expect(calls[0].sql).not.toContain("ev.payload");
     const un = (await b.notification!.unread(123, { session: member })) as {

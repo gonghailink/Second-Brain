@@ -94,29 +94,39 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
   // owner. Same ack ledger gives the reminder real read state
   // (deterministic id per expiry). Ledger table absent/broken:
   // no reminder, never an invented one, inbox still serves.
+  // Notification ack read state: a future/text-time or oversized
+  // planted ack row must not mark today's reminder/notice read
+  // (deterministic ids are guessable), nor be json-scanned whole.
+  const notificationAckRead = async (userId: string, id: string) => {
+    const ack = await db
+      .prepare(
+        `SELECT 1 AS n FROM admin_events
+          WHERE actor_id = ? AND event = 'notification_ack'
+            AND created_at > 0 AND created_at <= ?
+            AND length(payload) BETWEEN 1 AND 16384
+            AND CASE WHEN json_valid(payload)
+                           THEN json_extract(payload, '$.ack_event_id') END = ? LIMIT 1`,
+      )
+      .bind(userId, Date.now() + SKEW_MS, id)
+      .first<{ n: number }>();
+    return !!ack;
+  };
   const renewalReminder = async (userId: string) => {
     try {
       const { results } = await db
         .prepare(
           `SELECT seq, account_id, kind, at, tier, detail_zh, order_ref, expires_at
              FROM membership_account_record_events
-            WHERE account_id = ? ORDER BY seq ASC LIMIT 5000`,
+            WHERE account_id = ?
+              AND typeof(seq) IN ('integer', 'real') AND seq > 0
+            ORDER BY seq ASC LIMIT 5000`,
         )
         .bind(userId)
         .all<AccountRecordEvent>();
       const reminder = deriveRenewalReminder(
         results ?? [], userId, new Date().toISOString());
       if (!reminder) return null;
-      const ack = await db
-        .prepare(
-          `SELECT 1 AS n FROM admin_events
-            WHERE actor_id = ? AND event = 'notification_ack'
-              AND CASE WHEN json_valid(payload)
-                             THEN json_extract(payload, '$.ack_event_id') END = ? LIMIT 1`,
-        )
-        .bind(userId, reminder.id)
-        .first<{ n: number }>();
-      return { ...reminder, read: !!ack };
+      return { ...reminder, read: await notificationAckRead(userId, reminder.id) };
     } catch {
       return null;
     }
@@ -132,17 +142,20 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
   // absent tables: no reclaim, no invented notice, inbox serves.
   const dataPackReclaimNotices = async (userId: string) => {
     try {
+      const now = Date.now();
       const { results } = await db
         .prepare(
           `SELECT id, payload, created_at FROM admin_events
             WHERE target_user_id = ?
               AND event = 'membership_entitlement_set'
+              AND created_at > 0 AND created_at <= ?
+              AND length(payload) BETWEEN 1 AND 16384
               AND CASE WHEN json_valid(payload)
                        THEN json_extract(payload, '$.feature') END
                   LIKE 'data_pack:%'
             ORDER BY created_at ASC, rowid ASC LIMIT 5000`,
         )
-        .bind(userId)
+        .bind(userId, now + SKEW_MS)
         .all<{ id: string; payload: string; created_at: number }>();
       const rows = results ?? [];
       const parse = (raw: string): Record<string, unknown> => {
@@ -153,7 +166,6 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
             ? (v as Record<string, unknown>) : {};
         } catch { return {}; }
       };
-      const now = Date.now();
       const plans = planDataPackReclaims(
         rows.map((r: { payload: string }) => parse(r.payload)), now);
       for (const plan of plans) {
@@ -173,11 +185,13 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
                 SELECT 1 FROM admin_events
                  WHERE target_user_id = ?
                    AND event = 'membership_entitlement_set'
+                   AND created_at > 0 AND created_at <= ?
+                   AND length(payload) BETWEEN 1 AND 16384
                    AND CASE WHEN json_valid(payload)
                             THEN json_extract(payload, '$.notification_id') END = ?)`,
           )
           .bind(crypto.randomUUID(), userId, JSON.stringify(payload), now,
-            userId, plan.notification_id)
+            userId, now + SKEW_MS, plan.notification_id)
           .run();
         await recordDataPackReclaim(db, {
           accountId: userId, detailZh: plan.ledger_detail_zh,
@@ -192,16 +206,9 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
       for (const r of rows) {
         const notice = dataPackReclaimNotice(parse(r.payload), r.created_at);
         if (!notice) continue;
-        const ack = await db
-          .prepare(
-            `SELECT 1 AS n FROM admin_events
-              WHERE actor_id = ? AND event = 'notification_ack'
-                AND CASE WHEN json_valid(payload)
-                             THEN json_extract(payload, '$.ack_event_id') END = ? LIMIT 1`,
-          )
-          .bind(userId, notice.id)
-          .first<{ n: number }>();
-        notices.push({ ...notice, read: !!ack });
+        notices.push({
+          ...notice, read: await notificationAckRead(userId, notice.id),
+        });
       }
       return notices;
     } catch {
@@ -491,6 +498,8 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
                     EXISTS (SELECT 1 FROM admin_events ack
                              WHERE ack.actor_id = ?
                                AND ack.event = 'notification_ack'
+                               AND ack.created_at > 0 AND ack.created_at <= ?
+                               AND length(ack.payload) BETWEEN 1 AND 16384
                                AND CASE WHEN json_valid(ack.payload)
                                         THEN json_extract(ack.payload, '$.ack_event_id') END = ev.id
                            ) AS read_flag
@@ -502,7 +511,7 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
               ORDER BY ev.created_at DESC
               LIMIT ?`,
           )
-          .bind(session.userId, session.userId, session.userId, now + SKEW_MS, limit)
+          .bind(session.userId, now + SKEW_MS, session.userId, session.userId, now + SKEW_MS, limit)
           .all<{
             id: string;
             entry_id: string;
@@ -554,11 +563,13 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
                 AND NOT EXISTS (SELECT 1 FROM admin_events ack
                                  WHERE ack.actor_id = ?
                                    AND ack.event = 'notification_ack'
+                                   AND ack.created_at > 0 AND ack.created_at <= ?
+                                   AND length(ack.payload) BETWEEN 1 AND 16384
                                    AND CASE WHEN json_valid(ack.payload)
                                             THEN json_extract(ack.payload, '$.ack_event_id') END = ev.id
                                )`,
           )
-          .bind(session.userId, session.userId, since, nowMs + SKEW_MS, session.userId)
+          .bind(session.userId, session.userId, since, nowMs + SKEW_MS, session.userId, nowMs + SKEW_MS)
           .first<{ n: number }>();
         const reminder = await renewalReminder(session.userId);
         const reclaimNotices = await dataPackReclaimNotices(session.userId);

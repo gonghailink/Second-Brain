@@ -70,39 +70,66 @@ export function decideSoundSettings(input: unknown):
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return { ok: false, reason: "invalid_sound_settings" };
   }
-  const o = input as Record<string, unknown>;
+  // Own-enumerable snapshot, read once: prototype-inherited
+  // enabled/volume/categories used to impersonate settings nobody
+  // declared (sound ON by inheritance), flipping getters were
+  // judged as one set and saved as another, and hidden/symbol
+  // ghost keys were swallowed. Only own enumerable data
+  // descriptors count; accessors are never invoked.
+  const own = (obj: object, key: string): { present: boolean; value?: unknown } => {
+    const d = Object.getOwnPropertyDescriptor(obj, key);
+    if (!d || !d.enumerable || !("value" in d)) return { present: false };
+    return { present: true, value: d.value };
+  };
+  const ghostKeys = (obj: object, allowed: string[]): boolean =>
+    Reflect.ownKeys(obj).some((k) => {
+      if (typeof k !== "string" || !allowed.includes(k)) return true;
+      const d = Object.getOwnPropertyDescriptor(obj, k);
+      return !d?.enumerable;
+    });
   // Whitelist face: smuggled fields (role/price/…) are refused,
   // not ignored — settings are exactly enabled/volume/categories.
-  for (const k of Object.keys(o)) {
-    if (k !== "enabled" && k !== "volume" && k !== "categories") {
-      return { ok: false, reason: "invalid_sound_settings" };
-    }
+  if (ghostKeys(input, ["enabled", "volume", "categories"])) {
+    return { ok: false, reason: "invalid_sound_settings" };
   }
-  if (typeof o.enabled !== "boolean") {
+  const enabled = own(input, "enabled");
+  if (!enabled.present || typeof enabled.value !== "boolean") {
     return { ok: false, reason: "invalid_sound_enabled" };
   }
-  if (typeof o.volume !== "number" || !Number.isInteger(o.volume) ||
-      o.volume < 0 || o.volume > 100) {
+  const volume = own(input, "volume");
+  if (!volume.present || typeof volume.value !== "number" ||
+      !Number.isInteger(volume.value) ||
+      volume.value < 0 || volume.value > 100) {
     return { ok: false, reason: "invalid_sound_volume" };
   }
   // Absent categories = defaults; an explicit null/scalar is a
   // corrupt shape the producer never writes, not defaults — the
   // old `?? {}` read stored categories "null" as all-true ON.
-  const cats = o.categories === undefined ? {} : o.categories;
+  const catsDesc = Object.getOwnPropertyDescriptor(input, "categories");
+  if (catsDesc && !("value" in catsDesc)) {
+    return { ok: false, reason: "invalid_sound_categories" };
+  }
+  const catsIn = own(input, "categories");
+  const cats = catsIn.present ? catsIn.value : {};
   if (!cats || typeof cats !== "object" || Array.isArray(cats) ||
-      Object.keys(cats).length > SOUND_CATEGORIES.length) {
+      ghostKeys(cats, SOUND_CATEGORIES)) {
     return { ok: false, reason: "invalid_sound_categories" };
   }
   const categories = { ...defaultSoundSettings().categories };
-  for (const [k, v] of Object.entries(cats as Record<string, unknown>)) {
-    if (!SOUND_CATEGORIES.includes(k as SoundCategory) ||
-        typeof v !== "boolean") {
+  for (const k of SOUND_CATEGORIES) {
+    const desc = Object.getOwnPropertyDescriptor(cats, k);
+    if (desc && !("value" in desc)) {
       return { ok: false, reason: "invalid_sound_categories" };
     }
-    categories[k as SoundCategory] = v;
+    const v = own(cats, k);
+    if (!v.present) continue;
+    if (typeof v.value !== "boolean") {
+      return { ok: false, reason: "invalid_sound_categories" };
+    }
+    categories[k] = v.value;
   }
   return { ok: true, settings: {
-    enabled: o.enabled, volume: o.volume, categories } };
+    enabled: enabled.value, volume: volume.value, categories } };
 }
 
 export function cueAllowed(

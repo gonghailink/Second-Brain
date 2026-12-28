@@ -63,6 +63,72 @@ function identityArg(v: unknown, max: number): string {
   return t.length > max || hasLoneSurrogate(t) ? "" : t;
 }
 
+// Stored-face rebuild (2026-12-28): admin_events rows are read back
+// as authority for approval + switch state, so a polluted row
+// (legacy write / hand-edited DB) must not outrank real history.
+// A future-dated developer_application_approved plus a future
+// developer_switch_opened used to top ORDER BY created_at DESC and
+// call_interface allowed the granted scope with no real approval;
+// applications crashed on payload "null" and echoed unbounded
+// application_id. Producer shape only: closed event sets, finite
+// positive created_at not beyond now+60s skew, bounded ids,
+// payload capped at 16KiB and object-only. Anything else is
+// skipped / reads as absent — fail-closed, never fail-open.
+const APPLICATION_EVENTS = new Set([
+  "developer_application_pending",
+  "developer_application_approved",
+  "developer_application_rejected",
+  "developer_application_suspended",
+]);
+const SWITCH_EVENTS = new Set([
+  "developer_switch_opened",
+  "developer_switch_closed",
+]);
+
+function storedTimeOk(v: unknown): v is number {
+  return (
+    typeof v === "number" &&
+    Number.isFinite(v) &&
+    v > 0 &&
+    v <= Date.now() + 60_000
+  );
+}
+function storedIdOk(v: unknown, max = 128): v is string {
+  return (
+    typeof v === "string" &&
+    v.length > 0 &&
+    v.length <= max &&
+    !hasLoneSurrogate(v)
+  );
+}
+function parseStoredPayload(
+  payload: unknown,
+): Record<string, unknown> {
+  if (typeof payload !== "string" || payload.length > 16_384) return {};
+  try {
+    const parsed = JSON.parse(payload) as unknown;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+function scopeList(v: unknown): string[] {
+  return Array.isArray(v)
+    ? [...new Set(v.filter(
+        (x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x),
+      ))]
+    : [];
+}
+// Echo lists are diagnostic only: cap count/length and never echo
+// a lone surrogate (UTF-8 encoding would rewrite it to U+FFFD).
+function echoList(list: string[]): string[] {
+  return list
+    .filter((s) => s.length <= 64 && !hasLoneSurrogate(s))
+    .slice(0, 16);
+}
+
 export function buildCockpitBackendsBatch9(env: Env): UiBackends {
   const db = env.DB;
 
@@ -86,15 +152,25 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
   }
 
   async function latestApplication(applicantId: string, devId: string) {
-    return db
+    const row = await db
       .prepare(
         `SELECT event, payload, created_at FROM admin_events
           WHERE actor_id = ? AND target_user_id = ?
-            AND event LIKE 'developer_application_%'
+            AND event IN ('developer_application_pending',
+              'developer_application_approved',
+              'developer_application_rejected',
+              'developer_application_suspended')
+            AND created_at > 0 AND created_at <= ?
           ORDER BY created_at DESC, rowid DESC LIMIT 1`,
       )
-      .bind(applicantId, devId)
+      .bind(applicantId, devId, Date.now() + 60_000)
       .first<{ event: string; payload: string; created_at: number }>();
+    // JS re-check: a row the SQL window should have excluded
+    // (future/NaN time, unknown event suffix) reads as absent.
+    if (!row || !APPLICATION_EVENTS.has(row.event) || !storedTimeOk(row.created_at)) {
+      return null;
+    }
+    return row;
   }
   async function switchOn(applicantId: string, devId: string) {
     const latest = await db
@@ -102,21 +178,38 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
         `SELECT event, created_at FROM admin_events
           WHERE actor_id = ? AND target_user_id = ?
             AND event IN ('developer_switch_opened', 'developer_switch_closed')
+            AND created_at > 0 AND created_at <= ?
           ORDER BY created_at DESC, rowid DESC LIMIT 1`,
       )
-      .bind(applicantId, devId)
+      .bind(applicantId, devId, Date.now() + 60_000)
       .first<{ event: string; created_at: number }>();
-    return latest?.event === "developer_switch_opened";
+    return (
+      !!latest &&
+      SWITCH_EVENTS.has(latest.event) &&
+      storedTimeOk(latest.created_at) &&
+      latest.event === "developer_switch_opened"
+    );
   }
   function grantedScopes(payload: string | undefined): string[] {
-    try {
-      const parsed = JSON.parse(payload ?? "{}") as { scopes?: unknown };
-      return Array.isArray(parsed.scopes)
-        ? parsed.scopes.filter(
-            (x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x),
-          )
-        : [];
-    } catch { return []; }
+    return scopeList(parseStoredPayload(payload).scopes);
+  }
+  // Review/switch origin must itself be a producer-shaped
+  // application row; a polluted origin (future time, unknown
+  // event suffix, unbounded actor/dev) reads as not_found so it
+  // cannot seed an approval or switch write for a fake identity.
+  function originOk(
+    origin: {
+      actor_id: string; target_user_id: string;
+      event: string; created_at: number;
+    } | null,
+  ): boolean {
+    return (
+      !!origin &&
+      APPLICATION_EVENTS.has(origin.event) &&
+      storedTimeOk(origin.created_at) &&
+      storedIdOk(origin.actor_id) &&
+      storedIdOk(origin.target_user_id)
+    );
   }
 
   return {
@@ -127,7 +220,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
         const capabilityOk = args[1] === true;
         const complianceOk = args[2] === true;
         const scopes = Array.isArray(args[3])
-          ? [...new Set(args[3].filter((s): s is string => typeof s === "string"))]
+          ? [...new Set(args[3].slice(0, 1024).filter((s): s is string => typeof s === "string"))]
           : [];
         const forbidden = scopes.filter((s) => FORBIDDEN_SCOPES.has(s));
         if (forbidden.length > 0) {
@@ -135,7 +228,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
             dev_id: devId,
             status: "rejected",
             reason: "FORBIDDEN_SCOPE",
-            forbidden,
+            forbidden: echoList(forbidden),
             switch: "off_default",
             scope: "session_user",
           };
@@ -146,7 +239,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
             dev_id: devId,
             status: "rejected",
             reason: "CAPABILITY_GATE",
-            unknown_scopes: unknown,
+            unknown_scopes: echoList(unknown),
             allowed_scopes: [...ALLOWED_SCOPES],
             switch: "off_default",
             scope: "session_user",
@@ -210,7 +303,8 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
         if (!ALLOWED_SCOPES.has(scope)) {
           return {
             dev_id: devId,
-            scope,
+            scope:
+              scope.length <= 64 && !hasLoneSurrogate(scope) ? scope : null,
             allowed: false,
             reason: "CAPABILITY_GATE",
             allowed_scopes: [...ALLOWED_SCOPES],
@@ -245,51 +339,61 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
       applications: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const admin = session.role === "admin";
+        const eventSet = `event IN ('developer_application_pending',
+              'developer_application_approved', 'developer_application_rejected',
+              'developer_application_suspended', 'developer_switch_opened',
+              'developer_switch_closed') AND created_at > 0 AND created_at <= ?`;
         const stmt = db.prepare(
             admin
               ? `SELECT id, actor_id, target_user_id, event, payload, created_at
                    FROM admin_events
-                  WHERE (event LIKE 'developer_application_%' OR event LIKE 'developer_switch_%')
+                  WHERE ${eventSet}
                   ORDER BY created_at DESC, rowid DESC LIMIT 200`
               : `SELECT id, actor_id, target_user_id, event, payload, created_at
                    FROM admin_events
-                  WHERE actor_id = ? AND (event LIKE 'developer_application_%' OR event LIKE 'developer_switch_%')
+                  WHERE actor_id = ? AND ${eventSet}
                   ORDER BY created_at DESC, rowid DESC LIMIT 200`,
           );
-        const { results } = await (admin ? stmt : stmt.bind(session.userId)).all<{
+        const cutoff = Date.now() + 60_000;
+        const { results } = await (admin
+          ? stmt.bind(cutoff)
+          : stmt.bind(session.userId, cutoff)).all<{
             id: string; actor_id: string; target_user_id: string;
             event: string; payload: string; created_at: number;
           }>();
+        // JS rebuild: polluted rows (future/NaN time, unknown event
+        // suffix, unbounded ids) never win dedup or switch state.
+        const valid = (r: (typeof results)[number]) =>
+          storedTimeOk(r.created_at) &&
+          storedIdOk(r.id) &&
+          storedIdOk(r.actor_id) &&
+          storedIdOk(r.target_user_id);
         const seen = new Set<string>();
         const switchState = new Map<string, string>();
         for (const r of results) {
-          if (!r.event.startsWith("developer_switch_")) continue;
+          if (!SWITCH_EVENTS.has(r.event) || !valid(r)) continue;
           const key = `${r.actor_id}\0${r.target_user_id}`;
           if (!switchState.has(key))
             switchState.set(key, r.event === "developer_switch_opened" ? "on" : "off_default");
         }
         const applications = [];
         for (const r of results) {
-          if (!r.event.startsWith("developer_application_")) continue;
+          if (!APPLICATION_EVENTS.has(r.event) || !valid(r)) continue;
           const key = `${r.actor_id}\0${r.target_user_id}`;
           if (seen.has(key)) continue;
           seen.add(key);
-          let payload: { scopes?: unknown; requested_scopes?: unknown; granted_scopes?: unknown; application_id?: unknown } = {};
-          try { payload = JSON.parse(r.payload); } catch { payload = {}; }
+          const payload = parseStoredPayload(r.payload);
           applications.push({
-            application_id:
-              typeof payload.application_id === "string" ? payload.application_id : r.id,
+            application_id: storedIdOk(payload.application_id, 120)
+              ? payload.application_id
+              : r.id,
             applicant_id: r.actor_id,
             dev_id: r.target_user_id,
             status: r.event.replace("developer_application_", ""),
-            scopes: Array.isArray(payload.scopes)
-              ? payload.scopes.filter((x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x))
-              : [],
+            scopes: scopeList(payload.scopes),
             requested_scopes: Array.isArray(payload.requested_scopes)
-              ? payload.requested_scopes.filter((x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x))
-              : Array.isArray(payload.scopes)
-                ? payload.scopes.filter((x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x))
-                : [],
+              ? scopeList(payload.requested_scopes)
+              : scopeList(payload.scopes),
             granted_scopes:
               r.event === "developer_application_approved"
                 ? grantedScopes(r.payload)
@@ -327,7 +431,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
             id: string; actor_id: string; target_user_id: string;
             event: string; payload: string; created_at: number;
           }>();
-        if (!origin || !origin.event.startsWith("developer_application_")) {
+        if (!origin || !originOk(origin)) {
           return { ok: false, reason: "not_found", price: null };
         }
         const applicantId = origin.actor_id;
@@ -345,31 +449,27 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
         if (status !== allowedFrom[decision]) {
           return { ok: false, reason: "invalid_transition", status, price: null };
         }
-        let requested: string[] = [];
-        try {
-          const parsed = JSON.parse(origin.payload) as { scopes?: unknown; requested_scopes?: unknown };
-          const raw = Array.isArray(parsed.requested_scopes) ? parsed.requested_scopes : parsed.scopes;
-          if (Array.isArray(raw)) {
-            requested = [...new Set(raw.filter(
-              (x): x is string => typeof x === "string" && ALLOWED_SCOPES.has(x),
-            ))].sort();
-          }
-        } catch { requested = []; }
+        const originPayload = parseStoredPayload(origin!.payload);
+        const requested = scopeList(
+          Array.isArray(originPayload.requested_scopes)
+            ? originPayload.requested_scopes
+            : originPayload.scopes,
+        ).sort();
         // Explicit grant on approve: subset of requested only.
         let granted: string[] = [];
         if (decision === "approve") {
           if (Array.isArray(args[2])) {
-            const want = [...new Set(args[2].filter((x): x is string => typeof x === "string"))];
+            const want = [...new Set(args[2].slice(0, 1024).filter((x): x is string => typeof x === "string"))];
             const forbidden = want.filter((x) => FORBIDDEN_SCOPES.has(x));
             if (forbidden.length > 0) {
-              return { ok: false, reason: "FORBIDDEN_SCOPE", forbidden, price: null };
+              return { ok: false, reason: "FORBIDDEN_SCOPE", forbidden: echoList(forbidden), price: null };
             }
             if (want.length === 0) {
               return { ok: false, reason: "empty_grant", price: null };
             }
             const beyond = want.filter((x) => !requested.includes(x));
             if (beyond.length > 0) {
-              return { ok: false, reason: "grant_beyond_requested", beyond, requested_scopes: requested, price: null };
+              return { ok: false, reason: "grant_beyond_requested", beyond: echoList(beyond), requested_scopes: requested, price: null };
             }
             granted = want.sort();
           } else {
@@ -427,7 +527,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
             id: string; actor_id: string; target_user_id: string;
             event: string; payload: string; created_at: number;
           }>();
-        if (!origin || !origin.event.startsWith("developer_application_")) {
+        if (!origin || !originOk(origin)) {
           return { ok: false, reason: "not_found", price: null };
         }
         const applicantId = origin.actor_id;

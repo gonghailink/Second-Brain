@@ -25,7 +25,7 @@ describe("cockpit-device-entry-core", () => {
   it("当前访客声明合法/布局/摘要", () => {
     const c = currentDeviceEntryClaim();
     expect(validateDeviceEntryClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(deviceEntryLayout(c)).toEqual([
       ["current-device"], ["signed-in-devices"],

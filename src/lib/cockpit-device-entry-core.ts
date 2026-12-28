@@ -68,11 +68,13 @@ export interface DeviceEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface DeviceEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -96,7 +98,7 @@ const ALLOWED_KEYS = new Set([
   "shows_credential_value", "stores_raw_fingerprint", "configurable",
   "device_count", "active_device_count", "trusted_device_count",
   "max_devices", "current_device_removable", "remove_device_available",
-  "columns", "facade_ready", "accepted", "purchasable", "price",
+  "columns", "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set(["id", "label_zh", "badge_count", "locked"]);
 
@@ -162,6 +164,7 @@ export function validateDeviceEntryClaim(
   const done = (): DeviceEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (!isPlainObject(input)) {
@@ -338,6 +341,9 @@ export function validateDeviceEntryClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -376,6 +382,7 @@ export function currentDeviceEntryClaim(): DeviceEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -418,7 +425,7 @@ export function planCockpitDeviceEntry(opts: {
   maxDevices?: number; columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, sellable: 0 as const });
   if (!isPlainObject(opts)) return fail("opts-not-object");
   const allowed = new Set(["signedIn", "tier", "activeSection",
     "maxDevices", "columns", "reducedMotion"]);
@@ -464,6 +471,7 @@ export function planCockpitDeviceEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? deviceEntrySummary(claim)
       : "设备入口静止（减少动态）",

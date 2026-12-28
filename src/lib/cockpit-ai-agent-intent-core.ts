@@ -40,6 +40,34 @@ const CREDENTIAL_KEYS = [
   "gw_key", "ticket",
 ];
 
+// Own-face snapshot: only own enumerable data descriptors are
+// read, once. Inherited/hidden fields read absent (an inherited
+// user_granted:true or ok:true must not impersonate a grant or a
+// registration nobody made) and accessors are never invoked (a
+// flipping getter must not pass one gate and vanish at dispatch).
+function ownSnapshot(
+  obj: object, fields: readonly string[],
+): Record<string, unknown> {
+  const out: Record<string, unknown> = Object.create(null);
+  for (const f of fields) {
+    const d = Object.getOwnPropertyDescriptor(obj, f);
+    if (d && d.enumerable && "value" in d) out[f] = d.value;
+  }
+  return out;
+}
+// Dense own-index list snapshot; holes/inherited slots/accessors
+// make the whole list unverifiable (null).
+function ownList(v: unknown): unknown[] | null {
+  if (!Array.isArray(v) || v.length > 64) return null;
+  const out: unknown[] = [];
+  for (let i = 0; i < v.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(v, i);
+    if (!d || !d.enumerable || !("value" in d)) return null;
+    out.push(d.value);
+  }
+  return out;
+}
+
 type Fail = { ok: false; reason: string; price: null };
 const fail = (reason: string): Fail =>
   ({ ok: false, reason, price: null });
@@ -59,12 +87,19 @@ export interface AiAgentRegistration {
 export function decideAiAgentRegister(
   desc: unknown,
 ): AiAgentRegistration | Fail {
-  if (!desc || typeof desc !== "object")
+  if (!desc || typeof desc !== "object" || Array.isArray(desc))
     return fail("agent_descriptor_required");
-  const d = desc as Record<string, unknown>;
-  for (const k of Object.keys(d))
+  // Credential keys refuse even hidden: Object.keys alone would
+  // let a non-enumerable api_key ride past the named refusal.
+  for (const k of Object.getOwnPropertyNames(desc))
     if (CREDENTIAL_KEYS.includes(k.toLowerCase()))
       return fail("credential_field_forbidden");
+  const d = ownSnapshot(desc, [
+    "credential_scope", "id", "identity_label_zh",
+    "provider_zh", "user_granted", "intents", "scopes",
+  ]);
+  d.intents = ownList(d.intents) ?? undefined;
+  d.scopes = ownList(d.scopes) ?? undefined;
   if (d.credential_scope !== undefined &&
       d.credential_scope !== "none")
     return fail("credential_scope_forbidden");
@@ -132,9 +167,16 @@ export function decideAiAgentIntent(
   opts: { target?: unknown; granted?: unknown;
     removed?: unknown; emittedLastMin?: unknown } = {},
 ): AiAgentIntentEnvelope | Fail {
-  if (!agent || typeof agent !== "object")
+  if (!agent || typeof agent !== "object" || Array.isArray(agent))
     return fail("agent_not_registered");
-  const a = agent as Record<string, unknown>;
+  const a = ownSnapshot(agent, [
+    "ok", "channel", "agent_id", "intents", "identity_label_zh",
+  ]);
+  a.intents = ownList(a.intents) ?? undefined;
+  const o = (opts && typeof opts === "object" && !Array.isArray(opts))
+    ? ownSnapshot(opts, ["target", "granted", "removed",
+        "emittedLastMin"])
+    : {} as Record<string, unknown>;
   // Stored registration is re-read, not trusted: an agent_id
   // outside the register shape (oversized, lone surrogate)
   // would ride into the audit record and collapse onto the
@@ -144,27 +186,27 @@ export function decideAiAgentIntent(
       !/^[a-z][a-z0-9_-]{2,47}$/.test(a.agent_id) ||
       !Array.isArray(a.intents))
     return fail("agent_not_registered");
-  if (opts.removed === true) return fail("agent_removed");
-  if (opts.granted !== true) return fail("user_grant_required");
+  if (o.removed === true) return fail("agent_removed");
+  if (o.granted !== true) return fail("user_grant_required");
   if (typeof intent !== "string" || !INTENT_SET.has(intent))
     return fail("intent_not_in_ai_agent_channel");
   if (!(a.intents as string[]).includes(intent))
     return fail("intent_not_registered_for_agent");
-  const emitted = opts.emittedLastMin === undefined
-    ? 0 : opts.emittedLastMin;
+  const emitted = o.emittedLastMin === undefined
+    ? 0 : o.emittedLastMin;
   if (typeof emitted !== "number" || !Number.isFinite(emitted) ||
       emitted < 0)
     return fail("rate_window_invalid");
   if (emitted >= AI_AGENT_RATE_LIMIT_PER_MIN)
     return fail("agent_rate_limited");
-  if (typeof opts.target === "string" &&
-      hasLoneSurrogate(opts.target))
+  if (typeof o.target === "string" &&
+      hasLoneSurrogate(o.target))
     return fail("target_invalid");
   // Whole-char cut: a raw slice(0, 128) splits an astral pair
   // straddling the cap into a lone high surrogate, and the
   // audit ledger then stores text the agent never sent.
-  const target = typeof opts.target === "string"
-    ? sliceWholeChars(opts.target.trim(), 128) : "";
+  const target = typeof o.target === "string"
+    ? sliceWholeChars(o.target.trim(), 128) : "";
   const label = typeof a.identity_label_zh === "string"
     ? a.identity_label_zh : "";
   if (label.length > 128 || hasLoneSurrogate(label))
@@ -187,9 +229,9 @@ export function decideAiAgentIntent(
 // Removal is always allowed by the user and immediate:
 // after removal the intent gate refuses by name.
 export function decideAiAgentRemove(agent: unknown) {
-  if (!agent || typeof agent !== "object")
+  if (!agent || typeof agent !== "object" || Array.isArray(agent))
     return fail("agent_not_registered");
-  const a = agent as Record<string, unknown>;
+  const a = ownSnapshot(agent, ["channel", "agent_id"]);
   if (a.channel !== "ai_agent" ||
       typeof a.agent_id !== "string" ||
       !/^[a-z][a-z0-9_-]{2,47}$/.test(a.agent_id))

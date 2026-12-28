@@ -4,7 +4,7 @@
 // 开卖, 收款开通等 James 点头). Pure logic, no bindings, no
 // real order/payment/receipt. Facade NOT finished:
 // facade_ready pinned strictly false — 未完成不冒充.
-// accepted=false, price=null, purchasable=false until
+// accepted=false, price=null, purchasable=false, sellable=0 until
 // Commander acceptance / James pricing. Not deployed.
 export const ORDER_SECTION_IDS = [
   "all-orders", "order-detail", "payment-status", "activation-receipt",
@@ -58,12 +58,14 @@ export interface OrderEntryClaim {
   facade_ready: boolean;
   accepted: boolean;
   purchasable: boolean;
+  sellable: 0;
   price: number | null;
 }
 
 export interface OrderEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -86,7 +88,7 @@ const ALLOWED_KEYS = new Set([
   "completed_count", "cancelled_count", "membership_in_payment",
   "configurable", "orders_open", "order_placed", "payment_opened",
   "receipt_issued", "auto_renew", "card_details_in_chat",
-  "columns", "facade_ready", "accepted", "purchasable", "price",
+  "columns", "facade_ready", "accepted", "purchasable", "sellable", "price",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "badge_count", "available",
@@ -129,7 +131,8 @@ function checkKeys(
  *  恒严格 false (订单未开通/未下单/收款未开通/未发回执/自动
  *  续费/卡信息进聊天冒充拒); columns 整数 1..4; 字符串数/
  *  NaN/Infinity/boolean 冒充数拒; facade_ready/accepted/
- *  purchasable 恒严格 false; price 恒 null. Fail-closed. */
+ *  purchasable 恒严格 false; sellable 恒严格 0 (翻 1/字符串/
+ *  null/缺失冒充开卖拒); price 恒 null. Fail-closed. */
 export function validateOrderEntryClaim(
   input: unknown,
 ): OrderEntryVerdict {
@@ -137,6 +140,7 @@ export function validateOrderEntryClaim(
   const done = (): OrderEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -278,6 +282,9 @@ export function validateOrderEntryClaim(
   if ("purchasable" in rec && rec.purchasable !== false) {
     defects.push("purchasable-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
@@ -316,6 +323,7 @@ export function currentOrderEntryClaim(): OrderEntryClaim {
     facade_ready: false,
     accepted: false,
     purchasable: false,
+    sellable: 0,
     price: null,
   };
 }
@@ -353,7 +361,7 @@ export function planCockpitOrderEntry(opts: {
   columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, sellable: 0 as const, price: null });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -391,6 +399,7 @@ export function planCockpitOrderEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? orderEntrySummary(claim)
       : "订单入口静止（减少动态）",

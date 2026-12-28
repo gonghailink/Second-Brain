@@ -47,11 +47,13 @@ export interface DataCenterClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface DataCenterVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -71,7 +73,7 @@ function foldKey(k: string): string {
 const ALLOWED_KEYS = new Set([
   "enabled", "show_locked", "active_section", "sections", "columns",
   "item_count", "source_count",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "badge_count", "locked", "tier_required",
@@ -120,6 +122,7 @@ export function validateDataCenterClaim(
   const done = (): DataCenterVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -214,6 +217,9 @@ export function validateDataCenterClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -239,6 +245,7 @@ export function currentDataCenterClaim(): DataCenterClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -273,7 +280,7 @@ export function planCockpitDataCenter(opts: {
   activeSection?: string; columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -304,6 +311,7 @@ export function planCockpitDataCenter(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? `数据中心 · 当前${DATA_CENTER_LABELS_ZH[claim.active_section as DataCenterSectionId]} · ${claim.columns}列`
       : "数据中心静止（减少动态）",

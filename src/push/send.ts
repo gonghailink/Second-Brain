@@ -152,6 +152,23 @@ function acquireRunLease(env: Env, budget: PushBudget): Promise<LeaseResult> {
  */
 function storedPushRecord(raw: string | null, maxChars: number): Record<string, unknown> | null {
   if (!raw || raw.length > maxChars) return null;
+  // Brain231: the char cap bounds bytes, not nesting -- a planted blob
+  // could nest an unknown field thousands deep inside the budget and hand
+  // JSON.parse a depth bomb on every push, though the producer shape is
+  // shallow (depth <= 3). Scan bracket depth outside strings first;
+  // over-deep reads absent, exactly like a corrupt blob.
+  let depth = 0; let inString = false; let escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") { if (++depth > 8) return null; }
+    else if (ch === "}" || ch === "]") depth--;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return null; }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
@@ -271,6 +288,23 @@ export interface StoredPushSubscription {
  */
 export function parseStoredPushSubscription(raw: unknown): StoredPushSubscription | null {
   if (typeof raw !== "string" || raw.length === 0 || raw.length > 4096) return null;
+  // Brain231: the char cap bounds bytes, not nesting -- a planted blob
+  // could nest an unknown field thousands deep inside the budget and hand
+  // JSON.parse a depth bomb on every push, though the producer shape is
+  // shallow (depth <= 3). Scan bracket depth outside strings first;
+  // over-deep reads absent, exactly like a corrupt blob.
+  let depth = 0; let inString = false; let escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") { if (++depth > 8) return null; }
+    else if (ch === "}" || ch === "]") depth--;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return null; }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;

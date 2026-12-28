@@ -11,7 +11,7 @@ import { NOT_HELD_SQL, parseStoredTagsStrict } from "../quarantine/tags";
 import { hasLoneSurrogate } from "../text/chunk";
 import { encryptWebPush } from "./crypto";
 import { vapidAuthHeader } from "./vapid";
-import { fromBase64Url } from "./base64url";
+import { fromBase64Url, toBase64Url } from "./base64url";
 import { OWED_TO_ME_TAG, COUNTERPARTY_TAG_PREFIX, counterpartyName } from "../commitments/direction";
 import { reviewLabel } from "../decisions/capture";
 import { isPublicHttpsUrl } from "../lib/public-https-url";
@@ -254,6 +254,57 @@ interface PushSubscriptionRow {
   fail_count: number;
 }
 
+export interface StoredPushSubscription {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}
+
+/**
+ * Brain176: subscription_json was a bare unbounded JSON.parse cast at send
+ * time. The subscribe route stores exactly {endpoint, keys:{p256dh,auth}}
+ * with a bounded public-https endpoint and bounded base64url keys, but a
+ * planted/legacy row could carry an oversized blob, ghost fields, or key
+ * strings far beyond the 65-byte P-256 point / 16-byte auth secret the
+ * encryption actually consumes — whole-parsed and decoded on every send.
+ * Rebuild to producer shape; anything unverifiable is one failed send,
+ * never fetched and never guessed at.
+ */
+export function parseStoredPushSubscription(raw: unknown): StoredPushSubscription | null {
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > 4096) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+  const fields = Object.keys(parsed);
+  if (fields.length !== 2 || !fields.includes("endpoint") || !fields.includes("keys")) return null;
+  const { endpoint, keys } = parsed as { endpoint?: unknown; keys?: unknown };
+  if (typeof endpoint !== "string" || endpoint.length === 0 || endpoint.length > 2048
+    || hasLoneSurrogate(endpoint) || endpoint.includes("\uFFFD")
+    || /[\u0000-\u001f\u007f]/.test(endpoint)) return null;
+  let endpointUrl: URL;
+  try { endpointUrl = new URL(endpoint); } catch { return null; }
+  if (!isPublicHttpsUrl(endpointUrl)) return null;
+  if (typeof keys !== "object" || keys === null || Array.isArray(keys)) return null;
+  const keyFields = Object.keys(keys);
+  if (keyFields.length !== 2 || !keyFields.includes("p256dh") || !keyFields.includes("auth")) return null;
+  const { p256dh, auth } = keys as { p256dh?: unknown; auth?: unknown };
+  const decodedKey = (value: unknown, maxChars: number, byteLength: number): Uint8Array | null => {
+    if (typeof value !== "string" || value.length === 0 || value.length > maxChars
+      || !/^[A-Za-z0-9_-]+={0,2}$/.test(value)) return null;
+    try {
+      const bytes = fromBase64Url(value);
+      // Canonical base64url only: re-encoding must reproduce the stored
+      // value (padding aside), so non-canonical trailing bits that decode
+      // to the same key are not a second spelling of one subscription.
+      if (bytes.length !== byteLength || toBase64Url(bytes) !== value.replace(/=+$/, "")) return null;
+      return bytes;
+    } catch { return null; }
+  };
+  const publicKey = decodedKey(p256dh, 128, 65);
+  if (!publicKey || publicKey[0] !== 0x04) return null;
+  if (!decodedKey(auth, 64, 16)) return null;
+  return { endpoint, keys: { p256dh: p256dh as string, auth: auth as string } };
+}
+
 interface DueCandidate {
   id: string;
   when_at: number;
@@ -443,13 +494,13 @@ async function sendOne(env: Env, sub: PushSubscriptionRow, payload: Record<strin
   let res: Response;
   try {
     // Inside the try: a malformed stored subscription is one failed send, never an aborted run.
-    const subscription = JSON.parse(sub.subscription_json) as { endpoint: string; keys: { p256dh: string; auth: string } };
-    // Firewall: subscribe now only stores bounded public https
-    // endpoints, but rows planted before that check must not make
-    // the sender POST to an http://, credentialed, or
-    // loopback/private-literal URL either.
-    const endpoint = new URL(subscription.endpoint);
-    if (!isPublicHttpsUrl(endpoint)) {
+    // Brain176 rebuilds the row to producer shape first — bounded blob,
+    // exact fields, bounded public-https endpoint (rows planted before
+    // subscribe validation must not make the sender POST to an http://,
+    // credentialed, or loopback/private-literal URL), and keys that
+    // decode to exactly the 65-byte point / 16-byte secret consumed below.
+    const subscription = parseStoredPushSubscription(sub.subscription_json);
+    if (!subscription) {
       return { result: "failed", httpStatus: null };
     }
     const encrypted = await encryptWebPush({

@@ -29,7 +29,7 @@ describe("works shelf face",()=>{
   const r:any=await planWorksShelfFace(dbOf(ledger(),entries) as any,{userId:"u1",role:"member"},undefined,"pdf",NOW);
   expect(r.items.map((i:any)=>i.id)).toEqual(["e4"]);expect(r.filter_kind).toBe("pdf");
   const bad:any=await planWorksShelfFace(dbOf(ledger(),entries) as any,{userId:"u1",role:"member"},undefined,"video",NOW);
-  expect(bad).toEqual({ok:false,reason:"unknown_work_kind",price:null});
+  expect(bad).toEqual({ok:false,reason:"unknown_work_kind",price:null,sellable:0,purchasable:false});
  });
  it("free basic limit, other user refused, classify by source ext",async()=>{
   const many=Array.from({length:25},(_,i)=>({id:"m"+i,content:"作品"+i,tags:'["doc"]',source:"api",created_at:i}));

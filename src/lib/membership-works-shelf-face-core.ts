@@ -6,7 +6,7 @@
 // classifies file works by tags + source extension, groups
 // five shelves with counts, kind filter, title line only
 // (no body leaves). Free basic latest 20, paid/admin full.
-// price=null, purchasable=false.
+// price=null, sellable=0, purchasable=false.
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 import {
@@ -56,17 +56,17 @@ function titleLine(content:unknown):string{
 }
 export async function planWorksShelfFace(db:Db,session:{userId:string;role:string},targetUserId?:string,filterKind?:string,nowMs:number=Date.now()){
  if(filterKind!==undefined&&!(KINDS as string[]).includes(filterKind))
-  return {ok:false as const,reason:"unknown_work_kind",price:null};
+  return {ok:false as const,reason:"unknown_work_kind",price:null,sellable:0,purchasable:false};
  const snap={
   userId:cleanCode(ownData(session,"userId"),128),
   role:cleanCode(ownData(session,"role"),32),
  };
  const target=cleanCode(targetUserId,128);
  if(targetUserId&&!target)
-  return {ok:false as const,reason:"cannot_read_other_user",price:null};
+  return {ok:false as const,reason:"cannot_read_other_user",price:null,sellable:0,purchasable:false};
  const accountId=target||snap.userId;
  if(!accountId||(snap.role!=="admin"&&accountId!==snap.userId))
-  return {ok:false as const,reason:"cannot_read_other_user",price:null};
+  return {ok:false as const,reason:"cannot_read_other_user",price:null,sellable:0,purchasable:false};
  const now=typeof nowMs==="number"&&Number.isSafeInteger(nowMs)&&nowMs>0
   ?nowMs:Date.now();
  const ceiling=now+60_000;
@@ -125,5 +125,5 @@ export async function planWorksShelfFace(db:Db,session:{userId:string;role:strin
   items:shown,shelves,counts,total_count:all.length,
   filtered_count:filtered.length,truncated:shown.length<filtered.length,
   summary_zh:`作品架共${all.length}件（文档${counts.document} · 表格${counts.spreadsheet} · 演示${counts.presentation} · PDF${counts.pdf} · 图片${counts.image}）`+(canViewFull?"":` · 免费基础版只看最近${WORKS_FREE_LIMIT}件，升级会员看全部`),
-  price:null,purchasable:false};
+  price:null,sellable:0,purchasable:false};
 }

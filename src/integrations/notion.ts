@@ -9,7 +9,7 @@
 
 import type { IntegrationEnv, IntegrationProvider, ItemMapEntry, MirrorStore, SyncOutcome } from "./framework";
 import { ItemMapDeltas, loadIntegration, updateIntegration } from "./framework";
-import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
+import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 // ─── API client ───────────────────────────────────────────────────────────────
 
@@ -26,6 +26,20 @@ const BLOCK_PAGE_SIZE = 100;
 const ROOT_BLOCK_REQUESTS = 2;     // ≤ 200 top-level blocks per page
 const NESTED_BLOCK_REQUESTS = 4;   // one level of children for the first 4 nested blocks
 const MAX_PAGE_CONTENT_CHARS = 8000;
+
+// Brain147: the response bytes were capped (8MiB) but the page-meta fields
+// inside were trusted as-is — an unbounded/non-string id, title, url or
+// last_edited_time went straight into the mirror entry (buildPageContent
+// capped only the body, so a multi-MB title/url became the memory) and into
+// the itemMap version (which the stored-record rebuild then drops, so the
+// page resyncs forever); a lone-surrogate id/title encodes to U+FFFD and
+// collides; a non-array results or non-string next_cursor broke the listing.
+// Rebuild to producer shape (Notion ids are UUIDs, titles/urls bounded).
+const cleanBounded = (v: unknown, max: number): string =>
+  typeof v === "string" ? sliceWholeChars(stripLoneSurrogates(v), max) : "";
+const validPageId = (v: unknown): v is string =>
+  typeof v === "string" && v.length > 0 && v.length <= 128
+  && !/[\s\u0000-\u001f\u007f]/.test(v) && !hasLoneSurrogate(v);
 
 // Firewall: api.notion.com is a fixed official domain and page_size bounds
 // every listing (≤100 pages/blocks per response), but the response bytes are
@@ -89,7 +103,7 @@ async function notionFetch(token: string, path: string, init?: RequestInit): Pro
 // settings UI's "Connected to …" confirmation.
 export async function notionValidateToken(token: string): Promise<string> {
   const me = await notionFetch(token, "/users/me");
-  return me?.bot?.workspace_name ?? me?.name ?? "Notion workspace";
+  return cleanBounded(me?.bot?.workspace_name, 200) || cleanBounded(me?.name, 200) || "Notion workspace";
 }
 
 export interface NotionPageMeta {
@@ -103,6 +117,7 @@ export interface NotionPageMeta {
 // List every page the connection can access.
 export async function notionListPages(token: string): Promise<{ pages: NotionPageMeta[]; complete: boolean }> {
   const pages: NotionPageMeta[] = [];
+  const seen = new Set<string>();
   let cursor: string | undefined;
   let complete = false;
   for (let i = 0; i < MAX_LISTING_REQUESTS; i++) {
@@ -112,18 +127,24 @@ export async function notionListPages(token: string): Promise<{ pages: NotionPag
     };
     if (cursor) body.start_cursor = cursor;
     const data = await notionFetch(token, "/search", { method: "POST", body: JSON.stringify(body) });
-    for (const p of (data.results ?? []) as any[]) {
-      if (p?.object !== "page") continue;
+    const results = Array.isArray(data?.results) ? data.results.slice(0, SEARCH_PAGE_SIZE) : [];
+    for (const p of results as any[]) {
+      if (p?.object !== "page" || !validPageId(p.id) || seen.has(p.id)) continue;
+      seen.add(p.id);
       pages.push({
-        id: p.id as string,
-        lastEdited: (p.last_edited_time as string) ?? "",
+        id: p.id,
+        lastEdited: cleanBounded(p.last_edited_time, 64),
         title: extractPageTitle(p),
-        url: (p.url as string) ?? "",
+        url: cleanBounded(p.url, 2048),
         archived: p.archived === true || p.in_trash === true,
       });
     }
-    if (!data.has_more) { complete = true; break; }
-    cursor = data.next_cursor as string;
+    if (!data?.has_more) { complete = true; break; }
+    // A malformed cursor cannot continue the listing; stay incomplete so a
+    // truncated listing never triggers deletions.
+    if (typeof data.next_cursor !== "string" || data.next_cursor.length === 0
+      || data.next_cursor.length > 512 || hasLoneSurrogate(data.next_cursor)) break;
+    cursor = data.next_cursor;
   }
   return { pages, complete };
 }
@@ -135,7 +156,10 @@ export function extractPageTitle(page: any): string {
   for (const key of Object.keys(props)) {
     const prop = props[key];
     if (prop?.type === "title" && Array.isArray(prop.title)) {
-      const text = prop.title.map((t: any) => t?.plain_text ?? "").join("").trim();
+      const text = cleanBounded(
+        prop.title.slice(0, 100).map((t: any) => (typeof t?.plain_text === "string" ? t.plain_text : "")).join(""),
+        1000,
+      ).trim();
       if (text) return text;
     }
   }
@@ -146,7 +170,9 @@ function blockText(block: any): string {
   const data = block?.[block?.type];
   const rich = data?.rich_text;
   if (!Array.isArray(rich)) return "";
-  return rich.map((t: any) => t?.plain_text ?? "").join("");
+  return stripLoneSurrogates(
+    rich.slice(0, 1000).map((t: any) => (typeof t?.plain_text === "string" ? t.plain_text : "")).join(""),
+  );
 }
 
 // Flatten Notion blocks to plain text for embedding. Nested children (attached
@@ -222,7 +248,7 @@ export async function notionFetchPageText(token: string, pageId: string): Promis
 export function buildPageContent(title: string, url: string, text: string): string {
   // Brain blueprint body114: whole-char cap, never split an astral pair.
   const body = text.length > MAX_PAGE_CONTENT_CHARS ? `${sliceWholeChars(text, MAX_PAGE_CONTENT_CHARS)}\n…` : text;
-  return [`# ${title}`, url, "", body].join("\n").trim();
+  return [`# ${cleanBounded(title, 1000) || "Untitled"}`, cleanBounded(url, 2048), "", body].join("\n").trim();
 }
 
 // ─── Sync planning ────────────────────────────────────────────────────────────

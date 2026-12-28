@@ -19,7 +19,7 @@ describe("cockpit-grace-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentGraceSubscriptionClaim();
     expect(validateGraceSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(graceSubscriptionLayout(c)).toHaveLength(4);
     expect(graceSubscriptionSummary(c)).toContain("无订阅进宽限");

@@ -54,30 +54,76 @@ export function generateCeremonyStars(seed: string, count: number, rings: number
   return stars;
 }
 
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent (no impersonated tier /
+// admin superset / first-login / motion / seed), accessors
+// never invoked, ghost/hidden/symbol/accessor keys reject the
+// whole input.
+type OwnSnap = { fields: Map<string, unknown>; bad: boolean };
+function ownSnapshot(input: object): OwnSnap {
+  const fields = new Map<string, unknown>();
+  let bad = false;
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { bad = true; continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) { bad = true; continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, bad };
+}
+const CEREMONY_KEYS = new Set(
+  ["tier", "admin", "firstLogin", "motion", "reducedMotion", "seed"]);
+function cleanSeed(seed: string): boolean {
+  if (seed.length > 128) return false;
+  for (let i = 0; i < seed.length; i++) {
+    const c = seed.charCodeAt(i);
+    if (c === 0xfffd || c < 0x20 || c === 0x7f) return false;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = seed.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return false;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return false;
+  }
+  return true;
+}
+
 export function planCockpitOpeningCeremony(opts: {
   tier?: CeremonyTier; admin?: boolean; firstLogin?: boolean;
   motion?: boolean; reducedMotion?: boolean; seed?: string;
 } = {}) {
-  const tier = opts.tier ?? "free";
+  const reject = (reason: string) => ({ ok: false as const, reason,
+    price: null, sellable: 0 as const, purchasable: false as const });
+  if (!opts || typeof opts !== "object" || Array.isArray(opts))
+    return reject("invalid_opening_ceremony_input");
+  const snap = ownSnapshot(opts);
+  if (snap.bad || [...snap.fields.keys()].some(k => !CEREMONY_KEYS.has(k)))
+    return reject("invalid_opening_ceremony_input");
+  const tier = snap.fields.get("tier") ?? "free";
   // Own keys only: prototype keys must not impersonate a tier.
   if (typeof tier !== "string" || !Object.hasOwn(BADGE, tier))
-    return { ok: false as const, reason: "unknown_tier", price: null };
-  for (const [k, v] of [["admin", opts.admin], ["firstLogin", opts.firstLogin],
-    ["motion", opts.motion], ["reducedMotion", opts.reducedMotion]] as const) {
+    return reject("unknown_tier");
+  for (const k of ["admin", "firstLogin", "motion", "reducedMotion"] as const) {
+    const v = snap.fields.get(k);
     if (v !== undefined && typeof v !== "boolean")
-      return { ok: false as const, reason: `${k}_must_be_boolean`, price: null };
+      return reject(`${k}_must_be_boolean`);
   }
-  const admin = opts.admin ?? false;
+  const seed = snap.fields.get("seed");
+  if (seed !== undefined && typeof seed !== "string")
+    return reject("seed_must_be_string");
+  if (typeof seed === "string" && seed !== "" && !cleanSeed(seed))
+    return reject("invalid_seed");
+  const admin = (snap.fields.get("admin") ?? false) as boolean;
   // Admin superset: full gold badge regardless of tier.
   const spec = admin
     ? { rings: 4, stars: 420, color: "#fbbf24", label_zh: "管理员舱徽" }
-    : BADGE[tier];
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+    : BADGE[tier as CeremonyTier];
+  const motionEnabled = ((snap.fields.get("motion") ?? true) as boolean) &&
+    !((snap.fields.get("reducedMotion") ?? false) as boolean);
   const phases = PHASES.map(p => ({
     ...p, duration_ms: motionEnabled ? p.duration_ms : 0,
   }));
-  const stars = generateCeremonyStars(opts.seed || "nexus-opening", spec.stars, spec.rings);
-  const firstLogin = opts.firstLogin ?? false;
+  const stars = generateCeremonyStars((seed as string) || "nexus-opening", spec.stars, spec.rings);
+  const firstLogin = (snap.fields.get("firstLogin") ?? false) as boolean;
   return {
     ok: true as const, tier, admin, first_login: firstLogin,
     badge: { rings: spec.rings, color: spec.color, label_zh: spec.label_zh },
@@ -89,6 +135,6 @@ export function planCockpitOpeningCeremony(opts: {
     greeting_zh: firstLogin ? "欢迎登舱" : "欢迎回来",
     summary_zh: `开舱仪式 · 星图汇聚 ${stars.length} 星 · ${spec.label_zh} ${spec.rings} 环` +
       (motionEnabled ? " · 舱徽点亮后舱门开启" : " · 静止直达舱徽（减少动态）"),
-    price: null, purchasable: false,
+    price: null, sellable: 0 as const, purchasable: false,
   };
 }

@@ -7,7 +7,8 @@
   "use strict";
   function holoVar(name){try{return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}catch(e){return "";}}
   function validCeremony(r) {
-    return !!r && r.ok === true && r.price === null && r.purchasable === false &&
+    return !!r && r.ok === true && r.price === null && r.sellable === 0 &&
+      r.purchasable === false &&
       r.skip_allowed === true && typeof r.motion_enabled === "boolean" &&
       Array.isArray(r.stars) && r.star_count === r.stars.length &&
       Array.isArray(r.phases) && r.phase_count === r.phases.length &&

@@ -8,7 +8,7 @@
   "use strict";
   function inRange(v) { return typeof v === "number" && v >= 0 && v <= 1; }
   function validDeepSpace(r) {
-    return !!r && r.ok === true && r.price === null && r.purchasable === false &&
+    return !!r && r.ok === true && r.price === null && r.purchasable === false && r.sellable === 0 &&
       r.asset_source === "procedural" &&
       Array.isArray(r.external_assets) && r.external_assets.length === 0 &&
       Array.isArray(r.puffs) && r.puff_count === r.puffs.length && r.puff_count > 0 &&

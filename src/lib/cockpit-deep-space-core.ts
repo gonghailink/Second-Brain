@@ -164,19 +164,19 @@ export function planCockpitDeepSpace(opts: {
 } = {}) {
   const snap = snapshotDeepSpaceOpts(opts);
   if (!snap.ok)
-    return { ok: false as const, reason: "invalid_deep_space_input", price: null };
+    return { ok: false as const, reason: "invalid_deep_space_input", price: null, purchasable: false, sellable: 0 as const };
   const density = snap.density ?? "luxury";
   if (density !== "basic" && density !== "luxury")
-    return { ok: false as const, reason: "unknown_density", price: null };
+    return { ok: false as const, reason: "unknown_density", price: null, purchasable: false, sellable: 0 as const };
   if (snap.motion !== undefined && typeof snap.motion !== "boolean")
-    return { ok: false as const, reason: "motion_must_be_boolean", price: null };
+    return { ok: false as const, reason: "motion_must_be_boolean", price: null, purchasable: false, sellable: 0 as const };
   if (snap.reducedMotion !== undefined && typeof snap.reducedMotion !== "boolean")
-    return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
+    return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null, purchasable: false, sellable: 0 as const };
   if (snap.seed !== undefined && typeof snap.seed !== "string")
-    return { ok: false as const, reason: "seed_must_be_string", price: null };
+    return { ok: false as const, reason: "seed_must_be_string", price: null, purchasable: false, sellable: 0 as const };
   const seed = cleanSeed(snap.seed);
   if (seed === null)
-    return { ok: false as const, reason: "invalid_seed", price: null };
+    return { ok: false as const, reason: "invalid_seed", price: null, purchasable: false, sellable: 0 as const };
   const { puffs, cores, dust, aurora } = generateDeepSpace(seed, density);
   const motionEnabled = (snap.motion ?? true) && !(snap.reducedMotion ?? false);
   return {
@@ -217,6 +217,6 @@ export function planCockpitDeepSpace(opts: {
     motion_enabled: motionEnabled,
     summary_zh: `深空影像 · 绚丽多彩星云 ${cores.length} 团 ${puffs.length} 气团 · 极光带 ${aurora.length} 条 · 尘埃带 ${dust.length} 条 · 无外部素材` +
       (motionEnabled ? " · 缓慢漂移" : " · 静止（减少动态）"),
-    price: null, purchasable: false,
+    price: null, purchasable: false, sellable: 0 as const,
   };
 }

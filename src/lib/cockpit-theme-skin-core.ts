@@ -127,16 +127,22 @@ export async function planThemeSkinFace(
   }
   const isAdmin = session.role === "admin";
   const unlocked = isAdmin || verdict?.allowed === true;
+  const nowMs = Date.now();
   const rows = (
     await db.prepare(
+      // SQL window first: future/text-time polluted rows top
+      // ORDER BY created_at DESC in SQLite type order and 50
+      // of them would eat the whole LIMIT window, hiding the
+      // true latest selection behind the JS rebuild below.
       `SELECT payload, created_at FROM admin_events
         WHERE event = 'theme_skin_selected' AND actor_id = ?
+          AND created_at > 0 AND created_at <= ?
+          AND length(payload) BETWEEN 1 AND 16384
         ORDER BY created_at DESC, rowid DESC LIMIT 50`,
-    ).bind(accountId)
+    ).bind(accountId, nowMs + 60000)
       .all<{ payload: string; created_at: number }>()
   ).results ?? [];
   let selected = DEFAULT_SKIN_KEY;
-  const nowMs = Date.now();
   for (const row of rows) {
     // Stored rows rebuild to producer shape: a polluted row
     // (null/oversized payload, prototype skin key, future

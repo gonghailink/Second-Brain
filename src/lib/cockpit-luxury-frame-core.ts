@@ -66,18 +66,62 @@ const CORNERS = [
   { x: 1 - FRAME_INSET, y: 1 - FRAME_INSET, dx: -1, dy: -1 },
   { x: FRAME_INSET, y: 1 - FRAME_INSET, dx: 1, dy: -1 },
 ] as const;
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent (no impersonated density /
+// motion / reduced-motion / seed), accessors never invoked,
+// ghost/hidden/symbol/accessor keys reject the whole input.
+type OwnSnap = { fields: Map<string, unknown>; bad: boolean };
+function ownSnapshot(input: object): OwnSnap {
+  const fields = new Map<string, unknown>();
+  let bad = false;
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { bad = true; continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) { bad = true; continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, bad };
+}
+const FRAME_KEYS = new Set(["density", "motion", "reducedMotion", "seed"]);
+function cleanSeed(seed: string): boolean {
+  if (seed.length > 128) return false;
+  for (let i = 0; i < seed.length; i++) {
+    const c = seed.charCodeAt(i);
+    if (c === 0xfffd || c < 0x20 || c === 0x7f) return false;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = seed.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return false;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return false;
+  }
+  return true;
+}
 export function planCockpitLuxuryFrame(opts: {
   density?: FrameDensity; motion?: boolean; reducedMotion?: boolean; seed?: string;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const reject = (reason: string) =>
+    ({ ok: false as const, reason, price: null, sellable: 0 as const, purchasable: false as const });
+  if (!opts || typeof opts !== "object" || Array.isArray(opts))
+    return reject("invalid_luxury_frame_input");
+  const snap = ownSnapshot(opts);
+  if (snap.bad || [...snap.fields.keys()].some(k => !FRAME_KEYS.has(k)))
+    return reject("invalid_luxury_frame_input");
+  const density = snap.fields.get("density") ?? "luxury";
   if (density !== "basic" && density !== "luxury")
-    return { ok: false as const, reason: "unknown_density", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
-    return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
-    return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
-  const traces = generateTraces(opts.seed || "nexus-luxury-frame", TRACE_COUNT[density]);
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+    return reject("unknown_density");
+  const motion = snap.fields.get("motion");
+  if (motion !== undefined && typeof motion !== "boolean")
+    return reject("motion_must_be_boolean");
+  const reducedMotion = snap.fields.get("reducedMotion");
+  if (reducedMotion !== undefined && typeof reducedMotion !== "boolean")
+    return reject("reduced_motion_must_be_boolean");
+  const seed = snap.fields.get("seed");
+  if (seed !== undefined && typeof seed !== "string")
+    return reject("seed_must_be_string");
+  if (typeof seed === "string" && seed !== "" && !cleanSeed(seed))
+    return reject("invalid_seed");
+  const traces = generateTraces(seed || "nexus-luxury-frame", TRACE_COUNT[density]);
+  const motionEnabled = (motion ?? true) && !(reducedMotion ?? false);
   return {
     ok: true as const, density, traces, trace_count: traces.length,
     via_count: traces.reduce((n, t) => n + t.vias.length, 0),
@@ -89,6 +133,6 @@ export function planCockpitLuxuryFrame(opts: {
     pulse_ms: 5200, motion_enabled: motionEnabled,
     summary_zh: `深空舱窗边框 · 青色电路光纹 ${traces.length} 条 · 焊点 ${traces.length * 3} · 四角锚框` +
       (motionEnabled ? " · 光脉巡行" : " · 静止（减少动态）"),
-    price: null, purchasable: false,
+    price: null, sellable: 0 as const, purchasable: false,
   };
 }

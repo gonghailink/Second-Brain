@@ -21,7 +21,7 @@ export type CollectionSourceRow = {
 // ghost keys refuse the row — a polluted row cannot impersonate a
 // producer row or change values between validation and use.
 function snapshotRow(raw: unknown): CollectionSourceRow {
-  const bad = (): never => { throw new Error("bad_collection_steady_input"); };
+  const bad: () => never = () => { throw new Error("bad_collection_steady_input"); };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad();
   const keys = Reflect.ownKeys(raw as object);
   if (keys.length !== ROW_KEYS.length) bad();

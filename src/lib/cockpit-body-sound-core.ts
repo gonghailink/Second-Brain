@@ -12,6 +12,23 @@ import {
 } from "./cockpit-sound-design-core";
 import { BACKDROP_TARGET_ID } from "./cockpit-body-backdrop-core";
 
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+
 export const BODY_SOUND_EVENTS = [
   { event: "button_click", cue: "click" },
   { event: "switch_on", cue: "lightup_switch" },
@@ -28,17 +45,40 @@ export const BODY_SOUND_EVENTS = [
 export function planCockpitBodySound(opts: {
   settings?: SoundSettings; event?: string;
 } = {}) {
-  const settings = opts.settings ?? defaultSoundSettings();
-  if (typeof settings.enabled !== "boolean" ||
-      !Number.isInteger(settings.volume) ||
-      settings.volume < 0 || settings.volume > 100)
-    return { ok: false as const, reason: "invalid_sound_settings", price: null };
+  const snap = ownSnapshot(opts, new Set(["settings", "event"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_body_sound_input", price: null };
+  const rawSettings = snap.fields.get("settings");
+  const event = snap.fields.get("event") as string | undefined;
+  let settings = defaultSoundSettings();
+  if (rawSettings !== undefined) {
+    const ss = ownSnapshot(rawSettings,
+      new Set(["enabled", "volume", "categories"]));
+    const cats = ss.ok ? ownSnapshot(ss.fields.get("categories"),
+      new Set(["operation", "ritual", "notify"])) : { ok: false as const };
+    if (!ss.ok || !cats.ok ||
+        typeof ss.fields.get("enabled") !== "boolean" ||
+        !Number.isInteger(ss.fields.get("volume")) ||
+        (ss.fields.get("volume") as number) < 0 ||
+        (ss.fields.get("volume") as number) > 100 ||
+        [...cats.fields.values()].some((v) => typeof v !== "boolean"))
+      return { ok: false as const, reason: "invalid_sound_settings", price: null };
+    settings = {
+      enabled: ss.fields.get("enabled") as boolean,
+      volume: ss.fields.get("volume") as number,
+      categories: {
+        operation: cats.fields.get("operation") === true,
+        ritual: cats.fields.get("ritual") === true,
+        notify: cats.fields.get("notify") === true,
+      },
+    };
+  }
   const known = new Set(SOUND_CUES.map((c) => c.key));
   const events = BODY_SOUND_EVENTS.filter((e) => known.has(e.cue));
   let eventCue: string | null = null;
   let eventAllowed = false;
-  if (opts.event !== undefined) {
-    const hit = events.find((e) => e.event === opts.event);
+  if (event !== undefined) {
+    const hit = events.find((e) => e.event === event);
     if (!hit)
       return { ok: false as const, reason: "unknown_event", price: null };
     eventCue = hit.cue;
@@ -56,7 +96,7 @@ export function planCockpitBodySound(opts: {
     events: events.map((e) => ({
       ...e, allowed: cueAllowed(settings, e.cue),
     })),
-    event: opts.event ?? null, event_cue: eventCue,
+    event: event ?? null, event_cue: eventCue,
     event_allowed: eventAllowed,
     // Client delegates control-room clicks + listens for
     // ceremony/notification events; silent unless enabled.
@@ -162,7 +202,11 @@ export function validateBodySoundClaim(input: unknown): BodySoundVerdict {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input, new Set(Reflect.ownKeys(input)
+    .filter((k): k is string => typeof k === "string")));
+  const rec: Record<string, unknown> = Object.create(null);
+  if (!snap.ok) defects.push("bad-key:own-face");
+  else for (const [k, v] of snap.fields) rec[k] = v;
   const seen = new Set<string>();
   for (const k of Object.keys(rec)) {
     const folded = foldKey(k);
@@ -232,7 +276,9 @@ export function bodySoundTonePlan(
   claim: unknown, event: unknown,
 ): BodySoundTone[] {
   if (!validateBodySoundClaim(claim).ok) return [];
-  const c = claim as BodySoundClaim;
+  const snap = ownSnapshot(claim, ALLOWED_KEYS);
+  if (!snap.ok) return [];
+  const c = Object.fromEntries(snap.fields) as unknown as BodySoundClaim;
   if (!c.enabled || c.gain === 0) return [];
   if (!(BODY_SOUND_EVENT_KINDS as readonly string[]).includes(event as string)) {
     return [];
@@ -262,30 +308,35 @@ export function planCockpitBodySoundStrict(opts: {
   const allowed = new Set([
     "enabled", "gain", "durationMs", "gapMs", "waveform", "userGesture",
   ]);
-  for (const k of Object.keys(opts)) {
-    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
-  }
-  if (opts.enabled !== undefined && typeof opts.enabled !== "boolean") {
+  const snap = ownSnapshot(opts, allowed);
+  if (!snap.ok) return fail("invalid_body_sound_input");
+  const f = snap.fields;
+  const o = {
+    enabled: f.get("enabled") as boolean | undefined,
+    gain: f.get("gain") as number | undefined,
+    durationMs: f.get("durationMs") as number | undefined,
+    gapMs: f.get("gapMs") as number | undefined,
+    waveform: f.get("waveform") as string | undefined,
+    userGesture: f.get("userGesture") as boolean | undefined,
+  };
+  if (o.enabled !== undefined && typeof o.enabled !== "boolean") {
     return fail("enabled-must-be-boolean");
   }
-  if (opts.userGesture !== undefined &&
-      typeof opts.userGesture !== "boolean") {
+  if (o.userGesture !== undefined &&
+      typeof o.userGesture !== "boolean") {
     return fail("userGesture-must-be-boolean");
   }
-  if (opts.enabled === true && opts.userGesture !== true) {
+  if (o.enabled === true && o.userGesture !== true) {
     return fail("enable-requires-user-gesture");
   }
   const claim: BodySoundClaim = {
     ...currentBodySoundClaim(),
-    ...(opts.enabled !== undefined ? { enabled: opts.enabled } : {}),
-    ...(opts.gain !== undefined ? { gain: opts.gain } : {}),
-    ...(opts.durationMs !== undefined
-      ? { duration_ms: opts.durationMs } : {}),
-    ...(opts.gapMs !== undefined ? { gap_ms: opts.gapMs } : {}),
-    ...(opts.waveform !== undefined ? { waveform: opts.waveform } : {}),
+    ...(o.enabled !== undefined ? { enabled: o.enabled } : {}),
+    ...(o.gain !== undefined ? { gain: o.gain } : {}),
+    ...(o.durationMs !== undefined
+      ? { duration_ms: o.durationMs } : {}),
+    ...(o.gapMs !== undefined ? { gap_ms: o.gapMs } : {}),
+    ...(o.waveform !== undefined ? { waveform: o.waveform } : {}),
   };
   const verdict = validateBodySoundClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);

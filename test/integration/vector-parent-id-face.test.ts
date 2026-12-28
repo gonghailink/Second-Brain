@@ -21,7 +21,7 @@ describe("vectorParentId face (brain172)", () => {
       { id: "b", score: Number.POSITIVE_INFINITY },
       { id: "", score: 0.99, metadata: { parentId: { evil: 1 } } },
       { id: "c-0", score: 0.8, metadata: { parentId: 42 } },
-    ] as never[];
+    ];
     const out = nearestParents(hits, 5);
     expect(out.map(m => m.id)).toEqual(["a-0", "c-0"]);
     expect(JSON.stringify(out)).not.toContain("\uFFFD");

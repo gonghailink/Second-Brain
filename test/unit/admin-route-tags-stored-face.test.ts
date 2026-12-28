@@ -19,7 +19,7 @@ describe("admin route stored faces (brain184)", () => {
     expect(parseStoredTagsStrict('["ok","\\ud800"]')).toBeNull();
   });
   it("admin route has no bare tags JSON.parse left", () => {
-    const src = readFileSync(new URL("../../src/routes/admin.ts", import.meta.url), "utf8");
+    const src = readFileSync(decodeURIComponent(new URL("../../src/routes/admin.ts", import.meta.url).pathname), "utf8");
     expect(src).not.toContain("JSON.parse((r.tags");
     expect(src).not.toContain("JSON.parse(found[0].tags");
     expect(src).not.toContain("JSON.parse(readTags)");

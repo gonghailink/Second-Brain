@@ -15,7 +15,7 @@ function openMeteoFetch(temp = 8.5) {
         current: { time: "2026-12-28T00:00", temperature_2m: temp, weather_code: 1 },
       }),
       { status: 200, headers: { "content-type": "application/json" } },
-    )) as typeof fetch;
+    ));
 }
 
 describe("cockpit weather fallback organ", () => {

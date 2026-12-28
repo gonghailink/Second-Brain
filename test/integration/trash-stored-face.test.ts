@@ -41,8 +41,8 @@ describe("trash stored face (brain150)", () => {
       ["object-tags", () => setRowJson("object-tags", r => { r.tags = { 0: "quarantine:instruction" }; })],
       ["null-tags", () => setRowJson("null-tags", r => { r.tags = null; })],
       ["bad-source", () => setRowJson("bad-source", r => { r.source = { name: "api" }; })],
-      ["bad-edges", () => t.sqlite.db.prepare(`UPDATE entries_trash SET edges_json = 'not json' WHERE id = 'bad-edges'`).run()],
-      ["array-row", () => t.sqlite.db.prepare(`UPDATE entries_trash SET row_json = '[]' WHERE id = 'array-row'`).run()],
+      ["bad-edges", () => { t.sqlite.db.prepare(`UPDATE entries_trash SET edges_json = 'not json' WHERE id = 'bad-edges'`).run(); }],
+      ["array-row", () => { t.sqlite.db.prepare(`UPDATE entries_trash SET row_json = '[]' WHERE id = 'array-row'`).run(); }],
     ];
     for (const [id, corrupt] of cases) {
       t.seed(id);

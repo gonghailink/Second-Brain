@@ -36,11 +36,11 @@ describe("entries routes stored tags face (brain181)", () => {
     const res = await worker.fetch(req("GET", "/export"), env, ctx);
     expect(res.status).toBe(200);
     const data = await res.json() as any;
-    const byId = new Map(data.entries.map((e: any) => [e.id, e]));
-    expect(byId.get("clean").tags).toEqual(["work", "emoji:😀"]);
-    expect(byId.get("corrupt").tags).toEqual([]);
-    expect(byId.get("stringform").tags).toEqual([]);
-    expect(byId.get("planted").tags).toEqual(["ok"]);
+    const byId = new Map<string, any>(data.entries.map((e: any) => [e.id, e]));
+    expect(byId.get("clean")!.tags).toEqual(["work", "emoji:😀"]);
+    expect(byId.get("corrupt")!.tags).toEqual([]);
+    expect(byId.get("stringform")!.tags).toEqual([]);
+    expect(byId.get("planted")!.tags).toEqual(["ok"]);
     expect(JSON.stringify(data)).not.toContain("�");
   });
 

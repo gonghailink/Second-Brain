@@ -39,8 +39,8 @@ describe("lifecycle stored face (brain128)", () => {
     const ok = await deprecateEntry("x", t.env, change, await resolveConfig(t.env), t.roots.ownerPersonalWorkspaceId);
     expect(ok).toBe(true);
     const row = await t.one(`SELECT tags, vector_ids FROM entries WHERE id = 'x'`);
-    expect(JSON.parse(row.tags)).toContain("status:deprecated");
-    expect(row.vector_ids).toBe("[]");
+    expect(JSON.parse(row!.tags)).toContain("status:deprecated");
+    expect(row!.vector_ids).toBe("[]");
   });
 
   it("applyStatus refuses to rewrite unverifiable tags, preserving a hidden hold", async () => {
@@ -49,8 +49,8 @@ describe("lifecycle stored face (brain128)", () => {
     const r = await applyStatus("x", "canonical", t.env, change, await resolveConfig(t.env), t.roots.ownerPersonalWorkspaceId);
     expect(r.status).toBe("not_found");
     const row = await t.one(`SELECT tags, vector_ids FROM entries WHERE id = 'x'`);
-    expect(row.tags).toBe('["quarantine:jev",');
-    expect(row.vector_ids).toBe('["v1"]');
+    expect(row!.tags).toBe('["quarantine:jev",');
+    expect(row!.vector_ids).toBe('["v1"]');
   });
 
   it("applyStatus on clean tags reads string-form vector_ids as unindexed, not chars", async () => {
@@ -60,6 +60,6 @@ describe("lifecycle stored face (brain128)", () => {
     expect(r.status).toBe("ok");
     if (r.status === "ok") expect(r.indexed).toBe(false);
     const row = await t.one(`SELECT tags FROM entries WHERE id = 'x'`);
-    expect(JSON.parse(row.tags)).toEqual(["a", "status:draft"]);
+    expect(JSON.parse(row!.tags)).toEqual(["a", "status:draft"]);
   });
 });

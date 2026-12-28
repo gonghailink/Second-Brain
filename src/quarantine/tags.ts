@@ -94,9 +94,30 @@ export function isHeld(tags: readonly string[]): boolean {
  * strings. A corrupt, non-array or oversized column returns null —
  * never an empty list a caller could mistake for "not held".
  */
+// Brain221: the 256KiB cap left nesting depth unbounded — a corrupt
+// column could nest an unknown element thousands deep inside the byte
+// budget and hand JSON.parse a depth bomb on every held-gate read,
+// though the producer shape is one flat string array. Scan bracket
+// depth outside strings/escapes first; >8 reads unverifiable (null),
+// same fail-closed side as an oversized column.
+function exceedsStoredTagsDepth(raw: string): boolean {
+  let depth = 0; let inString = false; let escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") { if (++depth > 8) return true; }
+    else if (ch === "}" || ch === "]") depth--;
+  }
+  return false;
+}
+
 export function parseStoredTags(raw: string | null | undefined): string[] | null {
   if (raw === null || raw === undefined) return [];
   if (typeof raw !== "string" || raw.length > 256 * 1024) return null;
+  if (exceedsStoredTagsDepth(raw)) return null;
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return null; }
   if (!Array.isArray(parsed)) return null;
@@ -117,6 +138,7 @@ export function parseStoredTags(raw: string | null | undefined): string[] | null
 export function parseStoredTagsStrict(raw: unknown): string[] | null {
   if (raw === null || raw === undefined) return [];
   if (typeof raw !== "string" || raw.length > 256 * 1024) return null;
+  if (exceedsStoredTagsDepth(raw)) return null;
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return null; }
   if (!Array.isArray(parsed) || parsed.length > 1024) return null;

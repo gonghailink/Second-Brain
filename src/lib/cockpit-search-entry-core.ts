@@ -49,11 +49,13 @@ export interface SearchEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface SearchEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -74,7 +76,7 @@ const ALLOWED_KEYS = new Set([
   "enabled", "primary_mode", "modes", "scope", "domestic_engines",
   "show_history", "show_suggestions", "query_max_len",
   "result_count", "history_count", "columns",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "available", "badge_count",
@@ -123,6 +125,7 @@ export function validateSearchEntryClaim(input: unknown): SearchEntryVerdict {
   const done = (): SearchEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -222,6 +225,9 @@ export function validateSearchEntryClaim(input: unknown): SearchEntryVerdict {
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -250,6 +256,7 @@ export function currentSearchEntryClaim(): SearchEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -283,7 +290,7 @@ export function planCockpitSearchEntry(opts: {
   queryMaxLen?: number; columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -322,6 +329,7 @@ export function planCockpitSearchEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? searchEntrySummary(claim)
       : "搜索入口静止（减少动态）",

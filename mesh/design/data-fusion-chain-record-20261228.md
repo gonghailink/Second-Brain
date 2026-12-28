@@ -137,3 +137,6 @@ superset 含低档所选；超 quota 具名拒，单类加购只留开关位；�
 
 ### 知识教学融合会员（CMD021，掌舵人定版）
 知识教学栏目融合进现有会员系统，**不单独搞教学会员**：无教学专属档位/开关面，栏目权限随现有四档（free/entry/medium/advanced）走，会员系统判等级、总线只拉线核验 can_use；与上节 CMD017 栏目预留同链（education 行→总线→会员等级→用户选择），不另起售卖单位。判定核 `src/lib/knowledge-teaching-membership-core.ts`（四档全映射、separate_teaching_membership=false、未知档含假想 teaching 档具名拒），测试 `test/unit/knowledge-teaching-membership-core.test.ts` 钉死。硬闸不变：栏目未开通、未部署、未开卖，sellable=0、price=null、purchasable=false、charging=false、supply_ready=false、三锁 0/19、真数 0/118 不翻；开通/价格/首收归掌舵人保留域。
+
+### 教育 P0 全球覆盖实数（CMD018，2026-12-28 官方 API 探针，样本非全量入库）
+设计正本 mesh/design/education-p0-global-coverage-20261228.md（19,332B，提交 499c4c7da）。世行 WDI（分母 217 经济体）：小学毛入学 ≥2020 有值 196 国、教育支出占 GDP 184 国、失学率 181 国、成人识字 109 国；净入学与中学生师比世行面最大年份 2019 断更，须 UIS 直采补。UIS 口径锚（NATIONAL 241、指标 5,556）：2015–26 有值 GER.1 209 国、失学 ROFST.1.CP 197 国、师生比 PTRHC.1 204 国、教育支出 XGDP.FSGOV 190 国、完成率 CR.1 162 国、成人识字 132 国。UNICEF SDMX 教育 6 流，其 UIS 转发与 UIS 同源不双算，独有价值在财富/城乡拆分与学习面。切片设计：新增 worldbank-education-slice＋unicef-education-slice 两切片卡、unesco 存量卡扩面，源台账 127 不变、卡面 214+2=216、education 行 9+2=11，原卡不动不双算（设计稿内「127+2=129」为笔误，以本行闭合式为准，施工前订正设计稿）。许可：世行 CC BY 4.0、UIS CC BY-SA 4.0（SA 传染登记）、UNICEF 统一许可未亲核明文只内部用；三源可卖恒假。未全量入库，不冒充全球已覆盖；待补：UNICEF 逐流许可、缺失国全名单落卡、ISO3 三源对照、切片卡施工入统一单 cron。

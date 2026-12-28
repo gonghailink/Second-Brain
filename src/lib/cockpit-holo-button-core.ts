@@ -53,27 +53,52 @@ export function effectiveTouchTarget(requestedPx: number): number {
   return Math.max(MIN_TOUCH_TARGET_PX, Math.round(requestedPx));
 }
 
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+
 export function planCockpitHoloButton(opts: {
   density?: HoloButtonDensity; motion?: boolean;
   reducedMotion?: boolean; touchTargetPx?: number;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = ownSnapshot(opts,
+    new Set(["density", "motion", "reducedMotion", "touchTargetPx"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_holo_button_input", price: null };
+  const density = snap.fields.get("density") ?? "luxury";
   if (density !== "basic" && density !== "luxury")
     return { ok: false as const, reason: "unknown_density", price: null };
-  for (const [k, v] of [["motion", opts.motion],
-    ["reducedMotion", opts.reducedMotion]] as const)
+  for (const k of ["motion", "reducedMotion"] as const) {
+    const v = snap.fields.get(k);
     if (v !== undefined && typeof v !== "boolean")
       return { ok: false as const, reason: `${k}_must_be_boolean`, price: null };
-  if (opts.touchTargetPx !== undefined &&
-    (typeof opts.touchTargetPx !== "number" ||
-     !Number.isFinite(opts.touchTargetPx) || opts.touchTargetPx <= 0))
+  }
+  const touchTargetPx = snap.fields.get("touchTargetPx");
+  if (touchTargetPx !== undefined &&
+    (typeof touchTargetPx !== "number" ||
+     !Number.isFinite(touchTargetPx) || touchTargetPx <= 0))
     return { ok: false as const, reason: "touch_target_invalid", price: null };
   const p = PARAMS[density];
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+  const motionEnabled = ((snap.fields.get("motion") as boolean | undefined) ?? true) &&
+    !((snap.fields.get("reducedMotion") as boolean | undefined) ?? false);
   return {
     ok: true as const, density, ...p,
     min_touch_target_px: MIN_TOUCH_TARGET_PX,
-    touch_target_px: effectiveTouchTarget(opts.touchTargetPx ?? MIN_TOUCH_TARGET_PX),
+    touch_target_px: effectiveTouchTarget(
+      (touchTargetPx as number | undefined) ?? MIN_TOUCH_TARGET_PX),
     motion_enabled: motionEnabled,
     ripple_enabled: motionEnabled,
     magnet_enabled: motionEnabled,

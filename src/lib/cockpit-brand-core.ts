@@ -16,21 +16,71 @@ export const BANNED_BRAND_ASSETS = [
   "brand-mark.png", "sb-mark-square.svg",
 ] as const;
 
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// symbol/hidden/accessor keys reject the whole input.
+type OwnSnap = { fields: Map<string, unknown>; bad: boolean };
+function ownSnapshot(input: object): OwnSnap {
+  const fields = new Map<string, unknown>();
+  let bad = false;
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { bad = true; continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) { bad = true; continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, bad };
+}
+function cleanKeyEcho(k: string): boolean {
+  if (k.length > 64) return false;
+  for (let i = 0; i < k.length; i++) {
+    const c = k.charCodeAt(i);
+    if (c === 0xfffd || c < 0x20 || c === 0x7f) return false;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = k.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return false;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return false;
+  }
+  return true;
+}
+
 export function planCockpitBrand(opts: {
   wordmark?: string; markSrc?: string;
   openSourceIcon?: boolean; externalAssets?: string[];
 } = {}) {
-  if (opts.wordmark !== undefined && opts.wordmark !== BRAND_WORDMARK)
-    return { ok: false as const, reason: "wordmark_must_be_nexus_prime", price: null };
-  if (opts.markSrc !== undefined && opts.markSrc !== BRAND_MARK_SRC)
-    return { ok: false as const, reason: "mark_must_be_self_drawn", price: null };
-  if (opts.openSourceIcon !== undefined && typeof opts.openSourceIcon !== "boolean")
-    return { ok: false as const, reason: "open_source_icon_must_be_boolean", price: null };
-  if (opts.openSourceIcon === true)
-    return { ok: false as const, reason: "open_source_icon_banned", price: null };
-  if (opts.externalAssets !== undefined &&
-      (!Array.isArray(opts.externalAssets) || opts.externalAssets.length > 0))
-    return { ok: false as const, reason: "external_assets_banned", price: null };
+  const reject = (reason: string) => ({
+    ok: false as const, reason, price: null,
+    sellable: 0 as const, purchasable: false as const,
+  });
+  if (typeof opts !== "object" || opts === null || Array.isArray(opts))
+    return reject("invalid_brand_input");
+  const snap = ownSnapshot(opts);
+  const allowed = new Set(["wordmark", "markSrc", "openSourceIcon", "externalAssets"]);
+  if (snap.bad || [...snap.fields.keys()].some((k) => !allowed.has(k)))
+    return reject("invalid_brand_input");
+  // Present-undefined reads absent (batch10 caller contract);
+  // inherited fields never impersonate a declared brand setting.
+  const get = (k: string) => {
+    const v = snap.fields.get(k);
+    return v === undefined ? undefined : v;
+  };
+  const wordmark = get("wordmark");
+  const markSrc = get("markSrc");
+  const openSourceIcon = get("openSourceIcon");
+  const externalAssets = get("externalAssets");
+  if (wordmark !== undefined && wordmark !== BRAND_WORDMARK)
+    return reject("wordmark_must_be_nexus_prime");
+  if (markSrc !== undefined && markSrc !== BRAND_MARK_SRC)
+    return reject("mark_must_be_self_drawn");
+  if (openSourceIcon !== undefined && typeof openSourceIcon !== "boolean")
+    return reject("open_source_icon_must_be_boolean");
+  if (openSourceIcon === true)
+    return reject("open_source_icon_banned");
+  if (externalAssets !== undefined &&
+      (!Array.isArray(externalAssets) || externalAssets.length > 0))
+    return reject("external_assets_banned");
   return {
     ok: true as const,
     wordmark: BRAND_WORDMARK,
@@ -42,7 +92,7 @@ export function planCockpitBrand(opts: {
     banned_assets: [...BANNED_BRAND_ASSETS],
     asset_source: "procedural" as const, external_assets: [] as string[],
     summary_zh: "品牌面 · 自绘大脑图标 + Nexus Prime 字标 · 左上角/顶栏/登录/页签四处同标",
-    price: null, purchasable: false,
+    price: null, sellable: 0 as const, purchasable: false as const,
   };
 }
 
@@ -83,6 +133,8 @@ export interface FacadeClaim {
 export interface FacadeVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
+  purchasable: false;
   defects: string[];
 }
 
@@ -111,34 +163,39 @@ export function validateFacadeClaim(input: unknown): FacadeVerdict {
   const done = (): FacadeVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
+    purchasable: false,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input);
+  if (snap.bad) defects.push("invalid-claim-input");
+  const rec = snap.fields;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of rec.keys()) {
     const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
+    if (k !== folded || !ALLOWED_KEYS.has(k))
+      defects.push(cleanKeyEcho(k) ? `bad-key:${k}` : "bad-key");
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!rec.has(k)) defects.push(`missing:${k}`);
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (rec.has("facade_ready") && rec.get("facade_ready") !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (rec.has("accepted") && rec.get("accepted") !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (rec.has("price") && rec.get("price") !== null) {
     defects.push("price-claimed");
   }
-  if ("gaps" in rec) {
-    const g = rec.gaps;
+  if (rec.has("gaps")) {
+    const g = rec.get("gaps");
     if (
       !Array.isArray(g) ||
       g.length !== FACADE_GAPS.length ||

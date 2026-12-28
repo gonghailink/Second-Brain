@@ -157,6 +157,61 @@ function storedBaseCount(v: unknown): number {
     ? Math.min(Math.floor(v), 1_000_000_000) : 0;
 }
 
+
+// Verify-session face rebuild: the identity row and the session
+// shape were echoed raw — a polluted users row (old writer /
+// hand-edited DB) put an unbounded or lone-surrogate user_id on
+// the face (UTF-8 encode rewrites lone halves to U+FFFD,
+// colliding identities), duplicate company-workspace ids inflated
+// the workspace count, and a smuggled session role/exp echoed
+// verbatim. Rebuild to producer shape (session mint bounds:
+// userId <=256, role admin/member, exp safe-integer epoch
+// seconds within the session max); anything unverifiable fails
+// closed as identity_unresolved, never stripped into a collision.
+export function rebuildVerifySessionFace(
+  identity: unknown,
+  session: unknown,
+): Record<string, unknown> | null {
+  if (!identity || typeof identity !== "object" || Array.isArray(identity)) return null;
+  if (!session || typeof session !== "object" || Array.isArray(session)) return null;
+  const idn = identity as Record<string, unknown>;
+  const ses = session as Record<string, unknown>;
+  const cleanId = (v: unknown): string | null =>
+    typeof v === "string" && v.length > 0 && v.length <= 256 &&
+    v.trim() === v && !/[\s\u0000-\u001f\u007f]/.test(v) &&
+    !hasLoneSurrogate(v) ? v : null;
+  const userId = cleanId(idn.userId);
+  const sessionUserId = cleanId(ses.userId);
+  if (!userId || !sessionUserId) return null;
+  // "owner" is the OAuth legacy sentinel resolveIdentityByUserId
+  // maps to the bootstrap admin row; any other mismatch means the
+  // stored row is not the session's identity.
+  if (sessionUserId !== "owner" && userId !== sessionUserId) return null;
+  const role = idn.role === "admin" || idn.role === "member" ? idn.role : null;
+  const sessionRole =
+    ses.role === "admin" || ses.role === "member" ? ses.role : null;
+  if (!role || !sessionRole) return null;
+  const exp = ses.exp;
+  if (
+    typeof exp !== "number" || !Number.isSafeInteger(exp) ||
+    exp <= 0 || exp > 4_102_444_800
+  ) return null;
+  if (!Array.isArray(idn.companyWorkspaceIds)) return null;
+  const seenWs = new Set<string>();
+  for (const w of idn.companyWorkspaceIds.slice(0, 10_000)) {
+    const ws = cleanId(w);
+    if (ws) seenWs.add(ws);
+  }
+  return {
+    ok: true,
+    user_id: userId,
+    role,
+    session_role: sessionRole,
+    workspaces: 1 + seenWs.size,
+    session_exp: exp,
+  };
+}
+
 export function buildCockpitBackends(env: Env): UiBackends {
   const db = env.DB;
   const backends: UiBackends = {
@@ -517,15 +572,11 @@ export function buildCockpitBackends(env: Env): UiBackends {
       verify_session: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const identity = await resolveIdentityByUserId(env, session.userId);
-        if (!identity) throw new Error("identity_unresolved");
-        return {
-          ok: true,
-          user_id: identity.userId,
-          role: identity.role,
-          session_role: session.role,
-          workspaces: 1 + identity.companyWorkspaceIds.length,
-          session_exp: session.exp,
-        };
+        const face = identity
+          ? rebuildVerifySessionFace(identity, session)
+          : null;
+        if (!face) throw new Error("identity_unresolved");
+        return face;
       },
     },
     // Admin superset face (ruling 2026-12-19: admin has every public

@@ -11,24 +11,56 @@ import { planCockpitBodyFrame } from "./cockpit-body-frame-core";
 import { MOTION_LIGHT_CAPS } from "./cockpit-motion-light-core";
 import { BACKDROP_COLUMN_IDS, BACKDROP_TARGET_ID } from "./cockpit-body-backdrop-core";
 
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+function cleanSeed(v: unknown): v is string {
+  return typeof v === "string" && v.length <= 128 &&
+    !/[\uD800-\uDFFF\uFFFD\u0000-\u001F\u007F]/.test(
+      v.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ""));
+}
 export type BodyMotionDensity = "basic" | "luxury";
 
 export function planCockpitBodyMotion(opts: {
   density?: BodyMotionDensity; motion?: boolean;
   reducedMotion?: boolean; seed?: string;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = ownSnapshot(opts,
+    new Set(["density", "motion", "reducedMotion", "seed"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_body_motion_input", price: null };
+  const density = snap.fields.get("density") ?? "luxury";
   if (density !== "basic" && density !== "luxury")
     return { ok: false as const, reason: "unknown_density", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
+  const motionIn = snap.fields.get("motion");
+  if (motionIn !== undefined && typeof motionIn !== "boolean")
     return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
+  const reducedIn = snap.fields.get("reducedMotion");
+  if (reducedIn !== undefined && typeof reducedIn !== "boolean")
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
-  if (opts.seed !== undefined && typeof opts.seed !== "string")
+  const seedIn = snap.fields.get("seed");
+  if (seedIn !== undefined && typeof seedIn !== "string")
     return { ok: false as const, reason: "seed_must_be_string", price: null };
+  if (typeof seedIn === "string" && seedIn !== "" && !cleanSeed(seedIn))
+    return { ok: false as const, reason: "invalid_seed", price: null };
   const frame = planCockpitBodyFrame({
-    density, motion: opts.motion, reducedMotion: opts.reducedMotion,
-    seed: opts.seed || "nexus-body-frame",
+    density, motion: motionIn as boolean | undefined,
+    reducedMotion: reducedIn as boolean | undefined,
+    seed: (seedIn as string) || "nexus-body-frame",
   });
   if (!frame.ok) return { ok: false as const, reason: frame.reason, price: null };
   // Frame traces become the light paths: pulses run the
@@ -158,7 +190,15 @@ export function validateBodyMotionClaim(input: unknown): BodyMotionVerdict {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input, ALLOWED_KEYS);
+  const rec: Record<string, unknown> = Object.create(null);
+  if (snap.ok) for (const [k, v] of snap.fields) rec[k] = v;
+  else {
+    for (const k of Reflect.ownKeys(input)) {
+      if (typeof k !== "string" || !ALLOWED_KEYS.has(k))
+        defects.push(`bad-key:${String(k)}`);
+    }
+  }
   const seen = new Set<string>();
   for (const k of Object.keys(rec)) {
     const folded = foldKey(k);
@@ -234,7 +274,9 @@ export function bodyMotionCss(claim: unknown): {
 } {
   const still = { transition: "none", parallax_px: 0, tilt_deg: 0, pulse_period_ms: 0 };
   if (!validateBodyMotionClaim(claim).ok) return still;
-  const c = claim as BodyMotionClaim;
+  const snap = ownSnapshot(claim, ALLOWED_KEYS);
+  if (!snap.ok) return still;
+  const c = Object.fromEntries(snap.fields) as unknown as BodyMotionClaim;
   if (!c.enabled || c.duration_ms === 0) return still;
   return {
     transition: `transform ${c.duration_ms}ms ${c.easing} ${c.delay_ms}ms, ` +
@@ -261,25 +303,22 @@ export function planCockpitBodyMotionStrict(opts: {
     "durationMs", "delayMs", "easing", "parallaxPx", "tiltDeg",
     "pulseHz", "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
-    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
-  }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const snap = ownSnapshot(opts, allowed);
+  if (!snap.ok) return fail("invalid_body_motion_input");
+  const get = (k: string) => snap.fields.get(k);
+  if (get("reducedMotion") !== undefined &&
+      typeof get("reducedMotion") !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: BodyMotionClaim = {
     ...currentBodyMotionClaim(),
-    enabled: !(opts.reducedMotion ?? false),
-    ...(opts.durationMs !== undefined ? { duration_ms: opts.durationMs } : {}),
-    ...(opts.delayMs !== undefined ? { delay_ms: opts.delayMs } : {}),
-    ...(opts.easing !== undefined ? { easing: opts.easing } : {}),
-    ...(opts.parallaxPx !== undefined ? { parallax_px: opts.parallaxPx } : {}),
-    ...(opts.tiltDeg !== undefined ? { tilt_deg: opts.tiltDeg } : {}),
-    ...(opts.pulseHz !== undefined ? { pulse_hz: opts.pulseHz } : {}),
+    enabled: !((get("reducedMotion") as boolean | undefined) ?? false),
+    ...(get("durationMs") !== undefined ? { duration_ms: get("durationMs") as number } : {}),
+    ...(get("delayMs") !== undefined ? { delay_ms: get("delayMs") as number } : {}),
+    ...(get("easing") !== undefined ? { easing: get("easing") as string } : {}),
+    ...(get("parallaxPx") !== undefined ? { parallax_px: get("parallaxPx") as number } : {}),
+    ...(get("tiltDeg") !== undefined ? { tilt_deg: get("tiltDeg") as number } : {}),
+    ...(get("pulseHz") !== undefined ? { pulse_hz: get("pulseHz") as number } : {}),
   };
   const verdict = validateBodyMotionClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);

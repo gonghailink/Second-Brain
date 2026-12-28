@@ -37,18 +37,46 @@ type Fail = { ok: false; reason: string; price: null };
 const fail = (reason: string): Fail =>
   ({ ok: false, reason, price: null });
 
+
+// Own-face snapshot: only own enumerable data descriptors
+// count, read once. Inherited/hidden fields read absent
+// (never impersonate a grant/local proof nobody declared);
+// accessors are never invoked; ghost, hidden or symbol
+// keys reject the whole input by name.
+function snapshotOpts(
+  opts: unknown, declared: readonly string[],
+): Record<string, unknown> | null {
+  if (!opts || typeof opts !== "object" ||
+      Array.isArray(opts)) return null;
+  const out: Record<string, unknown> =
+    Object.create(null);
+  for (const key of Reflect.ownKeys(opts)) {
+    const d = Object.getOwnPropertyDescriptor(opts, key);
+    if (!d) return null;
+    if (typeof key !== "string" ||
+        !declared.includes(key)) return null;
+    if (!d.enumerable) return null;
+    if ("value" in d) out[key] = d.value;
+    // accessor: never called, field reads absent
+  }
+  return out;
+}
+
 export function parseGestureIntent(
   gesture: unknown,
   opts: { localOnly?: unknown; granted?: unknown;
     confidence?: unknown } = {},
 ): GestureIntentEnvelope | Fail {
-  if (opts.granted !== true) return fail("camera_grant_required");
-  if (opts.localOnly !== true)
+  const o = snapshotOpts(opts,
+    ["localOnly", "granted", "confidence"]);
+  if (!o) return fail("invalid_gesture_intent_input");
+  if (o.granted !== true) return fail("camera_grant_required");
+  if (o.localOnly !== true)
     return fail("upload_recognition_forbidden");
   const entry = GESTURE_CATALOG.find((g) => g.id === gesture);
   if (!entry) return fail("unknown_gesture");
-  const confidence = opts.confidence === undefined
-    ? 0.85 : opts.confidence;
+  const confidence = o.confidence === undefined
+    ? 0.85 : o.confidence;
   if (typeof confidence !== "number" ||
       !Number.isFinite(confidence) ||
       confidence < 0 || confidence > 1)
@@ -77,9 +105,18 @@ export function classifyHandLandmarks(
   if (!Array.isArray(points) || points.length !== 21)
     return fail("landmarks_required_21");
   const pts: { x: number; y: number }[] = [];
-  for (const p of points) {
-    if (!p || typeof p !== "object") return fail("landmark_bad");
-    const { x, y } = p as { x?: unknown; y?: unknown };
+  for (let i = 0; i < 21; i++) {
+    // Dense own indices only: inherited/hidden/accessor
+    // slots never impersonate a landmark.
+    const slot = Object.getOwnPropertyDescriptor(points, i);
+    if (!slot || !slot.enumerable || !("value" in slot))
+      return fail("landmark_bad");
+    const p = slot.value;
+    if (!p || typeof p !== "object" || Array.isArray(p))
+      return fail("landmark_bad");
+    const snap = snapshotOpts(p, ["x", "y", "z", "visibility"]);
+    if (!snap) return fail("landmark_bad");
+    const { x, y } = snap;
     if (typeof x !== "number" || typeof y !== "number" ||
         !Number.isFinite(x) || !Number.isFinite(y) ||
         x < -0.5 || x > 1.5 || y < -0.5 || y > 1.5)

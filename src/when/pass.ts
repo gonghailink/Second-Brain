@@ -106,21 +106,6 @@ export function parseWhenCursor(raw: string | null): WhenCursor | null {
   // producer resets at the bar, so a stored count at/above it is not
   // its own). A bad half is dropped, not the whole cursor.
   if (!raw || typeof raw !== "string" || raw.length > 4096) return null;
-  // Brain217: same depth gap as insight's parseCursor — the 4096-char cap
-  // still lets a corrupt KV value nest an unknown field ~2000 deep into
-  // JSON.parse, though the producer shape is one flat object (depth 1).
-  // Scan bracket depth before parsing (strings/escapes do not count);
-  // over 8 reads as absent, restarting from the top.
-  let depth = 0, inString = false, escaped = false;
-  for (const ch of raw) {
-    if (inString) {
-      if (escaped) escaped = false;
-      else if (ch === "\\") escaped = true;
-      else if (ch === '"') inString = false;
-    } else if (ch === '"') inString = true;
-    else if (ch === "[" || ch === "{") { if (++depth > 8) return null; }
-    else if (ch === "]" || ch === "}") depth--;
-  }
   try {
     const parsed = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;

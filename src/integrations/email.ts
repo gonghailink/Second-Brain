@@ -11,7 +11,7 @@ import PostalMime from "postal-mime";
 import { ImapClient } from "./imap";
 import type { IntegrationEnv, IntegrationProvider, IntegrationRecord, MirrorStore, SyncOutcome } from "./framework";
 import { loadIntegration, updateIntegration } from "./framework";
-import { sliceWholeChars } from "../text/chunk";
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 
 const DAY_MS = 86_400_000;
 export const FIRST_SYNC_LOOKBACK_MS = 7 * DAY_MS;  // how far back the very first sync reaches
@@ -44,13 +44,32 @@ export interface EmailCreds { email: string; appPassword: string; }
 // Email credentials are two fields packed as JSON into the framework's single
 // `credentials.token` slot (the token is opaque to the framework; each provider
 // owns its format).
+// Brain144: this was a bare unbounded JSON.parse whose fields went straight
+// into the IMAP LOGIN line, where esc() only escapes quote/backslash -- a
+// CR/LF in either field injected whole IMAP commands, and an oversized or
+// lone-surrogate token parsed whole / silently rewrote to U+FFFD on the
+// wire. Producer shape only: the framework already bounds a stored token
+// to 16Ki chars; an address is <=254 chars with no whitespace/control, an
+// app password is short (spaces as pasted are kept) with no control chars.
+const EMAIL_TOKEN_MAX_CHARS = 16_384;
+const EMAIL_ADDRESS_MAX_CHARS = 254;
+const APP_PASSWORD_MAX_CHARS = 256;
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+
 export function parseEmailToken(token: string): EmailCreds {
   try {
-    const o = JSON.parse(token);
-    if (o && typeof o.email === "string" && typeof o.appPassword === "string" && o.email.trim() && o.appPassword) {
-      return { email: o.email.trim(), appPassword: o.appPassword };
-    }
-  } catch { /* not JSON */ }
+    if (typeof token !== "string" || token.length === 0 || token.length > EMAIL_TOKEN_MAX_CHARS) throw new Error("shape");
+    const o: unknown = JSON.parse(token);
+    if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("shape");
+    const { email, appPassword } = o as { email?: unknown; appPassword?: unknown };
+    if (typeof email !== "string" || typeof appPassword !== "string") throw new Error("shape");
+    const trimmed = email.trim();
+    if (!trimmed || trimmed.length > EMAIL_ADDRESS_MAX_CHARS || /\s/.test(trimmed)
+      || CONTROL_CHARS.test(trimmed) || hasLoneSurrogate(trimmed)) throw new Error("shape");
+    if (!appPassword || appPassword.length > APP_PASSWORD_MAX_CHARS
+      || CONTROL_CHARS.test(appPassword) || hasLoneSurrogate(appPassword)) throw new Error("shape");
+    return { email: trimmed, appPassword };
+  } catch { /* not a producer-shaped token */ }
   throw new Error("This email connection is missing its credentials — please reconnect it.");
 }
 

@@ -40,6 +40,25 @@ function clamp(v: unknown, def: number, max: number): number {
 }
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/;
 
+// Stored-row face: rows written by older versions or hand-edited in
+// the DB must never reach the cockpit raw — a lone-surrogate id
+// collides with the U+FFFD id after UTF-8 encoding, a future
+// created_at tops every timeline forever, an unbounded payload is
+// parsed whole. Rebuild each row to producer shape; a row that
+// cannot be verified is skipped, never stripped into a collision.
+function cleanStored(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length > 0 && v.length <= max &&
+    !hasLoneSurrogate(v) ? v : null;
+}
+function storedTime(v: unknown, now: number): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v > 0 &&
+    v <= now + 60_000 ? v : null;
+}
+function storedCount(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) && v > 0
+    ? Math.min(Math.floor(v), 1_000_000_000) : 0;
+}
+
 export function buildCockpitBackendsBatch11(env: Env): UiBackends {
   const db = env.DB;
 
@@ -70,15 +89,25 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
   ): Promise<{ event: string; payload: Record<string, unknown> } | null> {
     const { results } = await db
       .prepare(
-        `SELECT event, payload FROM admin_events
+        `SELECT event, payload, created_at FROM admin_events
           WHERE event LIKE ? ORDER BY created_at DESC, rowid DESC LIMIT 200`,
       )
       .bind(`${eventPrefix}%`)
-      .all<{ event: string; payload: string }>();
-    for (const r of results) {
+      .all<{ event: string; payload: string; created_at: number }>();
+    const now = Date.now();
+    for (const r of results ?? []) {
+      const event = cleanStored(r?.event, 80);
+      if (!event || !event.startsWith(eventPrefix)) continue;
+      // A future-dated polluted row must not freeze the order state
+      // as "latest" forever; unverifiable time skips the row.
+      if (storedTime(r?.created_at, now) === null) continue;
+      if (typeof r?.payload !== "string" || r.payload.length > 16_384) continue;
       try {
-        const p = JSON.parse(r.payload) as Record<string, unknown>;
-        if (p && p[key] === value) return { event: r.event, payload: p };
+        const p = JSON.parse(r.payload) as unknown;
+        if (p && typeof p === "object" && !Array.isArray(p) &&
+          (p as Record<string, unknown>)[key] === value) {
+          return { event, payload: p as Record<string, unknown> };
+        }
       } catch { /* skip bad payload */ }
     }
     return null;
@@ -101,9 +130,26 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
       )
       .bind(session.userId, limit)
       .all<Record<string, unknown>>();
+    const now = Date.now();
+    const seen = new Set<string>();
+    const events: Record<string, unknown>[] = [];
+    for (const r of results ?? []) {
+      const id = cleanStored(r?.id, 128);
+      const entryId = cleanStored(r?.entry_id, 128);
+      const actorId = cleanStored(r?.actor_id, 128);
+      const event = cleanStored(r?.event, 80);
+      const createdAt = storedTime(r?.created_at, now);
+      if (!id || !entryId || !actorId || !event || createdAt === null) continue;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      events.push({
+        id, entry_id: entryId, actor_id: actorId, event,
+        created_at: createdAt,
+      });
+    }
     return {
       column,
-      events: results,
+      events,
       limit,
       payload_included: false,
       scope: "session_workspaces",
@@ -127,15 +173,19 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
       .bind(session.userId, id)
       .first<Record<string, unknown>>();
     if (!row) return { ok: false, reason: "not_found_in_scope", price: null };
-    const stored = stripLoneSurrogates(String(row.content ?? ""));
+    const storedId = cleanStored(row.id, 128);
+    if (!storedId) return { ok: false, reason: "not_found_in_scope", price: null };
+    const stored = stripLoneSurrogates(
+      typeof row.content === "string" ? row.content : "",
+    );
     return {
       ok: true,
-      id: row.id,
+      id: storedId,
       content: sliceWholeChars(stored, 4000),
       truncated: stored.length > 4000,
-      source: row.source,
-      workspace_id: row.workspace_id,
-      created_at: row.created_at,
+      source: cleanStored(row.source, 80),
+      workspace_id: cleanStored(row.workspace_id, 128),
+      created_at: storedTime(row.created_at, Date.now()),
       scope: "session_workspaces",
       price: null,
     };
@@ -263,14 +313,20 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
           )
           .bind(session.userId, limit)
           .all<{ id: string; created_at: number }>();
-        const ids = new Set(results.map((r: { id: string }) => r.id));
-        const monotonic = results.every(
-          (r: { created_at: number }, i: number) => i === 0 || results[i - 1].created_at >= r.created_at,
+        const now = Date.now();
+        const valid = (results ?? []).flatMap((r) => {
+          const id = cleanStored(r?.id, 128);
+          const createdAt = storedTime(r?.created_at, now);
+          return id && createdAt !== null ? [{ id, created_at: createdAt }] : [];
+        });
+        const ids = new Set(valid.map((r) => r.id));
+        const monotonic = valid.every(
+          (r, i: number) => i === 0 || valid[i - 1].created_at >= r.created_at,
         );
         return {
-          ok: ids.size === results.length && monotonic,
-          checked: results.length,
-          duplicate_ids: results.length - ids.size,
+          ok: ids.size === valid.length && monotonic,
+          checked: valid.length,
+          duplicate_ids: valid.length - ids.size,
           monotonic_desc: monotonic,
           hash_chain: false,
           hash_reason: "no_hash_column_in_entry_events",
@@ -337,8 +393,8 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
         return {
           ok: true,
           keep_latest: 2,
-          workspaces: row?.workspaces ?? 0,
-          entries: row?.entries ?? 0,
+          workspaces: storedCount(row?.workspaces),
+          entries: storedCount(row?.entries),
           r2_package_verified: false,
           deletable: [],
           deletion: "reserved_helmsman_approval",
@@ -407,10 +463,15 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
           )
           .bind(limit)
           .all<{ event: string; n: number; latest_at: number }>();
-        const families = (results ?? []).map((r) => ({
-          event: String(r.event ?? ""), n: Number(r.n ?? 0),
-          latest_at: Number(r.latest_at ?? 0),
-        })).filter((r) => r.event);
+        const now = Date.now();
+        const families = (results ?? []).flatMap((r) => {
+          const event = cleanStored(r?.event, 80);
+          if (!event) return [];
+          return [{
+            event, n: storedCount(r?.n),
+            latest_at: storedTime(r?.latest_at, now),
+          }];
+        });
         return {
           ok: true, families,
           total_events: families.reduce((s, r) => s + r.n, 0),
@@ -426,8 +487,8 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
           .first<{ n: number; latest_at: number | null }>();
         return {
           ok: ping?.ok === 1, db: ping?.ok === 1 ? "up" : "unknown",
-          ledger_events: Number(row?.n ?? 0),
-          latest_event_at: row?.latest_at ?? null,
+          ledger_events: storedCount(row?.n),
+          latest_event_at: storedTime(row?.latest_at, Date.now()),
           scope: "admin_panel", price: null,
         };
       },
@@ -451,7 +512,7 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
           .first<{ n: number }>();
         const decision = decideMatrixGroupCreate({
           role: session.role, entitlements,
-          groups_used: row?.n ?? 0, config,
+          groups_used: storedCount(row?.n), config,
         });
         if (!decision.allowed) {
           return {
@@ -569,10 +630,14 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
           )
           .bind(session.userId)
           .all<{ source: string; entries: number }>();
+        const groups = (results ?? []).flatMap((r) => {
+          const source = cleanStored(r?.source, 80);
+          return source ? [{ source, entries: storedCount(r?.entries) }] : [];
+        });
         return {
           ok: true,
-          groups: results,
-          total_entries: results.reduce((s: number, r: { entries: number }) => s + r.entries, 0),
+          groups,
+          total_entries: groups.reduce((s, r) => s + r.entries, 0),
           aggregate_shared: false,
           consent_required: true,
           min_group: 50,

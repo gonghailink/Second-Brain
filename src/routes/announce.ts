@@ -16,7 +16,7 @@ import { json } from "../lib/http";
 import { requireIdentity } from "../lib/identity";
 import { checkAnnounceBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { isHeld, parseStoredTagsStrict } from "../quarantine/tags";
-import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
+import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 const TEAM_WS = "ws-b0cbfb3e-d55e-49b9-a2a9-4dbad2eea9af";
 const ANNOUNCE_MEMBER_ID = "usr-e79a7487-9535-4627-9a44-2fb054c5cc0e";
@@ -133,13 +133,38 @@ export function isTestEntry(tagsRaw: string | null): boolean {
 
 interface Wm { rt: [number, string]; dg: [number, string] }
 
+// Brain161: the watermark blob was a bare JSON.parse cast checked only
+// with Array.isArray — a planted future timestamp (or a string one,
+// which SQLite type ordering ranks above every integer created_at)
+// stuck that tier's announcer forever, silently: every poke scanned
+// past nothing and announced 0. A non-string/huge id did the same at
+// equal timestamps, and the blob itself was parsed unbounded. The
+// producer writes exactly {rt:[ms,eventId],dg:[ms,eventId]} (initial
+// [0,""]); rebuild only that shape, per tier, so one poisoned tier
+// restarts from zero (bounded re-announce, LIMIT 300) without
+// dragging the healthy tier back with it.
+export function parseStoredAnnounceWm(raw: string | null, now = Date.now()): Wm {
+  const fresh = (): Wm => ({ rt: [0, ""], dg: [0, ""] });
+  if (!raw || raw.length > 4096) return fresh();
+  let p: unknown;
+  try { p = JSON.parse(raw); } catch { return fresh(); }
+  if (!p || typeof p !== "object" || Array.isArray(p)) return fresh();
+  const tier = (v: unknown): [number, string] => {
+    if (!Array.isArray(v) || v.length !== 2) return [0, ""];
+    const [ts, id] = v;
+    if (!Number.isSafeInteger(ts) || ts < 0 || ts > now + 60_000) return [0, ""];
+    if (typeof id !== "string" || id.length > 128 || hasLoneSurrogate(id)
+      || /[\u0000-\u001f\u007f]/.test(id)) return [0, ""];
+    if (ts === 0 && id !== "") return [0, ""];
+    return [ts, id];
+  };
+  const o = p as Record<string, unknown>;
+  return { rt: tier(o.rt), dg: tier(o.dg) };
+}
+
 async function loadWm(env: Env): Promise<Wm> {
   try {
-    const raw = await env.OAUTH_KV.get(WM_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<Wm>;
-      if (Array.isArray(p.rt) && Array.isArray(p.dg)) return { rt: p.rt, dg: p.dg } as Wm;
-    }
+    return parseStoredAnnounceWm(await env.OAUTH_KV.get(WM_KEY));
   } catch { /* start fresh */ }
   return { rt: [0, ""], dg: [0, ""] };
 }

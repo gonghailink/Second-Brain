@@ -27,10 +27,43 @@ const CATEGORY: Record<string, (typeof LEARNING_CATEGORIES)[number]> =
 
 type Verdict = { allowed?: unknown; reason?: unknown } | null | undefined;
 
+// Own-enumerable snapshot, read once: an inherited
+// allowed:true / role:"admin" must not impersonate a switch
+// verdict or an admin session nobody issued, accessor
+// properties are never invoked (a flipping getter could pass
+// the gate and vanish at dispatch), and the echoed reason is
+// a bounded clean code, never unbounded raw text.
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    return undefined;
+  }
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v)
+    ? v : null;
+}
+function snapshotVerdict(verdict: Verdict) {
+  return {
+    allowed: ownData(verdict, "allowed") === true,
+    reason: cleanCode(ownData(verdict, "reason"), 128),
+  };
+}
+function snapshotSession(
+  session: { userId: string; role: string } | null | undefined,
+) {
+  return {
+    userId: cleanCode(ownData(session, "userId"), 128),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+}
+
 export function decideLearningProgress(
   verdict: Verdict, action: unknown, category: unknown, title: unknown,
 ) {
-  if (!verdict || verdict.allowed !== true) {
+  if (!snapshotVerdict(verdict).allowed) {
     return { ok: false as const, reason: "learning_center_switch_off", price: null };
   }
   if (action !== "start" && action !== "complete") {
@@ -62,11 +95,17 @@ export async function planLearningCenterFace(
   verdict: Verdict,
   targetUserId?: string,
 ) {
-  const accountId = targetUserId || session.userId;
-  if (session.role !== "admin" && accountId !== session.userId) {
+  const snap = snapshotSession(session);
+  const gate = snapshotVerdict(verdict);
+  const target = cleanCode(targetUserId, 128);
+  if (targetUserId && !target) {
     return { ok: false as const, reason: "cannot_read_other_user", price: null };
   }
-  const canLearn = session.role === "admin" || verdict?.allowed === true;
+  const accountId = target || snap.userId;
+  if (!accountId || (snap.role !== "admin" && accountId !== snap.userId)) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  const canLearn = snap.role === "admin" || gate.allowed;
   const counts: Record<string, number> = Object.fromEntries(
     LEARNING_CATEGORIES.map((c) => [c.key, 0]));
   type Lesson = {
@@ -76,19 +115,33 @@ export async function planLearningCenterFace(
   };
   const byId = new Map<string, Lesson>();
   if (canLearn) {
-    const rows = (
+    // SQL time window + payload bound: future/text-time rows
+    // must not eat the LIMIT 400 window and hide real lessons
+    // (JS filtering after the fact cannot recover them).
+    const ceiling = Date.now() + 60_000;
+    const rawRows = (
       await db.prepare(
         `SELECT event, payload, created_at FROM admin_events
           WHERE event IN ('learning_lesson_started',
                           'learning_lesson_completed')
             AND actor_id = ?
+            AND created_at > 0 AND created_at <= ?
+            AND length(payload) BETWEEN 1 AND 16384
           ORDER BY created_at ASC, rowid ASC LIMIT 400`,
-      ).bind(accountId)
+      ).bind(accountId, ceiling)
         .all<{ event: string; payload: string; created_at: number }>()
     ).results ?? [];
-    rows.sort((a, b) => a.created_at - b.created_at);
+    const rows = rawRows.map((row) => ({
+      event: ownData(row, "event"),
+      payload: ownData(row, "payload"),
+      created_at: ownData(row, "created_at"),
+    })).filter((row): row is {
+      event: unknown; payload: unknown; created_at: number;
+    } => validStoredCreatedAt(row.created_at))
+      .sort((a, b) => a.created_at - b.created_at);
     for (const row of rows) {
-      if (!validStoredCreatedAt(row.created_at)) continue;
+      if (row.event !== "learning_lesson_started"
+        && row.event !== "learning_lesson_completed") continue;
       const p = parseStoredPayload(row.payload);
       if (!p) continue;
       const id = typeof p.lesson_id === "string" ? p.lesson_id : "";
@@ -118,10 +171,10 @@ export async function planLearningCenterFace(
     account_id: accountId,
     feature: LEARNING_CENTER_FEATURE,
     can_learn: canLearn,
-    can_learn_reason: session.role === "admin"
+    can_learn_reason: snap.role === "admin"
       ? "admin_superset_no_membership_gate"
       : canLearn ? "advanced_entitlement"
-      : typeof verdict?.reason === "string" ? verdict.reason : "switch_off",
+      : gate.reason ?? "switch_off",
     categories: LEARNING_CATEGORIES.map((c) => ({
       ...c, count: counts[c.key],
     })),

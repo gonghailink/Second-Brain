@@ -1,11 +1,11 @@
 // Fullscreen hologram + floating navigation client: whole
 // screen hologram, nav floats on top. Backend config only
 // (cockpit_fullscreen_nav); tampered payloads rejected
-// whole. price=null, not deployed.
+// whole. price=null, sellable=0, not deployed.
 (function () {
   "use strict";
   function validNav(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
+    if (!r || r.ok !== true || r.price !== null || r.sellable !== 0 || r.purchasable !== false) return false;
     if (r.layer_name !== "fullscreen_nav" || r.target_id !== "cockpit-control-room") return false;
     if (r.mode !== "single_face" || r.side_columns !== 0) return false;
     var f = r.fullscreen, n = r.nav;

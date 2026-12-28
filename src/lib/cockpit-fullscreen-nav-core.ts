@@ -5,19 +5,44 @@
 // Navigation floats ON TOP of the hologram: top glass bar
 // (brand + screens) and bottom panel-button row overlay the
 // brain, pointer-events only on the nav itself. Pure config
-// core. price=null, not deployed.
+// core. price=null, sellable=0, not deployed.
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+const deny = (reason: string) =>
+  ({ ok: false as const, reason, price: null, sellable: 0 as const, purchasable: false as const });
 export function planCockpitFullscreenNav(opts: {
   density?: "luxury" | "basic"; motion?: boolean; reducedMotion?: boolean;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = ownSnapshot(opts,
+    new Set(["density", "motion", "reducedMotion"]));
+  if (!snap.ok) return deny("invalid_fullscreen_nav_input");
+  const density = (snap.fields.get("density") ?? "luxury") as "luxury" | "basic";
   if (density !== "luxury" && density !== "basic")
-    return { ok: false as const, reason: "unknown_density", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
-    return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
-    return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
+    return deny("unknown_density");
+  const motion = snap.fields.get("motion");
+  if (motion !== undefined && typeof motion !== "boolean")
+    return deny("motion_must_be_boolean");
+  const reducedMotion = snap.fields.get("reducedMotion");
+  if (reducedMotion !== undefined && typeof reducedMotion !== "boolean")
+    return deny("reduced_motion_must_be_boolean");
   const luxury = density === "luxury";
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+  const motionEnabled = ((motion as boolean | undefined) ?? true)
+    && !((reducedMotion as boolean | undefined) ?? false);
   return {
     ok: true as const,
     layer_name: "fullscreen_nav" as const,
@@ -191,6 +216,6 @@ export function planCockpitFullscreenNav(opts: {
     solid_fill: false, solid_border: false,
     asset_source: "procedural" as const, external_assets: [] as string[],
     summary_zh: `整屏全息 · 导航浮层 · ${luxury ? "奢侈" : "基础"} 玻璃${luxury ? 14 : 8}px · 顶栏+底钮浮在全息上`,
-    price: null, purchasable: false,
+    price: null, sellable: 0 as const, purchasable: false as const,
   };
 }

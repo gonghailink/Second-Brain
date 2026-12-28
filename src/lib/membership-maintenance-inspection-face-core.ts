@@ -31,14 +31,38 @@ type Category = keyof typeof CATEGORIES;
 const ALL_EVENTS = Object.values(CATEGORIES).flat();
 const PENDING_TTL_MS = 30 * 60e3;
 
+// Own-enumerable snapshot, read once: an inherited
+// role:"admin" must not impersonate an admin session nobody
+// authenticated (this face reads failure/denial signals and
+// stale orders), hidden fields read absent, and accessor
+// properties are never invoked (a flipping getter could pass
+// the gate as admin and vanish later). Stored rows are read
+// the same way, once per field.
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    return undefined;
+  }
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && v.trim() === v && !hasLoneSurrogate(v)
+    && !/[\u0000-\u001f\u007f]/.test(v) ? v : null;
+}
+
 export async function planMaintenanceInspectionFace(
   db: Db,
   session: { userId: string; role: string },
   nowMs: number = Date.now(),
   windowHours = 24,
 ) {
-  if (session.role !== "admin") {
-    return { ok: false as const, reason: "admin_only", price: null };
+  const snap = {
+    userId: cleanCode(ownData(session, "userId"), 128),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+  if (!snap.userId || snap.role !== "admin") {
+    return { ok: false as const, reason: "admin_only", price: null, sellable: 0 };
   }
   // Stored rows / caller clock are rebuilt to producer shape:
   // a NaN clock or window made since NaN (every row counted),
@@ -53,41 +77,50 @@ export async function planMaintenanceInspectionFace(
     resolveTierConfig(db as never),
     resolveFlexiblePricing(db as never),
     db.prepare(
+      // SQL window: future/text-time rows topped ORDER BY
+      // created_at DESC, ate the LIMIT 500 window and hid true
+      // signals (JS filtering afterwards cannot recover them);
+      // unbounded id/event text was fetched whole.
       `SELECT actor_id, target_user_id, event, created_at FROM admin_events
-        WHERE event IN (${ALL_EVENTS.map(() => "?").join(",")}) AND created_at >= ?
+        WHERE event IN (${ALL_EVENTS.map(() => "?").join(",")})
+          AND created_at <= ? AND created_at >= ?
+          AND length(event) BETWEEN 1 AND 64
+          AND (target_user_id IS NULL OR length(target_user_id) <= 128)
+          AND (actor_id IS NULL OR length(actor_id) <= 128)
         ORDER BY created_at DESC, rowid DESC LIMIT 500`,
-    ).bind(...ALL_EVENTS, since)
+    ).bind(...ALL_EVENTS, now + 60_000, since)
       .all<{ actor_id: string; target_user_id: string; event: string; created_at: number }>()
       .then((r) => r.results ?? []),
     db.prepare(
       `SELECT COUNT(*) AS n FROM membership_orders
-        WHERE status = 'pending' AND created_at <= ?`,
+        WHERE status = 'pending' AND created_at > 0 AND created_at <= ?`,
     ).bind(now - PENDING_TTL_MS).first<{ n: number }>(),
   ]);
 
   const counts: Record<Category, number> = { failure: 0, expiry: 0, denial: 0 };
   const latest: Record<Category, { event: string; target_user_id: string | null; at_ms: number } | null> =
     { failure: null, expiry: null, denial: null };
-  for (const r of rows) {
+  for (const r of (Array.isArray(rows) ? rows : []).slice(0, 500)) {
+    const event = ownData(r, "event");
+    const createdAt = ownData(r, "created_at");
     const cat = (Object.keys(CATEGORIES) as Category[])
-      .find((c) => (CATEGORIES[c] as readonly string[]).includes(r.event));
-    if (!cat || !Number.isFinite(r.created_at)
-      || r.created_at < since || r.created_at > now + 60_000) continue;
+      .find((c) => (CATEGORIES[c] as readonly string[]).includes(event as never));
+    if (!cat || typeof createdAt !== "number" || !Number.isFinite(createdAt)
+      || createdAt < since || createdAt > now + 60_000) continue;
     counts[cat] += 1;
     if (!latest[cat]) {
-      const target = typeof r.target_user_id === "string"
-        && r.target_user_id.length > 0 && r.target_user_id.length <= 128
-        && r.target_user_id.trim() === r.target_user_id
-        && !hasLoneSurrogate(r.target_user_id)
-        ? r.target_user_id : null;
-      latest[cat] = { event: r.event, target_user_id: target, at_ms: r.created_at };
+      latest[cat] = {
+        event: event as string,
+        target_user_id: cleanCode(ownData(r, "target_user_id"), 128),
+        at_ms: createdAt,
+      };
     }
   }
   const corruptSections = [
     ...(tier.config ? [] : ["numeric"]),
     ...(pricing.config ? [] : ["price"]),
   ];
-  const staleRaw = stale?.n;
+  const staleRaw = ownData(stale, "n");
   const staleKnown = typeof staleRaw === "number"
     && Number.isFinite(staleRaw) && staleRaw >= 0;
   const stalePending = staleKnown ? Math.floor(staleRaw) : 0;
@@ -107,6 +140,6 @@ export async function planMaintenanceInspectionFace(
     latest,
     attention,
     sources: { sentinel: "admin_events", stale_pending: "membership_orders", config: "tier+pricing_resolvers" },
-    price: null,
+    price: null, sellable: 0,
   };
 }

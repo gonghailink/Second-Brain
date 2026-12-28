@@ -35,7 +35,7 @@ describe("maintenance inspection face", () => {
   });
   it("member refused by name", async () => {
     const f: any = await planMaintenanceInspectionFace(dbOf(0) as never, { userId: "u1", role: "member" }, NOW);
-    expect(f).toEqual({ ok: false, reason: "admin_only", price: null });
+    expect(f).toEqual({ ok: false, reason: "admin_only", price: null, sellable: 0 });
   });
   it("corrupt config named red, other signals still serve", async () => {
     const f: any = await planMaintenanceInspectionFace(dbOf(0, true) as never, admin, NOW);

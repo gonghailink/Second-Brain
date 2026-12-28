@@ -4642,7 +4642,9 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           const grantEventId = await writeEvent(session.userId, order.user_id, "", "membership_entitlement_set", {
             feature: plan.feature, action: "grant", expires_at: plan.expires_at,
             quota: null, source: "data_pack_paid", order_id: orderId,
-            pack: packKey, term_months: plan.term_months,
+            pack: packKey, category_id: plan.category_id,
+            category_feature: plan.category_feature,
+            term_months: plan.term_months,
             configured_monthly_cents: plan.configured_monthly_cents, price: null,
           });
           const eventId = await writeEvent(session.userId, order.user_id, "", "membership_order_fulfilled", {

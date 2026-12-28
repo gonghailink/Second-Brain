@@ -7,7 +7,27 @@
 // (feature data_pack:<key>, action grant, expires_at). Price
 // gate first: unset price never grants (不假履约); renewal
 // extends from the still-live expiry, never shortens.
+import { DATA_CATEGORY_REGISTRY, type DataCategoryId }
+  from "./data-category-registry-core";
+
+// T3 数据包带类别维度 (2026-12-28 数据源融合): a pack grant
+// now carries its information category. Category is validated
+// against the 17-category registry; a licence-blocked class
+// (SIPRI military_spending) never grants, and a pack keyed by
+// a category id cannot claim a different category. Supply is
+// still not fabricated: locks 0/17, sellable=0, price gate
+// unchanged — category only names what the pack is for.
 export const DATA_PACK_FEATURE_PREFIX = "data_pack:";
+export const DATA_CATEGORY_FEATURE_PREFIX = "data_category:";
+const CATEGORY_BY_ID = new Map(
+  DATA_CATEGORY_REGISTRY.map((c) => [c.id, c]));
+export function categoryOfPackKey(pack: string): DataCategoryId | null {
+  return CATEGORY_BY_ID.has(pack as DataCategoryId)
+    ? (pack as DataCategoryId) : null;
+}
+export function dataCategoryFeature(id: DataCategoryId): string {
+  return DATA_CATEGORY_FEATURE_PREFIX + id;
+}
 const PACK_KEY_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
 // Stored-row horizon: one grant term is at most 12 months and
@@ -51,7 +71,9 @@ function addMonthsUtc(ms: number, months: number): number {
 export type DataPackGrantPlan =
   | { ok: false; reason: string }
   | {
-      ok: true; pack: string; feature: string; term_months: number;
+      ok: true; pack: string; feature: string;
+      category_id: DataCategoryId | null;
+      category_feature: string | null; term_months: number;
       configured_monthly_cents: number; starts_at: number;
       expires_at: number; extends_existing: boolean;
     };
@@ -69,7 +91,7 @@ export type DataPackGrantPlan =
 // input_unreadable — no grant invented.
 const GRANT_DECLARED = new Set([
   "sku", "configuredMonthlyCents", "termMonths", "nowMs",
-  "existingExpiresAt",
+  "existingExpiresAt", "categoryId",
 ]);
 
 function snapshotGrantInput(
@@ -116,15 +138,33 @@ export function planDataPackGrant(rawInput: {
   termMonths?: unknown;
   nowMs: number;
   existingExpiresAt?: unknown;
+  categoryId?: unknown;
 }): DataPackGrantPlan {
   const input = snapshotGrantInput(rawInput) as {
     sku: unknown; configuredMonthlyCents: unknown;
     termMonths?: unknown; nowMs: number;
-    existingExpiresAt?: unknown;
+    existingExpiresAt?: unknown; categoryId?: unknown;
   } | null;
   if (!input) return { ok: false, reason: "input_unreadable" };
   const pack = typeof input.sku === "string" ? packKeyOfSku(input.sku) : null;
   if (!pack) return { ok: false, reason: "unknown_pack_sku" };
+  // Category dimension: explicit categoryId wins, else a
+  // category-keyed pack derives its own class. Unknown or
+  // licence-blocked class refuses named, before price gate.
+  let categoryId: DataCategoryId | null = categoryOfPackKey(pack);
+  if (input.categoryId !== undefined) {
+    if (typeof input.categoryId !== "string" ||
+        !CATEGORY_BY_ID.has(input.categoryId as DataCategoryId)) {
+      return { ok: false, reason: "unknown_data_category" };
+    }
+    if (categoryId && categoryId !== input.categoryId) {
+      return { ok: false, reason: "category_pack_mismatch" };
+    }
+    categoryId = input.categoryId as DataCategoryId;
+  }
+  if (categoryId && CATEGORY_BY_ID.get(categoryId)!.license_blocked) {
+    return { ok: false, reason: "category_license_blocked_no_grant" };
+  }
   const cents = input.configuredMonthlyCents;
   if (cents === null || cents === undefined) {
     return { ok: false, reason: "price_pending_no_grant" };
@@ -158,6 +198,8 @@ export function planDataPackGrant(rawInput: {
     ok: true,
     pack,
     feature: dataPackFeature(pack),
+    category_id: categoryId,
+    category_feature: categoryId ? dataCategoryFeature(categoryId) : null,
     term_months: term as number,
     configured_monthly_cents: cents as number,
     starts_at: starts,

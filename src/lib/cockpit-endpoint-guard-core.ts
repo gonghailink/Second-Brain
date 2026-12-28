@@ -4,12 +4,15 @@
 // silently never mounted. Registry = every client endpoint
 // verified against a real server route; anything outside
 // is a wrong address, named, never silent. price=null.
-export const ALLOWED_ENDPOINTS: string[] = ['/append', '/brief', '/capture', '/chat', '/classify-pending', '/cockpit/admin/api/membership/flexible-pricing', '/cockpit/admin/api/membership/tier-config', '/cockpit/admin/api/membership/tier-switches', '/cockpit/api/batch', '/cockpit/api/call', '/cockpit/api/groups/messages', '/cockpit/api/gw-ticket', '/cockpit/api/membership/tasks', '/config', '/connections', '/count', '/decisions', '/decisions/calibration', '/decisions/outcome', '/digest', '/due', '/due/clear', '/due/snooze', '/entry', '/entry/version', '/export', '/forget', '/graph', '/health', '/import', '/integrations', '/list', '/loops', '/loops/resolve', '/patterns', '/patterns/resolve', '/projects', '/prompt-capsules/core', '/push/subscribe', '/push/unsubscribe', '/push/vapid-public-key', '/recall', '/restore', '/resurface/dismiss', '/share', '/stale', '/stale/keep', '/standing', '/standing/stop', '/stats', '/stats/graph', '/stats/night', '/status', '/tags', '/team/activity', '/team/me', '/team/me/default-share', '/team/members', '/team/members/default-share', '/team/members/remove', '/team/members/suspend', '/team/members/token', '/team/profile', '/team/roster', '/team/workspaces', '/team/workspaces/rename', '/trash', '/undo', '/undo/group', '/unlink', '/update', '/vectorize-pending'];
-export const BANNED_ENDPOINTS: Record<string, string> = {
+// Registries frozen: an importer must not be able to push a
+// wrong address into the allowed set or ban a real route and
+// have the judge ratify it (plan already hands out copies).
+export const ALLOWED_ENDPOINTS: readonly string[] = Object.freeze(['/append', '/brief', '/capture', '/chat', '/classify-pending', '/cockpit/admin/api/membership/flexible-pricing', '/cockpit/admin/api/membership/tier-config', '/cockpit/admin/api/membership/tier-switches', '/cockpit/api/batch', '/cockpit/api/call', '/cockpit/api/groups/messages', '/cockpit/api/gw-ticket', '/cockpit/api/membership/tasks', '/config', '/connections', '/count', '/decisions', '/decisions/calibration', '/decisions/outcome', '/digest', '/due', '/due/clear', '/due/snooze', '/entry', '/entry/version', '/export', '/forget', '/graph', '/health', '/import', '/integrations', '/list', '/loops', '/loops/resolve', '/patterns', '/patterns/resolve', '/projects', '/prompt-capsules/core', '/push/subscribe', '/push/unsubscribe', '/push/vapid-public-key', '/recall', '/restore', '/resurface/dismiss', '/share', '/stale', '/stale/keep', '/standing', '/standing/stop', '/stats', '/stats/graph', '/stats/night', '/status', '/tags', '/team/activity', '/team/me', '/team/me/default-share', '/team/members', '/team/members/default-share', '/team/members/remove', '/team/members/suspend', '/team/members/token', '/team/profile', '/team/roster', '/team/workspaces', '/team/workspaces/rename', '/trash', '/undo', '/undo/group', '/unlink', '/update', '/vectorize-pending']);
+export const BANNED_ENDPOINTS: Readonly<Record<string, string>> = Object.freeze({
   "/api/cockpit-ui": "/cockpit/api/call",
   "/api/ui": "/cockpit/api/call",
   "/cockpit-ui": "/cockpit/api/call",
-};
+});
 function hasLoneSurrogate(s: string): boolean {
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);
@@ -61,7 +64,19 @@ export function judgeEndpoint(raw: unknown) {
   return { ok: false, named: "endpoint_unknown:" + echoPath(path) };
 }
 export function planCockpitEndpointGuard(input: { silent?: unknown } = {}) {
-  if (input.silent === true) throw new Error("endpoint_guard_silent_forbidden");
+  // Own-face snapshot, read once: inherited/hidden silent reads
+  // absent (never impersonates a declared call), accessor never
+  // invoked, ghost/hidden/symbol keys and null/array input are
+  // named rejects instead of silent swallow or a crash.
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    throw new Error("invalid_endpoint_guard_input");
+  for (const k of Reflect.ownKeys(input)) {
+    const d = Object.getOwnPropertyDescriptor(input, k)!;
+    if (k !== "silent" || !d.enumerable || !("value" in d))
+      throw new Error("invalid_endpoint_guard_input");
+  }
+  const silent = Object.getOwnPropertyDescriptor(input, "silent")?.value;
+  if (silent === true) throw new Error("endpoint_guard_silent_forbidden");
   return {
     // Copies, never live registry references a caller can mutate.
     allowed: [...ALLOWED_ENDPOINTS],

@@ -1,4 +1,4 @@
-// Card-to-tier bridge B1+B2+B3+B4+B5+B6+B7 (2026-12-28): the 17 card
+// Card-to-tier bridge B1+B2+B3+B4+B5+B6+B7+B8 (2026-12-28): the 17 card
 // categories (DCAT-mapped, data-source-card-classification)
 // and the 17 tier categories (data-category-registry) are
 // two distinct closed sets with no join — a classified card
@@ -32,12 +32,16 @@
 // no tier row through this bridge. B7 bridges 农业食品
 // (2/214 cards, all dataset, no portal): topic data landing
 // on tier category food (seq 12); one card carries secondary
-// 健康医药, granting no tier row through this bridge.
-// 贸易 (2 cards, tier trade seq 13) is next in seq order.
-// 企业法人 (4 cards) is
-// larger but has no direct tier row in the recompute map,
-// so it stays named unmapped, never force-fitted. Other
-// card categories reject as not yet bridged, never guessed.
+// 健康医药, granting no tier row through this bridge. B8
+// bridges 贸易 (2/214 cards, all dataset, no portal):
+// topic data landing on tier category trade (seq 13); one
+// card carries secondary 新闻事件, granting no tier row
+// through this bridge. B1-B8 now cover every card category
+// with a direct tier row in the recompute map (192/214
+// cards); the remaining 9 card categories (22 cards, incl.
+// 企业法人 4) have no direct tier row, so they stay named
+// unmapped, never force-fitted. Other card categories
+// reject as not yet bridged, never guessed.
 // Supply is not fabricated: locks 0/17, sellable=0.
 import { validateCardClassification } from
   "./data-source-card-classification-core";
@@ -87,6 +91,12 @@ export const CARD_TIER_BRIDGE_B7 = {
   max_depth: "deep_api",
 } as const;
 
+export const CARD_TIER_BRIDGE_B8 = {
+  card_category_primary: "贸易",
+  tier_category_id: "trade",
+  max_depth: "deep_api",
+} as const;
+
 const BRIDGES = [
   { bridge: "B1" as const, also_maps_to: [] as readonly string[],
     ...CARD_TIER_BRIDGE_B1 },
@@ -101,6 +111,8 @@ const BRIDGES = [
     ...CARD_TIER_BRIDGE_B6 },
   { bridge: "B7" as const, also_maps_to: [] as readonly string[],
     ...CARD_TIER_BRIDGE_B7 },
+  { bridge: "B8" as const, also_maps_to: [] as readonly string[],
+    ...CARD_TIER_BRIDGE_B8 },
 ];
 
 function ownSnapshot(
@@ -142,7 +154,7 @@ export function bridgeCardToTier(input: unknown) {
   const portal = card.level === "portal";
   // Portal ontology never impersonates topic data: B1 depth
   // is capped at headline even when the tier matrix would
-  // entitle governance deep. B2-B7 topic cards follow the
+  // entitle governance deep. B2-B8 topic cards follow the
   // matrix entitlement; supply still waits on the locks.
   const capped = portal || spec.max_depth === "headline";
   return {

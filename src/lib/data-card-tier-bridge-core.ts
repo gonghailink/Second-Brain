@@ -1,4 +1,4 @@
-// Card-to-tier bridge B1+B2+B3+B4 (2026-12-28): the 17 card
+// Card-to-tier bridge B1+B2+B3+B4+B5 (2026-12-28): the 17 card
 // categories (DCAT-mapped, data-source-card-classification)
 // and the 17 tier categories (data-category-registry) are
 // two distinct closed sets with no join — a classified card
@@ -22,7 +22,11 @@
 // indicator 1, no portal): topic data landing on tier
 // category health (seq 8); three cards carry secondary
 // 教育科研, which grants no education tier row through
-// this bridge. Other card categories reject as not yet
+// this bridge. B5 bridges 人口社会 (4/214 cards, dataset 1
+// + indicator 3, no portal): topic data landing on tier
+// category population (seq 10); secondary 经济财政 (2
+// cards) / 健康医药 (1) grant no tier row through this
+// bridge. Other card categories reject as not yet
 // bridged, never guessed.
 // Supply is not fabricated: locks 0/17, sellable=0.
 import { validateCardClassification } from
@@ -55,6 +59,12 @@ export const CARD_TIER_BRIDGE_B4 = {
   max_depth: "deep_api",
 } as const;
 
+export const CARD_TIER_BRIDGE_B5 = {
+  card_category_primary: "人口社会",
+  tier_category_id: "population",
+  max_depth: "deep_api",
+} as const;
+
 const BRIDGES = [
   { bridge: "B1" as const, also_maps_to: [] as readonly string[],
     ...CARD_TIER_BRIDGE_B1 },
@@ -63,6 +73,8 @@ const BRIDGES = [
   { bridge: "B3" as const, ...CARD_TIER_BRIDGE_B3 },
   { bridge: "B4" as const, also_maps_to: [] as readonly string[],
     ...CARD_TIER_BRIDGE_B4 },
+  { bridge: "B5" as const, also_maps_to: [] as readonly string[],
+    ...CARD_TIER_BRIDGE_B5 },
 ];
 
 function ownSnapshot(
@@ -104,7 +116,7 @@ export function bridgeCardToTier(input: unknown) {
   const portal = card.level === "portal";
   // Portal ontology never impersonates topic data: B1 depth
   // is capped at headline even when the tier matrix would
-  // entitle governance deep. B2-B4 topic cards follow the
+  // entitle governance deep. B2-B5 topic cards follow the
   // matrix entitlement; supply still waits on the locks.
   const capped = portal || spec.max_depth === "headline";
   return {

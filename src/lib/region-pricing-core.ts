@@ -65,15 +65,16 @@ function resolveCoefficients(input: unknown):
 }
 
 export function planRegionPricing(input: { country: unknown; coefficients?: unknown }) {
-  const raw = input.country;
-  if (typeof raw !== "string") {
+  const raw = input?.country;
+  // ASCII alpha-2 only, checked BEFORE uppercasing:
+  // "ß".toUpperCase() === "SS" and "ﬀ" === "FF", so one typed
+  // character forged a billing-country identity (and whatever
+  // region tier that code carries) never actually entered.
+  if (typeof raw !== "string" || raw.length > 8 || !/^[A-Za-z]{2}$/.test(raw.trim())) {
     return { ok: false as const, reason: "invalid_country", price: null, purchasable: false };
   }
   const country = raw.trim().toUpperCase();
-  if (!/^[A-Z]{2}$/.test(country)) {
-    return { ok: false as const, reason: "invalid_country", price: null, purchasable: false };
-  }
-  const coeff = resolveCoefficients(input.coefficients);
+  const coeff = resolveCoefficients(input?.coefficients);
   if (!coeff.ok) {
     return { ok: false as const, reason: "region_coefficient_invalid", price: null, purchasable: false };
   }

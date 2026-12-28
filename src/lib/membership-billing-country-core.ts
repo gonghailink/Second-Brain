@@ -23,11 +23,20 @@ interface BcDb {
   };
 }
 
-/** ISO alpha-2 only, normalised uppercase; anything else is null. */
+/** ISO alpha-2 only, normalised uppercase; anything else is null.
+ *  ASCII letters only BEFORE uppercasing: "ß".toUpperCase() is
+ *  "SS" and "ﬀ" is "FF", so uppercasing first let one typed
+ *  character forge a two-letter billing country identity the
+ *  user never entered. */
 export function normalizeBillingCountry(v: unknown): string | null {
-  if (typeof v !== "string") return null;
-  const c = v.trim().toUpperCase();
-  return /^[A-Z]{2}$/.test(c) ? c : null;
+  if (typeof v !== "string" || v.length > 8) return null;
+  const c = v.trim();
+  return /^[A-Za-z]{2}$/.test(c) ? c.toUpperCase() : null;
+}
+
+function validUserId(v: unknown): v is string {
+  return typeof v === "string" && v.length > 0 && v.length <= 256 &&
+    !/[\uD800-\uDFFF]/.test(v.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ""));
 }
 
 /** Stored field. Missing table (pre-migration) or a corrupt row reads
@@ -36,15 +45,19 @@ export async function getBillingCountry(
   db: BcDb,
   userId: string,
 ): Promise<{ billing_country: string; source: BillingCountrySource } | null> {
+  if (!validUserId(userId)) return null;
   try {
     const row = await db
       .prepare("SELECT country, source FROM membership_billing_country WHERE user_id = ?")
       .bind(userId)
       .first<{ country: unknown; source: unknown }>();
-    const country = normalizeBillingCountry(row?.country);
-    if (!country) return null;
+    // Producer shape only: the writer stores exact uppercase
+    // alpha-2. A lowercase/padded/expanding stored value is a
+    // polluted row (old writer, hand edit), not a country to
+    // silently repair into a cheaper region.
+    if (typeof row?.country !== "string" || !/^[A-Z]{2}$/.test(row.country)) return null;
     if (row?.source !== "profile" && row?.source !== "payment") return null;
-    return { billing_country: country, source: row.source };
+    return { billing_country: row.country, source: row.source };
   } catch {
     return null;
   }
@@ -63,19 +76,32 @@ export async function setBillingCountry(
   const normalized = normalizeBillingCountry(country);
   if (!normalized) throw new Error("bad_billing_country");
   if (source !== "profile" && source !== "payment") throw new Error("bad_billing_country_source");
-  await db.prepare(BILLING_COUNTRY_DDL).run();
-  const existing = await getBillingCountry(db, userId);
-  if (existing && existing.source === "payment" && source === "profile") {
-    return { ...existing, applied: false };
+  if (!validUserId(userId)) throw new Error("bad_billing_country_user");
+  // Producer clock only: NaN/Infinity/far-future updated_at
+  // would poison every later freshness read of the row.
+  if (!Number.isSafeInteger(now) || now <= 0 || now > Date.now() + 60_000) {
+    throw new Error("bad_billing_country_time");
   }
+  await db.prepare(BILLING_COUNTRY_DDL).run();
+  // Atomic precedence: the WHERE guard is evaluated by the
+  // database against the row as it stands at write time. The
+  // old check-then-upsert raced — a payment-verified row
+  // landing between the read and the write was overwritten by
+  // the profile self-report it exists to outrank.
   await db
     .prepare(
       "INSERT INTO membership_billing_country (user_id, country, source, updated_at) VALUES (?, ?, ?, ?) " +
-        "ON CONFLICT(user_id) DO UPDATE SET country = excluded.country, source = excluded.source, updated_at = excluded.updated_at",
+        "ON CONFLICT(user_id) DO UPDATE SET country = excluded.country, source = excluded.source, updated_at = excluded.updated_at " +
+        "WHERE membership_billing_country.source <> 'payment' OR excluded.source = 'payment'",
     )
     .bind(userId, normalized, source, now)
     .run();
-  return { billing_country: normalized, source, applied: true };
+  const stored = await getBillingCountry(db, userId);
+  if (stored && stored.billing_country === normalized && stored.source === source) {
+    return { billing_country: normalized, source, applied: true };
+  }
+  if (stored) return { ...stored, applied: false };
+  return { billing_country: normalized, source, applied: false };
 }
 
 /** Quote supply: stored field first (payment/profile), the legacy

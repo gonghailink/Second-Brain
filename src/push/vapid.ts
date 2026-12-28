@@ -24,6 +24,36 @@ interface StoredVapidKeys {
   privateKey: string;
 }
 
+/**
+ * Brain174: the stored key blob was a bare unbounded JSON.parse cast in both
+ * read paths — a corrupt or planted value threw (or crashed fromBase64Url on
+ * a non-string field) on EVERY push forever, because nothing ever
+ * regenerated over it; an oversized blob was whole-parsed per send. Rebuild
+ * to producer shape (generateAndStore writes exactly {publicKey, privateKey}:
+ * base64url of the 65-byte uncompressed point = 87 chars starting "B" for the
+ * 0x04 marker, and the JWK `d` = 43 chars for 32 bytes). Anything else is
+ * unverifiable — the caller regenerates and overwrites, which is the only
+ * recovery a key that cannot even be decoded has.
+ */
+export function parseStoredVapidKeys(raw: string | null): StoredVapidKeys | null {
+  if (!raw || typeof raw !== "string" || raw.length > 512) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+  const keys = Object.keys(parsed);
+  if (keys.length !== 2 || !keys.includes("publicKey") || !keys.includes("privateKey")) return null;
+  const { publicKey, privateKey } = parsed as { publicKey?: unknown; privateKey?: unknown };
+  const b64url = /^[A-Za-z0-9_-]+$/;
+  if (typeof publicKey !== "string" || publicKey.length !== 87 || !b64url.test(publicKey)) return null;
+  if (typeof privateKey !== "string" || privateKey.length !== 43 || !b64url.test(privateKey)) return null;
+  try {
+    const pub = fromBase64Url(publicKey);
+    if (pub.length !== 65 || pub[0] !== 0x04) return null;
+    if (fromBase64Url(privateKey).length !== 32) return null;
+  } catch { return null; }
+  return { publicKey, privateKey };
+}
+
 export interface VapidKeys {
   publicKeyRaw: Uint8Array;
   privateKeyRaw: Uint8Array;
@@ -44,13 +74,13 @@ async function generateAndStore(env: Env): Promise<StoredVapidKeys> {
   // after the write is not a full fix for KV's eventual consistency across
   // colos, but it converges same-colo races onto whichever put landed last
   // rather than this isolate blindly trusting its own generation.
-  const settled = await env.OAUTH_KV.get(VAPID_KV_KEY);
-  return settled ? (JSON.parse(settled) as StoredVapidKeys) : stored;
+  const settled = parseStoredVapidKeys(await env.OAUTH_KV.get(VAPID_KV_KEY));
+  return settled ?? stored;
 }
 
 export async function getOrCreateVapidKeys(env: Env): Promise<VapidKeys> {
-  const existing = await env.OAUTH_KV.get(VAPID_KV_KEY);
-  const stored = existing ? (JSON.parse(existing) as StoredVapidKeys) : await generateAndStore(env);
+  const existing = parseStoredVapidKeys(await env.OAUTH_KV.get(VAPID_KV_KEY));
+  const stored = existing ?? await generateAndStore(env);
   return { publicKeyRaw: fromBase64Url(stored.publicKey), privateKeyRaw: fromBase64Url(stored.privateKey) };
 }
 
@@ -79,7 +109,17 @@ async function resolveVapidSubject(env: Env): Promise<string | undefined> {
   const config = await resolveConfig(env);
   if (config.PUSH_CONTACT) return config.PUSH_CONTACT;
   const origin = await env.OAUTH_KV.get(PUSH_ORIGIN_KV_KEY);
-  return origin ?? undefined;
+  // Brain174: the recorded origin went into the JWT `sub` unbounded and
+  // unchecked — a planted oversized/lone-surrogate/non-origin value would
+  // ride every VAPID JWT (and break its UTF-8 encode). Producer shape is a
+  // real Request origin: bounded, http(s), and equal to its own URL origin.
+  // Anything else is unverifiable and the sub is omitted, never guessed.
+  if (!origin || origin.length > 2048) return undefined;
+  try {
+    const url = new URL(origin);
+    if ((url.protocol !== "https:" && url.protocol !== "http:") || url.origin !== origin) return undefined;
+  } catch { return undefined; }
+  return origin;
 }
 
 /** `Authorization: vapid t=<jwt>, k=<public key>` (RFC 8292 section 4), audience derived from the endpoint being called. */

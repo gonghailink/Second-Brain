@@ -4,7 +4,39 @@
 // never a blank box. Deterministic seeded nebula blobs +
 // stars per face, reduced-motion = static, no external
 // assets. Pure config core; canvas client renders only.
-// price=null, not deployed.
+// price=null, sellable=0, not deployed.
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+const deny = (reason: string) =>
+  ({ ok: false as const, reason, price: null, sellable: 0 as const, purchasable: false as const });
+function cleanSeed(v: unknown): v is string {
+  if (typeof v !== "string" || v.length === 0 || v.length > 128) return false;
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    if (c < 0x20 || c === 0x7f || c === 0xfffd) return false;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = v.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return false;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return false;
+  }
+  return true;
+}
 export type EmptyNebulaFace =
   | "skill_center" | "data_center" | "creation_center"
   | "task_center" | "member_center" | "works_shelf"
@@ -100,20 +132,28 @@ export function planCockpitEmptyNebula(opts: {
   face?: EmptyNebulaFace; count?: number;
   motion?: boolean; reducedMotion?: boolean; seed?: string;
 } = {}) {
-  const face = opts.face ?? "skill_center";
+  const snap = ownSnapshot(opts,
+    new Set(["face", "count", "motion", "reducedMotion", "seed"]));
+  if (!snap.ok) return deny("invalid_empty_nebula_input");
+  const face = snap.fields.get("face") ?? "skill_center";
   // Own keys only: prototype keys must not impersonate a face.
   if (typeof face !== "string" || !Object.hasOwn(FACES, face))
-    return { ok: false as const, reason: "unknown_face", price: null };
-  const count = opts.count ?? 0;
+    return deny("unknown_face");
+  const count = snap.fields.get("count") ?? 0;
   if (typeof count !== "number" || !Number.isInteger(count) || count < 0)
-    return { ok: false as const, reason: "count_must_be_nonnegative_integer", price: null };
-  for (const [k, v] of [["motion", opts.motion],
-    ["reducedMotion", opts.reducedMotion]] as const) {
+    return deny("count_must_be_nonnegative_integer");
+  const motion = snap.fields.get("motion");
+  const reducedMotion = snap.fields.get("reducedMotion");
+  for (const [k, v] of [["motion", motion],
+    ["reducedMotion", reducedMotion]] as const) {
     if (v !== undefined && typeof v !== "boolean")
-      return { ok: false as const, reason: `${k}_must_be_boolean`, price: null };
+      return deny(`${k}_must_be_boolean`);
   }
-  const spec = FACES[face];
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+  const seed = snap.fields.get("seed");
+  if (seed !== undefined && !cleanSeed(seed))
+    return deny("seed_must_be_clean_string");
+  const spec = FACES[face as EmptyNebulaFace];
+  const motionEnabled = (motion ?? true) && !(reducedMotion ?? false);
   // Not empty: face shows its real content, no nebula guide.
   if (count > 0) {
     return {
@@ -123,11 +163,11 @@ export function planCockpitEmptyNebula(opts: {
       guide_zh: null, action_key: null, action_zh: null,
       motion_enabled: motionEnabled,
       summary_zh: `${spec.label_zh}已有 ${count} 项，不显示空状态星云`,
-      price: null, purchasable: false,
+      price: null, sellable: 0 as const, purchasable: false,
     };
   }
   const { blobs, stars } = generateEmptyNebula(
-    opts.seed || `nexus-empty-${face}`, spec.colors);
+    seed || `nexus-empty-${face}`, spec.colors);
   return {
     ok: true as const, face, label_zh: spec.label_zh, count,
     show_empty: true, reason: "empty",
@@ -137,6 +177,6 @@ export function planCockpitEmptyNebula(opts: {
     motion_enabled: motionEnabled,
     summary_zh: `${spec.label_zh}空状态 · 深空星云引导 · ${spec.action_zh}` +
       (motionEnabled ? "" : "（减少动态，星云静止）"),
-    price: null, purchasable: false,
+    price: null, sellable: 0 as const, purchasable: false,
   };
 }

@@ -1,4 +1,4 @@
-// Card-to-tier bridge B1+B2 (2026-12-28): the 17 card
+// Card-to-tier bridge B1+B2+B3 (2026-12-28): the 17 card
 // categories (DCAT-mapped, data-source-card-classification)
 // and the 17 tier categories (data-category-registry) are
 // two distinct closed sets with no join — a classified card
@@ -12,8 +12,14 @@
 // dataset 8 + indicator 1, no portal): these are topic
 // data, so depth follows the tier matrix entitlement for
 // tier category education (seq 9) — but entitlement is not
-// supply, locks 0/17 keep supply_ready=false. Other card
-// categories reject as not yet bridged, never guessed.
+// supply, locks 0/17 keep supply_ready=false. B3 bridges
+// 经济财政 (7/214 cards, all indicator): topic data landing
+// on tier category gdp_per_capita (seq 7); the recompute
+// map also names cross_border_finance_debt for this card
+// category, exposed as also_maps_to but not entitled
+// through this bridge - one card, one tier row, no double
+// grant. Other card categories reject as not yet bridged,
+// never guessed.
 // Supply is not fabricated: locks 0/17, sellable=0.
 import { validateCardClassification } from
   "./data-source-card-classification-core";
@@ -32,9 +38,19 @@ export const CARD_TIER_BRIDGE_B2 = {
   max_depth: "deep_api",
 } as const;
 
+export const CARD_TIER_BRIDGE_B3 = {
+  card_category_primary: "经济财政",
+  tier_category_id: "gdp_per_capita",
+  max_depth: "deep_api",
+  also_maps_to: ["cross_border_finance_debt"],
+} as const;
+
 const BRIDGES = [
-  { bridge: "B1" as const, ...CARD_TIER_BRIDGE_B1 },
-  { bridge: "B2" as const, ...CARD_TIER_BRIDGE_B2 },
+  { bridge: "B1" as const, also_maps_to: [] as readonly string[],
+    ...CARD_TIER_BRIDGE_B1 },
+  { bridge: "B2" as const, also_maps_to: [] as readonly string[],
+    ...CARD_TIER_BRIDGE_B2 },
+  { bridge: "B3" as const, ...CARD_TIER_BRIDGE_B3 },
 ];
 
 function ownSnapshot(
@@ -87,6 +103,8 @@ export function bridgeCardToTier(input: unknown) {
     geo_code: card.geo_code, level: card.level,
     tier: matrix.tier,
     tier_category_id: row.category_id,
+    also_maps_to: [...spec.also_maps_to],
+    also_maps_entitled: false,
     tier_category_label_zh: row.label_zh,
     depth: capped ? "headline" as const : row.depth,
     entitled_deep: capped ? false : row.entitled_deep,

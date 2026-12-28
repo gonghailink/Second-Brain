@@ -38,28 +38,55 @@ type Fail = { ok: false; reason: string; price: null };
 const fail = (reason: string): Fail =>
   ({ ok: false, reason, price: null });
 
+// Own-face snapshot: only own enumerable data descriptors
+// count, read once. Inherited/hidden fields read absent
+// (never impersonate a switch/grant/local proof nobody
+// declared); accessors are never invoked; ghost, hidden
+// or symbol keys reject the whole input by name.
+function snapshotOpts(
+  opts: unknown, declared: readonly string[],
+): Record<string, unknown> | null {
+  if (!opts || typeof opts !== "object" ||
+      Array.isArray(opts)) return null;
+  const out: Record<string, unknown> =
+    Object.create(null);
+  for (const key of Reflect.ownKeys(opts)) {
+    const d = Object.getOwnPropertyDescriptor(opts, key);
+    if (!d) return null;
+    if (typeof key !== "string" ||
+        !declared.includes(key)) return null;
+    if (!d.enumerable) return null;
+    if ("value" in d) out[key] = d.value;
+    // accessor: never called, field reads absent
+  }
+  return out;
+}
+
 export function parseEyeIntent(
   signal: unknown,
   opts: { enabled?: unknown; granted?: unknown;
     localOnly?: unknown; dwellMs?: unknown;
     dwellThresholdMs?: unknown } = {},
 ): EyeIntentEnvelope | Fail {
+  const o = snapshotOpts(opts, ["enabled", "granted",
+    "localOnly", "dwellMs", "dwellThresholdMs"]);
+  if (!o) return fail("invalid_eye_intent_input");
   // Reserved channel: default off, never self-enables.
-  if (opts.enabled !== true)
+  if (o.enabled !== true)
     return fail("eye_intent_disabled_default_off");
-  if (opts.granted !== true) return fail("camera_grant_required");
-  if (opts.localOnly !== true)
+  if (o.granted !== true) return fail("camera_grant_required");
+  if (o.localOnly !== true)
     return fail("upload_recognition_forbidden");
   const entry = EYE_CATALOG.find((e) => e.id === signal);
   if (!entry) return fail("unknown_eye_signal");
-  const threshold = opts.dwellThresholdMs === undefined
-    ? EYE_DWELL_DEFAULT_MS : opts.dwellThresholdMs;
+  const threshold = o.dwellThresholdMs === undefined
+    ? EYE_DWELL_DEFAULT_MS : o.dwellThresholdMs;
   if (typeof threshold !== "number" ||
       !Number.isFinite(threshold) ||
       threshold < EYE_DWELL_MIN_MS ||
       threshold > EYE_DWELL_MAX_MS)
     return fail("dwell_threshold_out_of_range");
-  const dwell = opts.dwellMs === undefined ? 0 : opts.dwellMs;
+  const dwell = o.dwellMs === undefined ? 0 : o.dwellMs;
   if (typeof dwell !== "number" || !Number.isFinite(dwell) ||
       dwell < 0 || dwell > 10000)
     return fail("dwell_out_of_range");
@@ -88,20 +115,26 @@ export function classifyGazeSamples(
   opts: { dwellThresholdMs?: unknown } = {},
 ): { signal: EyeId; dwell_ms: number;
   progress: number } | Fail {
-  const threshold = opts.dwellThresholdMs === undefined
-    ? EYE_DWELL_DEFAULT_MS : opts.dwellThresholdMs;
+  const o = snapshotOpts(opts, ["dwellThresholdMs"]);
+  if (!o) return fail("invalid_eye_intent_input");
+  const threshold = o.dwellThresholdMs === undefined
+    ? EYE_DWELL_DEFAULT_MS : o.dwellThresholdMs;
   if (typeof threshold !== "number" ||
       !Number.isFinite(threshold) ||
       threshold < EYE_DWELL_MIN_MS ||
       threshold > EYE_DWELL_MAX_MS)
     return fail("dwell_threshold_out_of_range");
-  if (!Array.isArray(samples) || samples.length < 2)
+  if (!Array.isArray(samples) || samples.length < 2 ||
+      samples.length > 4096)
     return fail("gaze_samples_required");
   const pts: { x: number; y: number; t: number }[] = [];
-  for (const s of samples) {
-    if (!s || typeof s !== "object") return fail("gaze_sample_bad");
-    const { x, y, t } = s as
-      { x?: unknown; y?: unknown; t?: unknown };
+  for (let i = 0; i < samples.length; i++) {
+    const sd = Object.getOwnPropertyDescriptor(samples, i);
+    if (!sd || !sd.enumerable || !("value" in sd))
+      return fail("gaze_sample_bad");
+    const snap = snapshotOpts(sd.value, ["x", "y", "t"]);
+    if (!snap) return fail("gaze_sample_bad");
+    const { x, y, t } = snap;
     if (typeof x !== "number" || typeof y !== "number" ||
         typeof t !== "number" || !Number.isFinite(x) ||
         !Number.isFinite(y) || !Number.isFinite(t) ||
@@ -113,8 +146,10 @@ export function classifyGazeSamples(
   if (duration < 0) return fail("gaze_time_reversed");
   const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
   const cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
-  const spread = Math.max(...pts.map((p) =>
-    Math.hypot(p.x - cx, p.y - cy)));
+  let spread = 0;
+  for (const p of pts)
+    spread = Math.max(spread,
+      Math.hypot(p.x - cx, p.y - cy));
   const progress = Math.min(1, duration / threshold);
   if (spread > 0.12)
     return { signal: "look_away", dwell_ms: duration,

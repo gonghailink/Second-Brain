@@ -18,7 +18,7 @@ import {
   type ProjectPatch,
   type ProjectRow,
 } from "../projects/registry";
-import { PROJECT_TAG_PREFIX } from "../tags/system";
+import { PROJECT_TAG_PREFIX, echoProjectSlug } from "../tags/system";
 import { parseStoredTags } from "../quarantine/tags";
 import { writeContextFor } from "./capture";
 import { checkEntryWriteBrake, checkProjectCountsBrake, isEntryWriteBlocked, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
@@ -152,7 +152,7 @@ function decodeSlug(raw: string): string | Response {
   let slug: string;
   try { slug = decodeURIComponent(raw); } catch { slug = raw; }
   if (!PROJECT_SLUG_RE.test(slug)) {
-    return json({ ok: false, error: `invalid project id "${slug}": must match [a-z0-9][a-z0-9_-]{0,63}` }, 400);
+    return json({ ok: false, error: `invalid project id "${echoProjectSlug(slug)}": must match [a-z0-9][a-z0-9_-]{0,63}` }, 400);
   }
   return slug;
 }

@@ -1,7 +1,7 @@
 // Project registry: a thin, workspace-bound row per project. Membership is NOT stored
 // here; it lives on entries as the reserved `project:<slug>` tag (see src/tags/system.ts).
 // Every read takes the caller's readable workspace ids, every write one exact workspace.
-import { CAPSULE_SLOT_TAG_PREFIX, CAPSULE_TAG_PREFIX, PROJECT_SLUG_RE, PROJECT_TAG_PREFIX } from "../tags/system";
+import { CAPSULE_SLOT_TAG_PREFIX, CAPSULE_TAG_PREFIX, PROJECT_SLUG_RE, PROJECT_TAG_PREFIX, echoProjectSlug } from "../tags/system";
 import { T7_TAG_PREFIXES } from "../tags/t7";
 import { hasLoneSurrogate } from "../text/chunk";
 
@@ -98,7 +98,7 @@ export function deriveSlug(name: string): string | null {
 
 function assertSlug(slug: unknown, what: "id" | "slug" = "id"): string {
   if (typeof slug !== "string" || !PROJECT_SLUG_RE.test(slug)) {
-    throw new InvalidProjectInputError(`invalid project ${what} "${String(slug)}": ${SLUG_ERROR}`);
+    throw new InvalidProjectInputError(`invalid project ${what} "${echoProjectSlug(slug)}": ${SLUG_ERROR}`);
   }
   return slug;
 }

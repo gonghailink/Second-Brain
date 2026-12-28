@@ -237,9 +237,32 @@ export function isRecognizedReservedTagFormat(tag: string): boolean {
   return false;
 }
 
+/**
+ * Brain200: the slug grammar errors below echoed the rejected slug verbatim
+ * and unbounded -- a caller-supplied tag, registry id, or percent-decoded
+ * URL segment of any length, carrying lone surrogates, U+FFFD, control
+ * chars, or quotes, was reflected whole into error responses (and the
+ * first UTF-8 encode rewrote lone surrogates to U+FFFD). A short clean
+ * slug still echoes so the caller sees what to fix; anything else reads
+ * as a fixed placeholder, never a guess at the dirty value.
+ */
+export function echoProjectSlug(slug: unknown): string {
+  if (typeof slug !== "string" || slug.length > 64) return "<invalid>";
+  if (/[\u0000-\u001f\u007f"\\\uFFFD]/.test(slug)) return "<invalid>";
+  for (let i = 0; i < slug.length; i++) {
+    const c = slug.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const next = slug.charCodeAt(i + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return "<invalid>";
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return "<invalid>";
+  }
+  return slug;
+}
+
 /** The grammar error for a project slug, or null when it is valid. One string, everywhere. */
 export function projectSlugError(slug: string): string | null {
-  return PROJECT_SLUG_RE.test(slug) ? null : `invalid project tag "${slug}": must match [a-z0-9][a-z0-9_-]{0,63}`;
+  return PROJECT_SLUG_RE.test(slug) ? null : `invalid project tag "${echoProjectSlug(slug)}": must match [a-z0-9][a-z0-9_-]{0,63}`;
 }
 
 /**

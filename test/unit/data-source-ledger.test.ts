@@ -35,6 +35,9 @@ describe("数据源源账 D1 (214卡导入复算对平, sellable=0不点火)", (
       unclassified_sources: 0,
       category_conflict_sources: 0,
       categories_present: 17,
+      // B1-B11 桥后: 113/127 源有档位映射, 14 源 INTERNAL_ONLY/HOLD 具名未映射
+      tier_mapped_sources: 113,
+      tier_unmapped_sources: 14,
       sellable: 0,
       price: null,
     });
@@ -78,7 +81,8 @@ describe("数据源源账 D1 (214卡导入复算对平, sellable=0不点火)", (
         "unverified", "unverified", "unverified",
       ]);
       expect(row.category).not.toBeNull();
-      expect(row.tier_mapping).toBeNull();
+      // B1-B11 bridged categories carry tier id; INTERNAL_ONLY/HOLD null
+      expect(row.tier_mapping === null || typeof row.tier_mapping === "string").toBe(true);
       expect(row.agency_resale).toBe(0);
       expect(row.freshness_at).toBeNull();
     }
@@ -130,6 +134,11 @@ describe("数据源源账 D1 (214卡导入复算对平, sellable=0不点火)", (
       card_files: ["c.json", "d.json"],
     }]);
     expect(r.reconciliation.classified_sources).toBe(1);
+    expect(byId.get("clean-src")!.tier_mapping).toBe("energy");
+    expect(byId.get("bad-src")!.tier_mapping).toBeNull();
+    expect(byId.get("conflict-src")!.tier_mapping).toBeNull();
+    expect(r.reconciliation.tier_mapped_sources).toBe(1);
+    expect(r.reconciliation.tier_unmapped_sources).toBe(2);
     expect(JSON.stringify(r)).not.toContain("�");
   });
 

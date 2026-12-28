@@ -168,6 +168,12 @@ const BRIDGES = [
   { bridge: "B11" as const, ...CARD_TIER_BRIDGE_B11 },
 ];
 
+export function tierMappingForCardCategory(category: unknown): string | null {
+  if (typeof category !== "string") return null;
+  return BRIDGES.find((b) => b.card_category_primary === category)
+    ?.tier_category_id ?? null;
+}
+
 function ownSnapshot(
   input: unknown, allowed: readonly string[],
 ): Record<string, unknown> | null {

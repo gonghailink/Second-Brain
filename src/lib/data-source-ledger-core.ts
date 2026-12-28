@@ -16,9 +16,13 @@
 // category_primary/secondary + geo_code + level through the
 // closed-set validator; unclassified/conflicting sources stay
 // category=null and are named, never padded. Tier mapping
-// stays null (card 17 类 ≠ tier-registry 17 类, mapping not
-// landed). No ignition, no first grab.
+// landed via bridges B1-B11 (CMD20261228005, coverage
+// 200/214 cards): tier_mapping carries the bridged tier
+// category id, INTERNAL_ONLY/HOLD categories stay null
+// named unmapped. Mapping is not supply: locks 0/17,
+// sellable=0. No ignition, no first grab.
 import { validateCardClassification } from "./data-source-card-classification-core";
+import { tierMappingForCardCategory } from "./data-card-tier-bridge-core";
 
 export const DATA_SOURCE_LEDGER_DDL = `
 CREATE TABLE IF NOT EXISTS data_source_ledger (
@@ -74,7 +78,7 @@ export interface DataSourceLedgerRow {
   level: string | null;
   country: string | null;
   region: string | null;
-  tier_mapping: null;
+  tier_mapping: string | null;
   agency_resale: 0;
   freshness_at: null;
   cadence: null;
@@ -213,7 +217,7 @@ export function importCatalogueCards(inputs: CatalogueCardInput[]) {
       level,
       country: firstClean(cards, ["country"]),
       region: firstClean(cards, ["region"]),
-      tier_mapping: null,
+      tier_mapping: tierMappingForCardCategory(category),
       agency_resale: 0,
       freshness_at: null,
       cadence: null,
@@ -242,6 +246,8 @@ export function importCatalogueCards(inputs: CatalogueCardInput[]) {
       classified_sources: rows.filter((r) => r.category !== null).length,
       unclassified_sources: unclassified.length,
       category_conflict_sources: categoryConflicts.length,
+      tier_mapped_sources: rows.filter((r) => r.tier_mapping !== null).length,
+      tier_unmapped_sources: rows.filter((r) => r.tier_mapping === null).length,
       categories_present: new Set(
         rows.map((r) => r.category).filter((c) => c !== null),
       ).size,

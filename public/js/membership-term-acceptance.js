@@ -7,10 +7,10 @@
   var CHECK_ZH={four_terms_1_3_6_12:"四档时效",annual_pay10_use12_all_faces:"年付付10用12",quarter_semi_discount_pending:"季半年折扣待定价",prepaid_future_money:"预付先收未来钱",longer_term_better_value:"周期越长越划算",expiry_periods_match_terms:"到期周期对齐",reminders_30_7_3_1_0:"到期提醒",no_auto_renew_no_auto_charge:"不自动续费扣款",price_locked_raise_at_renewal:"期内锁价续费才调",expiry_readonly_no_delete:"到期只读不删",price_null_everywhere:"价格待定"};
   var WANT=[["monthly",1,1],["quarterly",null,3],["semiannual",null,6],["annual",10,12]];
   function validateTermAcceptance(r){
-    if(!r||r.ok!==true||r.aligned!==true||r.price!==null||r.purchasable!==false)throw new Error("bad_term_acceptance_response");
+    if(!r||r.ok!==true||r.aligned!==true||r.price!==null||r.sellable!==0||r.purchasable!==false)throw new Error("bad_term_acceptance_response");
     if(!Array.isArray(r.checks)||r.checks.length!==CHECK_ORDER.length||r.checks.some(function(c,i){return !c||c.pass!==true||c.name!==CHECK_ORDER[i];}))throw new Error("bad_term_acceptance_response");
     if(!Array.isArray(r.terms)||r.terms.length!==4)throw new Error("bad_term_acceptance_response");
-    for(var i=0;i<4;i++){var t=r.terms[i];if(!t||t.term!==WANT[i][0]||t.months_paid!==WANT[i][1]||t.months_granted!==WANT[i][2]||t.price!==null||t.purchasable!==false)throw new Error("bad_term_acceptance_response");}
+    for(var i=0;i<4;i++){var t=r.terms[i];if(!t||t.term!==WANT[i][0]||t.months_paid!==WANT[i][1]||t.months_granted!==WANT[i][2]||t.price!==null||t.sellable!==0||t.purchasable!==false)throw new Error("bad_term_acceptance_response");}
     if(JSON.stringify(r.reminder_days_before)!=="[30,7,3,1,0]"||r.grace_days!==7)throw new Error("bad_term_acceptance_response");
     return r;
   }

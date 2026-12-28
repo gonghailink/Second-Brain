@@ -8,8 +8,8 @@
 // pending pricing (months_paid=null, 不自定折扣); prepaid
 // terms collect future money; raise only at renewal, never
 // automatic; expiry readonly-export, data never deleted.
-// Any drift makes aligned=false; price=null, nothing
-// purchasable until 掌舵人 opens payment.
+// Any drift makes aligned=false; price=null, sellable=0,
+// nothing purchasable until 掌舵人 opens payment.
 import { planTierPricingTable } from "./tier-pricing-table-core";
 import { planAnnualTerm, ANNUAL_GRACE_DAYS } from "./annual-term-core";
 import { planExpiryRenewal, REMINDER_DAYS_BEFORE } from "./expiry-renewal-core";
@@ -31,7 +31,7 @@ export function planTermAcceptance() {
     { name: "no_auto_renew_no_auto_charge", pass: !annual.auto_renew && !table.term_strategy.auto_renew && !expiry.auto_charge && expiry.renew_cta.disabled },
     { name: "price_locked_raise_at_renewal", pass: annual.price_locked_during_term && annual.raise_only_at_renewal && !annual.auto_raise && annual.renewal_stacks_from_current_end },
     { name: "expiry_readonly_no_delete", pass: annual.grace_days === ANNUAL_GRACE_DAYS && annual.expiry_action === "downgrade_readonly_export" && !annual.data_deleted_on_expiry && expiry.on_expire.readonly_export && !expiry.on_expire.data_deleted },
-    { name: "price_null_everywhere", pass: table.price === null && annual.price === null && expiry.price === null && terms.every((t) => t.price === null && !t.purchasable) && periods.every((p) => p.price === null && !p.purchasable) },
+    { name: "price_null_everywhere", pass: table.price === null && table.sellable === 0 && annual.price === null && expiry.price === null && terms.every((t) => t.price === null && t.sellable === 0 && !t.purchasable) && periods.every((p) => p.price === null && !p.purchasable) },
   ];
   return {
     ok: true as const,
@@ -42,11 +42,12 @@ export function planTermAcceptance() {
       months_paid: t.months_paid, months_granted: t.months_granted,
       discount_pending_pricing: t.discount_pending_pricing,
       prepaid_future_money: t.prepaid_future_money,
-      price: null, purchasable: false,
+      price: null, sellable: 0 as const, purchasable: false,
     })),
     reminder_days_before: [...REMINDER_DAYS_BEFORE],
     grace_days: ANNUAL_GRACE_DAYS,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }

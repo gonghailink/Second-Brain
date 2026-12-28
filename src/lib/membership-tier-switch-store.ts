@@ -27,7 +27,13 @@ export async function loadStoredTierSwitchConfig(
     )
     .first<{ config_json: unknown; version: unknown; updated_at: unknown }>();
   if (!row) return null;
-  if (typeof row.config_json !== "string" || !row.config_json) {
+  // Producer bound: tiers are <=64 short names per tier and each
+  // audit entry is bounded (actor/reason <=500 chars, switch
+  // lists <=64 names), so even a long admin history stays far
+  // under this cap. A larger stored string was not written by
+  // the save path — refuse before parsing it whole.
+  if (typeof row.config_json !== "string" || !row.config_json ||
+      row.config_json.length > 4 * 1024 * 1024) {
     throw new Error("tier_switch_stored_invalid");
   }
   let parsed: unknown;
@@ -41,6 +47,24 @@ export async function loadStoredTierSwitchConfig(
       !Number.isSafeInteger(row.version) ||
       row.version !== (parsed as TierSwitchConfig).version ||
       !validateTierSwitchConfig(parsed as TierSwitchConfig).ok) {
+    throw new Error("tier_switch_stored_invalid");
+  }
+  // Row integrity, time side (same road as the tier numeric and
+  // flexible pricing stores): save stamps updated_at =
+  // max(now, last audit at). A corrupt, pre-epoch, far-future,
+  // or backdated-before-its-own-audit stamp means the row was
+  // tampered with or half-written — fail closed, never serve
+  // switches under a stamp the save path could not have made.
+  const audit = (parsed as TierSwitchConfig).audit;
+  const lastAuditMs = audit.length
+    ? Date.parse(audit[audit.length - 1].at)
+    : null;
+  if (!Number.isSafeInteger(row.updated_at) ||
+      (row.updated_at as number) < Date.UTC(2020, 0, 1) ||
+      (row.updated_at as number) > Date.now() + 5 * 60 * 1000 ||
+      (lastAuditMs !== null &&
+        (!Number.isFinite(lastAuditMs) ||
+          (row.updated_at as number) < lastAuditMs))) {
     throw new Error("tier_switch_stored_invalid");
   }
   return parsed as TierSwitchConfig;

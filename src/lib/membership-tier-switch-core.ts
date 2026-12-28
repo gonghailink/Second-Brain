@@ -19,6 +19,7 @@ import {
   type PackageFourTierName,
 } from "./package-four-tier-core";
 import { featureEntry } from "./feature-registry-core";
+import { hasLoneSurrogate } from "../text/chunk";
 
 export const TIER_ORDER: PackageFourTierName[] = [
   "free", "entry", "medium", "advanced",
@@ -82,8 +83,15 @@ function exactKeys(obj: unknown, keys: readonly string[]): boolean {
 }
 
 function attribution(v: unknown): boolean {
+  // A lone surrogate (legal JSON "\ud800" escape, and canonical
+  // stringify re-escapes it identically, so the store's
+  // canonical check cannot see it) has no UTF-8 encoding: the
+  // first encode downstream silently rewrites the audit
+  // actor/reason to U+FFFD. Reject it at the attribution gate;
+  // complete astral pairs stay legal.
   return typeof v === "string" && !!v.trim() && v === v.trim() &&
     v.length <= 500 && v === v.normalize("NFC") &&
+    !hasLoneSurrogate(v) &&
     !/[\u0000-\u001f\u007f-\u009f]/u.test(v) && !/\p{Cf}/u.test(v);
 }
 

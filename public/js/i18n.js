@@ -2896,6 +2896,13 @@ function initI18n(forceLocale) {
   if (typeof document !== 'undefined' && document.documentElement) {
     document.documentElement.lang = currentLocale
   }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading' && document.addEventListener) {
+      document.addEventListener('DOMContentLoaded', applyLocale, { once: true })
+    } else {
+      applyLocale()
+    }
+  }
   return currentLocale
 }
 
@@ -2924,13 +2931,49 @@ async function setLocale(loc) {
   location.reload()
 }
 
+// Language one-button (button-menu, not a dropdown): native labels
+// match cockpit-language-switch-core LANGUAGE_NATIVE_LABELS verbatim.
+const SB_LANGUAGE_NATIVE_LABELS = {
+  en: 'English', zh: '中文', ja: '日本語', ko: '한국어',
+  de: 'Deutsch', fr: 'Français', es: 'Español', it: 'Italiano',
+  pt: 'Português', nl: 'Nederlands', sv: 'Svenska', pl: 'Polski',
+}
+let sbLanguageMenuCloseWired = false
+function closeLanguageMenu() {
+  const menu = document.getElementById('setting-ui-language-menu')
+  if (menu) menu.hidden = true
+  const btn = document.getElementById('setting-ui-language')
+  if (btn) btn.setAttribute('aria-expanded', 'false')
+}
 function applyLocale() {
+  if (typeof document === 'undefined') return
   const loc = getLocale()
   document.querySelectorAll('#locale-toggle [data-locale-val]').forEach((b) =>
     b.classList.toggle('active', b.dataset.localeVal === loc),
   )
-  const sel = document.getElementById('setting-ui-language')
-  if (sel) sel.value = loc
+  // #setting-ui-language is a <button>, not a <select>: writing .value
+  // was a no-op and left label/checked state stale. Sync the real face.
+  const btn = document.getElementById('setting-ui-language')
+  if (btn && SB_LANGUAGE_NATIVE_LABELS[loc]) {
+    btn.textContent = '🌐 ' + SB_LANGUAGE_NATIVE_LABELS[loc]
+    btn.setAttribute('aria-expanded', 'false')
+  }
+  document
+    .querySelectorAll('#setting-ui-language-menu [data-lang]')
+    .forEach((x) =>
+      x.setAttribute('aria-checked', String(x.dataset.lang === loc)),
+    )
+  closeLanguageMenu()
+  if (!sbLanguageMenuCloseWired && document.addEventListener) {
+    sbLanguageMenuCloseWired = true
+    document.addEventListener('click', (e) => {
+      const row = document.getElementById('setting-ui-language-row')
+      if (row && e.target && !row.contains(e.target)) closeLanguageMenu()
+    })
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeLanguageMenu()
+    })
+  }
 }
 
 /**

@@ -12,6 +12,25 @@
 //      injected return 503 for public and admin alike (same path, not
 //      倒挂), but they must never hide behind ok=true.
 import { UI_COLUMNS, UI_WHITELIST, type UiBackends } from "./cockpit-ui-api-core";
+import { hasLoneSurrogate } from "../text/chunk";
+
+// Catalog entries are registry column identifiers (20 columns today);
+// a caller-supplied catalog is untrusted input crossing onto the
+// cockpit face via missing_catalog. Unbounded entries shipped raw:
+// a lone-surrogate name is silently rewritten to U+FFFD by UTF-8
+// encoding (colliding identities) and an unbounded array/name is an
+// echo-amplification channel. Producer shape only, with headroom.
+const MAX_CATALOG_ENTRIES = 256;
+const MAX_CATALOG_NAME = 128;
+
+function isCatalogName(v: unknown): v is string {
+  return (
+    typeof v === "string" &&
+    v.length > 0 &&
+    v.length <= MAX_CATALOG_NAME &&
+    !hasLoneSurrogate(v)
+  );
+}
 
 export interface AdminSupersetCheck {
   ok: boolean;
@@ -50,7 +69,8 @@ export function checkAdminSuperset(
   if (publicCatalog !== undefined) {
     if (
       !Array.isArray(publicCatalog) ||
-      publicCatalog.some((c) => typeof c !== "string" || !c)
+      publicCatalog.length > MAX_CATALOG_ENTRIES ||
+      publicCatalog.some((c) => !isCatalogName(c))
     ) {
       invalidCatalog = true;
     } else {
@@ -100,7 +120,8 @@ function isCount(v: unknown): v is number {
 function isNameList(v: unknown): v is string[] {
   return (
     Array.isArray(v) &&
-    v.every((s) => typeof s === "string" && s.length > 0) &&
+    v.length <= 512 &&
+    v.every((s) => isCatalogName(s)) &&
     new Set(v).size === v.length
   );
 }

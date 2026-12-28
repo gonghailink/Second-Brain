@@ -832,7 +832,12 @@ export function buildCockpitBackends(env: Env): UiBackends {
       const catalog = args.length > 1 ? args[0] : undefined;
       return {
         ...checkAdminSuperset(backends, catalog),
-        role: session.role,
+        // Same closed set as can_use: a smuggled session role is
+        // never echoed raw onto the cockpit face.
+        role:
+          session.role === "admin" || session.role === "member"
+            ? session.role
+            : null,
         price: null,
       };
     };

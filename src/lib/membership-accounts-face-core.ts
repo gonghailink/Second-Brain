@@ -23,6 +23,20 @@ function hasLoneSurrogate(s: string): boolean {
   }
   return false;
 }
+// Own-enumerable snapshot, read once: an inherited or hidden
+// role:"admin" must not impersonate an admin session nobody
+// authenticated (this face lists every member account), row /
+// switch / page fields inherited or behind accessors read as
+// absent, and accessor properties are never invoked.
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return undefined;
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v) ? v : null;
+}
 const cleanText = (v: unknown, max: number): string | null =>
   typeof v === "string" && v.trim() && v.trim().length <= max
     && !hasLoneSurrogate(v.trim()) ? v.trim() : null;
@@ -107,7 +121,11 @@ export function planMemberAccountsFace(
   nowMs: number = Date.now(),
   page: { offset?: unknown; limit?: unknown; has_more?: unknown; query?: unknown; tier_filter?: unknown; status_filter?: unknown } = {},
 ) {
-  if (!session || session.role !== "admin") {
+  const snap = {
+    userId: cleanCode(ownData(session, "userId"), 128),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+  if (snap.role !== "admin" || !snap.userId) {
     return { ok: false as const, reason: "admin_only", accounts: [], price: null, sellable: 0 };
   }
   // Row honesty: injected rows are not trusted beyond shape.
@@ -122,7 +140,14 @@ export function planMemberAccountsFace(
     free: "免费", entry: "入门", medium: "中级", advanced: "高级",
   };
   const seenAccounts = new Set<string>();
-  const accounts = (Array.isArray(rows) ? rows : [])
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const ownRows = (Array.isArray(rows) ? rows : []).map((r) => ({
+    account_id: ownData(r, "account_id"), name: ownData(r, "name"),
+    tier: ownData(r, "tier"), expires_at: ownData(r, "expires_at"),
+    grace_until: ownData(r, "grace_until"),
+    switches: ownData(r, "switches"), tier_switches: ownData(r, "tier_switches"),
+  }));
+  const accounts = ownRows
     .filter((r) => {
       if (!r || typeof r.account_id !== "string") return false;
       const id = r.account_id.trim();
@@ -132,7 +157,10 @@ export function planMemberAccountsFace(
       return true;
     })
     .map((r) => {
-      const sw = Array.isArray(r.switches) ? r.switches.slice(0, 128) : [];
+      const sw = Array.isArray(r.switches)
+        ? r.switches.slice(0, 128).map((x: any) => ({
+            feature: ownData(x, "feature"), on: ownData(x, "on"),
+          })) : [];
       const seenFeatures = new Set<string>();
       const switches = sw
         .filter((s: any) => {
@@ -159,7 +187,7 @@ export function planMemberAccountsFace(
         typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : null;
       const expires = validDate(r.expires_at);
       const grace = validDate(r.grace_until);
-      const status = memberAccountStatus(expires, grace, on, nowMs);
+      const status = memberAccountStatus(expires, grace, on, now);
       const tier = typeof r.tier === "string" && Object.hasOwn(TIER_ZH, r.tier) ? r.tier : null;
       return {
         account_id: (r.account_id as string).trim(),
@@ -188,21 +216,27 @@ export function planMemberAccountsFace(
   const tier_summary = ["free", "entry", "medium", "advanced"].map((tier) => ({
     tier, count: accounts.filter((a) => a.tier === tier).length,
   }));
-  const offset = typeof page.offset === "number" && Number.isFinite(page.offset)
-    ? Math.max(0, Math.floor(page.offset)) : 0;
-  const limit = typeof page.limit === "number" && Number.isFinite(page.limit)
-    ? Math.max(1, Math.floor(page.limit)) : accounts.length;
-  const hasMore = page.has_more === true;
+  const pageSnap = {
+    offset: ownData(page, "offset"), limit: ownData(page, "limit"),
+    has_more: ownData(page, "has_more"), query: ownData(page, "query"),
+    tier_filter: ownData(page, "tier_filter"),
+    status_filter: ownData(page, "status_filter"),
+  };
+  const offset = typeof pageSnap.offset === "number" && Number.isFinite(pageSnap.offset)
+    ? Math.max(0, Math.floor(pageSnap.offset)) : 0;
+  const limit = typeof pageSnap.limit === "number" && Number.isFinite(pageSnap.limit)
+    ? Math.max(1, Math.floor(pageSnap.limit)) : accounts.length;
+  const hasMore = pageSnap.has_more === true;
   // Whole-char cap: a raw slice(0, 128) splits an astral pair
   // straddling the bound and echoes a lone surrogate as the
   // search text; a query already carrying one echoes null.
-  const query = typeof page.query === "string" && page.query.trim()
-    && !hasLoneSurrogate(page.query.trim())
-    ? sliceWholeChars(page.query.trim(), 128) : null;
-  const tierFilter = ["free", "entry", "medium", "advanced"].includes(page.tier_filter as string)
-    ? page.tier_filter as string : null;
-  const statusFilter = (MEMBER_STATUS_FILTERS as readonly string[]).includes(page.status_filter as string)
-    ? page.status_filter as string : null;
+  const query = typeof pageSnap.query === "string" && pageSnap.query.trim()
+    && !hasLoneSurrogate(pageSnap.query.trim())
+    ? sliceWholeChars(pageSnap.query.trim(), 128) : null;
+  const tierFilter = ["free", "entry", "medium", "advanced"].includes(pageSnap.tier_filter as string)
+    ? pageSnap.tier_filter as string : null;
+  const statusFilter = (MEMBER_STATUS_FILTERS as readonly string[]).includes(pageSnap.status_filter as string)
+    ? pageSnap.status_filter as string : null;
   return {
     ok: true as const, scope: "admin_panel", accounts, tier_summary,
     total: accounts.length, offset, limit, has_more: hasMore, query, tier_filter: tierFilter, status_filter: statusFilter,

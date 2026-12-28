@@ -177,18 +177,28 @@ export async function planFleetMedalFace(
   const safeNow = Number.isFinite(nowMs) && nowMs > 0
     ? Math.floor(nowMs) : Date.now();
   const entryRows = (await db.prepare(
-    // validity: current: valid_until filter above
-    `SELECT e.id FROM entries e
+    // validity: current: valid_until filter above. DISTINCT + SQL
+    // time window: duplicate membership rows ate the LIMIT 5000
+    // window (JS set dedup runs after) and undercounted nodes,
+    // future entries counted as knowledge today, and a text
+    // valid_until sorts above every integer in SQLite type order
+    // so polluted rows never expired.
+    `SELECT DISTINCT e.id FROM entries e
       JOIN memberships m ON m.workspace_id = e.workspace_id
-      WHERE m.user_id = ? AND (e.valid_until IS NULL OR e.valid_until > ?)
+      WHERE m.user_id = ? AND (e.valid_until IS NULL OR
+        (typeof(e.valid_until) IN ('integer','real') AND e.valid_until > ?))
+        AND e.created_at > 0 AND e.created_at <= ?
       LIMIT 5000`,
-  ).bind(accountId, safeNow).all<{ id: string }>()).results ?? [];
+  ).bind(accountId, safeNow, safeNow + 60_000).all<{ id: string }>()).results ?? [];
   const eventRows = (await db.prepare(
+    // Future/text-time events must not count as works/skill/lessons
+    // today or eat the LIMIT window ahead of true events.
     `SELECT event FROM admin_events WHERE target_user_id = ?
       AND event IN ('document_created','design_created','image_created',
         'marketing_copy_created','code_created','user_skill_used',
-        'learning_lesson_completed') LIMIT 5000`,
-  ).bind(accountId).all<{ event: string }>()).results ?? [];
+        'learning_lesson_completed')
+      AND created_at > 0 AND created_at <= ? LIMIT 5000`,
+  ).bind(accountId, safeNow + 60_000).all<{ event: string }>()).results ?? [];
   // Stored rows rebuilt: duplicate join rows / null / non-string
   // ids never inflate knowledge_nodes; a null event row used to
   // crash the whole face in count().

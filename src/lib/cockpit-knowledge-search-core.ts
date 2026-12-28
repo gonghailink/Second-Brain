@@ -86,16 +86,25 @@ export async function planKnowledgeSearch(
   // token semantics + ranks. LIKE wildcards in user input escaped.
   const where = tokens.map(() =>
     "(LOWER(e.content) LIKE ? ESCAPE '\\' OR LOWER(e.tags) LIKE ? ESCAPE '\\')").join(" AND ");
-  const binds: unknown[] = [session.userId, nowMs];
+  const safeNow = Number.isFinite(nowMs) && nowMs > 0
+    ? Math.floor(nowMs) : Date.now();
+  const binds: unknown[] = [session.userId, safeNow, safeNow + 60_000];
   for (const t of tokens) { const pat = likePattern(t); binds.push(pat, pat); }
   const rows = (await db.prepare(
-    // validity: current: valid_until filter
-    `SELECT e.id,e.content,e.tags,e.created_at FROM entries e
+    // validity: current: valid_until filter. DISTINCT + SQL time
+    // window: duplicate membership rows doubled hits and ate the
+    // SCAN_CAP window (JS dedup runs after), future rows topped
+    // ORDER BY created_at DESC and hid true hits, and a text
+    // valid_until sorts above every integer in SQLite type order
+    // so polluted rows never expired.
+    `SELECT DISTINCT e.id,e.content,e.tags,e.created_at FROM entries e
      JOIN memberships m ON m.workspace_id=e.workspace_id
-     WHERE m.user_id=? AND (e.valid_until IS NULL OR e.valid_until>?) AND ${where}
+     WHERE m.user_id=? AND (e.valid_until IS NULL OR
+       (typeof(e.valid_until) IN ('integer','real') AND e.valid_until>?))
+       AND e.created_at>0 AND e.created_at<=? AND ${where}
      ORDER BY e.created_at DESC LIMIT ${SCAN_CAP}`).bind(...binds)
     .all<{ id: string; content: string; tags: string; created_at: number }>()).results ?? [];
-  const now = Number.isFinite(nowMs) && nowMs > 0 ? nowMs : Date.now();
+  const now = safeNow;
   const seen = new Set<string>();
   const scored = rows.flatMap((e) => {
     if (typeof e?.id !== "string" || !e.id || e.id.length > 128 || hasLoneSurrogate(e.id)) return [];

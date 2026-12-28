@@ -6,7 +6,7 @@
 // people ever learn our data is the world's, and the bus data
 // plane only carries users who actually do data (bus relief:
 // non-data advanced users are filtered out). Data catalogue and
-// source list are never public. price=null, nothing purchasable
+// source list are never public. price=null, sellable=0, nothing purchasable
 // until 掌舵人 opens payment.
 export function planSellFunctionDataSecret(input: {
   admin?: boolean;
@@ -22,6 +22,7 @@ export function planSellFunctionDataSecret(input: {
     data_source: source,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
   });
   return {
     ok: true as const,
@@ -46,5 +47,6 @@ export function planSellFunctionDataSecret(input: {
     },
     price: null,
     purchasable: false,
+    sellable: 0 as const,
   };
 }

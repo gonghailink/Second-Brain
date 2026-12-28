@@ -148,7 +148,7 @@ describe("member trial conversion own face", () => {
           source: "advanced_trial", expires_at: NOW + 5 * DAY, price: null,
         },
       },
-    });
+    } as never);
     expect(clean.ok).toBe(true);
     expect(clean.converted_from_trial).toBe(true);
     expect(clean.grants).toHaveLength(3);

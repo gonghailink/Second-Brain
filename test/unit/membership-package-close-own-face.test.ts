@@ -67,7 +67,8 @@ describe("membership package close own face", () => {
     k[0] = { ...k[0], pending: symPending };
     expect(() => evaluatePackageClose(...k)).toThrow("bad_package_close_input");
 
-    expect(() => evaluatePackageClose(null, ...faces().slice(1))).toThrow("bad_package_close_input");
+    const nf = faces(); nf[0] = null;
+    expect(() => evaluatePackageClose(...nf)).toThrow("bad_package_close_input");
     const arr = faces();
     arr[1] = [];
     expect(() => evaluatePackageClose(...arr)).toThrow("bad_package_close_input");

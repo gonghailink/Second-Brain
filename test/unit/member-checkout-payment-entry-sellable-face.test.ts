@@ -41,26 +41,26 @@ describe("member checkout/payment entry sellable face", () => {
   });
 
   it("flipped or missing sellable claim is rejected fail-closed", () => {
-    const c1 = structuredClone(currentCheckoutEntryClaim()) as
+    const c1 = structuredClone(currentCheckoutEntryClaim()) as unknown as
       Record<string, unknown>;
     c1.sellable = 1;
     expect(validateCheckoutEntryClaim(c1).ok).toBe(false);
     expect(validateCheckoutEntryClaim(c1).defects)
       .toContain("sellable-claimed");
-    const c2 = structuredClone(currentCheckoutEntryClaim()) as
+    const c2 = structuredClone(currentCheckoutEntryClaim()) as unknown as
       Record<string, unknown>;
     delete c2.sellable;
     expect(validateCheckoutEntryClaim(c2).ok).toBe(false);
     expect(validateCheckoutEntryClaim(c2).defects)
       .toContain("missing:sellable");
 
-    const p1 = structuredClone(currentPaymentEntryClaim()) as
+    const p1 = structuredClone(currentPaymentEntryClaim()) as unknown as
       Record<string, unknown>;
     p1.sellable = 1;
     expect(validatePaymentEntryClaim(p1).ok).toBe(false);
     expect(validatePaymentEntryClaim(p1).defects)
       .toContain("sellable-claimed");
-    const p2 = structuredClone(currentPaymentEntryClaim()) as
+    const p2 = structuredClone(currentPaymentEntryClaim()) as unknown as
       Record<string, unknown>;
     delete p2.sellable;
     expect(validatePaymentEntryClaim(p2).ok).toBe(false);

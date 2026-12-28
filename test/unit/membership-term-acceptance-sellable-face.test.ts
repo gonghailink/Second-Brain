@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { planTermAcceptance } from "../../src/lib/term-acceptance-core";
-// @ts-expect-error plain JS client, no types
 import client from "../../public/js/membership-term-acceptance.js";
 
 describe("membership term acceptance sellable face", () => {

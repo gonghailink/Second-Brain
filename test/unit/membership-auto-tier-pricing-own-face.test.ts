@@ -20,9 +20,9 @@ function pricedConfig() {
   return c;
 }
 const pay = (c: ReturnType<typeof pricedConfig>) => ({
-  event: "payment_succeeded", userId: "usr-abc123", currentTier: "free",
+  event: "payment_succeeded" as const, userId: "usr-abc123", currentTier: "free",
   targetTier: "medium", paymentVerified: true, orderRef: "ord-1",
-  config: c, term: "monthly", region_tier: "developed",
+  config: c, term: "monthly" as const, region_tier: "developed",
   data_packs: [] as string[], paid_cents: 2500, quote_config_version: c.version,
 });
 

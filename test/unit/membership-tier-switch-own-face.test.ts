@@ -97,7 +97,7 @@ describe("tier switch own face", () => {
     expect(adminSetTierSwitches(c, sparse))
       .toEqual({ ok: false, reason: "switches_invalid" });
     const ghostList = [...c.tiers.free, "task_center"] as never[];
-    (ghostList as Record<string, unknown>).price = 1;
+    (ghostList as unknown as Record<string, unknown>).price = 1;
     const ghostChange = cleanInput();
     ghostChange.changes = [{ tier: "free", switches: ghostList as never }];
     expect(adminSetTierSwitches(c, ghostChange))

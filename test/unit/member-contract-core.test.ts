@@ -1015,7 +1015,7 @@ describe("member contract currency gate (body63)", () => {
   it("payment webhook naming a foreign currency never activates the USD tier", () => {
     for (const currency of ["EUR", "JPY", "usd", "US", 840]) {
       const r = applyMemberWebhook(cfg, empty,
-        { id: "c63", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, currency, paidThroughDay: 130 }, true, 100);
+        { id: "c63", type: "payment_succeeded", userId: "u1", tier: "entry", amountCents: 1500, currency, paidThroughDay: 130 } as never, true, 100);
       expect(r.ok).toBe(false);
       expect(r.next.subscriptions.size).toBe(0);
     }
@@ -1991,7 +1991,7 @@ describe("member contract accessor carrier gate (body94)", () => {
 
 describe("member contract collection carrier gate (body95)", () => {
   it("getter/hidden/symbol/extra-carried catalog/switches/lists and shadow Set/Map fail every face, plain collections still work", () => {
-    const shadowArray = <T,>(items: T[], mode: string): T[] => {
+    const shadowArray = <T,>(items: readonly T[], mode: string): T[] => {
       const a = [...items] as T[] & Record<string | symbol, unknown>;
       if (mode === "getter") Object.defineProperty(a, "0", { enumerable: true, get: () => items[0] });
       else if (mode === "hidden") Object.defineProperty(a, "shadow", { enumerable: false, value: true });
@@ -2023,13 +2023,13 @@ describe("member contract collection carrier gate (body95)", () => {
     class ShadowMap extends Map<string, { tier: string; status: "active"; paidThroughDay: number }> {}
     const extraSet = new Set<string>() as Set<string> & Record<string, unknown>;
     extraSet.shadow = true;
-    const extraMap = new Map(paid.subscriptions) as typeof paid.subscriptions & Record<string, unknown>;
+    const extraMap = new Map(paid.subscriptions) as unknown as typeof paid.subscriptions & Record<string, unknown>;
     extraMap.shadow = true;
     for (const badLedger of [
       { seenEventIds: extraSet, subscriptions: paid.subscriptions },
       { seenEventIds: new ShadowSet(), subscriptions: paid.subscriptions },
       { seenEventIds: new Set<string>(), subscriptions: extraMap },
-      { seenEventIds: new Set<string>(), subscriptions: new ShadowMap(paid.subscriptions) },
+      { seenEventIds: new Set<string>(), subscriptions: new ShadowMap(paid.subscriptions as never) },
     ] as MemberLedger[]) {
       expect(memberEntitlement(cfg, badLedger, "u1", "data1", false, 100)).toBe(false);
       expect(createMemberRenewal(open, badLedger, { userId: "u1", mandateToken: "tok", idempotencyKey: "k95d" }, 110).ok).toBe(false);

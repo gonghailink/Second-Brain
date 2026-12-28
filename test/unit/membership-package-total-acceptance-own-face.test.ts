@@ -30,8 +30,8 @@ describe("membership package total acceptance own face 套餐总验收自有面"
     const partial = Object.assign(Object.create({ aligned: true, price: null, sellable: 1 }), rest);
     r = evaluatePackageTotalAcceptance(partial, g[1], g[2], g[3], g[4], g[5]);
     expect(r.aligned).toBe(false);
-    expect(r.checks.find((c) => c.key === "final_acceptance_aligned")?.pass).toBe(false);
-    expect(r.checks.find((c) => c.key === "price_null_not_purchasable")?.pass).toBe(false);
+    expect(r.checks.find((c: any) => c.key === "final_acceptance_aligned")?.pass).toBe(false);
+    expect(r.checks.find((c: any) => c.key === "price_null_not_purchasable")?.pass).toBe(false);
     expect(r.price).toBeNull();
     expect(r.purchasable).toBe(false);
     // Inherited check pass / entry status do not impersonate either.
@@ -41,7 +41,7 @@ describe("membership package total acceptance own face 套餐总验收自有面"
       x.status === "pending_reserved" ? Object.create(x) : x);
     r = evaluatePackageTotalAcceptance(...h);
     expect(r.aligned).toBe(false);
-    expect(r.checks.find((c) => c.key === "pending_consistent")?.pass).toBe(false);
+    expect(r.checks.find((c: any) => c.key === "pending_consistent")?.pass).toBe(false);
   });
 
   it("own ghost sellable, hidden checks, arrays, null and throwing getters throw named", () => {
@@ -106,7 +106,7 @@ describe("membership package total acceptance own face 套餐总验收自有面"
     const g = faces();
     g[1].settled_count = Number.POSITIVE_INFINITY;
     r = evaluatePackageTotalAcceptance(...g);
-    expect(r.checks.find((c) => c.key === "record_aligned_settled")?.pass).toBe(false);
+    expect(r.checks.find((c: any) => c.key === "record_aligned_settled")?.pass).toBe(false);
     r = evaluatePackageTotalAcceptance(...faces());
     expect(r.aligned).toBe(true);
     expect(r.checks).toHaveLength(10);

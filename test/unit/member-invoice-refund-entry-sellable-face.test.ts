@@ -41,26 +41,26 @@ describe("member invoice/refund entry sellable face", () => {
   });
 
   it("flipped or missing sellable claim is rejected fail-closed", () => {
-    const i1 = structuredClone(currentInvoiceEntryClaim()) as
+    const i1 = structuredClone(currentInvoiceEntryClaim()) as unknown as
       Record<string, unknown>;
     i1.sellable = 1;
     expect(validateInvoiceEntryClaim(i1).ok).toBe(false);
     expect(validateInvoiceEntryClaim(i1).defects)
       .toContain("sellable-claimed");
-    const i2 = structuredClone(currentInvoiceEntryClaim()) as
+    const i2 = structuredClone(currentInvoiceEntryClaim()) as unknown as
       Record<string, unknown>;
     delete i2.sellable;
     expect(validateInvoiceEntryClaim(i2).ok).toBe(false);
     expect(validateInvoiceEntryClaim(i2).defects)
       .toContain("missing:sellable");
 
-    const r1 = structuredClone(currentRefundEntryClaim()) as
+    const r1 = structuredClone(currentRefundEntryClaim()) as unknown as
       Record<string, unknown>;
     r1.sellable = 1;
     expect(validateRefundEntryClaim(r1).ok).toBe(false);
     expect(validateRefundEntryClaim(r1).defects)
       .toContain("sellable-claimed");
-    const r2 = structuredClone(currentRefundEntryClaim()) as
+    const r2 = structuredClone(currentRefundEntryClaim()) as unknown as
       Record<string, unknown>;
     delete r2.sellable;
     expect(validateRefundEntryClaim(r2).ok).toBe(false);

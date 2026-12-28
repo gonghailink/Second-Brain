@@ -26,6 +26,23 @@ function normalizeKind(raw: unknown): MemoryKind | null {
 // a longer/decimal number.
 export function parseClassification(text: string): { importance: number; canonical: boolean; kind: MemoryKind | null } {
   if (typeof text !== "string" || text.length > 4096) return { importance: 3, canonical: false, kind: null };
+  // Brain229: the 4096-char cap left nesting depth unbounded — the object
+  // regex excludes braces, but an unknown field can still nest arrays
+  // ~2000 deep inside the budget and hand JSON.parse (and the regex
+  // fallback mining after it) a depth bomb, though the producer shape is
+  // one flat {importance, canonical, kind} object (depth 1). Scan bracket
+  // depth outside strings first; over-deep reads as no verdict, never
+  // mined by the fallback.
+  let depth = 0, inString = false, escaped = false;
+  for (const ch of text) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "[" || ch === "{") { if (++depth > 8) return { importance: 3, canonical: false, kind: null }; }
+    else if (ch === "]" || ch === "}") depth--;
+  }
   const obj = text.match(/\{[^{}]*\}/);
   if (obj) {
     try {

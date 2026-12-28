@@ -8,16 +8,39 @@ export type BloomDensity = "basic" | "luxury";
 export interface BloomPass {
   level: number; scale: number; radius_px: number; weight: number;
 }
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
 const PASSES: Record<BloomDensity, number> = { basic: 3, luxury: 5 };
 export function planCockpitBloomGlow(opts: {
   density?: BloomDensity; motion?: boolean; reducedMotion?: boolean;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = ownSnapshot(opts, new Set(["density", "motion", "reducedMotion"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_bloom_glow_input", price: null };
+  const densityIn = snap.fields.get("density");
+  const motionIn = snap.fields.get("motion");
+  const reducedIn = snap.fields.get("reducedMotion");
+  const density = densityIn ?? "luxury";
   if (density !== "basic" && density !== "luxury")
     return { ok: false as const, reason: "unknown_density", price: null };
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
+  if (motionIn !== undefined && typeof motionIn !== "boolean")
     return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
+  if (reducedIn !== undefined && typeof reducedIn !== "boolean")
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
   const levels = PASSES[density];
   // Mip pyramid: each level half resolution, blur radius
@@ -28,7 +51,7 @@ export function planCockpitBloomGlow(opts: {
     radius_px: 6 * Math.pow(2, i),
     weight: Math.round(Math.pow(0.72, i) * 1000) / 1000,
   }));
-  const motionOn = opts.motion !== false && !opts.reducedMotion;
+  const motionOn = motionIn !== false && !reducedIn;
   // Soft-knee bright pass: luminance below threshold-knee
   // contributes 0, above threshold+knee full, smooth between
   // (no hard clipping halo edge). Curve sampled for client.
@@ -142,11 +165,17 @@ export function validateBloomGlowClaim(input: unknown): BloomGlowVerdict {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const rec: Record<string, unknown> = Object.create(null);
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { defects.push("bad-key:symbol"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
     const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
+    if (!d || !d.enumerable || !("value" in d) || k !== folded || !ALLOWED_KEYS.has(k)) {
+      defects.push(`bad-key:${k}`);
+    } else {
+      rec[k] = d.value;
+    }
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
@@ -216,7 +245,9 @@ function hexToRgb(hex: string): [number, number, number] {
  *  输入先过严格校验, 不合法或 enabled=false 返回空串 (fail-closed). */
 export function bloomGlowStack(claim: unknown): string {
   if (!validateBloomGlowClaim(claim).ok) return "";
-  const c = claim as BloomGlowClaim;
+  const snap = ownSnapshot(claim, ALLOWED_KEYS);
+  if (!snap.ok) return "";
+  const c = Object.fromEntries(snap.fields) as unknown as BloomGlowClaim;
   if (!c.enabled || c.intensity === 0 || c.opacity === 0 || c.radius_px === 0) {
     return "";
   }
@@ -246,24 +277,31 @@ export function planCockpitBloomGlowStrict(opts: {
   const allowed = new Set([
     "layers", "radiusPx", "intensity", "opacity", "tint", "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
-    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
+  for (const k of Reflect.ownKeys(opts)) {
+    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡;
+    // 隐藏/symbol/accessor 键同样整单拒, getter 永不调用
+    if (typeof k !== "string") return fail("bad-key:symbol");
+    const d = Object.getOwnPropertyDescriptor(opts, k);
+    if (!d || !d.enumerable || !("value" in d) ||
+        k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
       return fail(`bad-key:${k}`);
     }
   }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const snap = ownSnapshot(opts, allowed);
+  if (!snap.ok) return fail("opts-not-object");
+  const get = (k: string) => snap.fields.get(k);
+  const reducedMotion = get("reducedMotion");
+  if (reducedMotion !== undefined && typeof reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: BloomGlowClaim = {
     ...currentBloomGlowClaim(),
-    enabled: !(opts.reducedMotion ?? false),
-    ...(opts.layers !== undefined ? { layers: opts.layers } : {}),
-    ...(opts.radiusPx !== undefined ? { radius_px: opts.radiusPx } : {}),
-    ...(opts.intensity !== undefined ? { intensity: opts.intensity } : {}),
-    ...(opts.opacity !== undefined ? { opacity: opts.opacity } : {}),
-    ...(opts.tint !== undefined ? { tint: opts.tint } : {}),
+    enabled: !(reducedMotion ?? false),
+    ...(get("layers") !== undefined ? { layers: get("layers") as number } : {}),
+    ...(get("radiusPx") !== undefined ? { radius_px: get("radiusPx") as number } : {}),
+    ...(get("intensity") !== undefined ? { intensity: get("intensity") as number } : {}),
+    ...(get("opacity") !== undefined ? { opacity: get("opacity") as number } : {}),
+    ...(get("tint") !== undefined ? { tint: get("tint") as string } : {}),
   };
   const verdict = validateBloomGlowClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);

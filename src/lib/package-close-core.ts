@@ -29,11 +29,13 @@
 // Producer faces legitimately carry extra own fields
 // (headlines, tiers, terms): those are neither read nor
 // echoed. Inherited/hidden declared fields are absent; the
-// renewal face legitimately declares sellable=0 and it is
-// snapshotted and checked, every other face's own
-// enumerable sellable is a ghost and throws the named
-// error; inherited stray sellable is ignored and the
-// verdict still lands price=null.
+// total, term and renewal faces legitimately declare
+// sellable=0 and it is snapshotted and checked, every
+// other face's own enumerable sellable is a ghost and
+// throws the named error (nonzero/accessor declared
+// sellable likewise, getter never called); inherited
+// stray sellable is ignored and the verdict lands
+// sellable=0.
 import { planPackageTotalAcceptance } from "./package-total-acceptance-core";
 import { planTermAcceptance } from "./term-acceptance-core";
 import { planRevenueFinalAcceptance } from "./revenue-final-acceptance-core";
@@ -68,14 +70,17 @@ const hasLoneSurrogate = (s: string) => {
  * Inherited/hidden declared fields are absent; extra own
  * producer fields are not read; arrays, null and throwing
  * getters throw. An own enumerable sellable throws unless
- * the face legitimately declares it (renewal ledger). */
+ * the face legitimately declares it (total/term/renewal),
+ * and then only as the exact data value 0. */
 function snapshotFace(input: unknown, fields: readonly string[], sellableDeclared = false): Record<string, any> {
   if (!input || typeof input !== "object" || Array.isArray(input)) bad();
   const out: Record<string, unknown> = Object.create(null);
   try {
-    if (!sellableDeclared) {
-      const sellable = Object.getOwnPropertyDescriptor(input, "sellable");
-      if (sellable?.enumerable) bad();
+    const sellable = Object.getOwnPropertyDescriptor(input, "sellable");
+    if (sellable?.enumerable) {
+      if (!sellableDeclared || !("value" in sellable)
+        || sellable.value !== 0) bad();
+      out.sellable = 0;
     }
     for (const key of fields) {
       const desc = Object.getOwnPropertyDescriptor(input, key);
@@ -168,9 +173,9 @@ const DERIVED_FIELDS = ["platform_net_units",
 
 export function evaluatePackageClose(total: unknown, term: unknown, revFinal: unknown, alloc: unknown, generous: unknown, firstCome: unknown, renewal: unknown) {
   const a = snapshotFace(total, ["aligned", "checks", "pending",
-    "cost_exposed", "price", "purchasable"]);
+    "cost_exposed", "price", "purchasable"], true);
   const b = snapshotFace(term, ["aligned", "checks",
-    "price", "purchasable"]);
+    "price", "purchasable"], true);
   const c = snapshotFace(revFinal, ["checks", "pending",
     "revenue_is_fuel_not_cashout", "shares_are_candidate_not_final",
     "cost_exposed", "price", "purchasable"]);
@@ -320,7 +325,7 @@ export function evaluatePackageClose(total: unknown, term: unknown, revFinal: un
         && da.cashout_units === 0 && h.sellable === 0 && h.transactions === 0;
     })() },
     { key: "pending_consistent_reserved", pass: aPending.join() === "final_price,payment_opening,deployment" && cPending.join() === aPending.join() && hPending.join() === aPending.join() },
-    { key: "price_null_cost_hidden", pass: faces.every((f: any) => f.price === null && f.purchasable === false) && [a, c, d, e, h].every((f) => f.cost_exposed === false) },
+    { key: "price_null_cost_hidden", pass: faces.every((f: any) => f.price === null && f.purchasable === false) && [a, b, h].every((f) => f.sellable === 0) && [a, c, d, e, h].every((f) => f.cost_exposed === false) },
   ];
   return {
     ok: true as const,
@@ -332,6 +337,7 @@ export function evaluatePackageClose(total: unknown, term: unknown, revFinal: un
     deployed: false,
     cost_exposed: false,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }

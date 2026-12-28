@@ -48,6 +48,18 @@ describe("membership package total acceptance own face 套餐总验收自有面"
     const f = faces();
     expect(() => evaluatePackageTotalAcceptance(
       { ...f[0], sellable: 1 }, f[1], f[2], f[3], f[4], f[5])).toThrow(BAD);
+    // Undeclared revenue face: even sellable=0 is a ghost there.
+    expect(() => evaluatePackageTotalAcceptance(
+      f[0], f[1], f[2], f[3], { ...f[4], sellable: 0 }, f[5])).toThrow(BAD);
+    // Declared sellable as accessor throws unread, getter never called.
+    let sellableReads = 0;
+    const acc: any = { ...f[0] };
+    Object.defineProperty(acc, "sellable", {
+      enumerable: true, get() { sellableReads++; return 0; },
+    });
+    expect(() => evaluatePackageTotalAcceptance(
+      acc, f[1], f[2], f[3], f[4], f[5])).toThrow(BAD);
+    expect(sellableReads).toBe(0);
     const hidden: any = { ...f[0] };
     Object.defineProperty(hidden, "checks", { value: f[0].checks, enumerable: false });
     expect(() => evaluatePackageTotalAcceptance(
@@ -112,6 +124,7 @@ describe("membership package total acceptance own face 套餐总验收自有面"
     expect(r.checks).toHaveLength(10);
     expect(r.pending).toEqual(["final_price", "payment_opening", "deployment"]);
     expect(r.price).toBeNull();
+    expect(r.sellable).toBe(0);
     expect(r.purchasable).toBe(false);
   });
 });

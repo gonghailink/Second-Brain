@@ -55,14 +55,20 @@ const hasLoneSurrogate = (s: string) => {
 
 /** Own-enumerable declared-field snapshot, read once.
  * Inherited/hidden declared fields are absent; extra own
- * producer fields are not read; an own enumerable ghost
- * sellable, arrays, null and throwing getters throw. */
-function snapshotFace(input: unknown, fields: readonly string[]): Record<string, any> {
+ * producer fields are not read; arrays, null and throwing
+ * getters throw. An own enumerable sellable throws unless
+ * the face legitimately declares it, and then only as the
+ * exact data value 0 (accessor sellable throws unread). */
+function snapshotFace(input: unknown, fields: readonly string[], sellableDeclared = false): Record<string, any> {
   if (!input || typeof input !== "object" || Array.isArray(input)) bad();
   const out: Record<string, unknown> = Object.create(null);
   try {
     const sellable = Object.getOwnPropertyDescriptor(input, "sellable");
-    if (sellable?.enumerable) bad();
+    if (sellable?.enumerable) {
+      if (!sellableDeclared || !("value" in sellable)
+        || sellable.value !== 0) bad();
+      out.sellable = 0;
+    }
     for (const key of fields) {
       const desc = Object.getOwnPropertyDescriptor(input, key);
       if (!desc || !desc.enumerable) continue;
@@ -154,7 +160,7 @@ const FACE_FIELDS = ["aligned", "checks", "pending", "entries",
 
 export function evaluatePackageTotalAcceptance(fin: unknown, record: unknown, copyFinal: unknown, pkgCopy: unknown, revenue: unknown, ledger: unknown) {
   const faces = [fin, record, copyFinal, pkgCopy, revenue, ledger]
-    .map((f) => snapshotFace(f, FACE_FIELDS));
+    .map((f, i) => snapshotFace(f, FACE_FIELDS, i < 4));
   const [a, b, c, d, e, g] = faces;
   const aChecks = snapshotChecks(a.checks);
   const bChecks = snapshotChecks(b.checks);
@@ -182,7 +188,7 @@ export function evaluatePackageTotalAcceptance(fin: unknown, record: unknown, co
     { key: "addon_separate_deferred_reserved", pass: e.addon_separate_from_tier === true && e.deferred_fully_reserved === true },
     { key: "future_money_not_earned", pass: e.future_money_counted_as_earned === false },
     { key: "cost_never_exposed", pass: [b, c, d, e, g].every((f) => f.cost_exposed === false) },
-    { key: "price_null_not_purchasable", pass: faces.every((f) => f.price === null && f.purchasable === false) },
+    { key: "price_null_not_purchasable", pass: faces.every((f) => f.price === null && f.purchasable === false) && faces.slice(0, 4).every((f) => f.sellable === 0) },
   ];
   return {
     ok: true as const,
@@ -193,6 +199,7 @@ export function evaluatePackageTotalAcceptance(fin: unknown, record: unknown, co
     pending: [...aPending],
     cost_exposed: false,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }

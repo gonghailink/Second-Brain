@@ -44,14 +44,29 @@ describe("membership package close own face", () => {
     n[0] = Object.assign(Object.create({ sellable: 0 }), { ...n[0] });
     r = evaluatePackageClose(...n);
     expect(r.aligned).toBe(true);
+    expect(r.sellable).toBe(0);
     expect(r.price).toBeNull();
     expect(r.purchasable).toBe(false);
   });
 
   it("ghost sellable, holey/symbol arrays, null/array faces, throwing getter and over-cap checks throw by name; hidden aligned and lone-surrogate pending fail closed", () => {
     const f = faces();
-    f[0] = { ...f[0], sellable: 0 };
+    f[0] = { ...f[0], sellable: 1 };
     expect(() => evaluatePackageClose(...f)).toThrow("bad_package_close_input");
+    // Undeclared face: even sellable=0 is a ghost there.
+    const u = faces();
+    u[4] = { ...u[4], sellable: 0 };
+    expect(() => evaluatePackageClose(...u)).toThrow("bad_package_close_input");
+    // Declared sellable as accessor throws unread, getter never called.
+    const acc = faces();
+    let sellableReads = 0;
+    const termAcc = { ...acc[1] };
+    Object.defineProperty(termAcc, "sellable", {
+      enumerable: true, get() { sellableReads++; return 0; },
+    });
+    acc[1] = termAcc;
+    expect(() => evaluatePackageClose(...acc)).toThrow("bad_package_close_input");
+    expect(sellableReads).toBe(0);
 
     const g = faces();
     const holey: any[] = [];

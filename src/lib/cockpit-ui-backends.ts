@@ -275,18 +275,24 @@ export function buildCockpitBackends(env: Env): UiBackends {
     "brain-article": {
       navigate: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
+        // Duplicate membership rows doubled COUNT(e.id) through the
+        // JOIN and future-dated entries inflated the count (batch5/6/
+        // 7/11 sealed the same shape; the base faces remained).
+        // COUNT DISTINCT + the created_at window in the LEFT JOIN ON
+        // (workspace rows survive with 0) keep counts producer-true.
         const { results } = await db
           .prepare(
             `SELECT m.workspace_id AS workspace_id, m.role AS role,
-                    COUNT(e.id) AS entries
+                    COUNT(DISTINCT e.id) AS entries
                FROM memberships m
                LEFT JOIN entries e ON e.workspace_id = m.workspace_id
+                    AND e.created_at > 0 AND e.created_at <= ?
               WHERE m.user_id = ?
               GROUP BY m.workspace_id, m.role
               ORDER BY m.workspace_id
               LIMIT 500`,
           )
-          .bind(session.userId)
+          .bind(Date.now() + 60_000, session.userId)
           .all<Record<string, unknown>>();
         const seenWs = new Set<string>();
         const workspaces: { workspace_id: string; role: string; entries: number }[] = [];
@@ -315,17 +321,22 @@ export function buildCockpitBackends(env: Env): UiBackends {
         const limit = clampLimit(args[0], 50, 200);
         const { results } = await db
           .prepare(
-            `SELECT ev.id AS id, ev.entry_id AS entry_id,
+            // DISTINCT + SQL time window: duplicate membership rows
+            // shipped one event twice and future rows ate the LIMIT
+            // window before the JS rebuild could drop them, hiding
+            // real history (batch11 audit face, same shape).
+            `SELECT DISTINCT ev.id AS id, ev.entry_id AS entry_id,
                     ev.actor_id AS actor_id, ev.event AS event,
                     ev.created_at AS created_at
                FROM entry_events ev
                JOIN entries e ON e.id = ev.entry_id
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ?
+                AND ev.created_at > 0 AND ev.created_at <= ?
               ORDER BY ev.created_at DESC
               LIMIT ?`,
           )
-          .bind(session.userId, limit)
+          .bind(session.userId, Date.now() + 60_000, limit)
           .all<Record<string, unknown>>();
         const now = Date.now();
         const seenEv = new Set<string>();
@@ -401,15 +412,20 @@ export function buildCockpitBackends(env: Env): UiBackends {
         const { results } = await db
           .prepare(
             // validity: any: daily counts include expired rows by design
+            // COUNT DISTINCT + upper window: duplicate membership
+            // rows doubled every day bucket and future entries
+            // (>= sinceMs always) entered the series as fake-fresh
+            // days, inflating total past the real row count.
             `SELECT date(e.created_at / 1000, 'unixepoch') AS day,
-                    COUNT(*) AS entries
+                    COUNT(DISTINCT e.id) AS entries
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ? AND e.created_at >= ?
+                AND e.created_at <= ?
               GROUP BY day
               ORDER BY day`,
           )
-          .bind(session.userId, sinceMs)
+          .bind(session.userId, sinceMs, Date.now() + 60_000)
           .all<{ day: string; entries: number }>();
         // 八维色真判定: 由序列硬信号算出, 不再写死 green.
         const judged = judgeChartColor(results, days);
@@ -498,17 +514,22 @@ export function buildCockpitBackends(env: Env): UiBackends {
         const { results } = await db
           .prepare(
             // validity: current: valid_until filter
-            `SELECT e.id AS id, e.content AS content, e.source AS source,
-                    e.created_at AS created_at
+            // DISTINCT + SQL time window: duplicate membership rows
+            // shipped one hit twice and future hits topped ORDER BY
+            // DESC, eating the LIMIT window before the JS rebuild
+            // dropped them and hiding real hits.
+            `SELECT DISTINCT e.id AS id, e.content AS content,
+                    e.source AS source, e.created_at AS created_at
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ?
                 AND (e.valid_until IS NULL OR e.valid_until > ?)
+                AND e.created_at > 0 AND e.created_at <= ?
                 AND e.content LIKE ? ESCAPE '\\'
               ORDER BY e.created_at DESC
               LIMIT ?`,
           )
-          .bind(session.userId, Date.now(), like, limit)
+          .bind(session.userId, Date.now(), Date.now() + 60_000, like, limit)
           .all<Record<string, unknown>>();
         // Stored hits rebuilt to producer shape (entries id, source
         // label, created_at = Date.now() ms): title was already

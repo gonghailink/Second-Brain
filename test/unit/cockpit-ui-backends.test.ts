@@ -146,7 +146,7 @@ describe("cockpit UI backends (UI注入三)", () => {
       total_entries: number;
     };
     expect(r.total_entries).toBe(3);
-    expect(calls[0].binds).toEqual(["usr-m"]);
+    expect(calls[0].binds[1]).toBe("usr-m"); // [0]=created_at ceiling window
     expect(calls[0].sql).not.toContain("content");
   });
 
@@ -155,7 +155,8 @@ describe("cockpit UI backends (UI注入三)", () => {
     const b = buildCockpitBackends(env);
     const r = (await b.audit!.query(9999, ctx)) as { limit: number };
     expect(r.limit).toBe(200);
-    expect(calls[0].binds).toEqual(["usr-m", 200]);
+    expect(calls[0].binds[0]).toBe("usr-m");
+    expect(calls[0].binds[2]).toBe(200); // [1]=created_at ceiling window
     expect(calls[0].sql).not.toContain("payload");
   });
 

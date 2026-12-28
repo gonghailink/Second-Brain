@@ -1,7 +1,7 @@
 import type { Env } from "../env";
 import { getStatus, withStatus, type MemoryStatus } from "../memory/status";
 import { deleteEntryVectors } from "../vectorize/batch";
-import { NOT_HELD_SQL } from "../quarantine/tags";
+import { NOT_HELD_SQL, parseStoredTags } from "../quarantine/tags";
 import { reembedOrDegrade, discardUpload } from "./store";
 import type { Config } from "../config";
 import type { ChangeContext } from "../lib/audit";
@@ -51,7 +51,11 @@ export async function forgetEntry(
   // the raw column value, or a legitimate legacy row's forget always reports not_found.
   if ((row.workspace_id ?? "") !== (authorizedWorkspaceId ?? "")) return { status: "not_found" };
 
-  const vectorIds: string[] = JSON.parse(row.vector_ids ?? "[]");
+  // Brain128: stored vector_ids to producer shape. A corrupt column used
+  // to throw here and make the entry undeletable; a string-form column
+  // masqueraded as the id list itself (char count as vectorCount).
+  // Unverifiable ids simply skip vector cleanup — forget still proceeds.
+  const vectorIds = parseStoredTags(row.vector_ids) ?? [];
   const plan = planTrash([row], opts.budget);
   const now = Date.now();
   // D-RET: the rows this one closed reopen, in the same batch, before its edges and row are deleted.
@@ -81,8 +85,7 @@ export async function forgetEntry(
   }
 
   if (ctx) {
-    let tags: string[] = [];
-    try { tags = JSON.parse(row.tags ?? "[]"); } catch { /* leave empty: an unparsable tags column touches nothing */ }
+    const tags = parseStoredTags(row.tags) ?? [];
     if (tags.includes("standing:active")) standingTouched(env, ctx, opts.config, [row.workspace_id ?? ""]);
   }
   return { status: "deleted", vectorCount: vectorIds.length, trashed: plan.tier3.length === 0, edgesDropped: plan.tier2.length > 0, validity: outcomeOf(done) };
@@ -155,8 +158,11 @@ export async function deprecateWithValidity(
   ).bind(id, pinnedWorkspaceId).first() as Record<string, any> | null;
   if (!row) return { ok: false, validity: NO_VALIDITY_CHANGE };
 
-  const tags: string[] = JSON.parse(row.tags ?? "[]");
-  const vectorIds: string[] = JSON.parse(row.vector_ids ?? "[]");
+  // Brain128: producer-shape stored face. Deprecating only ever removes
+  // the row from the index, so unverifiable tags fall back to empty and
+  // the restrictive write still lands; corrupt columns no longer throw.
+  const tags = parseStoredTags(row.tags) ?? [];
+  const vectorIds = parseStoredTags(row.vector_ids) ?? [];
   // validity: retraction-hooked
   const deprecatedTags = withStatus(tags, "deprecated");
   // vector_ids pinned too (round 6): the ids deleted below are exactly the ones this clear removed.
@@ -219,7 +225,13 @@ export async function applyStatus(id: string, status: MemoryStatus, env: Env, ch
   const pinnedWorkspaceId = workspaceId ?? "";
   const row = await env.DB.prepare(`SELECT content, tags, source, vector_ids FROM entries WHERE id = ? AND workspace_id = ?`).bind(id, pinnedWorkspaceId).first() as Record<string, any> | null;
   if (!row) return { status: "not_found" };
-  const currentTags: string[] = JSON.parse(row.tags ?? "[]");
+  // Brain128: a status rewrite replaces the whole tags column, so
+  // unverifiable stored tags must refuse — rewriting from empty could
+  // wash away a hold tag hidden inside a corrupt column and release
+  // unreviewed content into recall.
+  const parsedTags = parseStoredTags(row.tags);
+  if (parsedTags === null) return { status: "not_found" };
+  const currentTags = parsedTags;
   const nextTags = withStatus(currentTags, status);
   // BE-9 (T-0101.8.2): deprecateEntry empties vector_ids on the way INTO "deprecated" (recall
   // must not find it), so leaving deprecated for any other status re-embeds before the status
@@ -228,7 +240,7 @@ export async function applyStatus(id: string, status: MemoryStatus, env: Env, ch
   // below runs, nothing is written); Vectorize being unreachable returns null and this degrades to
   // keyword-only, same as restoreEntry's own P8 fallback.
   let newVectorIdsJson: string | undefined;
-  let indexed = (JSON.parse(row.vector_ids ?? "[]") as unknown[]).length > 0;
+  let indexed = (parseStoredTags(row.vector_ids) ?? []).length > 0;
   const leavingDeprecated = getStatus(currentTags) === "deprecated";
   if (leavingDeprecated) {
     const writeCtx: WriteContext = { workspaceId: pinnedWorkspaceId, actorId: change.actorId || OWNER_WRITE_CONTEXT.actorId };

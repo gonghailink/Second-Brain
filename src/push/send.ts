@@ -779,6 +779,26 @@ export async function pushDueItems(
   }
 }
 
+/**
+ * Brain182: the push ring and its KV cursor were bare casts — a planted
+ * oversized/non-text workspace_id in push_subscriptions took a slice slot
+ * every run, was handed to the per-workspace reads, and was written back
+ * as the cursor, perpetuating itself (the maintenance ring's same hole,
+ * sealed in brain177); a planted cursor bound unbounded. Producer
+ * workspace ids are bounded clean strings ('' is the legacy space).
+ * Unverifiable ring values never take a turn; an unverifiable cursor
+ * reads absent (start from the top, then the cursor rewrites clean).
+ */
+export function parseStoredPushCursor(raw: unknown): string | null {
+  return typeof raw === "string" && raw.length <= 128 && !hasLoneSurrogate(raw) ? raw : null;
+}
+
+export function storedPushRingIds(rows: readonly { workspace_id: unknown }[]): string[] {
+  return rows
+    .map(r => r.workspace_id)
+    .filter((id): id is string => typeof id === "string" && id.length <= 128 && !hasLoneSurrogate(id));
+}
+
 /** Up to `limit` ids from the ring, starting strictly after the cursor and wrapping. */
 function ringSlice(ring: string[], cursor: string | null, limit: number): string[] {
   const after = cursor === null ? 0 : ring.findIndex(id => id > cursor);
@@ -819,12 +839,14 @@ function interleave(pushes: WorkspacePush[]): SendTask[] {
 export async function pushDueItemsAllWorkspaces(
   env: Env, resolved?: Readonly<Config>, budget: PushBudget = newPushBudget(),
 ): Promise<{ sent: number; skipped?: PushSkip }> {
-  const ring = (((await env.DB.prepare(
-    `SELECT DISTINCT workspace_id FROM push_subscriptions ORDER BY workspace_id`,
-  ).all()).results ?? []) as { workspace_id: string }[]).map(r => r.workspace_id);
+  const ring = storedPushRingIds(((await env.DB.prepare(
+    `SELECT DISTINCT workspace_id FROM push_subscriptions
+     WHERE typeof(workspace_id) = 'text' AND length(workspace_id) <= 128
+     ORDER BY workspace_id`,
+  ).all()).results ?? []) as { workspace_id: unknown }[]);
   if (!ring.length) return { sent: 0 };
 
-  const cursor = await env.OAUTH_KV.get(PUSH_CURSOR_KV_KEY);
+  const cursor = parseStoredPushCursor(await env.OAUTH_KV.get(PUSH_CURSOR_KV_KEY));
   const selection = ringSlice(ring, cursor, MAX_PUSH_WORKSPACES_PER_RUN);
   const config = resolved ?? await resolveConfig(env);
   const now = Date.now();

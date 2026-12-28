@@ -11,6 +11,37 @@
 import { planCockpitCursorStardust } from "./cockpit-cursor-stardust-core";
 import { BACKDROP_TARGET_ID } from "./cockpit-body-backdrop-core";
 
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+function cleanSeed(v: unknown): v is string {
+  if (typeof v !== "string" || v.length === 0 || v.length > 128) return false;
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    if (c < 0x20 || c === 0x7f || c === 0xfffd) return false;
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = v.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return false;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return false;
+  }
+  return true;
+}
+
 export const BODY_STARDUST_CARD_SELECTOR =
   ".cockpit-button-panel, .cockpit-panel-buttons button, [data-cockpit-card]";
 
@@ -18,7 +49,20 @@ export function planCockpitBodyStardust(opts: {
   density?: "basic" | "luxury"; motion?: boolean;
   reducedMotion?: boolean; pointerFine?: boolean; seed?: string;
 } = {}) {
-  const base = planCockpitCursorStardust(opts);
+  const snap = ownSnapshot(opts, new Set(
+    ["density", "motion", "reducedMotion", "pointerFine", "seed"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_body_stardust_input", price: null };
+  const seed = snap.fields.get("seed");
+  if (seed !== undefined && !cleanSeed(seed))
+    return { ok: false as const, reason: "invalid_seed", price: null };
+  const base = planCockpitCursorStardust({
+    density: snap.fields.get("density") as never,
+    motion: snap.fields.get("motion") as never,
+    reducedMotion: snap.fields.get("reducedMotion") as never,
+    pointerFine: snap.fields.get("pointerFine") as never,
+    seed: seed as never,
+  });
   if (!base.ok) return base;
   return {
     ...base,
@@ -121,16 +165,25 @@ export function validateBodyStardustClaim(input: unknown): BodyStardustVerdict {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
-  const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
-    const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
-    if (seen.has(folded)) defects.push(`dup-key:${folded}`);
-    seen.add(folded);
+  const snap = ownSnapshot(input, ALLOWED_KEYS);
+  if (!snap.ok) {
+    // Ghost/hidden/symbol/accessor/folded keys: named defects,
+    // inherited fields never count as present.
+    for (const k of Reflect.ownKeys(input)) {
+      if (typeof k !== "string" || foldKey(k) !== k || !ALLOWED_KEYS.has(k))
+        defects.push(`bad-key:${String(k)}`);
+      else {
+        const d = Object.getOwnPropertyDescriptor(input, k);
+        if (!d || !d.enumerable || !("value" in d)) defects.push(`bad-key:${k}`);
+      }
+    }
+    if (defects.length === 0) defects.push("bad-key:unknown");
+    return done();
   }
+  const rec: Record<string, unknown> = Object.create(null);
+  for (const [k, v] of snap.fields) rec[k] = v;
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!snap.fields.has(k)) defects.push(`missing:${k}`);
   }
   if ("enabled" in rec && typeof rec.enabled !== "boolean") {
     defects.push("enabled-not-boolean");
@@ -210,9 +263,11 @@ function hash01(seed: string, i: number, salt: number): number {
 export function bodyStardustField(
   claim: unknown, seed = "nexus-body-stardust",
 ): BodyStardustParticle[] {
-  if (typeof seed !== "string" || seed.length === 0) return [];
+  if (!cleanSeed(seed)) return [];
   if (!validateBodyStardustClaim(claim).ok) return [];
-  const c = claim as BodyStardustClaim;
+  const snap = ownSnapshot(claim, ALLOWED_KEYS);
+  if (!snap.ok) return [];
+  const c = Object.fromEntries(snap.fields) as unknown as BodyStardustClaim;
   if (!c.enabled || c.count === 0 || c.opacity === 0) return [];
   const out: BodyStardustParticle[] = [];
   for (let i = 0; i < c.count; i++) {
@@ -235,30 +290,24 @@ export function planCockpitBodyStardustStrict(opts: {
 } = {}) {
   const fail = (reason: string) =>
     ({ ok: false as const, reason, facade_ready: false as const, price: null });
-  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
-    return fail("opts-not-object");
-  }
   const allowed = new Set([
     "count", "sizePx", "twinkleMs", "opacity", "tint", "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
-    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
-  }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const snap = ownSnapshot(opts, allowed);
+  if (!snap.ok) return fail("invalid_body_stardust_input");
+  const f = snap.fields;
+  if (f.get("reducedMotion") !== undefined &&
+      typeof f.get("reducedMotion") !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: BodyStardustClaim = {
     ...currentBodyStardustClaim(),
-    enabled: !(opts.reducedMotion ?? false),
-    ...(opts.count !== undefined ? { count: opts.count } : {}),
-    ...(opts.sizePx !== undefined ? { size_px: opts.sizePx } : {}),
-    ...(opts.twinkleMs !== undefined ? { twinkle_ms: opts.twinkleMs } : {}),
-    ...(opts.opacity !== undefined ? { opacity: opts.opacity } : {}),
-    ...(opts.tint !== undefined ? { tint: opts.tint } : {}),
+    enabled: !(f.get("reducedMotion") ?? false),
+    ...(f.get("count") !== undefined ? { count: f.get("count") as number } : {}),
+    ...(f.get("sizePx") !== undefined ? { size_px: f.get("sizePx") as number } : {}),
+    ...(f.get("twinkleMs") !== undefined ? { twinkle_ms: f.get("twinkleMs") as number } : {}),
+    ...(f.get("opacity") !== undefined ? { opacity: f.get("opacity") as number } : {}),
+    ...(f.get("tint") !== undefined ? { tint: f.get("tint") as string } : {}),
   };
   const verdict = validateBodyStardustClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);

@@ -55,9 +55,24 @@ export async function getBillingCountry(
     // alpha-2. A lowercase/padded/expanding stored value is a
     // polluted row (old writer, hand edit), not a country to
     // silently repair into a cheaper region.
-    if (typeof row?.country !== "string" || !/^[A-Z]{2}$/.test(row.country)) return null;
-    if (row?.source !== "profile" && row?.source !== "payment") return null;
-    return { billing_country: row.country, source: row.source };
+    // Own-face: the stored row was read bare, country/source
+    // each more than once — prototype-inherited fields
+    // impersonated a stored row nobody wrote, and a flipping
+    // getter passed the alpha-2 gate with one country and
+    // returned another (cheaper region / lone surrogate)
+    // into the quote. Read own-enumerable data descriptors
+    // exactly once; inherited/hidden/accessor fields read
+    // absent, getters never called. price stays null.
+    if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+    const own = (key: string): unknown => {
+      const desc = Object.getOwnPropertyDescriptor(row, key);
+      return desc?.enumerable && "value" in desc ? desc.value : undefined;
+    };
+    const country = own("country");
+    const source = own("source");
+    if (typeof country !== "string" || !/^[A-Z]{2}$/.test(country)) return null;
+    if (source !== "profile" && source !== "payment") return null;
+    return { billing_country: country, source };
   } catch {
     return null;
   }

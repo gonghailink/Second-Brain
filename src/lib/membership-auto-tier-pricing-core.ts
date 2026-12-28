@@ -68,18 +68,57 @@ export function planPricedAutoTier(input: {
     "locked_term", "locked_region_tier", "locked_data_packs", "currentExpiresAt",
     "termMonths", "now", "reminderDays", "graceDays",
   ];
-  if (
-    !input || typeof input !== "object" || Array.isArray(input) ||
-    !Object.keys(input).every((k) => DECLARED_KEYS.includes(k)) ||
-    (input.data_packs !== undefined && input.data_packs !== null &&
-      (!Array.isArray(input.data_packs) ||
-        Object.keys(input.data_packs).length !== input.data_packs.length ||
-        !input.data_packs.every((p) => typeof p === "string"))) ||
-    (input.locked_data_packs !== undefined && input.locked_data_packs !== null &&
-      (!Array.isArray(input.locked_data_packs) ||
-        Object.keys(input.locked_data_packs).length !== input.locked_data_packs.length ||
-        !input.locked_data_packs.every((p) => typeof p === "string")))
-  ) return { ok: false as const, reason: "input_invalid" };
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    return { ok: false as const, reason: "input_invalid" };
+  // Own-enumerable snapshot, read once (same face planAutoTier
+  // already has): Object.keys alone let prototype-inherited
+  // declared fields impersonate the join input
+  // (Object.create({event:"payment_succeeded",paid_cents:...})
+  // planned a payment nobody declared), hid non-enumerable/
+  // symbol ghost keys, and every later input.* read re-invoked
+  // caller getters — a throwing getter crashed this money
+  // gate, and a flipping term getter quoted monthly, then
+  // TERM_MONTHS[input.term] read annual and minted a 12-month
+  // expiry on a monthly payment, the exact drift the term join
+  // exists to stop. Producer shape is plain JSON: own,
+  // enumerable, declared keys only, snapshotted once; the pack
+  // lists snapshot the same way (dense own indices, read once).
+  const ownNames = Object.getOwnPropertyNames(input);
+  if (Object.getOwnPropertySymbols(input).length > 0 ||
+      ownNames.some((k) => !DECLARED_KEYS.includes(k) ||
+        !Object.getOwnPropertyDescriptor(input, k)?.enumerable))
+    return { ok: false as const, reason: "input_invalid" };
+  const snap: Record<string, unknown> = Object.create(null);
+  try {
+    for (const k of ownNames) snap[k] = (input as Record<string, unknown>)[k];
+  } catch {
+    return { ok: false as const, reason: "input_unreadable" };
+  }
+  const snapPacks = (v: unknown): string[] | null | undefined => {
+    if (v === undefined || v === null) return v;
+    if (!Array.isArray(v) || Object.getOwnPropertySymbols(v).length > 0 ||
+        Object.getOwnPropertyNames(v).some((k) => k !== "length" &&
+          (!/^(0|[1-9]\d*)$/.test(k) || Number(k) >= v.length ||
+            !Object.getOwnPropertyDescriptor(v, k)?.enumerable)) ||
+        Object.keys(v).length !== v.length) return undefined;
+    const out: string[] = [];
+    try {
+      for (let i = 0; i < v.length; i++) {
+        const p: unknown = v[i];
+        if (typeof p !== "string") return undefined;
+        out.push(p);
+      }
+    } catch { return undefined; }
+    return out;
+  };
+  const dataPacks = snapPacks(snap.data_packs);
+  const lockedPacksSnap = snapPacks(snap.locked_data_packs);
+  if ((snap.data_packs !== undefined && snap.data_packs !== null && dataPacks === undefined) ||
+      (snap.locked_data_packs !== undefined && snap.locked_data_packs !== null && lockedPacksSnap === undefined))
+    return { ok: false as const, reason: "input_invalid" };
+  snap.data_packs = dataPacks;
+  snap.locked_data_packs = lockedPacksSnap;
+  input = snap as typeof input;
   const packs = [...new Set(input.data_packs ?? [])];
   // JSON callers send null for an absent date: null is absence,
   // not half a date pair. Without this, one-null-one-date got a

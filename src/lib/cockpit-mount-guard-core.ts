@@ -5,6 +5,9 @@
 // a plain face and nobody knew which organ was missing.
 // Registry of the 28 single-face layers + pure judgement
 // over mount reports. price=null, not deployed.
+import {
+  hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates,
+} from "../text/chunk";
 export interface MountLayer {
   layer: string; method: string; required: boolean;
 }
@@ -42,6 +45,73 @@ export const MOUNT_LAYERS: MountLayer[] = [
   { layer: "boot_sequence", method: "cockpit_boot_sequence", required: false },
 ];
 export type MountReport = { ok: boolean; reason?: string; fallback?: boolean };
+// Producer-shape rebuild of one report: only a plain object
+// with boolean ok counts. A truthy string ok ("false") used
+// to mount the layer, a truthy fallback faked never_dark,
+// and reason echoed unbounded with lone surrogates (UTF-8
+// encoding silently rewrites them to U+FFFD). Malformed
+// present reports fail by name; absent stays missing.
+function snapshotReport(
+  reports: unknown, layer: string,
+): { state: "mounted" | "failed" | "missing"; reason: string; fallback: boolean } {
+  const missing = { state: "missing" as const, reason: "unknown", fallback: false };
+  const malformed = {
+    state: "failed" as const, reason: "malformed_report", fallback: false,
+  };
+  if (!reports || typeof reports !== "object" || Array.isArray(reports)) {
+    return missing;
+  }
+  let r: unknown;
+  try {
+    if (!Object.hasOwn(reports, layer)) return missing;
+    r = (reports as Record<string, unknown>)[layer];
+  } catch { return malformed; }
+  if (r === undefined || r === null) return missing;
+  if (typeof r !== "object" || Array.isArray(r)) return malformed;
+  let ok: unknown, reason: unknown, fallback: unknown;
+  try {
+    const o = r as Record<string, unknown>;
+    ok = o.ok; reason = o.reason; fallback = o.fallback;
+  } catch { return malformed; }
+  if (ok === true) return { state: "mounted", reason: "unknown", fallback: false };
+  if (ok !== false) return malformed;
+  const clean = typeof reason === "string"
+    ? sliceWholeChars(
+        stripLoneSurrogates(reason).replace(/[\u0000-\u0020\u007f]/g, "_"), 128)
+    : "";
+  return {
+    state: "failed",
+    reason: clean || "unknown",
+    fallback: fallback === true,
+  };
+}
+// Custom layer lists are snapshotted too: bounded clean
+// names, deduped, required only on boolean true. A list
+// with no valid layer falls back to the registry, never a
+// vacuous face_ok over zero layers.
+function snapshotLayers(layers: unknown): MountLayer[] {
+  if (!Array.isArray(layers)) return MOUNT_LAYERS;
+  const seen = new Set<string>();
+  const out: MountLayer[] = [];
+  for (const raw of layers.slice(0, 128)) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    let layer: unknown, method: unknown, required: unknown;
+    try {
+      const o = raw as Record<string, unknown>;
+      layer = o.layer; method = o.method; required = o.required;
+    } catch { continue; }
+    if (typeof layer !== "string" || !layer || layer.length > 64 ||
+        hasLoneSurrogate(layer) || seen.has(layer)) continue;
+    seen.add(layer);
+    out.push({
+      layer,
+      method: typeof method === "string" && method.length <= 64 &&
+        !hasLoneSurrogate(method) ? method : "",
+      required: required === true,
+    });
+  }
+  return out.length > 0 ? out : MOUNT_LAYERS;
+}
 // Pure judgement: every layer lands in exactly one named
 // bucket. Missing report at deadline = named failure,
 // never silently assumed mounted.
@@ -49,30 +119,29 @@ export function judgeMountReports(
   reports: Record<string, MountReport | undefined>,
   layers: MountLayer[] = MOUNT_LAYERS,
 ) {
+  const judged = snapshotLayers(layers);
   const mounted: string[] = [];
   const failed: { layer: string; named: string; required: boolean }[] = [];
   const missing: { layer: string; named: string; required: boolean }[] = [];
-  for (const l of layers) {
-    const r = reports[l.layer];
-    if (r && r.ok) mounted.push(l.layer);
-    else if (r && !r.ok)
+  const fallbackMounted: string[] = [];
+  for (const l of judged) {
+    const r = snapshotReport(reports, l.layer);
+    if (r.state === "mounted") mounted.push(l.layer);
+    else if (r.state === "failed") {
       failed.push({
         layer: l.layer, required: l.required,
-        named: "mount_failed:" + l.layer + ":" + (r.reason || "unknown"),
+        named: "mount_failed:" + l.layer + ":" + r.reason,
       });
-    else
+      // All-layer fallback mount: a down layer with fallback
+      // mounted is named degraded, never a dark face.
+      if (r.fallback) fallbackMounted.push("fallback_mounted:" + l.layer);
+    } else
       missing.push({
         layer: l.layer, required: l.required,
         named: "mount_missing:" + l.layer + ":no_report_by_deadline",
       });
   }
   const requiredDown = [...failed, ...missing].filter((x) => x.required);
-  // All-layer fallback mount: a down layer with fallback
-  // mounted is named degraded, never a dark face. Missing
-  // reports get fallback at audit deadline too.
-  const fallbackMounted = layers
-    .filter((l) => { const r = reports[l.layer]; return r && !r.ok && r.fallback; })
-    .map((l) => "fallback_mounted:" + l.layer);
   const downCount = failed.length + missing.length;
   return {
     mounted, failed, missing,
@@ -110,7 +179,9 @@ export function planCockpitMountGuard(opts: {
   return {
     ok: true as const, price: null,
     model: "mount_guard" as const,
-    layers: MOUNT_LAYERS,
+    // Copies, never live registry refs: a caller mutating
+    // the plan must not rewrite the guard's own registry.
+    layers: MOUNT_LAYERS.map((l) => ({ ...l })),
     layer_count: MOUNT_LAYERS.length,
     required_count: MOUNT_LAYERS.filter((l) => l.required).length,
     deadline_ms: deadline,

@@ -83,6 +83,42 @@ describe("cockpit mount guard", () => {
     const fb = readFileSync("public/js/cockpit-nebula-fallback.js", "utf8");
     expect(fb).toContain("data-fallback-kind");
   });
+  it("malformed reports never mount, fake fallback, or echo raw", () => {
+    const evil: Record<string, unknown> = {
+      glow_brain: { ok: "false" },
+      body_backdrop: { ok: false, fallback: "yes",
+        reason: "x".repeat(5000) + "\ud800 boom" },
+      body_frame: { ok: false, fallback: true, reason: "net_down" },
+      fullscreen_nav: "mounted",
+    };
+    Object.defineProperty(evil, "body_starmap", {
+      enumerable: true, get() { throw new Error("boom"); },
+    });
+    const j = judgeMountReports(evil as never);
+    expect(j.mounted).toEqual([]);
+    expect(j.face_ok).toBe(false);
+    expect(j.fallback_mounted).toEqual(["fallback_mounted:body_frame"]);
+    expect(j.never_dark).toBe(false);
+    const named = j.failed.map((f) => f.named).join(" ");
+    expect(named).toContain("mount_failed:glow_brain:malformed_report");
+    expect(named).toContain("mount_failed:fullscreen_nav:malformed_report");
+    expect(named).toContain("mount_failed:body_starmap:malformed_report");
+    expect(named).not.toContain("\ufffd");
+    for (const f of j.failed) expect(f.named.length).toBeLessThanOrEqual(200);
+    // Null reports: every layer missing by name, no crash.
+    const jn = judgeMountReports(null as never);
+    expect(jn.missing_count).toBe(28);
+    expect(jn.face_ok).toBe(false);
+    // Plan layers are copies: mutating them cannot pollute
+    // the registry the guard itself judges by.
+    const p = planCockpitMountGuard({});
+    expect(p.ok).toBe(true);
+    if (!p.ok) return;
+    p.layers[0].layer = "HACKED";
+    expect(MOUNT_LAYERS[0].layer).toBe("control_room_layout");
+    // Empty custom layer list never fakes a vacuous pass.
+    expect(judgeMountReports({}, []).missing_count).toBe(28);
+  });
   it("trailing args never stripped into false green", () => {
     // fallback tamper as 3rd param must reach the gate
     expect(planCockpitMountGuard({ fallback: false }).ok).toBe(false);

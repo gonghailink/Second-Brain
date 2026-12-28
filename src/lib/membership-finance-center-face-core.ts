@@ -30,10 +30,43 @@ const MAX_AMOUNT_CENTS = 100_000_000_00;
 
 type Verdict = { allowed?: unknown; reason?: unknown } | null | undefined;
 
+// Own-enumerable snapshot, read once: an inherited
+// allowed:true / role:"admin" must not impersonate a switch
+// verdict or an admin session nobody issued, accessor
+// properties are never invoked (a flipping getter could pass
+// the gate and vanish at dispatch), and the echoed reason is
+// a bounded clean code, never unbounded raw text.
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    return undefined;
+  }
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v)
+    ? v : null;
+}
+function snapshotVerdict(verdict: Verdict) {
+  return {
+    allowed: ownData(verdict, "allowed") === true,
+    reason: cleanCode(ownData(verdict, "reason"), 128),
+  };
+}
+function snapshotSession(
+  session: { userId: string; role: string } | null | undefined,
+) {
+  return {
+    userId: cleanCode(ownData(session, "userId"), 128),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+}
+
 export function decideFinanceCenterRecord(
   verdict: Verdict, category: unknown, title: unknown, amount: unknown,
 ) {
-  if (!verdict || verdict.allowed !== true) {
+  if (!snapshotVerdict(verdict).allowed) {
     return { ok: false as const, reason: "finance_center_switch_off", price: null };
   }
   if (typeof category !== "string" || !Object.hasOwn(CATEGORY_ZH, category)) {
@@ -66,11 +99,19 @@ export async function planFinanceCenterFace(
   verdict: Verdict,
   targetUserId?: string,
 ) {
-  const accountId = targetUserId || session.userId;
-  if (accountId !== session.userId) {
+  const snap = snapshotSession(session);
+  const gate = snapshotVerdict(verdict);
+  const target = cleanCode(targetUserId, 128);
+  if (targetUserId && !target) {
     return { ok: false as const, reason: "cannot_read_other_user", price: null };
   }
-  const canRecord = session.role === "admin" || verdict?.allowed === true;
+  const accountId = target || snap.userId;
+  // Finance data is private: nobody reads another user's raw
+  // entries, admin included — account must be the caller's own.
+  if (!accountId || accountId !== snap.userId) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  const canRecord = snap.role === "admin" || gate.allowed;
   const counts: Record<string, number> = Object.fromEntries(
     FINANCE_CENTER_CATEGORIES.map((c) => [c.key, 0]));
   type Entry = {
@@ -81,19 +122,26 @@ export async function planFinanceCenterFace(
   let incomeCents = 0;
   let expenseCents = 0;
   if (canRecord) {
+    // SQL time window + payload bound: future/text-time rows
+    // must not eat the LIMIT 200 window and hide real entries
+    // (JS filtering after the fact cannot recover them).
+    const ceiling = Date.now() + 60_000;
     const rows = (
       await db.prepare(
         `SELECT payload, created_at FROM admin_events
           WHERE event = 'finance_center_recorded' AND actor_id = ?
+            AND created_at > 0 AND created_at <= ?
+            AND length(payload) BETWEEN 1 AND 16384
           ORDER BY created_at DESC, rowid DESC LIMIT 200`,
-      ).bind(accountId)
+      ).bind(accountId, ceiling)
         .all<{ payload: string; created_at: number }>()
     ).results ?? [];
     rows.sort((a, b) => b.created_at - a.created_at);
     const seen = new Set<string>();
     for (const row of rows) {
-      if (!validStoredCreatedAt(row.created_at)) continue;
-      const p = parseStoredPayload(row.payload);
+      const createdAt = ownData(row, "created_at");
+      if (!validStoredCreatedAt(createdAt)) continue;
+      const p = parseStoredPayload(ownData(row, "payload"));
       if (!p) continue;
       const id = typeof p.entry_id === "string" ? p.entry_id : "";
       const cat = typeof p.category === "string" ? p.category : "";
@@ -111,7 +159,7 @@ export async function planFinanceCenterFace(
           && !hasLoneSurrogate(p.title)
           ? sliceWholeChars(p.title, 80) : id,
         amount_cents: amt,
-        created_at: row.created_at,
+        created_at: createdAt,
       });
     }
   }
@@ -120,10 +168,10 @@ export async function planFinanceCenterFace(
     account_id: accountId,
     feature: FINANCE_CENTER_FEATURE,
     can_record: canRecord,
-    can_record_reason: session.role === "admin"
+    can_record_reason: snap.role === "admin"
       ? "admin_superset_no_membership_gate"
       : canRecord ? "advanced_entitlement"
-      : typeof verdict?.reason === "string" ? verdict.reason : "switch_off",
+      : gate.reason ?? "switch_off",
     categories: FINANCE_CENTER_CATEGORIES.map((c) => ({
       ...c, count: counts[c.key],
     })),

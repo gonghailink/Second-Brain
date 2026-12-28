@@ -6,6 +6,7 @@ import { sliceWholeChars } from "../text/chunk";
 import { withKind, type MemoryKind } from "../memory/kind";
 import { hasCapsuleTag } from "../tags/system";
 import { getStatus, withStatus } from "../memory/status";
+import { parseStoredTags } from "../quarantine/tags";
 
 function normalizeKind(raw: unknown): MemoryKind | null {
   if (typeof raw !== "string") return null;
@@ -89,7 +90,15 @@ async function applyClassification(
   const row = await env.DB.prepare(`SELECT tags FROM entries WHERE id = ?`).bind(entryId).first() as Record<string, any> | null;
   if (!row) return;
   const readTags: string = row.tags ?? "[]";
-  let tags: string[] = JSON.parse(readTags);
+  // Body133: bare JSON.parse cast — a corrupt column threw and lost the
+  // kind/canonical write, a string-form column ('"work"') impersonated the
+  // tag array itself (withKind spread its characters), and lone-surrogate
+  // elements were rewritten back verbatim. Rebuild by producer shape;
+  // unverifiable tags skip the tag write entirely rather than overwriting
+  // a column we could not read (importance above already landed).
+  const parsedTags = parseStoredTags(readTags);
+  if (parsedTags === null) return;
+  let tags: string[] = parsedTags;
   if (kind) tags = withKind(tags, kind);
   if (canonical && getStatus(tags) === null && !hasCapsuleTag(tags)) tags = withStatus(tags, "canonical");
   // versioning: exempt: hygiene (T-0089.10), compare-and-set on the tags read; a miss is skipped, not overwritten

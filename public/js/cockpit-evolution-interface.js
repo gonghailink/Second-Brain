@@ -12,7 +12,7 @@
   var CHANNELS = ["touch", "gesture", "voice", "eye", "ai_agent"];
 
   function validEvolutionInterface(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
+    if (!r || r.ok !== true || r.price !== null || r.sellable !== 0 || r.purchasable !== false)
       return false;
     if (!Array.isArray(r.channels) || r.channel_count !== r.channels.length)
       return false;

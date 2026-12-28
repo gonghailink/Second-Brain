@@ -6,7 +6,7 @@
 // ever consumes intents, never raw device signals. Reserved
 // channels are declared, not enabled: no camera/mic/eye
 // capture exists until an adapter is registered and the user
-// grants its permission. price=null, not deployed.
+// grants its permission. price=null, sellable=0, not deployed.
 export const EVOLUTION_INTENTS = [
   "select", "drag", "zoom", "confirm", "cancel", "navigate", "query",
 ] as const;
@@ -57,14 +57,39 @@ export const EVOLUTION_CHANNELS: EvolutionChannel[] = [
 const CHANNEL_IDS = new Set(EVOLUTION_CHANNELS.map((c) => c.id));
 const INTENT_SET = new Set<string>(EVOLUTION_INTENTS);
 
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent (never impersonate a
+// declared setting), accessors never invoked, ghost/hidden/
+// symbol keys reject the whole input by name.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
+
 // Adapter registration gate: a future channel implementation
 // registers a descriptor before it may emit intents. Unknown
 // channel/intent, missing permission declaration, or any
 // credential scope is refused by name (fail-closed).
 export function decideEvolutionAdapterRegister(desc: unknown) {
-  const fail = (reason: string) => ({ ok: false as const, reason, price: null });
+  const fail = (reason: string) => ({
+    ok: false as const, reason, price: null,
+    sellable: 0 as const, purchasable: false as const,
+  });
   if (!desc || typeof desc !== "object") return fail("adapter_descriptor_required");
-  const d = desc as Record<string, unknown>;
+  const snap = ownSnapshot(desc, new Set([
+    "id", "channel", "intents", "permission_zh", "credential_scope", "version",
+  ]));
+  if (!snap.ok) return fail("invalid_evolution_adapter_input");
+  const d = Object.fromEntries(snap.fields) as Record<string, unknown>;
   if (typeof d.id !== "string" || !/^[a-z][a-z0-9_-]{2,47}$/.test(d.id))
     return fail("adapter_id_invalid");
   if (typeof d.channel !== "string" || !CHANNEL_IDS.has(d.channel))
@@ -85,16 +110,26 @@ export function decideEvolutionAdapterRegister(desc: unknown) {
   return {
     ok: true as const, adapter_id: d.id, channel: d.channel,
     intents: [...new Set(d.intents as string[])],
-    status: channel.status, price: null, purchasable: false,
+    status: channel.status, price: null,
+    sellable: 0 as const, purchasable: false as const,
   };
 }
 
 export function planCockpitEvolutionInterface(opts: {
   enableReserved?: boolean;
 } = {}) {
-  if (opts.enableReserved !== undefined &&
-      typeof opts.enableReserved !== "boolean")
-    return { ok: false as const, reason: "enable_reserved_must_be_boolean", price: null };
+  const snap = ownSnapshot(opts, new Set(["enableReserved"]));
+  if (!snap.ok)
+    return {
+      ok: false as const, reason: "invalid_evolution_interface_input",
+      price: null, sellable: 0 as const, purchasable: false as const,
+    };
+  const enableReserved = snap.fields.get("enableReserved");
+  if (enableReserved !== undefined && typeof enableReserved !== "boolean")
+    return {
+      ok: false as const, reason: "enable_reserved_must_be_boolean",
+      price: null, sellable: 0 as const, purchasable: false as const,
+    };
   // Reserved channels never self-enable from a plan request;
   // they light up only via registered adapter + user grant.
   const channels = EVOLUTION_CHANNELS.map((c) => ({
@@ -112,6 +147,6 @@ export function planCockpitEvolutionInterface(opts: {
     intent_bus: [...EVOLUTION_INTENTS],
     contract_zh: "所有通道只发统一意图（选/拖/缩放/确认/取消/导航/查询），驾驶舱本体不改；新通道注册适配器+用户授权后插进来",
     summary_zh: `演进接口 · 触摸在用 · 手势/语音/眼动/AI代理预留 · 统一意图 ${EVOLUTION_INTENTS.length} 种`,
-    price: null, purchasable: false,
+    price: null, sellable: 0 as const, purchasable: false as const,
   };
 }

@@ -19,7 +19,7 @@ describe("cockpit-expire-share-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentExpireShareSubscriptionClaim();
     expect(validateExpireShareSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(expireShareSubscriptionLayout(c)).toHaveLength(4);
     expect(expireShareSubscriptionSummary(c)).toContain("无分享可到期");

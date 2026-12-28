@@ -140,9 +140,33 @@ export function cleanTrashStoredText(value: unknown): string | null {
 
 /** Brain170: the newest deleted event's payload was parsed unbounded and
  * its client/channel echoed as-is. The producer writes a small object;
- * cap the raw payload before parsing and rebuild both fields. */
+ * cap the raw payload before parsing and rebuild both fields.
+ *
+ * Brain224: the 16Ki char cap left nesting depth unbounded — a corrupt
+ * payload could nest an unknown field thousands deep inside the budget
+ * and hand JSON.parse a depth bomb on every trash listing, though the
+ * producer shape is one flat {client, channel} object (depth 1). Scan
+ * bracket depth before parsing (brackets inside strings/escapes do not
+ * count); deeper than 8 reads absent, same as an oversized payload. */
 export function parseDeletedEventFace(payload: string | null): { client: string | null; channel: string | null } {
   if (typeof payload !== "string" || payload.length > 16_384) return { client: null, channel: null };
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < payload.length; i++) {
+    const ch = payload[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") {
+      depth++;
+      if (depth > 8) return { client: null, channel: null };
+    } else if (ch === "}" || ch === "]") depth--;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(payload); } catch { return { client: null, channel: null }; }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { client: null, channel: null };

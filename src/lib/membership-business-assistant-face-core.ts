@@ -4,7 +4,7 @@
 // default off; off previews task categories only and
 // dispatch is refused named; on (or admin superset)
 // dispatches and lists own assistant tasks from the
-// admin_events ledger single source. price=null,
+// admin_events ledger single source. price=null, sellable=0,
 // purchasable=false until payment opening.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
@@ -63,17 +63,17 @@ export function decideBusinessAssistantDispatch(
   verdict: Verdict, category: unknown, title: unknown,
 ) {
   if (!snapshotVerdict(verdict).allowed) {
-    return { ok: false as const, reason: "business_assistant_switch_off", price: null };
+    return { ok: false as const, reason: "business_assistant_switch_off", price: null, sellable: 0, purchasable: false };
   }
   if (typeof category !== "string" || !Object.hasOwn(CATEGORY_ZH, category)) {
-    return { ok: false as const, reason: "unknown_business_category", price: null };
+    return { ok: false as const, reason: "unknown_business_category", price: null, sellable: 0, purchasable: false };
   }
   const t = typeof title === "string" && !hasLoneSurrogate(title)
     ? sliceWholeChars(title.trim(), 80) : "";
-  if (!t) return { ok: false as const, reason: "invalid_task_title", price: null };
+  if (!t) return { ok: false as const, reason: "invalid_task_title", price: null, sellable: 0, purchasable: false };
   return {
     ok: true as const, category, category_zh: CATEGORY_ZH[category],
-    title: t, price: null,
+    title: t, price: null, sellable: 0, purchasable: false,
   };
 }
 
@@ -95,12 +95,12 @@ export async function planBusinessAssistantFace(
   const gate = snapshotVerdict(verdict);
   const target = cleanCode(targetUserId, 128);
   if (targetUserId && !target) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const accountId = target || snap.userId;
   if (!accountId
     || (snap.role !== "admin" && accountId !== snap.userId)) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const canDispatch = snap.role === "admin" || gate.allowed;
   const counts: Record<string, number> = Object.fromEntries(
@@ -164,6 +164,7 @@ export async function planBusinessAssistantFace(
       ? `业务助手共${tasks.length}件任务，可派六类业务`
       : "业务助手开关未开通：可看分类，开通会员后派单",
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

@@ -7,7 +7,7 @@
 // Existing design fused: refund/appeal tickets are flagged
 // needs_human_review (AI prepares, human approves; appeal
 // AI初核 then team终裁), never auto-decided here.
-// price=null, purchasable=false until payment opening.
+// price=null, sellable=0, purchasable=false until payment opening.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 import {
@@ -64,18 +64,18 @@ export function decideCustomerServiceSubmit(
   verdict: Verdict, topic: unknown, title: unknown,
 ) {
   if (!snapshotVerdict(verdict).allowed) {
-    return { ok: false as const, reason: "customer_service_switch_off", price: null };
+    return { ok: false as const, reason: "customer_service_switch_off", price: null, sellable: 0, purchasable: false };
   }
   if (typeof topic !== "string" || !Object.hasOwn(TOPIC, topic)) {
-    return { ok: false as const, reason: "unknown_customer_service_topic", price: null };
+    return { ok: false as const, reason: "unknown_customer_service_topic", price: null, sellable: 0, purchasable: false };
   }
   const t = typeof title === "string" && !hasLoneSurrogate(title)
     ? sliceWholeChars(title.trim(), 80) : "";
-  if (!t) return { ok: false as const, reason: "invalid_ticket_title", price: null };
+  if (!t) return { ok: false as const, reason: "invalid_ticket_title", price: null, sellable: 0, purchasable: false };
   return {
     ok: true as const, topic, topic_zh: TOPIC[topic].name_zh,
     title: t, needs_human_review: TOPIC[topic].needs_human_review,
-    price: null,
+    price: null, sellable: 0, purchasable: false,
   };
 }
 
@@ -97,12 +97,12 @@ export async function planCustomerServiceFace(
   const gate = snapshotVerdict(verdict);
   const target = cleanCode(targetUserId, 128);
   if (targetUserId && !target) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const accountId = target || snap.userId;
   if (!accountId
     || (snap.role !== "admin" && accountId !== snap.userId)) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const canSubmit = snap.role === "admin" || gate.allowed;
   const counts: Record<string, number> = Object.fromEntries(
@@ -167,6 +167,7 @@ export async function planCustomerServiceFace(
       ? `客服工单共${tickets.length}件，退款申诉转人工复核`
       : "AI客服开关未开通：可看话题，开通会员后提交",
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

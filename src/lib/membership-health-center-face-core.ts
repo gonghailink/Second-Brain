@@ -6,7 +6,7 @@
 // and lists own health entries from the admin_events
 // ledger single source. Health data is private: nobody
 // reads another user's raw entries, admin included.
-// price=null, purchasable=false until payment opening.
+// price=null, sellable=0, purchasable=false until payment opening.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 import {
@@ -65,17 +65,17 @@ export function decideHealthCenterRecord(
   verdict: Verdict, category: unknown, title: unknown,
 ) {
   if (!snapshotVerdict(verdict).allowed) {
-    return { ok: false as const, reason: "health_center_switch_off", price: null };
+    return { ok: false as const, reason: "health_center_switch_off", price: null, sellable: 0, purchasable: false };
   }
   if (typeof category !== "string" || !Object.hasOwn(CATEGORY_ZH, category)) {
-    return { ok: false as const, reason: "unknown_health_category", price: null };
+    return { ok: false as const, reason: "unknown_health_category", price: null, sellable: 0, purchasable: false };
   }
   const t = typeof title === "string" && !hasLoneSurrogate(title)
     ? sliceWholeChars(title.trim(), 80) : "";
-  if (!t) return { ok: false as const, reason: "invalid_health_title", price: null };
+  if (!t) return { ok: false as const, reason: "invalid_health_title", price: null, sellable: 0, purchasable: false };
   return {
     ok: true as const, category, category_zh: CATEGORY_ZH[category],
-    title: t, price: null,
+    title: t, price: null, sellable: 0, purchasable: false,
   };
 }
 
@@ -97,13 +97,13 @@ export async function planHealthCenterFace(
   const gate = snapshotVerdict(verdict);
   const target = cleanCode(targetUserId, 128);
   if (targetUserId && !target) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const accountId = target || snap.userId;
   // Health data is private: nobody reads another user's raw
   // entries, admin included — account must be the caller's own.
   if (!accountId || accountId !== snap.userId) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const canRecord = snap.role === "admin" || gate.allowed;
   const counts: Record<string, number> = Object.fromEntries(
@@ -168,6 +168,7 @@ export async function planHealthCenterFace(
       ? `健康中心共${entries.length}条记录，可记六类健康`
       : "健康中心开关未开通：可看分类，开通会员后记录",
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

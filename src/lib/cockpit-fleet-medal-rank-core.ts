@@ -8,6 +8,7 @@
 // Admin is the superset (tier gate = advanced) but score
 // still counts — no fabricated glory. price=null,
 // purchasable=false, not deployed.
+import { hasLoneSurrogate } from "../text/chunk";
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 
 export type MedalTier = "free" | "entry" | "medium" | "advanced";
@@ -68,9 +69,18 @@ export function accumulationScore(a: Accumulation): number {
     + a.lessons_completed * ACCUMULATION_WEIGHTS.lessons_completed;
 }
 
+// Producer counts come from LIMIT 5000 ledger reads; the cap
+// only keeps a polluted caller from minting an Infinity score.
+const ACCUMULATION_CAP = 1_000_000;
+const boundedId = (v: unknown): v is string =>
+  typeof v === "string" && v.length > 0 && v.length <= 128 &&
+  !hasLoneSurrogate(v);
+
 export function planFleetMedalRank(opts: {
   tier?: string; isAdmin?: boolean; accumulation?: Partial<Accumulation>;
 } = {}) {
+  if (!opts || typeof opts !== "object" || Array.isArray(opts))
+    return { ok: false as const, reason: "invalid_fleet_medal_input", price: null };
   const rawTier = opts.tier ?? "free";
   const tier = (rawTier === "high" ? "advanced" : rawTier) as MedalTier;
   // Own keys only: `in` lets "toString"/"constructor" impersonate a
@@ -80,14 +90,20 @@ export function planFleetMedalRank(opts: {
   if (opts.isAdmin !== undefined && typeof opts.isAdmin !== "boolean")
     return { ok: false as const, reason: "isAdmin_must_be_boolean", price: null };
   const isAdmin = opts.isAdmin ?? false;
-  const acc: Accumulation = {
-    knowledge_nodes: 0, works: 0, skill_uses: 0, lessons_completed: 0,
-    ...(opts.accumulation ?? {}),
-  };
+  if (opts.accumulation !== undefined &&
+      (!opts.accumulation || typeof opts.accumulation !== "object" ||
+       Array.isArray(opts.accumulation)))
+    return { ok: false as const, reason: "accumulation_must_be_object", price: null };
+  // Rebuild producer shape: only the four named counts survive —
+  // smuggled fields (price/role/…) are never echoed back raw.
+  const rawAcc = (opts.accumulation ?? {}) as Record<string, unknown>;
+  const acc = {} as Accumulation;
   for (const k of Object.keys(ACCUMULATION_WEIGHTS) as (keyof Accumulation)[]) {
-    const v = acc[k];
-    if (typeof v !== "number" || !Number.isInteger(v) || v < 0)
+    const v = rawAcc[k] === undefined ? 0 : rawAcc[k];
+    if (typeof v !== "number" || !Number.isInteger(v) || v < 0 ||
+        v > ACCUMULATION_CAP)
       return { ok: false as const, reason: `${k}_must_be_nonnegative_integer`, price: null };
+    acc[k] = v;
   }
   // Admin superset: tier gate counts as advanced, score honest.
   const tierIndex = isAdmin ? 3 : TIER_INDEX[tier];
@@ -147,26 +163,46 @@ export async function planFleetMedalFace(
   db: Db, session: { userId: string; role: string },
   targetUserId?: string, nowMs: number = Date.now(),
 ) {
+  if (!session || typeof session !== "object" ||
+      !boundedId(session.userId) ||
+      (session.role !== "admin" && session.role !== "member"))
+    return { ok: false as const, reason: "invalid_session", price: null };
+  if (targetUserId !== undefined && !boundedId(targetUserId))
+    return { ok: false as const, reason: "invalid_target_user", price: null };
   const accountId = targetUserId || session.userId;
   if (session.role !== "admin" && accountId !== session.userId)
     return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  // A polluted clock must not throw RangeError in toISOString
+  // or bind NaN into the validity filter.
+  const safeNow = Number.isFinite(nowMs) && nowMs > 0
+    ? Math.floor(nowMs) : Date.now();
   const entryRows = (await db.prepare(
     // validity: current: valid_until filter above
     `SELECT e.id FROM entries e
       JOIN memberships m ON m.workspace_id = e.workspace_id
       WHERE m.user_id = ? AND (e.valid_until IS NULL OR e.valid_until > ?)
       LIMIT 5000`,
-  ).bind(accountId, nowMs).all<{ id: string }>()).results ?? [];
+  ).bind(accountId, safeNow).all<{ id: string }>()).results ?? [];
   const eventRows = (await db.prepare(
     `SELECT event FROM admin_events WHERE target_user_id = ?
       AND event IN ('document_created','design_created','image_created',
         'marketing_copy_created','code_created','user_skill_used',
         'learning_lesson_completed') LIMIT 5000`,
   ).bind(accountId).all<{ event: string }>()).results ?? [];
+  // Stored rows rebuilt: duplicate join rows / null / non-string
+  // ids never inflate knowledge_nodes; a null event row used to
+  // crash the whole face in count().
+  const entryIds = new Set<string>();
+  for (const r of (Array.isArray(entryRows) ? entryRows : []).slice(0, 5000)) {
+    if (r && typeof r === "object" && boundedId(r.id)) entryIds.add(r.id);
+  }
+  const cleanEvents = (Array.isArray(eventRows) ? eventRows : [])
+    .slice(0, 5000)
+    .filter((r) => r && typeof r === "object" && typeof r.event === "string");
   const count = (names: string[]) =>
-    eventRows.filter((r) => names.includes(r.event)).length;
+    cleanEvents.filter((r) => names.includes(r.event)).length;
   const record: any = await planAccountRecordFace(
-    db as never, session, targetUserId, new Date(nowMs).toISOString());
+    db as never, session, targetUserId, new Date(safeNow).toISOString());
   const summary = record.ok ? record.summary : null;
   const tier = summary ? (summary.tier_effective_now ?? summary.tier) : null;
   if (!tier)
@@ -174,7 +210,7 @@ export async function planFleetMedalFace(
   const plan = planFleetMedalRank({
     tier, isAdmin: session.role === "admin" && accountId === session.userId,
     accumulation: {
-      knowledge_nodes: entryRows.length,
+      knowledge_nodes: entryIds.size,
       works: count(WORK_EVENTS),
       skill_uses: count(["user_skill_used"]),
       lessons_completed: count(["learning_lesson_completed"]),

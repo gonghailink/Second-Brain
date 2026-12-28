@@ -1,4 +1,4 @@
-// Card-to-tier bridge B1+B2+B3+B4+B5+B6+B7+B8+B9 (2026-12-28): the 17 card
+// Card-to-tier bridge B1+B2+B3+B4+B5+B6+B7+B8+B9+B10 (2026-12-28): the 17 card
 // categories (DCAT-mapped, data-source-card-classification)
 // and the 17 tier categories (data-category-registry) are
 // two distinct closed sets with no join — a classified card
@@ -46,8 +46,12 @@
 // 经济财政, exposed via also_maps_to (gdp_per_capita +
 // cross_border_finance_debt, 照 B3) but never entitled
 // through this bridge - one card, one tier row. Coverage
-// 192->196/214; B10 环境气候 / B11 劳动就业 follow per
-// CMD005, INTERNAL_ONLY/HOLD 6 categories (14 cards) stay
+// 192->196/214. B10 bridges 环境气候 (2/214 cards, both
+// dataset, no portal) onto environment_climate (seq 19);
+// OpenAQ carries secondary 健康医药, granting no health
+// tier row through this bridge. Coverage 196->198/214;
+// B11 劳动就业 follows per CMD005, INTERNAL_ONLY/HOLD
+// 6 categories (14 cards) stay
 // named unmapped, never force-fitted. Other card
 // categories reject as not yet bridged, never guessed.
 // Supply is not fabricated: locks 0/17, sellable=0.
@@ -112,6 +116,12 @@ export const CARD_TIER_BRIDGE_B9 = {
   also_maps_to: ["gdp_per_capita", "cross_border_finance_debt"],
 } as const;
 
+export const CARD_TIER_BRIDGE_B10 = {
+  card_category_primary: "环境气候",
+  tier_category_id: "environment_climate",
+  max_depth: "deep_api",
+} as const;
+
 const BRIDGES = [
   { bridge: "B1" as const, also_maps_to: [] as readonly string[],
     ...CARD_TIER_BRIDGE_B1 },
@@ -129,6 +139,8 @@ const BRIDGES = [
   { bridge: "B8" as const, also_maps_to: [] as readonly string[],
     ...CARD_TIER_BRIDGE_B8 },
   { bridge: "B9" as const, ...CARD_TIER_BRIDGE_B9 },
+  { bridge: "B10" as const, also_maps_to: [] as readonly string[],
+    ...CARD_TIER_BRIDGE_B10 },
 ];
 
 function ownSnapshot(
@@ -170,7 +182,7 @@ export function bridgeCardToTier(input: unknown) {
   const portal = card.level === "portal";
   // Portal ontology never impersonates topic data: B1 depth
   // is capped at headline even when the tier matrix would
-  // entitle governance deep. B2-B9 topic cards follow the
+  // entitle governance deep. B2-B10 topic cards follow the
   // matrix entitlement; supply still waits on the locks.
   const capped = portal || spec.max_depth === "headline";
   return {

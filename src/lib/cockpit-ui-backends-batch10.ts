@@ -621,6 +621,45 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
     status: string; created_at: number;
   };
 
+  // Stored order row rebuild (producer shape): a polluted row
+  // (old writer, hand-edited DB) must not act or echo raw — a
+  // future-dated pending row used to block ordering that sku
+  // forever (fresh window is created_at > now-TTL, the sweep
+  // only closes created_at <= cutoff, so it never expired),
+  // and my_orders echoed unbounded/lone-surrogate id/sku and
+  // arbitrary status strings (UTF-8 encoding silently
+  // rewrites lone surrogates to U+FFFD, colliding ids).
+  // Producer rows: bounded id/sku/feature, closed status set,
+  // epoch-ms created_at not in the future. Anything else is
+  // skipped whole, never clamped into place.
+  const ORDER_STATUSES = new Set([
+    "pending", "cancelled", "expired", "fulfilled", "refunded",
+  ]);
+  function storedOrderText(v: unknown): string | null {
+    return typeof v === "string" && v.length > 0 && v.length <= 128
+      && !hasLoneSurrogate(v) ? v : null;
+  }
+  function rebuildStoredOrder(
+    o: unknown, nowMs: number,
+  ): PendingOrder | null {
+    if (!o || typeof o !== "object" || Array.isArray(o)) return null;
+    const r = o as Record<string, unknown>;
+    const id = storedOrderText(r.id);
+    const sku = storedOrderText(r.sku);
+    const feature = storedOrderText(r.feature_key);
+    const userId = storedOrderText(r.user_id);
+    if (!id || !userId || (!sku && !feature)) return null;
+    if (typeof r.status !== "string" || !ORDER_STATUSES.has(r.status)) {
+      return null;
+    }
+    if (!validStoredCreatedAt(r.created_at, nowMs)) return null;
+    return {
+      id, user_id: userId,
+      feature_key: feature ?? sku!, sku: sku ?? feature!,
+      status: r.status, created_at: r.created_at,
+    };
+  }
+
   // Dedup read (docs skeleton pending dedupe into mother): the
   // caller's own still-fresh pending orders, one bounded query.
   // Stale pending (past the 30-minute TTL, sweep not yet run) does
@@ -628,19 +667,26 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
   async function freshPendingBySku(
     userId: string,
   ): Promise<Map<string, PendingOrder>> {
+    const nowMs = Date.now();
     const { results } = await db
       .prepare(
         `SELECT id, user_id, feature_key, sku, status, created_at
            FROM membership_orders
-          WHERE user_id = ? AND status = 'pending' AND created_at > ?
-          ORDER BY created_at ASC LIMIT 20`,
+          WHERE user_id = ? AND status = 'pending'
+            AND created_at > ? AND created_at <= ?
+          ORDER BY created_at DESC LIMIT 200`,
       )
-      .bind(userId, Date.now() - PENDING_ORDER_TTL_MS)
+      .bind(userId, nowMs - PENDING_ORDER_TTL_MS, nowMs + 60_000)
       .all<PendingOrder>();
+    // Latest window + producer-shape rebuild: the old ASC
+    // LIMIT 20 oldest window hid newer pending rows behind
+    // 20 polluted/flood rows (dedup missed, duplicate order
+    // placed), and a future-dated row blocked forever.
     const bySku = new Map<string, PendingOrder>();
-    for (const o of results ?? []) {
-      const key = o.sku || o.feature_key;
-      if (key && !bySku.has(key)) bySku.set(key, o);
+    for (const raw of results ?? []) {
+      const o = rebuildStoredOrder(raw, nowMs);
+      if (!o || o.status !== "pending") continue;
+      if (!bySku.has(o.sku)) bySku.set(o.sku, o);
     }
     return bySku;
   }
@@ -1476,7 +1522,9 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           return { ok: true, duplicate: true, order_id: orderId, status: "cancelled", price: null };
         }
         if (order.status !== "pending") {
-          return { ok: false, reason: `order_${order.status}`, code: "ORDER_NOT_CANCELLABLE", message: "该订单已生效或已结束，不可取消", status: order.status, price: null };
+          const knownStatus = ORDER_STATUSES.has(order.status)
+            ? order.status : "unknown";
+          return { ok: false, reason: `order_${knownStatus}`, code: "ORDER_NOT_CANCELLABLE", message: "该订单已生效或已结束，不可取消", status: knownStatus, price: null };
         }
         const upd = await db
           .prepare(`UPDATE membership_orders SET status = 'cancelled' WHERE id = ? AND status = 'pending'`)
@@ -1510,14 +1558,17 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const cutoff = now - PENDING_ORDER_TTL_MS;
         const { results } = await db
           .prepare(
-            `SELECT id, user_id, feature_key, sku FROM membership_orders
+            `SELECT id, user_id, feature_key, sku, status, created_at
+               FROM membership_orders
               WHERE status = 'pending' AND created_at <= ?
               ORDER BY created_at ASC LIMIT 200`,
           )
           .bind(cutoff)
-          .all<{ id: string; user_id: string; feature_key: string; sku: string }>();
+          .all<PendingOrder>();
         const expiredIds: string[] = [];
-        for (const o of results ?? []) {
+        for (const raw of results ?? []) {
+          const o = rebuildStoredOrder(raw, now);
+          if (!o || o.status !== "pending") continue;
           const upd = await db
             .prepare(`UPDATE membership_orders SET status = 'expired' WHERE id = ? AND status = 'pending'`)
             .bind(o.id)
@@ -1544,7 +1595,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (session.role !== "admin" && targetUserId !== session.userId) {
           return { ok: false, reason: "cannot_read_other_user", price: null };
         }
-        const rows = (
+        const rawRows = (
           await db
             .prepare(
               `SELECT id, user_id, feature_key, sku, status, created_at
@@ -1566,8 +1617,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         // pending as expired (conditional UPDATE, one audit row
         // each, same event as the sweep); fresh/other-user rows
         // untouched, re-read idempotent. price=null throughout.
+        const nowMs = Date.now();
+        const rows = (rawRows ?? [])
+          .map((r) => rebuildStoredOrder(r, nowMs))
+          .filter((r): r is PendingOrder => r !== null);
         let autoExpired = 0;
-        const cutoff = Date.now() - PENDING_ORDER_TTL_MS;
+        const cutoff = nowMs - PENDING_ORDER_TTL_MS;
         for (const o of rows) {
           if (o.status !== "pending" || o.created_at > cutoff) continue;
           const upd = await db

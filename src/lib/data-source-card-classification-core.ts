@@ -5,7 +5,7 @@
 // Closed set is the DCAT-AP
 // mapped 17 card categories — distinct from the 17 tier
 // categories in data-category-registry-core. Classification
-// does not raise sellable: sellable=0, locks 0/17 unchanged.
+// does not raise sellable: sellable=0, locks 0/19 unchanged.
 export const CARD_CATEGORY_CLOSED_SET = [
   "经济财政", "贸易", "人口社会", "劳动就业", "健康医药",
   "教育科研", "能源", "环境气候", "农业食品", "地理空间",

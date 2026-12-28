@@ -12,7 +12,7 @@
 // dataset 8 + indicator 1, no portal): these are topic
 // data, so depth follows the tier matrix entitlement for
 // tier category education (seq 9) — but entitlement is not
-// supply, locks 0/17 keep supply_ready=false. B3 bridges
+// supply, locks 0/19 keep supply_ready=false. B3 bridges
 // 经济财政 (7/214 cards, all indicator): topic data landing
 // on tier category gdp_per_capita (seq 7); the recompute
 // map also names cross_border_finance_debt for this card
@@ -60,7 +60,7 @@
 // INTERNAL_ONLY/HOLD 6 categories (14 cards) stay
 // named unmapped, never force-fitted. Other card
 // categories reject as not yet bridged, never guessed.
-// Supply is not fabricated: locks 0/17, sellable=0.
+// Supply is not fabricated: locks 0/19, sellable=0.
 import { validateCardClassification } from
   "./data-source-card-classification-core";
 import { planDataCategoryTierMatrix } from

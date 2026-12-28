@@ -54,6 +54,8 @@ describe("data category registry + tier matrix (T1+T2)", () => {
       purchased_category_ids: DATA_CATEGORY_REGISTRY.map((c) => c.id) });
     expect(adv.ok && adv.supply_ready_count).toBe(0);
     expect(adv.ok && adv.locks_verified).toBe(0);
+    expect(adv.ok && adv.locks_total).toBe(19); // CMD009 denominator
+    expect(adv.ok && adv.categories.every((c) => c.supply_ready === false)).toBe(true);
     const mil = adv.ok && adv.categories.find(
       (c) => c.category_id === "military_spending");
     expect(mil && mil.entitled_deep).toBe(false);

@@ -9,7 +9,7 @@
 // 待指挥官裁, so nothing is dropped or merged away silently.
 // Fail-closed by construction: sellable is forced 0 and price
 // null regardless of card content, three-source locks start
-// unverified (三锁齐 0/17), licence is classified into a facet
+// unverified (三锁齐 0/19), licence is classified into a facet
 // only (conditional/unverified stays unverified). Card
 // classification landed 2026-12-28 (commander CMD20261228001
 // 落字闭集, 213 cards written ac64e7a20): importer now carries

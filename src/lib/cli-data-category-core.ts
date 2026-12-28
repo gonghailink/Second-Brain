@@ -3,7 +3,7 @@
 // carry the 17 data categories with the SAME tier gate as
 // membership — CLI is a developer face of the bus organ,
 // no separate charge or permission (掌舵人 2026-12-27 CLI
-// 定版). Entitlement != supply: locks 0/17, SIPRI licence
+// 定版). Entitlement != supply: locks 0/19, SIPRI licence
 // stopped, every row supply_ready=false; strategist API
 // never sold, call/matrix OFF_RESERVED, sellable=0.
 import { planDataCategoryTierMatrix } from

@@ -5,7 +5,7 @@
 // 定版 2026-12-27: no separate charge/permission).
 // Per-source rows join T5 switch verdict (entitlement x
 // fusion verdict): switch on never supplies by itself,
-// locks 0/17 reality stays named, api deep access only
+// locks 0/19 reality stays named, api deep access only
 // when entitled deep_api AND suppliable. Strategist API
 // never sold, call/matrix OFF_RESERVED, sellable=0.
 import { planCliDataCategories } from "./cli-data-category-core";

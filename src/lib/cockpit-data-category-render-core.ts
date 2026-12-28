@@ -1,10 +1,10 @@
 // Cockpit data-center render by category (T6, 2026-12-28):
-// 17 类卡同屏显示档位门/三锁/许可, 用户一眼看懂为什么
+// 19 类卡同屏显示档位门/三锁/许可, 用户一眼看懂为什么
 // 看不到深数据 — 头条浅看免费开, 深看未开通标升级路,
 // 已开通但锁未齐标待验真, 许可停门外单独标. Entitlement
 // (tier matrix T1/T2) and supply (switch verdict T5) joined
 // here for display only; rendering never fabricates supply:
-// locks 0/17, supply_ready=false, sellable=0, price=null,
+// locks 0/19, supply_ready=false, sellable=0, price=null,
 // facade_ready=false (截图验收欠, 不冒充门面完成).
 import { planDataCategoryTierMatrix } from "./data-category-registry-core";
 import { planDataSourceSwitchVerdict } from "./data-source-switch-verdict-core";

@@ -5,7 +5,7 @@
 // T1+T2; CMD20261228005 落字 expands seq18 corporate_registry
 // + seq19 environment_climate, 17->19 rows) and which
 // membership tier may see each at what depth. Entitlement is
-// NOT supply: three-source locks are 0/17 and SIPRI licence
+// NOT supply: three-source locks are 0/19 and SIPRI licence
 // is stopped at the gate, so every deep row carries
 // supply_ready=false with a named blocker — a switch being
 // on never fabricates supply (承 S5 D5 判定器). Numbers are
@@ -33,7 +33,7 @@ type Category = {
 };
 
 // 类户口: seq/label/authority/coverage 照对接表逐行,
-// lock 全未齐 (0/17) 不垫数; 第6类带美方视角标签,
+// lock 全未齐 (0/19) 不垫数; 第6类带美方视角标签,
 // 第14类 SIPRI 商用许可停门外.
 export const DATA_CATEGORY_REGISTRY: readonly Category[] = [
   { id: "ai_compute", seq: 1, label_zh: "全球AI算力分布", authority_zh: "Epoch AI", coverage: "gap", labels: [], license_blocked: false },
@@ -167,7 +167,7 @@ export function planDataCategoryTierMatrix(input: unknown = {}) {
       depth: cat.license_blocked && entitled_deep ? "headline" as const : depth,
       entitled_deep: entitled_deep && !cat.license_blocked,
       api: depth === "deep_api" && !cat.license_blocked,
-      // Supply never fabricated: locks 0/17, licence stopped.
+      // Supply never fabricated: locks 0/19, licence stopped.
       supply_ready: false,
       supply_blocker: blocker,
       price: null, purchasable: false,

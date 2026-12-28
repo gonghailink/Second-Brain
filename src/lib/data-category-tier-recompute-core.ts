@@ -4,7 +4,7 @@
 // (registry 19 after CMD005 seq18/19) — two distinct 17s, bridged explicitly here.
 // Only direct mappings count; the rest stay named unmapped,
 // never force-fitted. Entitlement depth comes from the tier
-// matrix; supply stays unready (locks 0/17, SIPRI licence
+// matrix; supply stays unready (locks 0/19, SIPRI licence
 // stopped), sellable=0. Mapping proposal awaits commander
 // 落字; this core only recomputes, it does not 定版.
 import {

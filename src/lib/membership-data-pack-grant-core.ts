@@ -15,7 +15,7 @@ import { DATA_CATEGORY_REGISTRY, type DataCategoryId }
 // against the 17-category registry; a licence-blocked class
 // (SIPRI military_spending) never grants, and a pack keyed by
 // a category id cannot claim a different category. Supply is
-// still not fabricated: locks 0/17, sellable=0, price gate
+// still not fabricated: locks 0/19, sellable=0, price gate
 // unchanged — category only names what the pack is for.
 export const DATA_PACK_FEATURE_PREFIX = "data_pack:";
 export const DATA_CATEGORY_FEATURE_PREFIX = "data_category:";

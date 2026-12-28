@@ -10,6 +10,7 @@
 // re-decided. price=null, purchasable=false until payment.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+import { parseStoredPayload } from "./membership-stored-payload-core";
 
 export const CONTENT_REVIEW_FEATURE = "content_review";
 export const CONTENT_REVIEW_CATEGORIES = [
@@ -113,12 +114,12 @@ export async function planContentReviewFace(
     const decided = new Map<string, string>();
     for (const row of rows) {
       if (row.event !== "content_review_decided") continue;
-      let p: Record<string, unknown>;
-      try { p = JSON.parse(row.payload); } catch { continue; }
+      const p = parseStoredPayload(row.payload);
+      if (!p) continue;
       const id = typeof p.review_id === "string" ? p.review_id : "";
       const d = typeof p.decision === "string" ? p.decision : "";
       // Rows arrive newest-first: first decision seen is latest.
-      if (id && !decided.has(id) &&
+      if (id && id.length <= 128 && !hasLoneSurrogate(id) && !decided.has(id) &&
           (CONTENT_REVIEW_DECISIONS as readonly string[]).includes(d)) {
         decided.set(id, d);
       }
@@ -126,11 +127,11 @@ export async function planContentReviewFace(
     const seen = new Set<string>();
     for (const row of rows) {
       if (row.event !== "content_review_submitted") continue;
-      let p: Record<string, unknown>;
-      try { p = JSON.parse(row.payload); } catch { continue; }
+      const p = parseStoredPayload(row.payload);
+      if (!p) continue;
       const id = typeof p.review_id === "string" ? p.review_id : "";
       const cat = typeof p.category === "string" ? p.category : "";
-      if (!id || hasLoneSurrogate(id) || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
+      if (!id || id.length > 128 || hasLoneSurrogate(id) || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
       seen.add(id);
       const status = decided.get(id) ?? "pending";
       counts[status as keyof typeof counts]++;

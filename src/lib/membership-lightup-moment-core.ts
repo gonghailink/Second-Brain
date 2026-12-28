@@ -11,6 +11,9 @@
 // (cockpit sound rule); reduced-motion gets a static
 // glow. price=null, purchasable=false.
 
+import { hasLoneSurrogate } from "../text/chunk";
+import { parseStoredPayload } from "./membership-stored-payload-core";
+
 export const LIGHTUP_FEATURE_ZH: Record<string, string> = {
   matrix_social: "矩阵社交",
   data_sale: "数据售卖",
@@ -106,17 +109,21 @@ export async function planLightupFace(
     createdAt: number;
   }>();
   for (const row of rows) {
-    let p: Record<string, unknown>;
-    try { p = JSON.parse(row.payload); } catch { continue; }
+    const p = parseStoredPayload(row.payload);
+    if (!p) continue;
     if (row.event === "lightup_moment_seen") {
-      if (typeof p.moment_id === "string" && p.moment_id) {
+      if (typeof p.moment_id === "string" && p.moment_id
+        && p.moment_id.length <= 128 && !hasLoneSurrogate(p.moment_id)) {
         seen.add(p.moment_id);
       }
       continue;
     }
     const feature = typeof p.feature === "string" ? p.feature : "";
     const action = typeof p.action === "string" ? p.action : "";
-    if (!feature || !action || typeof row.id !== "string" || !row.id) {
+    if (!feature || feature.length > 128 || hasLoneSurrogate(feature)
+      || !action || action.length > 64 || hasLoneSurrogate(action)
+      || typeof row.id !== "string" || !row.id
+      || row.id.length > 128 || hasLoneSurrogate(row.id)) {
       continue;
     }
     latest.set(feature, {

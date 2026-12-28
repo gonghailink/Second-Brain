@@ -10,6 +10,7 @@
 // price=null, purchasable=false until payment opening.
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+import { parseStoredPayload, parseStoredTags } from "./membership-stored-payload-core";
 
 type CreationDb = {
   prepare(sql: string): {
@@ -41,9 +42,7 @@ function titleLine(content: string): string {
   return (hasLoneSurrogate(t) ? "" : sliceWholeChars(t, 80)) || "未命名创作";
 }
 function entryKind(tagsJson: string): Kind {
-  let tags: unknown = [];
-  try { tags = JSON.parse(tagsJson); } catch { /* honest document */ }
-  const t = Array.isArray(tags) ? tags.map(String) : [];
+  const t = parseStoredTags(tagsJson);
   if (t.includes("image") || t.includes("图片")) return "image";
   if (t.includes("page") || t.includes("页面")) return "page";
   return "document";
@@ -79,12 +78,12 @@ export async function planCreationCenterFace(
   const seenOrders = new Set<string>();
   const seenChannels = new Set<string>();
   for (const row of events) {
-    let p: Record<string, unknown>;
-    try { p = JSON.parse(row.payload); } catch { continue; }
+    const p = parseStoredPayload(row.payload);
+    if (!p) continue;
     if (row.event.startsWith("erp_order_")) {
       if (p.creator !== accountId) continue;
       const orderId = typeof p.order_id === "string" ? p.order_id : "";
-      if (!orderId || hasLoneSurrogate(orderId) || seenOrders.has(orderId)) continue;
+      if (!orderId || orderId.length > 128 || hasLoneSurrogate(orderId) || seenOrders.has(orderId)) continue;
       seenOrders.add(orderId);
       items.push({
         kind: "work_order", kind_zh: KIND_ZH.work_order, id: orderId,
@@ -95,7 +94,7 @@ export async function planCreationCenterFace(
       });
     } else if (row.event === "collab_channel_created" && row.actor_id === accountId) {
       const channelId = typeof p.channel_id === "string" ? p.channel_id : "";
-      if (!channelId || hasLoneSurrogate(channelId) || seenChannels.has(channelId)) continue;
+      if (!channelId || channelId.length > 128 || hasLoneSurrogate(channelId) || seenChannels.has(channelId)) continue;
       seenChannels.add(channelId);
       items.push({
         kind: "channel", kind_zh: KIND_ZH.channel, id: channelId,

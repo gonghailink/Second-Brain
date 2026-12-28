@@ -10,6 +10,7 @@
 // fake draft. No video templates exist (playback only).
 // price=null, purchasable=false until payment opening.
 import { planAccountRecordFace } from "./membership-account-record-face-core";
+import { parseStoredPayload } from "./membership-stored-payload-core";
 
 type TemplateDb = {
   prepare(sql: string): {
@@ -96,8 +97,8 @@ export async function planDocTemplateLibraryFace(
   ).results ?? [];
   const useByKey = new Map<string, { count: number; last: number }>();
   for (const row of rows) {
-    let p: Record<string, unknown>;
-    try { p = JSON.parse(row.payload); } catch { continue; }
+    const p = parseStoredPayload(row.payload);
+    if (!p) continue;
     const key = typeof p.template_key === "string" ? p.template_key : "";
     if (!DOC_TEMPLATES.some((t) => t.template_key === key)) continue;
     const prev = useByKey.get(key);

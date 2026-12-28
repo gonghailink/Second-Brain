@@ -9,6 +9,7 @@
 // price=null, purchasable=false.
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+import { parseStoredTags } from "./membership-stored-payload-core";
 type Db={prepare(sql:string):{bind(...a:unknown[]):{all<T>():Promise<{results?:T[]}>}}};
 export const WORKS_FREE_LIMIT=20;
 const FULL_LIMIT=200;
@@ -22,10 +23,9 @@ const TAG_KIND:Record<string,WorkKind>={
  pdf:"pdf",image:"image",img:"image",png:"image",jpg:"image",jpeg:"image",webp:"image",svg:"image","图片":"image",
 };
 export function classifyWork(tagsJson:string,source:string):WorkKind{
- let tags:unknown=[];try{tags=JSON.parse(tagsJson);}catch{/* honest document */}
- if(Array.isArray(tags))for(const t of tags){const k=TAG_KIND[String(t).toLowerCase()];if(k)return k;}
- const ext=(source||"").toLowerCase().match(/\.([a-z0-9]+)(?:$|[?#])/);
- if(ext){const k=TAG_KIND[ext[1]];if(k)return k;}
+ for(const t of parseStoredTags(tagsJson)){const key=t.toLowerCase();if(Object.hasOwn(TAG_KIND,key))return TAG_KIND[key];}
+ const ext=(typeof source==="string"?source:"").toLowerCase().match(/\.([a-z0-9]+)(?:$|[?#])/);
+ if(ext&&Object.hasOwn(TAG_KIND,ext[1]))return TAG_KIND[ext[1]];
  return "document";
 }
 function titleLine(content:string):string{

@@ -10,6 +10,7 @@
 // price=null, purchasable=false until payment opening.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+import { parseStoredPayload } from "./membership-stored-payload-core";
 
 export const CUSTOMER_SERVICE_FEATURE = "ai_customer_service";
 export const CUSTOMER_SERVICE_TOPICS = [
@@ -81,11 +82,11 @@ export async function planCustomerServiceFace(
     rows.sort((a, b) => b.created_at - a.created_at);
     const seen = new Set<string>();
     for (const row of rows) {
-      let p: Record<string, unknown>;
-      try { p = JSON.parse(row.payload); } catch { continue; }
+      const p = parseStoredPayload(row.payload);
+      if (!p) continue;
       const id = typeof p.ticket_id === "string" ? p.ticket_id : "";
       const topic = typeof p.topic === "string" ? p.topic : "";
-      if (!id || hasLoneSurrogate(id) || seen.has(id) || !Object.hasOwn(TOPIC, topic)) continue;
+      if (!id || id.length > 128 || hasLoneSurrogate(id) || seen.has(id) || !Object.hasOwn(TOPIC, topic)) continue;
       seen.add(id);
       counts[topic]++;
       tickets.push({

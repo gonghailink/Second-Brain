@@ -10,6 +10,7 @@
 // price=null, purchasable=false until payment opening.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+import { parseStoredPayload } from "./membership-stored-payload-core";
 
 export const LEARNING_CENTER_FEATURE = "learning_center";
 export const LEARNING_CATEGORIES = [
@@ -85,11 +86,11 @@ export async function planLearningCenterFace(
     ).results ?? [];
     rows.sort((a, b) => a.created_at - b.created_at);
     for (const row of rows) {
-      let p: Record<string, unknown>;
-      try { p = JSON.parse(row.payload); } catch { continue; }
+      const p = parseStoredPayload(row.payload);
+      if (!p) continue;
       const id = typeof p.lesson_id === "string" ? p.lesson_id : "";
       const category = typeof p.category === "string" ? p.category : "";
-      if (!id || hasLoneSurrogate(id) || !Object.hasOwn(CATEGORY, category)) continue;
+      if (!id || id.length > 128 || hasLoneSurrogate(id) || !Object.hasOwn(CATEGORY, category)) continue;
       const status = row.event === "learning_lesson_completed"
         ? "completed" as const : "in_progress" as const;
       const prev = byId.get(id);

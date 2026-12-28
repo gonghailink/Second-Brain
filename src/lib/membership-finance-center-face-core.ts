@@ -11,6 +11,7 @@
 // price=null, purchasable=false until payment opening.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+import { parseStoredPayload } from "./membership-stored-payload-core";
 
 export const FINANCE_CENTER_FEATURE = "finance_center";
 export const FINANCE_CENTER_CATEGORIES = [
@@ -89,12 +90,12 @@ export async function planFinanceCenterFace(
     rows.sort((a, b) => b.created_at - a.created_at);
     const seen = new Set<string>();
     for (const row of rows) {
-      let p: Record<string, unknown>;
-      try { p = JSON.parse(row.payload); } catch { continue; }
+      const p = parseStoredPayload(row.payload);
+      if (!p) continue;
       const id = typeof p.entry_id === "string" ? p.entry_id : "";
       const cat = typeof p.category === "string" ? p.category : "";
       const amt = p.amount_cents;
-      if (!id || hasLoneSurrogate(id) || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
+      if (!id || id.length > 128 || hasLoneSurrogate(id) || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
       if (typeof amt !== "number" || !Number.isInteger(amt) ||
           amt <= 0 || amt > MAX_AMOUNT_CENTS) continue;
       seen.add(id);

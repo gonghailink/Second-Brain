@@ -8,6 +8,7 @@
 // purchasable=false until payment opening.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
+import { parseStoredPayload } from "./membership-stored-payload-core";
 
 export const BUSINESS_ASSISTANT_FEATURE = "business_assistant";
 export const BUSINESS_ASSISTANT_CATEGORIES = [
@@ -79,11 +80,11 @@ export async function planBusinessAssistantFace(
     rows.sort((a, b) => b.created_at - a.created_at);
     const seen = new Set<string>();
     for (const row of rows) {
-      let p: Record<string, unknown>;
-      try { p = JSON.parse(row.payload); } catch { continue; }
+      const p = parseStoredPayload(row.payload);
+      if (!p) continue;
       const id = typeof p.task_id === "string" ? p.task_id : "";
       const cat = typeof p.category === "string" ? p.category : "";
-      if (!id || hasLoneSurrogate(id) || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
+      if (!id || id.length > 128 || hasLoneSurrogate(id) || seen.has(id) || !Object.hasOwn(CATEGORY_ZH, cat)) continue;
       seen.add(id);
       counts[cat]++;
       tasks.push({

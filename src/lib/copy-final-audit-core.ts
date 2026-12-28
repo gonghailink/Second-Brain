@@ -47,6 +47,7 @@ export function evaluateCopyFinalAudit(generous: unknown, firstCome: unknown, ol
     checks,
     cost_exposed: false,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }

@@ -91,6 +91,7 @@ export function evaluateDeployAcceptance(input: Record<string, unknown>) {
     probe_mismatched: probe.mismatched,
     deployed: false,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
   };
 }

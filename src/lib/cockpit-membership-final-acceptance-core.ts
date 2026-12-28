@@ -49,6 +49,7 @@ export function planCockpitMembershipFinalAcceptance(backends: UiBackends) {
     pending: ["deployment", "final_price", "payment_opening", "call_opening"] as const,
     can_deploy: false,
     price: null,
+    sellable: 0 as const,
     purchasable: false,
     deployed: false,
   };

@@ -19,7 +19,7 @@ describe("cockpit-expire-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentExpireSubscriptionClaim();
     expect(validateExpireSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(expireSubscriptionLayout(c)).toHaveLength(4);
     expect(expireSubscriptionSummary(c)).toContain("无订阅可过期");

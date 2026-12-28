@@ -4,7 +4,8 @@
 // addresses silently never mounting, (3) truncated merges:
 // handlers inserted inside another handler stealing its closure,
 // whitelist entries orphaned/duplicated. One guard, named
-// failures, never silent. price=null.
+// failures, never silent. price=null, sellable=0 hard gate
+// on every judge/plan return shape.
 import { BANNED_ENDPOINTS, judgeEndpoint } from "./cockpit-endpoint-guard-core";
 
 
@@ -32,11 +33,11 @@ const COLOR_LITERAL =
 
 export function judgeHardcodedColor(text: unknown) {
   if (!boundedText(text))
-    return { ok: false, named: "hardcoded_color_not_text" };
+    return { ok: false, named: "hardcoded_color_not_text" , sellable: 0 as const, purchasable: false as const };
   const hits = [...text.matchAll(COLOR_LITERAL)].map((m) => m[0]);
   return hits.length
-    ? { ok: false, named: "hardcoded_color:" + hits[0], hits }
-    : { ok: true, hits: [] as string[] };
+    ? { ok: false, named: "hardcoded_color:" + hits[0], hits, sellable: 0 as const, purchasable: false as const }
+    : { ok: true, hits: [] as string[], sellable: 0 as const, purchasable: false as const };
 }
 
 /** Literal rgba/hsla stock at guard landing (81 in 24 files).
@@ -47,38 +48,42 @@ export const COLOR_LITERAL_BASELINE: Readonly<Record<string, number>> = Object.f
 
 export function judgeColorRatchet(file: unknown, text: unknown) {
   if (!cleanName(file) || !boundedText(text))
-    return { ok: false, named: "color_ratchet_not_text" };
+    return { ok: false, named: "color_ratchet_not_text" , sellable: 0 as const, purchasable: false as const };
   const hex = text.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
   if (hex.length)
-    return { ok: false, named: "hardcoded_color:" + file + ":" + hex[0] };
+    return { ok: false, named: "hardcoded_color:" + file + ":" + hex[0] , sellable: 0 as const, purchasable: false as const };
   const count = (text.match(/\brgba?\s*\(\s*\d|\bhsla?\s*\(\s*\d/g) ?? [])
     .length;
   const allowed = ownValue(COLOR_LITERAL_BASELINE, file) ?? 0;
   return count <= allowed
-    ? { ok: true, count, allowed }
+    ? { ok: true, count, allowed, sellable: 0 as const, purchasable: false as const }
     : {
         ok: false,
         named: "hardcoded_color_recurrence:" + file + ":" + count + ">" + allowed,
         count,
         allowed,
+        sellable: 0 as const,
+        purchasable: false as const,
       };
 }
 
 export function judgeEndpointText(text: unknown) {
   if (!boundedText(text))
-    return { ok: false, named: "endpoint_not_text" };
+    return { ok: false, named: "endpoint_not_text" , sellable: 0 as const, purchasable: false as const };
   for (const banned of Object.keys(BANNED_ENDPOINTS))
     if (text.includes('"' + banned + '"') || text.includes("'" + banned + "'"))
       return {
         ok: false,
         named: "endpoint_wrong:" + banned,
         rewrite: BANNED_ENDPOINTS[banned],
+        sellable: 0 as const,
+        purchasable: false as const,
       };
   // Truncated address: a fetch target cut mid-path, e.g. "/cockpit/api/ca"
   // or an unterminated endpoint string at end of text.
   const cut = text.match(/["'](\/(?:cockpit|api)[a-zA-Z0-9_./-]*)$/);
-  if (cut) return { ok: false, named: "endpoint_truncated:" + cut[1] };
-  return { ok: true };
+  if (cut) return { ok: false, named: "endpoint_truncated:" + cut[1] , sellable: 0 as const, purchasable: false as const };
+  return { ok: true , sellable: 0 as const, purchasable: false as const };
 }
 
 export { judgeEndpoint };
@@ -95,7 +100,7 @@ function prevSignificant(text: string, i: number): string {
  *  truncated merge tail. */
 export function judgeTruncation(text: unknown) {
   if (!boundedText(text))
-    return { ok: false, named: "truncation_not_text" };
+    return { ok: false, named: "truncation_not_text" , sellable: 0 as const, purchasable: false as const };
   const stack: string[] = [];
   const pair: Record<string, string> = { "}": "{", ")": "(", "]": "[" };
   let i = 0;
@@ -108,7 +113,7 @@ export function judgeTruncation(text: unknown) {
     }
     if (c === "/" && next === "*") {
       const end = text.indexOf("*/", i + 2);
-      if (end < 0) return { ok: false, named: "truncation_unclosed_comment" };
+      if (end < 0) return { ok: false, named: "truncation_unclosed_comment" , sellable: 0 as const, purchasable: false as const };
       i = end + 2;
       continue;
     }
@@ -124,11 +129,11 @@ export function judgeTruncation(text: unknown) {
         else if (text[i] === "[") inClass = true;
         else if (text[i] === "]") inClass = false;
         else if (text[i] === "\n")
-          return { ok: false, named: "truncation_unclosed_regex" };
+          return { ok: false, named: "truncation_unclosed_regex" , sellable: 0 as const, purchasable: false as const };
         i++;
       }
       if (i >= text.length)
-        return { ok: false, named: "truncation_unclosed_regex" };
+        return { ok: false, named: "truncation_unclosed_regex" , sellable: 0 as const, purchasable: false as const };
       i++;
       continue;
     }
@@ -139,20 +144,20 @@ export function judgeTruncation(text: unknown) {
         i++;
       }
       if (i >= text.length)
-        return { ok: false, named: "truncation_unclosed_string" };
+        return { ok: false, named: "truncation_unclosed_string" , sellable: 0 as const, purchasable: false as const };
       i++;
       continue;
     }
     if (c === "{" || c === "(" || c === "[") stack.push(c);
     else if (c === "}" || c === ")" || c === "]") {
       if (stack.pop() !== pair[c])
-        return { ok: false, named: "truncation_mismatched:" + c + "@" + i };
+        return { ok: false, named: "truncation_mismatched:" + c + "@" + i , sellable: 0 as const, purchasable: false as const };
     }
     i++;
   }
   return stack.length
-    ? { ok: false, named: "truncation_unclosed:" + stack.join("") }
-    : { ok: true };
+    ? { ok: false, named: "truncation_unclosed:" + stack.join(""), sellable: 0 as const, purchasable: false as const }
+    : { ok: true, sellable: 0 as const, purchasable: false as const };
 }
 
 /** Whitelist <-> handler correspondence: no duplicated method,
@@ -175,19 +180,19 @@ export function judgeCorrespondence(
   };
   const wl = dense(whitelist);
   const hd = dense(handlers);
-  if (!wl || !hd) return { ok: false, named: "correspondence_bad_method" };
+  if (!wl || !hd) return { ok: false, named: "correspondence_bad_method" , sellable: 0 as const, purchasable: false as const };
   const seen = new Set<string>();
   for (const m of wl) {
-    if (seen.has(m)) return { ok: false, named: "whitelist_duplicate:" + m };
+    if (seen.has(m)) return { ok: false, named: "whitelist_duplicate:" + m , sellable: 0 as const, purchasable: false as const };
     seen.add(m);
   }
   const handlerSet = new Set<string>(hd);
   for (const m of seen)
     if (!handlerSet.has(m))
-      return { ok: false, named: "whitelist_orphan:" + m };
+      return { ok: false, named: "whitelist_orphan:" + m , sellable: 0 as const, purchasable: false as const };
   for (const h of handlerSet)
-    if (!seen.has(h)) return { ok: false, named: "handler_unlisted:" + h };
-  return { ok: true, count: seen.size };
+    if (!seen.has(h)) return { ok: false, named: "handler_unlisted:" + h , sellable: 0 as const, purchasable: false as const };
+  return { ok: true, count: seen.size , sellable: 0 as const, purchasable: false as const };
 }
 
 /** Every client layer that calls holoVar must define it in-file:
@@ -196,12 +201,12 @@ export function judgeCorrespondence(
  *  the draw loop (hologram-starmap, 2026-12-23). */
 export function judgeHoloVarDefined(file: unknown, text: unknown) {
   if (!cleanName(file) || !boundedText(text))
-    return { ok: false, named: "holovar_not_text" };
+    return { ok: false, named: "holovar_not_text" , sellable: 0 as const, purchasable: false as const };
   const uses = (text.match(/\bholoVar\s*\(/g) ?? []).length;
   const defs = (text.match(/function\s+holoVar\s*\(/g) ?? []).length;
   if (uses > 0 && defs === 0)
-    return { ok: false, named: "holovar_undefined:" + file, uses };
-  return { ok: true, uses, defs };
+    return { ok: false, named: "holovar_undefined:" + file, uses , sellable: 0 as const, purchasable: false as const };
+  return { ok: true, uses, defs , sellable: 0 as const, purchasable: false as const };
 }
 
 /** Every animated layer must paint its first frame synchronously
@@ -219,10 +224,10 @@ export const FIRST_FRAME_EXEMPT: Readonly<Record<string, string>> = Object.freez
 
 export function judgeFirstFrameSync(file: unknown, text: unknown) {
   if (!cleanName(file) || !boundedText(text))
-    return { ok: false, named: "first_frame_not_text" };
-  if (!text.includes("requestAnimationFrame")) return { ok: true };
+    return { ok: false, named: "first_frame_not_text" , sellable: 0 as const, purchasable: false as const };
+  if (!text.includes("requestAnimationFrame")) return { ok: true , sellable: 0 as const, purchasable: false as const };
   const exempt = ownValue(FIRST_FRAME_EXEMPT, file);
-  if (exempt) return { ok: true, exempt };
+  if (exempt) return { ok: true, exempt , sellable: 0 as const, purchasable: false as const };
   const sync = text
     .split("\n")
     .some(
@@ -235,8 +240,8 @@ export function judgeFirstFrameSync(file: unknown, text: unknown) {
         ),
     );
   return sync
-    ? { ok: true }
-    : { ok: false, named: "first_frame_raf_only:" + file };
+    ? { ok: true, sellable: 0 as const, purchasable: false as const }
+    : { ok: false, named: "first_frame_raf_only:" + file, sellable: 0 as const, purchasable: false as const };
 }
 
 export function planCockpitRecurrenceGuard(input: { silent?: unknown } = {}) {
@@ -260,5 +265,7 @@ export function planCockpitRecurrenceGuard(input: { silent?: unknown } = {}) {
     first_frame: "sync_first_paint_raf_only_continues",
     silent: false,
     price: null,
+    sellable: 0 as const,
+    purchasable: false as const,
   };
 }

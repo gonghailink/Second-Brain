@@ -14,10 +14,45 @@
 export const REFERRAL_AGENT_SHARE_DEFAULT_PCT = 40;
 export const REFERRAL_AGENT_SHARE_MAX_PCT = 50;
 
+// Own-enumerable snapshot, read once: prototype-inherited
+// buyer/referrer/config fields impersonated declared input,
+// throwing getters crashed these fail-closed decisions, and
+// flipping getters could pass one gate as one order/amount and
+// record another. Producer shape is plain JSON: own,
+// enumerable, declared keys only.
+function snapshot(v: unknown, declared: string[]): Record<string, unknown> | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const names = Object.getOwnPropertyNames(v);
+  if (Object.getOwnPropertySymbols(v).length > 0 ||
+      names.some((k) => !declared.includes(k) ||
+        !Object.getOwnPropertyDescriptor(v, k)?.enumerable)) return null;
+  const snap: Record<string, unknown> = Object.create(null);
+  try {
+    for (const k of names) snap[k] = (v as Record<string, unknown>)[k];
+  } catch { return null; }
+  return snap;
+}
+
+const hasLoneSurrogate = (s: string) => {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = s.charCodeAt(i + 1);
+      if (!(n >= 0xdc00 && n <= 0xdfff)) return true;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return true;
+  }
+  return false;
+};
+
 /** Valid agent share pct, or null when corrupt/out of band. */
 export function validateReferralShare(v: unknown): number | null {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
-  const pct = (v as Record<string, unknown>).agent_share_pct;
+  // Stored config producer writes {agent_share_pct, price:null};
+  // an inherited pct is nobody's admin setting, and ghost keys
+  // (sellable/price numbers) must not ride along silently.
+  const snap = snapshot(v, ["agent_share_pct", "price"]);
+  if (!snap || (snap.price !== undefined && snap.price !== null)) return null;
+  const pct = snap.agent_share_pct;
   if (!Number.isSafeInteger(pct)) return null;
   const p = pct as number;
   if (p < 0 || p > REFERRAL_AGENT_SHARE_MAX_PCT) return null;
@@ -27,10 +62,11 @@ export function validateReferralShare(v: unknown): number | null {
 /** One-email-one-account normalisation: +tag stripped, dots
  *  removed for gmail/googlemail, domain folded. */
 export function normaliseEmail(v: unknown): string {
-  if (typeof v !== "string") return "";
+  if (typeof v !== "string" || v.length > 320 || hasLoneSurrogate(v)) return "";
   const s = v.trim().toLowerCase();
+  if (/[\s\u0000-\u001f\u007f]/.test(s)) return "";
   const at = s.lastIndexOf("@");
-  if (at <= 0 || at === s.length - 1) return "";
+  if (at <= 0 || at === s.length - 1 || at !== s.indexOf("@")) return "";
   let local = s.slice(0, at).split("+")[0];
   let domain = s.slice(at + 1);
   if (domain === "googlemail.com") domain = "gmail.com";
@@ -38,7 +74,17 @@ export function normaliseEmail(v: unknown): string {
   return local ? `${local}@${domain}` : "";
 }
 
-const id = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 128) : "");
+// Producer ids are bounded clean strings. Slicing at 128 made
+// two distinct long ids collide (false duplicate/self), and a
+// lone-surrogate id encodes to U+FFFD and collides likewise;
+// malformed ids are refused, never truncated into another id.
+const id = (v: unknown): string => {
+  if (typeof v !== "string") return "";
+  const s = v.trim();
+  return s.length >= 1 && s.length <= 128 && !hasLoneSurrogate(s) &&
+    !/[\s\u0000-\u001f\u007f]/.test(s) ? s : "";
+};
+const present = (v: unknown) => v !== undefined && v !== null && v !== "";
 
 export function decideReferrerBind(input: {
   buyer_id?: unknown;
@@ -48,10 +94,19 @@ export function decideReferrerBind(input: {
   /** Existing bound referrer from the ledger, if any. */
   bound_referrer_id?: unknown;
 }) {
-  const buyer = id(input?.buyer_id);
-  const referrer = id(input?.referrer_id);
-  const bound = id(input?.bound_referrer_id);
+  const snap = snapshot(input, ["buyer_id", "referrer_id", "buyer_email",
+    "referrer_email", "bound_referrer_id"]);
   const base = { price: null as null, purchasable: false as const };
+  if (!snap) {
+    return { ...base, allowed: false as const, reason: "invalid_referrer" as const, duplicate: false };
+  }
+  const buyer = id(snap.buyer_id);
+  const referrer = id(snap.referrer_id);
+  const bound = id(snap.bound_referrer_id);
+  // A polluted bound referrer must not be ignored into a rebind.
+  if (present(snap.bound_referrer_id) && !bound) {
+    return { ...base, allowed: false as const, reason: "invalid_referrer" as const, duplicate: false };
+  }
   if (!buyer || !referrer) {
     return { ...base, allowed: false as const, reason: "invalid_referrer" as const, duplicate: false };
   }
@@ -63,8 +118,8 @@ export function decideReferrerBind(input: {
   if (buyer === referrer) {
     return { ...base, allowed: false as const, reason: "self_referral" as const, duplicate: false };
   }
-  const be = normaliseEmail(input?.buyer_email);
-  const re = normaliseEmail(input?.referrer_email);
+  const be = normaliseEmail(snap.buyer_email);
+  const re = normaliseEmail(snap.referrer_email);
   if (be && re && be === re) {
     return { ...base, allowed: false as const, reason: "self_referral_alias" as const, duplicate: false };
   }
@@ -83,14 +138,19 @@ export function decideReferralCommission(input: {
   /** True when this order already has a commission row. */
   already_recorded?: unknown;
 }) {
-  const buyer = id(input?.buyer_id);
-  const referrer = id(input?.referrer_id);
-  const orderId = id(input?.order_id);
+  const snap = snapshot(input, ["buyer_id", "referrer_id", "order_id",
+    "order_status", "amount_cents", "config", "already_recorded"]);
   const base = { price: null as null, purchasable: false as const, sellable: 0 as const };
+  if (!snap) {
+    return { ...base, allowed: false as const, reason: "invalid_order" as const, agent_share_pct: null, commission_cents: null };
+  }
+  const buyer = id(snap.buyer_id);
+  const referrer = id(snap.referrer_id);
+  const orderId = id(snap.order_id);
   const pct =
-    input?.config === undefined
+    snap.config === undefined
       ? REFERRAL_AGENT_SHARE_DEFAULT_PCT
-      : validateReferralShare(input.config);
+      : validateReferralShare(snap.config);
   if (pct === null) {
     return { ...base, allowed: false as const, reason: "referral_share_invalid" as const, agent_share_pct: null, commission_cents: null };
   }
@@ -99,21 +159,29 @@ export function decideReferralCommission(input: {
     return { ...base, ...shares, allowed: false as const, reason: "invalid_order" as const, commission_cents: null };
   }
   if (!referrer) {
-    return { ...base, ...shares, allowed: false as const, reason: "no_referrer_bound" as const, commission_cents: null };
+    return { ...base, ...shares, allowed: false as const,
+      reason: (present(snap.referrer_id) ? "invalid_referrer" : "no_referrer_bound") as "invalid_referrer" | "no_referrer_bound",
+      commission_cents: null };
   }
   if (buyer === referrer) {
     return { ...base, ...shares, allowed: false as const, reason: "self_referral" as const, commission_cents: null };
   }
-  if (input?.already_recorded === true) {
-    return { ...base, ...shares, allowed: true as const, reason: null, duplicate: true, referrer_id: referrer, amount_cents: typeof input?.amount_cents === "number" ? input.amount_cents : null, commission_cents: null };
+  if (snap.already_recorded !== undefined && typeof snap.already_recorded !== "boolean") {
+    return { ...base, ...shares, allowed: false as const, reason: "invalid_order" as const, commission_cents: null };
   }
-  if (input?.order_status !== "paid" && input?.order_status !== "fulfilled") {
-    return { ...base, ...shares, allowed: false as const, reason: "order_not_paid" as const, commission_cents: null };
-  }
-  const amount = input?.amount_cents;
+  const amount = snap.amount_cents;
+  // Cap keeps amount*pct exact integer arithmetic; the duplicate
+  // path previously echoed NaN/Infinity/negative amounts raw.
   if (amount !== null && amount !== undefined &&
-      (!Number.isSafeInteger(amount) || (amount as number) < 0)) {
+      (!Number.isSafeInteger(amount) || (amount as number) < 0 ||
+       (amount as number) > 100_000_000_000)) {
     return { ...base, ...shares, allowed: false as const, reason: "invalid_amount" as const, commission_cents: null };
+  }
+  if (snap.already_recorded === true) {
+    return { ...base, ...shares, allowed: true as const, reason: null, duplicate: true, referrer_id: referrer, amount_cents: typeof amount === "number" ? amount : null, commission_cents: null };
+  }
+  if (snap.order_status !== "paid" && snap.order_status !== "fulfilled") {
+    return { ...base, ...shares, allowed: false as const, reason: "order_not_paid" as const, commission_cents: null };
   }
   return {
     ...base, ...shares,

@@ -6,7 +6,7 @@
 // thinking -> speaking -> standby, then the overlay fades
 // and the mothership is yours. Once per session, skippable,
 // reduced motion shows the finished check instantly.
-// Pure config core. price=null, not deployed.
+// Pure config core. price=null, sellable=0, not deployed.
 export type CockpitBootLine = {
   id: string; label_en: string; label_zh: string;
   status_en: string; status_zh: string; at_ms: number;
@@ -50,7 +50,7 @@ export function planCockpitBootSequence(opts: {
   motion?: boolean; reducedMotion?: boolean; density?: string;
 } = {}) {
   if (ghostKeys(opts, ["motion", "reducedMotion", "density"]))
-    return { ok: false as const, reason: "invalid_boot_sequence_input", price: null };
+    return { ok: false as const, reason: "invalid_boot_sequence_input", price: null, sellable: 0 as const, purchasable: false as const };
   const motionF = ownField(opts, "motion");
   const reducedF = ownField(opts, "reducedMotion");
   const densityF = ownField(opts, "density");
@@ -62,19 +62,19 @@ export function planCockpitBootSequence(opts: {
     ["density", densityF, "unknown_density"],
   ] as const) {
     if (!f.present && Object.getOwnPropertyDescriptor(opts, key))
-      return { ok: false as const, reason, price: null };
+      return { ok: false as const, reason, price: null, sellable: 0 as const, purchasable: false as const };
   }
   // Present-undefined keeps the batch10 caller contract
   // (motion/reducedMotion may arrive undefined = absent).
   const motion = motionF.present ? motionF.value : undefined;
   const reducedMotion = reducedF.present ? reducedF.value : undefined;
   if (motion !== undefined && typeof motion !== "boolean")
-    return { ok: false as const, reason: "motion_must_be_boolean", price: null };
+    return { ok: false as const, reason: "motion_must_be_boolean", price: null, sellable: 0 as const, purchasable: false as const };
   if (reducedMotion !== undefined && typeof reducedMotion !== "boolean")
-    return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
+    return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null, sellable: 0 as const, purchasable: false as const };
   const density = (densityF.present ? densityF.value : undefined) ?? "luxury";
   if (density !== "luxury" && density !== "basic")
-    return { ok: false as const, reason: "unknown_density", price: null };
+    return { ok: false as const, reason: "unknown_density", price: null, sellable: 0 as const, purchasable: false as const };
   const motionEnabled = (motion ?? true) && !(reducedMotion ?? false);
   // Basic boots faster with fewer scan sweeps; luxury lingers.
   const lineMs = density === "luxury" ? 260 : 170;
@@ -110,6 +110,6 @@ export function planCockpitBootSequence(opts: {
     solid_fill: false, solid_border: false,
     asset_source: "procedural" as const, external_assets: [] as string[],
     summary_zh: `boot启动序列 · ${lines.length}项自检文字扫描 · ${totalMs}ms · 可跳过 · 每会话一次`,
-    price: null, purchasable: false,
+    price: null, sellable: 0 as const, purchasable: false as const,
   };
 }

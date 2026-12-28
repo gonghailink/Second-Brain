@@ -47,10 +47,12 @@ export interface DataToolsClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface DataToolsVerdict {
   ok: boolean;
+  sellable: 0;
   facade_ready: false;
   defects: string[];
 }
@@ -71,7 +73,7 @@ function foldKey(k: string): string {
 
 const ALLOWED_KEYS = new Set([
   "enabled", "active_tool", "tools", "columns", "show_locked",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "badge_count", "locked", "tier_required",
@@ -112,6 +114,7 @@ export function validateDataToolsClaim(input: unknown): DataToolsVerdict {
   const defects: string[] = [];
   const done = (): DataToolsVerdict => ({
     ok: defects.length === 0,
+    sellable: 0,
     facade_ready: false,
     defects,
   });
@@ -197,6 +200,9 @@ export function validateDataToolsClaim(input: unknown): DataToolsVerdict {
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -222,6 +228,7 @@ export function currentDataToolsClaim(): DataToolsClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -246,7 +253,7 @@ export function planCockpitDataTools(opts: {
   activeTool?: string; columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -278,6 +285,7 @@ export function planCockpitDataTools(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? `数据工具六件 · 当前${DATA_TOOL_LABELS_ZH[claim.active_tool as DataToolId]} · ${claim.columns}列`
       : "数据工具静止（减少动态）",

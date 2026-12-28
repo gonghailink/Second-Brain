@@ -88,6 +88,23 @@ function parseVerdictObject(raw: string): Record<string, unknown> | null {
   if (typeof raw !== "string" || raw.length > 64 * 1024) return null;
   const match = raw.match(/\{[\s\S]*\}/);
   if (!match) return null;
+  // Brain225: the 64Ki cap bounds bytes, not nesting — a runaway or
+  // planted reply could nest an unknown field thousands deep inside the
+  // budget and hand JSON.parse a depth bomb, though both producer
+  // verdicts are flat records. Scan bracket depth (outside strings)
+  // first; >8 deep declines like any other off-shape reply.
+  let depth = 0; let inString = false; let escaped = false;
+  for (const ch of match[0]) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") { if (++depth > 8) return null; }
+    else if (ch === "}" || ch === "]") depth--;
+  }
   try {
     const parsed: unknown = JSON.parse(match[0]);
     return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)

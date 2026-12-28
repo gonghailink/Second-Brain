@@ -549,7 +549,11 @@ function icloudCalendarsFallbackUrl(url: string): string | null {
 // isolate memory. Real secret-address feeds are far under this.
 export const MAX_ICS_BYTES = 10 * 1024 * 1024;
 
-async function readIcsBody(res: Response): Promise<string> {
+// Brain155: the bounded readers below decoded non-fatally, so invalid
+// UTF-8 from an untrusted feed silently became U+FFFD inside mirrored
+// memory entries. ICS is UTF-8 by producer shape; bad bytes reject the
+// whole feed instead of rewriting its text.
+export async function readIcsBody(res: Response): Promise<string> {
   const declared = Number(res.headers?.get?.("content-length"));
   if (Number.isFinite(declared) && declared > MAX_ICS_BYTES) {
     await res.body?.cancel().catch(() => {});
@@ -581,7 +585,7 @@ async function readIcsBody(res: Response): Promise<string> {
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder().decode(merged);
+  return new TextDecoder("utf-8", { fatal: true }).decode(merged);
 }
 
 const MAX_ICS_REDIRECTS = 5;

@@ -33,7 +33,9 @@ const MESH_URL = "https://gw.333200.xyz/mcp/mesh";
 // scheduled poke retries.
 export const MAX_ANNOUNCE_RESPONSE_BYTES = 64 * 1024;
 
-async function readAnnounceBody(resp: Response): Promise<string | null> {
+// Brain155: decode fatally — a bad-byte ack is unverifiable (null, retry
+// next poke), never a U+FFFD-rewritten text checked for "stored".
+export async function readAnnounceBody(resp: Response): Promise<string | null> {
   const declared = Number(resp.headers?.get?.("content-length"));
   if (Number.isFinite(declared) && declared > MAX_ANNOUNCE_RESPONSE_BYTES) {
     await resp.body?.cancel().catch(() => {});
@@ -62,7 +64,11 @@ async function readAnnounceBody(resp: Response): Promise<string | null> {
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder().decode(merged);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(merged);
+  } catch {
+    return null;
+  }
 }
 
 // The tier event lists live as literals in the two SQL statements below.

@@ -50,7 +50,9 @@ const validPageId = (v: unknown): v is string =>
 // against a legitimate 100-item page/block listing.
 export const MAX_NOTION_RESPONSE_BYTES = 8 * 1024 * 1024;
 
-async function readNotionJsonCapped(res: Response): Promise<any> {
+// Brain155: JSON is UTF-8 by definition; decode fatally so invalid bytes
+// reject instead of silently rewriting page text to U+FFFD before parse.
+export async function readNotionJsonCapped(res: Response): Promise<any> {
   const declared = Number(res.headers?.get?.("content-length"));
   if (Number.isFinite(declared) && declared > MAX_NOTION_RESPONSE_BYTES) {
     await res.body?.cancel().catch(() => {});
@@ -76,7 +78,7 @@ async function readNotionJsonCapped(res: Response): Promise<any> {
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return JSON.parse(new TextDecoder().decode(merged));
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(merged));
 }
 
 async function notionFetch(token: string, path: string, init?: RequestInit): Promise<any> {

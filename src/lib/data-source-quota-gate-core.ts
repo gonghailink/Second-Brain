@@ -15,6 +15,9 @@
 // medium brings OWN sources only (keys stay in user layer,
 // platform data refused), advanced gets all sources.
 // Non-boolean grants and unknown kinds fail closed. price=null.
+// Quota-allowed is a tier decision only, never a sale: every
+// verdict carries sellable=0 (locks 0/19, supply not ready),
+// so an allowed select can never be read as suppliable stock.
 import { defaultTierConfig, type TierConfig } from "./membership-tier-config-core";
 import {
   quotaFromConfig, quotaGateTier, quotaUsedCount,
@@ -44,6 +47,7 @@ export function decideDataSourceSelect(input: {
     tier: tier ?? "free", quota, sources_used: sourcesUsed,
     source_kind: kind === "own" || kind === "platform" ? kind : null,
     price: null as null,
+    sellable: 0 as const,
   };
   if (tier === null || !q.ok) {
     return { ...base, allowed: false as const,

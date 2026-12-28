@@ -60,8 +60,28 @@ export function planDataSourceSwitchVerdict(input: unknown = {}) {
   if (rawSources !== undefined && !Array.isArray(rawSources)) {
     return fail("invalid_switch_verdict_input");
   }
-  const list = (rawSources ?? []) as unknown[];
-  if (list.length > 1024) return fail("too_many_sources");
+  const rawList = (rawSources ?? []) as unknown[];
+  if (rawList.length > 1024) return fail("too_many_sources");
+  // Snapshot the source list by own-enumerable data
+  // descriptors: bare iteration would invoke element
+  // accessors and ignore ghost/hidden/sparse pollution,
+  // letting a getter impersonate a ledger source row.
+  const list: unknown[] = [];
+  for (const key of Reflect.ownKeys(rawList)) {
+    if (key === "length") continue;
+    const idx = typeof key === "string" && /^(0|[1-9]\d*)$/.test(key)
+      ? Number(key) : -1;
+    if (idx < 0 || idx >= rawList.length) {
+      return fail("invalid_switch_verdict_input");
+    }
+  }
+  for (let i = 0; i < rawList.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(rawList, String(i));
+    if (!d || !d.enumerable || !("value" in d)) {
+      return fail("invalid_switch_verdict_input");
+    }
+    list.push(d.value);
+  }
   const rows = [];
   const seenSourceIds = new Set<string>();
   for (const raw of list) {

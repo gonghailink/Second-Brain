@@ -42,6 +42,7 @@ export interface DensityClaim {
 export interface DensityVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -64,6 +65,62 @@ const ALLOWED_KEYS = new Set([
   "row_height_px", "font_scale", "facade_ready", "accepted", "price",
 ]);
 
+// Own-face snapshot: only own enumerable data descriptors count,
+// read once. Inherited fields read absent (never impersonate a
+// declared density claim), accessors are never invoked, and
+// hidden/symbol/ghost keys reject by name.
+type OwnSnap = {
+  fields: Map<string, unknown>;
+  defects: string[];
+};
+function ownSnapshot(
+  input: unknown, allowed: ReadonlySet<string>,
+  exactCase = true,
+): OwnSnap | null {
+  if (typeof input !== "object" || input === null ||
+      Array.isArray(input)) return null;
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  const seen = new Set<string>();
+  let keys: PropertyKey[];
+  try {
+    keys = Reflect.ownKeys(input);
+  } catch {
+    return { fields, defects: ["snapshot-failed"] };
+  }
+  for (const k of keys) {
+    if (typeof k !== "string") {
+      defects.push(`bad-key:${String(k)}`);
+      continue;
+    }
+    const folded = foldKey(k);
+    const canonical = exactCase ? k === folded
+      : k.toLowerCase() === folded;
+    if (!canonical || !allowed.has(k)) {
+      defects.push(`bad-key:${k}`);
+    }
+    if (seen.has(folded)) defects.push(`dup-key:${folded}`);
+    seen.add(folded);
+    let d: PropertyDescriptor | undefined;
+    try {
+      d = Object.getOwnPropertyDescriptor(input, k);
+    } catch {
+      defects.push(`bad-key:${k}`);
+      continue;
+    }
+    if (!d || !d.enumerable) {
+      defects.push(`bad-key:${k}`);
+      continue;
+    }
+    if (!("value" in d)) {
+      defects.push(`accessor:${k}`);
+      continue;
+    }
+    if (allowed.has(k) && canonical) fields.set(k, d.value);
+  }
+  return { fields, defects };
+}
+
 function isFiniteNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
@@ -74,34 +131,44 @@ function isFiniteNumber(v: unknown): v is number {
  *  数/NaN/Infinity/boolean 冒充数一律拒); 档位数值须与该档预设对版
  *  (compact 不许配 spacious 数值); facade_ready/accepted 恒严格
  *  false; price 恒 null. Fail-closed, 不抛错. */
-export function validateDensityClaim(input: unknown): DensityVerdict {
-  const defects: string[] = [];
-  const done = (): DensityVerdict => ({
-    ok: defects.length === 0,
-    facade_ready: false,
-    defects,
+function validateWithFields(input: unknown): {
+  verdict: DensityVerdict;
+  fields: Map<string, unknown>;
+} {
+  const snap = ownSnapshot(input, ALLOWED_KEYS);
+  if (!snap) {
+    return {
+      verdict: {
+        ok: false, facade_ready: false, sellable: 0,
+        defects: ["not-object"],
+      },
+      fields: new Map(),
+    };
+  }
+  const defects = [...snap.defects];
+  const rec = snap.fields;
+  const done = () => ({
+    verdict: {
+      ok: defects.length === 0,
+      facade_ready: false as const,
+      sellable: 0 as const,
+      defects,
+    },
+    fields: rec,
   });
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
-    defects.push("not-object");
-    return done();
-  }
-  const rec = input as Record<string, unknown>;
-  const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
-    const folded = foldKey(k);
-    if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
-    if (seen.has(folded)) defects.push(`dup-key:${folded}`);
-    seen.add(folded);
-  }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!rec.has(k) && !defects.includes(`accessor:${k}`)) {
+      defects.push(`missing:${k}`);
+    }
   }
-  if ("enabled" in rec && typeof rec.enabled !== "boolean") {
+  if (rec.has("enabled") && typeof rec.get("enabled") !== "boolean") {
     defects.push("enabled-not-boolean");
   }
-  const modeOk = "mode" in rec &&
-    (DENSITY_MODES as readonly string[]).includes(rec.mode as string);
-  if ("mode" in rec && !modeOk) {
+  const modeOk = rec.has("mode") &&
+    typeof rec.get("mode") === "string" &&
+    (DENSITY_MODES as readonly string[]).includes(
+      rec.get("mode") as string);
+  if (rec.has("mode") && !modeOk) {
     defects.push("mode-not-allowed");
   }
   const ranged: Array<[string, number, number]> = [
@@ -112,28 +179,34 @@ export function validateDensityClaim(input: unknown): DensityVerdict {
     ["font_scale", DENSITY_LIMITS.font_scale_min, DENSITY_LIMITS.font_scale_max],
   ];
   for (const [k, lo, hi] of ranged) {
-    if (k in rec && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
+    const v = rec.get(k);
+    if (rec.has(k) && (!isFiniteNumber(v) || v < lo || v > hi)) {
       defects.push(`${k}-out-of-range`);
     }
   }
   if (modeOk) {
-    const preset = DENSITY_PRESETS[rec.mode as DensityMode];
+    const preset = DENSITY_PRESETS[rec.get("mode") as DensityMode];
     for (const k of Object.keys(preset) as Array<keyof typeof preset>) {
-      if (k in rec && isFiniteNumber(rec[k]) && rec[k] !== preset[k]) {
+      const v = rec.get(k);
+      if (rec.has(k) && isFiniteNumber(v) && v !== preset[k]) {
         defects.push(`${k}-preset-mismatch`);
       }
     }
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (rec.has("facade_ready") && rec.get("facade_ready") !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (rec.has("accepted") && rec.get("accepted") !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (rec.has("price") && rec.get("price") !== null) {
     defects.push("price-claimed");
   }
   return done();
+}
+
+export function validateDensityClaim(input: unknown): DensityVerdict {
+  return validateWithFields(input).verdict;
 }
 
 /** 当前实盘默认声明: comfortable 档, 唯一合法形状之一, 供组装后过
@@ -150,17 +223,18 @@ export function currentDensityClaim(): DensityClaim {
 }
 
 /** 密度 CSS 变量串: 输入先过严格校验, 不合法或 enabled=false 返回
- *  空串 (fail-closed, 不假装已调密度). */
+ *  空串 (fail-closed, 不假装已调密度). 只吃校验同一快照, 不再
+ *  回读原对象. */
 export function densityCssVars(claim: unknown): string {
-  if (!validateDensityClaim(claim).ok) return "";
-  const c = claim as DensityClaim;
-  if (!c.enabled) return "";
+  const { verdict, fields } = validateWithFields(claim);
+  if (!verdict.ok) return "";
+  if (fields.get("enabled") !== true) return "";
   return [
-    `--density-spacing:${c.spacing_px}px`,
-    `--density-gap:${c.gap_px}px`,
-    `--density-padding:${c.padding_px}px`,
-    `--density-row-height:${c.row_height_px}px`,
-    `--density-font-scale:${c.font_scale}`,
+    `--density-spacing:${fields.get("spacing_px")}px`,
+    `--density-gap:${fields.get("gap_px")}px`,
+    `--density-padding:${fields.get("padding_px")}px`,
+    `--density-row-height:${fields.get("row_height_px")}px`,
+    `--density-font-scale:${fields.get("font_scale")}`,
   ].join(";");
 }
 
@@ -170,28 +244,29 @@ export function planCockpitDensity(opts: {
   mode?: string; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
-  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
-    return fail("opts-not-object");
-  }
+    ({
+      ok: false as const, reason, facade_ready: false as const,
+      sellable: 0 as const, price: null,
+    });
   const allowed = new Set(["mode", "reducedMotion"]);
-  for (const k of Object.keys(opts)) {
-    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
-    }
-  }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡;
+  // 继承字段读缺席, accessor/hidden/symbol/ghost 整单拒.
+  const snap = ownSnapshot(opts, allowed, false);
+  if (!snap) return fail("opts-not-object");
+  if (snap.defects.length > 0) return fail(snap.defects[0]);
+  const reducedMotion = snap.fields.get("reducedMotion");
+  if (reducedMotion !== undefined &&
+      typeof reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
-  const mode = opts.mode ?? "comfortable";
-  if (!(DENSITY_MODES as readonly string[]).includes(mode)) {
+  const mode: unknown = snap.fields.get("mode") ?? "comfortable";
+  if (typeof mode !== "string" ||
+      !(DENSITY_MODES as readonly string[]).includes(mode)) {
     return fail("mode-not-allowed");
   }
   const claim: DensityClaim = {
     enabled: true,
-    mode,
+    mode: mode as DensityMode,
     ...DENSITY_PRESETS[mode as DensityMode],
     facade_ready: false,
     accepted: false,
@@ -204,6 +279,7 @@ export function planCockpitDensity(opts: {
     claim,
     css_vars: densityCssVars(claim),
     facade_ready: false as const,
+    sellable: 0 as const,
     accepted: false as const,
     price: null,
     purchasable: false,

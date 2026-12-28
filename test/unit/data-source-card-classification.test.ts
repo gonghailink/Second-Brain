@@ -7,11 +7,11 @@ import {
 } from "../../src/lib/data-source-card-classification-core";
 
 describe("card classification closed set", () => {
-  it("all 213 cards classified, unclassified 213->0", () => {
+  it("all 214 cards classified incl embedded arxiv, unclassified 0", () => {
     const dir = join(process.cwd(), "executor/semantic");
     const files = readdirSync(dir)
-      .filter((f) => f.endsWith("-catalogue-card.json"));
-    expect(files.length).toBe(213);
+      .filter((f) => f.endsWith("catalogue-card.json"));
+    expect(files.length).toBe(214);
     let unclassified = 0;
     const primaries = new Map<string, number>();
     for (const f of files) {
@@ -27,6 +27,7 @@ describe("card classification closed set", () => {
     // review corrections landed
     expect(primaries.get("经济财政")).toBe(7);
     expect(primaries.get("能源")).toBe(3);
+    expect(primaries.get("教育科研")).toBe(9); // 8 single + arxiv embedded
   });
   it("rejects unknown category, bad geo, bad level", () => {
     const base = { category_primary: "能源",

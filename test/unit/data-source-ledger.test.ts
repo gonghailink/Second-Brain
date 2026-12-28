@@ -30,22 +30,22 @@ describe("数据源源账 D1 (214卡导入复算对平, sellable=0不点火)", (
       duplicate_extra_cards: 87,
       // 写卡后复算 (CMD001 落字): 213 单卡全分类, 去重后
       // 126/127 源有主类; catalogue-card.json 内嵌 arxiv 卡
-      // 未在 213 写卡内, 具名未分类不垫数.
-      classified_sources: 126,
-      unclassified_sources: 1,
+      // 补写教育科研/GLOBAL/dataset 后 127/127 全分类.
+      classified_sources: 127,
+      unclassified_sources: 0,
       category_conflict_sources: 0,
       categories_present: 17,
       sellable: 0,
       price: null,
     });
-    expect(r.unclassified.map((u) => u.source_id)).toEqual(["arxiv-api"]);
+    expect(r.unclassified).toEqual([]);
     expect(r.category_conflicts).toEqual([]);
     const byCat = new Map<string, number>();
     for (const row of r.rows) {
       if (row.category) byCat.set(row.category, (byCat.get(row.category) ?? 0) + 1);
     }
     expect(byCat.get("政府公共")).toBe(73);
-    expect(byCat.get("教育科研")).toBe(8);
+    expect(byCat.get("教育科研")).toBe(9);
     expect(byCat.get("经济财政")).toBe(7);
     expect(byCat.get("能源")).toBe(3);
     const eurostat = r.rows.find((row) => row.source_id === "eurostat-dissemination-api")!;
@@ -53,6 +53,9 @@ describe("数据源源账 D1 (214卡导入复算对平, sellable=0不点火)", (
       .toEqual(["人口社会", "经济财政", "EU", "indicator"]);
     const owid = r.rows.find((row) => row.source_id === "owid-grapher-api")!;
     expect([owid.category, owid.geo_code, owid.level]).toEqual(["能源", "GLOBAL", "indicator"]);
+    const arxiv = r.rows.find((row) => row.source_id === "arxiv-api")!;
+    expect([arxiv.category, arxiv.category_secondary, arxiv.geo_code, arxiv.level])
+      .toEqual(["教育科研", null, "GLOBAL", "dataset"]);
     expect(r.rejected).toEqual([]);
     expect(r.rows).toHaveLength(127);
     expect(r.duplicates).toHaveLength(49);
@@ -74,8 +77,7 @@ describe("数据源源账 D1 (214卡导入复算对平, sellable=0不点火)", (
       expect([row.lock_official, row.lock_cross, row.lock_fetched]).toEqual([
         "unverified", "unverified", "unverified",
       ]);
-      if (row.source_id === "arxiv-api") expect(row.category).toBeNull();
-      else expect(row.category).not.toBeNull();
+      expect(row.category).not.toBeNull();
       expect(row.tier_mapping).toBeNull();
       expect(row.agency_resale).toBe(0);
       expect(row.freshness_at).toBeNull();

@@ -44,7 +44,11 @@
         "entry_count": 10,
         "feed_updated": "2026-12-24T19:27:46Z"
       },
-      "note": "local only, not deployed, not delivered to gw/Aladdin yet, true number not flipped by this card alone"
+      "note": "local only, not deployed, not delivered to gw/Aladdin yet, true number not flipped by this card alone",
+      "category_primary": "教育科研",
+      "category_secondary": null,
+      "geo_code": "GLOBAL",
+      "level": "dataset"
     }
   ]
 }

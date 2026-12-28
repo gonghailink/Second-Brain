@@ -1,6 +1,8 @@
 // Card classification adapter (2026-12-28): 213 catalogue cards
 // written in one commit from machine draft + other-seat review
-// (eurostat/owid primary corrected). Closed set is the DCAT-AP
+// (eurostat/owid primary corrected); embedded arxiv card in
+// catalogue-card.json supplemented after, 214 cards classified.
+// Closed set is the DCAT-AP
 // mapped 17 card categories — distinct from the 17 tier
 // categories in data-category-registry-core. Classification
 // does not raise sellable: sellable=0, locks 0/17 unchanged.

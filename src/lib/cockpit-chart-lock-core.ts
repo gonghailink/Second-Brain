@@ -29,11 +29,13 @@ export interface ChartLockClaim {
   facade_ready: boolean;
   accepted: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface ChartLockVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -54,8 +56,35 @@ function foldKey(k: string): string {
 const ALLOWED_KEYS = new Set([
   "total_charts", "unlocked_charts", "locked_charts", "lock_style",
   "tier_required", "show_upgrade_hint", "facade_ready", "accepted",
-  "price",
+  "price", "sellable",
 ]);
+
+// own-face 快照: 只认 own-enumerable data descriptor, 读一次进快照.
+// 继承字段视同缺失, accessor/hidden/symbol/ghost 键具名拒且 getter
+// 零调用 — 裸 Object.keys + `in` + rec 直读会让继承冒充、getter
+// 被调用、hidden/symbol 污染漏检, 校验后复读还会 TOCTOU.
+function ownSnapshot(
+  input: unknown,
+): { rec: Record<string, unknown>; defects: string[] } | null {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    return null;
+  }
+  const rec: Record<string, unknown> = {};
+  const defects: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") {
+      defects.push("bad-key:symbol");
+      continue;
+    }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) {
+      defects.push(`bad-key:${k}`);
+      continue;
+    }
+    rec[k] = d.value;
+  }
+  return { rec, defects };
+}
 
 function isIntIn(v: unknown, lo: number, hi: number): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
@@ -68,18 +97,31 @@ function isIntIn(v: unknown, lo: number, hi: number): v is number {
  *  严格 boolean; 有锁定图时 tier_required 不许 free (免费档不锁
  *  冒充升级门); facade_ready/accepted 恒严格 false; price 恒
  *  null. Fail-closed, 不抛错. */
-export function validateChartLockClaim(input: unknown): ChartLockVerdict {
+function parseChartLockClaim(
+  input: unknown,
+): { verdict: ChartLockVerdict; claim: ChartLockClaim | null } {
   const defects: string[] = [];
-  const done = (): ChartLockVerdict => ({
-    ok: defects.length === 0,
-    facade_ready: false,
-    defects,
+  const done = (): { verdict: ChartLockVerdict; claim: ChartLockClaim | null } => ({
+    verdict: {
+      ok: defects.length === 0,
+      facade_ready: false,
+      sellable: 0,
+      defects,
+    },
+    claim: defects.length === 0
+      ? (rec as unknown as ChartLockClaim)
+      : null,
   });
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+  const snap = ownSnapshot(input);
+  if (!snap) {
     defects.push("not-object");
-    return done();
+    return {
+      verdict: { ok: false, facade_ready: false, sellable: 0, defects },
+      claim: null,
+    };
   }
-  const rec = input as Record<string, unknown>;
+  defects.push(...snap.defects);
+  const rec = snap.rec;
   const seen = new Set<string>();
   for (const k of Object.keys(rec)) {
     const folded = foldKey(k);
@@ -135,7 +177,14 @@ export function validateChartLockClaim(input: unknown): ChartLockVerdict {
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
+}
+
+export function validateChartLockClaim(input: unknown): ChartLockVerdict {
+  return parseChartLockClaim(input).verdict;
 }
 
 /** 当前实盘默认声明: 六图 2 真实 / 4 锁定 (2026-12-24 最新设计稿
@@ -151,6 +200,7 @@ export function currentChartLockClaim(): ChartLockClaim {
     facade_ready: false,
     accepted: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -166,8 +216,9 @@ export interface ChartLockCell {
  *  升级提示. 输入先过严格校验, 非法返回空数组 (fail-closed,
  *  不假装开放). */
 export function chartLockCells(claim: unknown): ChartLockCell[] {
-  if (!validateChartLockClaim(claim).ok) return [];
-  const c = claim as ChartLockClaim;
+  const parsed = parseChartLockClaim(claim);
+  if (!parsed.verdict.ok || !parsed.claim) return [];
+  const c = parsed.claim;
   return Array.from({ length: CHART_LOCK_TOTAL }, (_, index) => {
     const locked = index >= c.unlocked_charts;
     return {
@@ -186,36 +237,39 @@ export function planCockpitChartLock(opts: {
   unlockedCharts?: number; lockStyle?: string; tierRequired?: string;
   showUpgradeHint?: boolean;
 } = {}) {
-  const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
-  if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
-    return fail("opts-not-object");
-  }
+  const fail = (reason: string) => ({
+    ok: false as const, reason, facade_ready: false as const,
+    price: null, purchasable: false as const, sellable: 0 as const,
+  });
+  const snap = ownSnapshot(opts);
+  if (!snap) return fail("opts-not-object");
+  if (snap.defects.length > 0) return fail(snap.defects[0]);
+  const o = snap.rec as typeof opts;
   const allowed = new Set([
     "unlockedCharts", "lockStyle", "tierRequired", "showUpgradeHint",
   ]);
-  for (const k of Object.keys(opts)) {
+  for (const k of Object.keys(o)) {
     // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
     if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
       return fail(`bad-key:${k}`);
     }
   }
-  if (opts.showUpgradeHint !== undefined &&
-      typeof opts.showUpgradeHint !== "boolean") {
+  if (o.showUpgradeHint !== undefined &&
+      typeof o.showUpgradeHint !== "boolean") {
     return fail("showUpgradeHint-must-be-boolean");
   }
-  const unlocked = opts.unlockedCharts ?? currentChartLockClaim().unlocked_charts;
+  const unlocked = o.unlockedCharts ?? currentChartLockClaim().unlocked_charts;
   const claim: ChartLockClaim = {
     ...currentChartLockClaim(),
     unlocked_charts: unlocked,
     locked_charts: isIntIn(unlocked, 0, CHART_LOCK_TOTAL)
       ? CHART_LOCK_TOTAL - unlocked
       : -1,
-    ...(opts.lockStyle !== undefined ? { lock_style: opts.lockStyle } : {}),
-    ...(opts.tierRequired !== undefined
-      ? { tier_required: opts.tierRequired } : {}),
-    ...(opts.showUpgradeHint !== undefined
-      ? { show_upgrade_hint: opts.showUpgradeHint } : {}),
+    ...(o.lockStyle !== undefined ? { lock_style: o.lockStyle } : {}),
+    ...(o.tierRequired !== undefined
+      ? { tier_required: o.tierRequired } : {}),
+    ...(o.showUpgradeHint !== undefined
+      ? { show_upgrade_hint: o.showUpgradeHint } : {}),
   };
   const verdict = validateChartLockClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
@@ -227,6 +281,7 @@ export function planCockpitChartLock(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh:
       `六图锁定 · 开放 ${claim.unlocked_charts} / 锁定 ${claim.locked_charts}` +
       ` · ${claim.lock_style} · 需 ${claim.tier_required} 档`,

@@ -138,7 +138,11 @@ const DIRTY_TEXT = /[\uFFFD\u0000-\u001f\u007f]/;
 function cleanLines(x: unknown): string[] {
 if (!Array.isArray(x)) return [];
 const out: string[] = [];
-for (const r of x) {
+// Brain205: scan at most 1024 entries — a flood of dirty/non-string
+// lines previously iterated the whole array before the 20-line cap
+// could break, since dropped lines never advance out.length.
+for (let i = 0; i < x.length && i < 1024; i++) {
+const r = x[i];
 if (typeof r !== "string" || hasLoneSurrogate(r) || DIRTY_TEXT.test(r)) continue;
 out.push(sliceWholeChars(r, 500));
 if (out.length >= 20) break;
@@ -160,7 +164,24 @@ const stripped = text.replace(/```(?:json)?/gi, " ");
 const start = stripped.indexOf("{");
 const end = stripped.lastIndexOf("}");
 if (start < 0 || end <= start) throw new Error("jev: no JSON object in judge reply");
-const raw = JSON.parse(stripped.slice(start, end + 1)) as Record<string, unknown>;
+const json = stripped.slice(start, end + 1);
+// Brain205: the 64Ki cap bounds bytes, not nesting — a reply nested
+// thousands deep in an unknown field reached JSON.parse (and any
+// later walk) unbounded. Scan bracket depth outside strings first;
+// legitimate judgments nest ~3 deep, 32 is generous headroom.
+let depth = 0; let inString = false; let escaped = false;
+for (const ch of json) {
+if (inString) {
+if (escaped) escaped = false;
+else if (ch === "\\") escaped = true;
+else if (ch === '"') inString = false;
+continue;
+}
+if (ch === '"') inString = true;
+else if (ch === "{" || ch === "[") { if (++depth > 32) throw new Error("jev: judge reply nested too deep"); }
+else if (ch === "}" || ch === "]") depth--;
+}
+const raw = JSON.parse(json) as Record<string, unknown>;
 if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("jev: judge reply is not an object");
 const bd = raw.breakdown as Record<string, unknown> | null;
 if (!bd || typeof bd !== "object" || Array.isArray(bd)) throw new Error("jev: breakdown missing");

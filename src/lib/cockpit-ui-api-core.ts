@@ -87,7 +87,14 @@ export type UiBackendFn = (
 export type UiBackends = Partial<Record<string, Record<string, UiBackendFn>>>;
 
 function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
+  let text: string;
+  try {
+    text = JSON.stringify(body) ?? "null";
+  } catch {
+    status = 502;
+    text = JSON.stringify({ ok: false, error: "backend_bad_result" });
+  }
+  return new Response(text, {
     status,
     headers: {
       "content-type": "application/json",
@@ -104,6 +111,78 @@ export function connectedColumns(backends: UiBackends): string[] {
 
 
 type CallOutcome = { status: number; body: Record<string, unknown> };
+
+/** Outbound face: backend errors were echoed unbounded with lone
+ *  surrogates intact (a stored/user string inside an error message
+ *  rode straight back to the cockpit, UTF-8-encoding to U+FFFD on
+ *  display), and a circular/BigInt backend result made json()
+ *  throw unhandled — one bad column crashed the whole call/batch
+ *  face. Errors are rebuilt bounded and clean; results must prove
+ *  JSON-serializable and lone-surrogate-free before they ride. */
+export const COCKPIT_ERROR_MAX_CHARS = 512;
+function cleanBoundedText(s: string, max: number): string {
+  let out = "";
+  for (let i = 0; i < s.length && out.length < max; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = s.charCodeAt(i + 1);
+      if (n >= 0xdc00 && n <= 0xdfff) {
+        if (out.length + 2 > max) break;
+        out += s[i] + s[i + 1];
+        i++;
+      }
+      continue;
+    }
+    if (c >= 0xdc00 && c <= 0xdfff) continue;
+    out += s[i];
+  }
+  return out;
+}
+function backendErrorFace(e: unknown): string {
+  try {
+    const err = e as Error;
+    const name = typeof err?.name === "string" && err.name
+      ? cleanBoundedText(err.name, 64) : "Error";
+    const message = typeof err?.message === "string" && err.message
+      ? cleanBoundedText(err.message, COCKPIT_ERROR_MAX_CHARS)
+      : typeof e === "string" && e
+        ? cleanBoundedText(e, COCKPIT_ERROR_MAX_CHARS)
+        : "backend_error";
+    return `${name || "Error"}: ${message || "backend_error"}`;
+  } catch {
+    return "Error: backend_error";
+  }
+}
+export const COCKPIT_RESULT_MAX_NODES = 200_000;
+export function resultIsJsonSafe(result: unknown): boolean {
+  if (result === undefined) return true;
+  try {
+    if (JSON.stringify(result) === undefined) return false;
+  } catch {
+    return false;
+  }
+  const stack: unknown[] = [result];
+  let nodes = 0;
+  try {
+    while (stack.length > 0) {
+      if (++nodes > COCKPIT_RESULT_MAX_NODES) return false;
+      const v = stack.pop();
+      if (typeof v === "string") {
+        if (hasLoneSurrogate(v)) return false;
+      } else if (Array.isArray(v)) {
+        for (const item of v) stack.push(item);
+      } else if (v && typeof v === "object") {
+        for (const [k, item] of Object.entries(v as Record<string, unknown>)) {
+          if (hasLoneSurrogate(k)) return false;
+          stack.push(item);
+        }
+      }
+    }
+  } catch {
+    return false;
+  }
+  return true;
+}
 
 async function dispatchCall(
   column: string, method: string, args: unknown[],
@@ -122,10 +201,12 @@ async function dispatchCall(
   }
   try {
     const result = await fn(...args, { session });
+    if (!resultIsJsonSafe(result)) {
+      return { status: 502, body: { ok: false, error: "backend_bad_result" } };
+    }
     return { status: 200, body: { ok: true, column, method, result } };
   } catch (e) {
-    const err = e as Error;
-    return { status: 400, body: { ok: false, error: `${err?.name ?? "Error"}: ${err?.message ?? String(e)}` } };
+    return { status: 400, body: { ok: false, error: backendErrorFace(e) } };
   }
 }
 
@@ -356,7 +437,7 @@ export async function handleDegradedCockpitApi(
       }
       try {
         const result = await fn(...item.args, { session });
-        results.push(result && typeof result === "object" && !Array.isArray(result)
+        results.push(result && typeof result === "object" && !Array.isArray(result) && resultIsJsonSafe(result)
           ? { status: 200, body: { ...(result as Record<string, unknown>), degraded: true, session: "none" } }
           : { status: 401, body: { ok: false, error: "unauthorized" } });
       } catch {
@@ -386,7 +467,8 @@ export async function handleDegradedCockpitApi(
   try {
     const session = degradedGuestSession(Math.floor(Date.now() / 1000));
     const result = await fn(...args, { session });
-    if (!result || typeof result !== "object" || Array.isArray(result)) {
+    if (!result || typeof result !== "object" || Array.isArray(result) ||
+        !resultIsJsonSafe(result)) {
       return null;
     }
     return json(200, {

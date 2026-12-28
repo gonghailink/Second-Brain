@@ -248,6 +248,65 @@ describe("cockpit UI production API", () => {
     expect(limiter.check("usr-a", "POST")).toBe(true);
   });
 
+  it("backend error echo bounded/clean, circular/BigInt/lone result 502 not crash", async () => {
+    const url = new URL("https://brain.example/cockpit/api/call");
+    const throwing = {
+      health: {
+        check: async () => {
+          throw new Error(`bad \ud800 row 😀 ${"y".repeat(5000)}`);
+        },
+      },
+    };
+    const r = await handleCockpitApi(
+      call({ column: "health", method: "check" }), url, session, throwing);
+    expect(r!.status).toBe(400);
+    const text = await r!.text();
+    expect(text.length).toBeLessThan(700);
+    expect(text).not.toContain("\\ud800");
+    expect(text).toContain("😀");
+    // Non-Error throw: bounded string face, no String(object) blowup.
+    const stringThrow = {
+      health: { check: async () => { throw `x\udc00${"z".repeat(5000)}`; } },
+    };
+    const r2 = await handleCockpitApi(
+      call({ column: "health", method: "check" }), url, session, stringThrow);
+    expect(r2!.status).toBe(400);
+    expect((await r2!.text()).length).toBeLessThan(700);
+    // Circular / BigInt / lone-surrogate results: per-call 502,
+    // batch siblings survive, clean astral result rides.
+    const circular: Record<string, unknown> = { ok: true };
+    circular.self = circular;
+    for (const bad of [circular, { n: 1n }, { note: "a\ud800b" }, { ["k\ud800"]: 1 }]) {
+      const backends = { health: { check: async () => bad } };
+      const rb = await handleCockpitApi(
+        call({ column: "health", method: "check" }), url, session, backends);
+      expect(rb!.status).toBe(502);
+      expect(((await rb!.json()) as { error: string }).error)
+        .toBe("backend_bad_result");
+    }
+    let flip = false;
+    const mixed = {
+      health: {
+        check: async () => (flip = !flip) ? circular : { ok: true, note: "好 😀" },
+      },
+    };
+    const batch = await handleCockpitApi(
+      req("/cockpit/api/batch", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://brain.example" },
+        body: JSON.stringify({ calls: [
+          { column: "health", method: "check" },
+          { column: "health", method: "check" },
+        ] }),
+      }),
+      new URL("https://brain.example/cockpit/api/batch"),
+      session, mixed,
+    );
+    expect(batch!.status).toBe(200);
+    const bd = (await batch!.json()) as { results: { status: number }[] };
+    expect(bd.results.map((x) => x.status)).toEqual([502, 200]);
+  });
+
   it("non-API cockpit paths untouched (static assets keep serving)", async () => {
     const r = await handleCockpitApi(
       req("/cockpit/index.html"),

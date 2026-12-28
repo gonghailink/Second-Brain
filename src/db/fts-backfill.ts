@@ -52,6 +52,22 @@ async function readyLatchAllowed(env: Env): Promise<boolean> {
     && !forward.results.length && !reverse.results.length;
 }
 
+// Brain143: both FTS cursors were bare Number(KV) reads. A corrupt
+// content-check cursor ("abc") read as NaN, its window matched nothing, and
+// the wrap test (hi >= maxRowid) stayed false — so "NaN" was written back
+// every night and the drift check was dead forever. A huge negative cursor
+// advanced one window per night from far below the corpus, and a fractional
+// / hex / scientific backfill cursor ("1.5", "0x10", "1e3" — shapes the
+// producer, which only writes String(rowid), never emits) silently skipped
+// rows. Only the producer's canonical shape is trusted; anything else
+// restarts from 0, which both faces already treat as a safe re-cover.
+export function parseStoredRowidCursor(raw: string | null): number {
+  if (raw === null) return 0;
+  if (!/^(0|[1-9]\d{0,15})$/.test(raw)) return 0;
+  const n = Number(raw);
+  return Number.isSafeInteger(n) ? n : 0;
+}
+
 // One backfill night. The caller may already know liveness and readiness
 // (runFtsMaintenance checks both itself) — threading them through avoids
 // paying for the same liveness query and ready read twice per night.
@@ -71,7 +87,7 @@ async function backfillStep(env: Env, known: { live: boolean; ready: boolean }):
     return { indexed: 0, done: false };
   }
   if (known.ready) return { indexed: 0, done: true };
-  const cursor = Number(await env.OAUTH_KV.get(FTS_BACKFILL_CURSOR_KV_KEY) ?? "0");
+  const cursor = parseStoredRowidCursor(await env.OAUTH_KV.get(FTS_BACKFILL_CURSOR_KV_KEY));
   // scope-exempt: cron: nightly backfill keyed on rowid — rowids are unravelled
   // throughout (schema comment on similar.) so there is no workspace scope to
   // apply; the index exists deployment-wide and the ready gate keeps it hidden
@@ -236,7 +252,7 @@ export async function checkFtsIntegrity(env: Env): Promise<{ healthy: boolean }>
 // the count for one night; the drift half re-indexes the missing row, and
 // the next night's parity cleans the orphan.
 async function rotateContentCheck(env: Env, maxRowid: number | null): Promise<void> {
-  const cursor = Number(await env.OAUTH_KV.get(FTS_CONTENT_CHECK_CURSOR_KV_KEY) ?? "0");
+  const cursor = parseStoredRowidCursor(await env.OAUTH_KV.get(FTS_CONTENT_CHECK_CURSOR_KV_KEY));
   const hi = cursor + FTS_CONTENT_CHECK_WINDOW;
   // The window must never meter a bare
   // `SELECT rowid, id, content FROM entries_fts WHERE rowid > ? AND rowid <= ?`

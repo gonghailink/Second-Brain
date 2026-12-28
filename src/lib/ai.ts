@@ -1272,8 +1272,7 @@ async function readJsonCapped(response: Response, maxBytes: number, label: strin
       throw new Error(`${label}: response too large (over ${maxBytes} bytes)`);
     }
     const text = decodeUtf8Fatal(bytes, label);
-    if (hasDuplicateKeys(text)) throw new Error(`${label}: duplicate keys in response`);
-    return JSON.parse(text);
+    return parseExternalJson(text, label);
   }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -1309,6 +1308,31 @@ async function readJsonCapped(response: Response, maxBytes: number, label: strin
   // Body99: fatal decoding — invalid UTF-8 in an external payload
   // must fail closed, not parse with U+FFFD substituted in strings.
   const text = decodeUtf8Fatal(merged, label);
+  return parseExternalJson(text, label);
+}
+
+// Brain210: the byte caps bound size, not nesting -- a broken or
+// compromised upstream could nest an unknown field thousands deep
+// inside the byte budget and hand JSON.parse (and the duplicate-key
+// scan's stack) a depth bomb, though every field read here sits ~6
+// deep (choices > message > tool_calls, data > embedding). Scan
+// bracket depth outside strings first; over-deep rejects whole,
+// exactly like an oversized body, on both the streamed and the
+// no-stream path.
+function parseExternalJson(text: string, label: string): any {
+  let depth = 0; let inString = false; let escaped = false;
+  for (const ch of text) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") {
+      if (++depth > 64) throw new Error(`${label}: response nested too deep (over 64)`);
+    } else if (ch === "}" || ch === "]") depth--;
+  }
   if (hasDuplicateKeys(text)) throw new Error(`${label}: duplicate keys in response`);
   return JSON.parse(text);
 }

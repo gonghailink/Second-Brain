@@ -173,4 +173,47 @@ describe("cockpit-language-switch-core", () => {
     expect(rm.ok).toBe(true);
     if (rm.ok) expect(rm.claim.reload_on_switch).toBe(false);
   });
+
+  it("原型继承/抛错 getter/坏键回显面 fail-closed", () => {
+    // Inherited fields are not the exact JSON claim shape.
+    expect(validateLanguageSwitchClaim(Object.create(base())).ok)
+      .toBe(false);
+    expect(languageSwitchLayout(Object.create(base()))).toEqual([]);
+    const inheritedOption = base();
+    inheritedOption.options = inheritedOption.options.map((o, i) =>
+      i === 0 ? Object.create(o) : o);
+    expect(validateLanguageSwitchClaim(inheritedOption).ok).toBe(false);
+    // Throwing getters refuse, never crash the validator/planner.
+    const evil: Record<string, unknown> = { ...base() };
+    Object.defineProperty(evil, "style", {
+      enumerable: true,
+      get() { throw new Error("boom"); },
+    });
+    expect(validateLanguageSwitchClaim(evil).defects)
+      .toContain("claim-unreadable");
+    const evilOpts: Record<string, unknown> = {};
+    Object.defineProperty(evilOpts, "currentLocale", {
+      enumerable: true,
+      get() { throw new Error("boom"); },
+    });
+    expect(planCockpitLanguageSwitch(evilOpts as never).ok).toBe(false);
+    // Inherited planner opts are not the caller's choice.
+    const inheritedOpts = Object.create({ currentLocale: "zh" });
+    const planned = planCockpitLanguageSwitch(inheritedOpts);
+    expect(planned.ok).toBe(true);
+    if (planned.ok) expect(planned.claim.current_locale).toBe("en");
+    // Unbounded / lone-surrogate bad keys refused without echo;
+    // a bounded clean astral key is still named for diagnosis.
+    const longKey = "x".repeat(500);
+    const v1 = bad({ [longKey]: 1 });
+    expect(v1.ok).toBe(false);
+    expect(v1.defects.join(" ")).not.toContain(longKey);
+    const v2 = bad({ ["\ud800"]: 1 });
+    expect(v2.ok).toBe(false);
+    expect(v2.defects.join(" ")).not.toContain("\ud800");
+    expect(bad({ ["😀"]: 1 }).defects).toContain("bad-key:😀");
+    // Genuine claim still validates and lays out.
+    expect(validateLanguageSwitchClaim(base()).ok).toBe(true);
+    expect(languageSwitchLayout(base()).length).toBe(6);
+  });
 });

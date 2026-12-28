@@ -67,21 +67,70 @@ function foldKey(k: string): string {
   return out.toLowerCase();
 }
 
+function hasLoneSurrogate(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const d = s.charCodeAt(i + 1);
+      if (!(d >= 0xdc00 && d <= 0xdfff)) return true;
+      i++;
+    } else if (c >= 0xdc00 && c <= 0xdfff) return true;
+  }
+  return false;
+}
+// Defect echoes are diagnostics, never a raw-input channel: only a
+// bounded clean key name is echoed; an unbounded or lone-surrogate
+// key (UTF-8 encoding would silently rewrite it to U+FFFD) is
+// refused without echo.
+function keyEcho(k: string): string {
+  return k.length <= 64 && !hasLoneSurrogate(k) ? `:${k}` : "";
+}
+
+/** Own-enumerable snapshot, read exactly once. A claim is a JSON
+ *  shape: prototype-inherited fields must not masquerade as the
+ *  exact key set (Object.create(claim) previously validated ok),
+ *  and a throwing getter must fail closed, not crash a validator
+ *  documented as never throwing. Null-prototype record so an own
+ *  "__proto__" key cannot rewrite the snapshot's prototype. */
+function snapshotOwn(
+  input: object,
+): { rec: Record<string, unknown>; keys: string[] } | null {
+  try {
+    const keys = Object.keys(input);
+    if (keys.length > 64) return null;
+    const rec: Record<string, unknown> = Object.create(null);
+    for (const k of keys) {
+      rec[k] = (input as Record<string, unknown>)[k];
+    }
+    return { rec, keys };
+  } catch {
+    return null;
+  }
+}
+
 function checkKeys(
-  rec: Record<string, unknown>, allowed: Set<string>,
-  defects: string[], prefix: string,
+  snap: { rec: Record<string, unknown>; keys: string[] },
+  allowed: Set<string>, defects: string[], prefix: string,
 ): void {
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of snap.keys) {
+    if (k.length > 64) {
+      defects.push(`${prefix}bad-key`);
+      continue;
+    }
     const folded = foldKey(k);
     if (k !== folded || !allowed.has(k)) {
-      defects.push(`${prefix}bad-key:${k}`);
+      defects.push(`${prefix}bad-key${keyEcho(k)}`);
     }
-    if (seen.has(folded)) defects.push(`${prefix}dup-key:${folded}`);
+    if (seen.has(folded)) {
+      defects.push(`${prefix}dup-key${keyEcho(folded)}`);
+    }
     seen.add(folded);
   }
   for (const k of allowed) {
-    if (!(k in rec)) defects.push(`${prefix}missing:${k}`);
+    if (!Object.hasOwn(snap.rec, k)) {
+      defects.push(`${prefix}missing:${k}`);
+    }
   }
 }
 
@@ -117,21 +166,30 @@ function isIntIn(v: unknown, lo: number, hi: number): boolean {
  *  columns 整数 1..5 (字符串数/NaN/Infinity/boolean/小数冒充拒);
  *  facade_ready/accepted/purchasable 恒严格 false, price 恒
  *  null. Fail-closed, 不抛错. */
-export function validateLanguageSwitchClaim(
-  input: unknown,
-): LanguageSwitchVerdict {
+function validateSnapshot(input: unknown): {
+  verdict: LanguageSwitchVerdict;
+  claim: LanguageSwitchClaim | null;
+} {
   const defects: string[] = [];
-  const done = (): LanguageSwitchVerdict => ({
-    ok: defects.length === 0,
-    facade_ready: false,
-    defects,
+  const done = (claim: LanguageSwitchClaim | null = null) => ({
+    verdict: {
+      ok: defects.length === 0,
+      facade_ready: false as const,
+      defects,
+    },
+    claim: defects.length === 0 ? claim : null,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
-  checkKeys(rec, ALLOWED_KEYS, defects, "");
+  const snap = snapshotOwn(input);
+  if (!snap) {
+    defects.push("claim-unreadable");
+    return done();
+  }
+  const rec = snap.rec;
+  checkKeys(snap, ALLOWED_KEYS, defects, "");
   for (const k of [
     "enabled", "show_native_labels", "persist_choice",
     "reload_on_switch", "switching",
@@ -160,23 +218,45 @@ export function validateLanguageSwitchClaim(
   if ("columns" in rec && !isIntIn(rec.columns, 1, 5)) {
     defects.push("columns-out-of-range");
   }
+  let cleanOptions: LanguageSwitchOption[] | null = null;
   if ("options" in rec) {
     const v = rec.options;
-    if (!Array.isArray(v) || v.length < 2 ||
-        v.length > I18N_LOCALES.length) {
+    // Snapshot the array itself once: a throwing length/index
+    // getter, holes, or smuggled extra own properties are not the
+    // JSON array shape the producer writes.
+    let items: unknown[] | null = null;
+    if (Array.isArray(v)) {
+      try {
+        if (v.length >= 2 && v.length <= I18N_LOCALES.length &&
+            Object.keys(v).length === v.length) {
+          items = [];
+          for (let i = 0; i < v.length; i++) items.push(v[i]);
+        }
+      } catch {
+        items = null;
+      }
+    }
+    if (!items) {
       defects.push("options-bad-shape");
     } else {
+      cleanOptions = [];
       const locales: string[] = [];
       let selectedCount = 0;
       let selectedLocale: unknown = null;
-      for (const item of v) {
+      for (const item of items) {
         if (typeof item !== "object" || item === null ||
             Array.isArray(item)) {
           defects.push("option-not-object");
           continue;
         }
-        const o = item as Record<string, unknown>;
-        checkKeys(o, OPTION_KEYS, defects, "option-");
+        const oSnap = snapshotOwn(item);
+        if (!oSnap) {
+          defects.push("option-unreadable");
+          continue;
+        }
+        const o = oSnap.rec;
+        checkKeys(oSnap, OPTION_KEYS, defects, "option-");
+        cleanOptions.push(o as unknown as LanguageSwitchOption);
         if ("locale" in o && !isLocale(o.locale)) {
           defects.push("option-locale-not-allowed");
         } else if (isLocale(o.locale)) {
@@ -225,7 +305,18 @@ export function validateLanguageSwitchClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
-  return done();
+  // Rebuilt from the snapshot only: layout/summary consume this,
+  // never a second read of the caller's object (getter TOCTOU).
+  return done(cleanOptions
+    ? { ...(rec as unknown as LanguageSwitchClaim),
+        options: cleanOptions }
+    : null);
+}
+
+export function validateLanguageSwitchClaim(
+  input: unknown,
+): LanguageSwitchVerdict {
+  return validateSnapshot(input).verdict;
 }
 
 /** 当前实盘默认声明: 设置里一个按钮点开菜单、当前英文、十二语全可选母语
@@ -260,9 +351,8 @@ export function currentLanguageSwitchClaim(): LanguageSwitchClaim {
 export function languageSwitchLayout(
   claim: unknown,
 ): LanguageSwitchOption[][] {
-  if (!validateLanguageSwitchClaim(claim).ok) return [];
-  const c = claim as LanguageSwitchClaim;
-  if (!c.enabled) return [];
+  const c = validateSnapshot(claim).claim;
+  if (!c || !c.enabled) return [];
   const rows: LanguageSwitchOption[][] = [];
   for (let i = 0; i < c.options.length; i += c.columns) {
     rows.push(c.options.slice(i, i + c.columns));
@@ -273,9 +363,8 @@ export function languageSwitchLayout(
 /** 切换摘要: 合法启用才出「语言按钮·设置·当前 X·可选 N 语」,
  *  非法/disabled 空串, 不冒充已切换. */
 export function languageSwitchSummary(claim: unknown): string {
-  if (!validateLanguageSwitchClaim(claim).ok) return "";
-  const c = claim as LanguageSwitchClaim;
-  if (!c.enabled) return "";
+  const c = validateSnapshot(claim).claim;
+  if (!c || !c.enabled) return "";
   const avail = c.options.filter((o) => o.available).length;
   return `语言按钮·设置·当前 ${c.current_locale}·可选 ${avail} 语`;
 }
@@ -291,20 +380,27 @@ export function planCockpitLanguageSwitch(opts: {
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
+  // Own-enumerable snapshot once: inherited opts are not the
+  // caller's choice, a throwing getter fails closed not crashes,
+  // and a bad key is echoed only bounded/clean.
+  const snap = snapshotOwn(opts);
+  if (!snap) return fail("opts-unreadable");
+  const o = snap.rec;
   const allowed = new Set(["currentLocale", "style", "reducedMotion"]);
-  for (const k of Object.keys(opts)) {
+  for (const k of snap.keys) {
     // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
-    if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
-      return fail(`bad-key:${k}`);
+    if (k.length > 64 || k.toLowerCase() !== foldKey(k) ||
+        !allowed.has(k)) {
+      return fail(`bad-key${keyEcho(k)}`);
     }
   }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  if (o.reducedMotion !== undefined &&
+      typeof o.reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
-  const current = opts.currentLocale ?? "en";
+  const current = o.currentLocale ?? "en";
   if (!isLocale(current)) return fail("current-locale-not-allowed");
-  const style = opts.style ?? "button-menu";
+  const style = (o.style ?? "button-menu") as string;
   if (!(LANGUAGE_SWITCH_STYLES as readonly string[]).includes(style)) {
     return fail("style-not-allowed");
   }
@@ -314,7 +410,7 @@ export function planCockpitLanguageSwitch(opts: {
     style,
     current_locale: current,
     // reducedMotion 时切换恒不重载 (无动画直切), switching 恒 false
-    reload_on_switch: opts.reducedMotion ? false : base.reload_on_switch,
+    reload_on_switch: o.reducedMotion ? false : base.reload_on_switch,
     options: base.options.map((o) => ({
       ...o,
       selected: o.locale === current,

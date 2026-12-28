@@ -6,6 +6,7 @@
  */
 import { RETRACTED_SOURCE_TAG, UNKNOWN_START } from "../memory/validity";
 import { getStatus } from "../memory/status";
+import { hasLoneSurrogate } from "../text/chunk";
 
 export type ValidityState = "current" | "replaced" | "ended" | "wrong";
 
@@ -26,16 +27,29 @@ export interface ValiditySummary {
   retractedSource: boolean;
 }
 
-/** Parses the raw `superseded_by_json` column (5.9's correlated subquery), tolerating its absence. */
+/**
+ * Brain191: superseded_by_json was a bare unbounded JSON.parse cast — a
+ * planted/legacy value could carry an oversized blob parsed on every
+ * entries-returning surface, with unbounded id/preview (lone surrogates
+ * included) echoed verbatim as the live closer. Producer shape only
+ * (supersededBySql: json_object id + substr(content,1,60)): bounded blob,
+ * plain object with exactly id/preview, clean bounded id, bounded preview;
+ * unverifiable reads absent (validity degrades to "ended", never invents a
+ * closer). Complete astral text stays.
+ */
 export function parseSupersededBy(raw: string | null | undefined): SupersededBy | null {
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as { id?: unknown; preview?: unknown };
-    if (typeof parsed.id !== "string") return null;
-    return { id: parsed.id, preview: typeof parsed.preview === "string" ? parsed.preview : "" };
-  } catch {
-    return null;
-  }
+  if (!raw || raw.length > 4096) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const keys = Object.keys(parsed);
+  if (keys.length !== 2 || !keys.includes("id") || !keys.includes("preview")) return null;
+  const { id, preview } = parsed as { id: unknown; preview: unknown };
+  if (typeof id !== "string" || id.length === 0 || id.length > 128
+    || hasLoneSurrogate(id) || id.includes("\uFFFD") || /[\u0000-\u001f\u007f]/.test(id)) return null;
+  if (typeof preview !== "string" || preview.length > 240
+    || hasLoneSurrogate(preview) || preview.includes("\uFFFD")) return null;
+  return { id, preview };
 }
 
 export function validitySummary(row: {

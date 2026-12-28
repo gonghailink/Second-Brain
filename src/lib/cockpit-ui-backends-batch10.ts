@@ -39,7 +39,7 @@ import { planDataSourceTier } from "./data-source-tier-core";
 import { planVanityPrestige } from "./vanity-prestige-core";
 import { planPackagePage } from "./package-page-core";
 import { planAdvancedTrial, advancedTrialDays } from "./membership-trial-core";
-import { parseStoredPayload } from "./membership-stored-payload-core";
+import { parseStoredPayload, validStoredCreatedAt } from "./membership-stored-payload-core";
 import { planTrialConversion, TIER_FEATURES } from "./membership-trial-conversion-core";
 import { getBillingCountry, resolveBillingCountry, setBillingCountry } from "./membership-billing-country-core";
 import { planAccountRecordFace } from "./membership-account-record-face-core";
@@ -4203,27 +4203,33 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { session } = ctxOf(args);
         if (session.role === "admin")
           return { ok: false, reason: "admin_no_membership_to_restore", data_deleted: false, price: null, sellable: 0 };
+        const now = Date.now();
         const { results } = await db
           .prepare(
             `SELECT id, actor_id, target_user_id, workspace_id, event, payload, created_at
                FROM admin_events
               WHERE target_user_id = ?
                 AND event IN ('membership_cancelled', 'membership_restored')
+                AND created_at > 0 AND created_at <= ?
               ORDER BY created_at DESC, rowid DESC
-              LIMIT 1`,
+              LIMIT 5`,
           )
-          .bind(session.userId)
+          .bind(session.userId, now + 60_000)
           .all<EventRow>();
-        const latest = results?.[0] ?? null;
+        // Stored face: a polluted future row must not top the
+        // newest-first read (a future restored row would block
+        // restore forever, a future cancelled row impersonate
+        // the newest cancel); payload parses bounded only.
+        const latest = (results ?? []).find(
+          (r) => validStoredCreatedAt(r.created_at, now)) ?? null;
         if (latest?.event === "membership_restored")
           return { ok: false, reason: "already_restored", data_deleted: false, price: null, sellable: 0 };
         const { config, source } = await resolveTierConfig(db);
         if (!config || source === "invalid")
           return { ok: false, reason: "tier_config_invalid", data_deleted: false, price: null, sellable: 0 };
-        const now = Date.now();
         const decision = decideMembershipRestore({
           role: session.role,
-          cancel: latest ? parsePayload(latest.payload) : null,
+          cancel: latest ? (parseStoredPayload(latest.payload) ?? {}) : null,
           allowedFeatures: MEMBERSHIP_ADVANCED_FEATURES,
           config, now,
         });

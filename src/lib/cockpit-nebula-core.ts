@@ -62,6 +62,20 @@ const ALLOWED_KEYS = new Set([
   "facade_ready", "accepted", "price",
 ]);
 
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent, accessors never invoked,
+// ghost/hidden/symbol keys named bad. Read once, no flip.
+function ownFields(input: object): { fields: Map<string, unknown>; bad: string[] } {
+  const fields = new Map<string, unknown>(); const bad: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string") { bad.push("bad-key:symbol"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) { bad.push(`bad-key:${k}`); continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, bad };
+}
+
 function isFiniteNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
@@ -82,25 +96,27 @@ export function validateNebulaClaim(input: unknown): NebulaVerdict {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const { fields, bad } = ownFields(input);
+  defects.push(...bad);
+  const rec = Object.fromEntries(fields) as Record<string, unknown>;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of fields.keys()) {
     const folded = foldKey(k);
     if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!fields.has(k)) defects.push(`missing:${k}`);
   }
-  if ("enabled" in rec && typeof rec.enabled !== "boolean") {
+  if (fields.has("enabled") && typeof rec.enabled !== "boolean") {
     defects.push("enabled-not-boolean");
   }
-  if ("palette" in rec &&
+  if (fields.has("palette") &&
       !(NEBULA_PALETTES as readonly string[]).includes(rec.palette as string)) {
     defects.push("palette-not-allowed");
   }
-  if ("blend" in rec &&
+  if (fields.has("blend") &&
       !(NEBULA_BLENDS as readonly string[]).includes(rec.blend as string)) {
     defects.push("blend-not-allowed");
   }
@@ -109,7 +125,7 @@ export function validateNebulaClaim(input: unknown): NebulaVerdict {
     ["drift_period_ms", NEBULA_LIMITS.drift_period_ms_min, NEBULA_LIMITS.drift_period_ms_max],
   ];
   for (const [k, lo, hi] of intRanged) {
-    if (k in rec) {
+    if (fields.has(k)) {
       const v = rec[k];
       if (!isFiniteNumber(v) || !Number.isInteger(v) || v < lo || v > hi) {
         defects.push(`${k}-out-of-range`);
@@ -124,16 +140,16 @@ export function validateNebulaClaim(input: unknown): NebulaVerdict {
     ["lightness", NEBULA_LIMITS.lightness_min, NEBULA_LIMITS.lightness_max],
   ];
   for (const [k, lo, hi] of ranged) {
-    if (k in rec && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
+    if (fields.has(k) && (!isFiniteNumber(rec[k]) || rec[k] < lo || rec[k] > hi)) {
       defects.push(`${k}-out-of-range`);
     }
   }
-  if (rec.palette === "mono" && "saturation" in rec && rec.saturation !== 0) {
+  if (rec.palette === "mono" && fields.has("saturation") && rec.saturation !== 0) {
     defects.push("mono-saturation-not-zero");
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) defects.push("facade-claimed-ready");
-  if ("accepted" in rec && rec.accepted !== false) defects.push("accepted-claimed");
-  if ("price" in rec && rec.price !== null) defects.push("price-claimed");
+  if (fields.has("facade_ready") && rec.facade_ready !== false) defects.push("facade-claimed-ready");
+  if (fields.has("accepted") && rec.accepted !== false) defects.push("accepted-claimed");
+  if (fields.has("price") && rec.price !== null) defects.push("price-claimed");
   return done();
 }
 
@@ -156,7 +172,7 @@ const LAYER_POS: Array<[number, number]> = [
  *  opacity0 返回空串 (fail-closed, 不假装有星云). */
 export function nebulaCss(claim: unknown): string {
   if (!validateNebulaClaim(claim).ok) return "";
-  const c = claim as NebulaClaim;
+  const c = Object.fromEntries(ownFields(claim as object).fields) as unknown as NebulaClaim;
   if (!c.enabled || c.opacity === 0) return "";
   const parts: string[] = [];
   for (let i = 0; i < c.layers; i++) {
@@ -188,25 +204,28 @@ export function planCockpitNebula(opts: {
     "palette", "blend", "layers", "hueStart", "hueSpan", "opacity",
     "saturation", "lightness", "driftPeriodMs", "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
+  const { fields, bad } = ownFields(opts);
+  if (bad.length) return fail("invalid_nebula_input");
+  for (const k of fields.keys()) {
     if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) return fail(`bad-key:${k}`);
   }
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean") {
+  const o = Object.fromEntries(fields) as typeof opts;
+  if (o.reducedMotion !== undefined && typeof o.reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: NebulaClaim = {
     ...currentNebulaClaim(),
-    ...(opts.palette !== undefined ? { palette: opts.palette } : {}),
-    ...(opts.blend !== undefined ? { blend: opts.blend } : {}),
-    ...(opts.layers !== undefined ? { layers: opts.layers } : {}),
-    ...(opts.hueStart !== undefined ? { hue_start: opts.hueStart } : {}),
-    ...(opts.hueSpan !== undefined ? { hue_span: opts.hueSpan } : {}),
-    ...(opts.opacity !== undefined ? { opacity: opts.opacity } : {}),
-    ...(opts.saturation !== undefined ? { saturation: opts.saturation } : {}),
-    ...(opts.lightness !== undefined ? { lightness: opts.lightness } : {}),
-    ...(opts.driftPeriodMs !== undefined ? { drift_period_ms: opts.driftPeriodMs } : {}),
+    ...(o.palette !== undefined ? { palette: o.palette } : {}),
+    ...(o.blend !== undefined ? { blend: o.blend } : {}),
+    ...(o.layers !== undefined ? { layers: o.layers } : {}),
+    ...(o.hueStart !== undefined ? { hue_start: o.hueStart } : {}),
+    ...(o.hueSpan !== undefined ? { hue_span: o.hueSpan } : {}),
+    ...(o.opacity !== undefined ? { opacity: o.opacity } : {}),
+    ...(o.saturation !== undefined ? { saturation: o.saturation } : {}),
+    ...(o.lightness !== undefined ? { lightness: o.lightness } : {}),
+    ...(o.driftPeriodMs !== undefined ? { drift_period_ms: o.driftPeriodMs } : {}),
     // reducedMotion 关漂移, 星云静止保留.
-    ...(opts.reducedMotion ? { drift_period_ms: 0 } : {}),
+    ...(o.reducedMotion ? { drift_period_ms: 0 } : {}),
   };
   const verdict = validateNebulaClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);

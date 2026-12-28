@@ -11,10 +11,41 @@ import { resolveEntryAction } from "../memory/actions";
 import { resolveConfig } from "../config";
 import { layerOf, readScopeWorkspaces, scopeWhereForRead } from "../lib/scope";
 import { actorLabelNeedsLookup, lookupActorLabels, resolveActorLabel } from "../lib/actors";
-import { isHeld } from "../quarantine/tags";
+import { isHeld, parseStoredTagsStrict } from "../quarantine/tags";
+import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 import { readStandingCaches, type StandingCacheConfig } from "../standing/cache";
 import { currentValidityAt } from "../memory/validity";
 import { checkEntryWriteBrake, checkStandingBrake, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
+
+/**
+ * Brain158: GET /standing read its rows with bare JSON.parse casts — a
+ * string-form tags column ('" quarantine:instruction "') iterated as
+ * characters and read as not held, so a held row showed its content
+ * preview and could report firing; a hold tag padded past the producer
+ * bound and a corrupt column (which threw the whole face) did the
+ * same; a string-form vector_ids faked "indexed" by length; and the
+ * 200-char preview slice split astral characters into lone surrogates.
+ * Strict producer shape instead: an unverifiable tags column reads as
+ * held (same as a recognized hold, brain152/153/157 calibre), only a
+ * strict vector_ids list counts as indexed, and the preview is cut on
+ * whole characters with stored lone surrogates stripped.
+ */
+export function standingRowFace(row: { tags: unknown; vector_ids: unknown; content: unknown }): {
+  held: boolean; indexed: boolean; project: string | null; contentPreview: string;
+} {
+  const tags = parseStoredTagsStrict(row.tags);
+  const held = tags === null || isHeld(tags);
+  const vectorIds = parseStoredTagsStrict(row.vector_ids);
+  const projectTag = tags?.find(t => t.startsWith("project:"));
+  return {
+    held,
+    indexed: vectorIds !== null && vectorIds.length > 0,
+    project: projectTag ? stripLoneSurrogates(projectTag.slice("project:".length)) : null,
+    contentPreview: typeof row.content === "string"
+      ? sliceWholeChars(stripLoneSurrogates(row.content), 200)
+      : "",
+  };
+}
 
 export async function handleStandingRoutes(
   request: Request,
@@ -86,11 +117,11 @@ export async function handleStandingRoutes(
       // above) - the dashboard cites this number rather than typing one in.
       max: cfg.STANDING_MAX,
       standing: rows.map(row => {
-        const tags = JSON.parse(row.tags ?? "[]") as string[];
-        const held = isHeld(tags);
+        const face = standingRowFace(row);
+        const held = face.held;
         const firing = !held && cachedIds.has(row.id);
         const rank = rankInWorkspace.get(row.id) ?? 0;
-        const indexed = (JSON.parse(row.vector_ids || "[]") as string[]).length > 0;
+        const indexed = face.indexed;
         const reason = firing
           ? undefined
           : held
@@ -102,9 +133,9 @@ export async function handleStandingRoutes(
                 : "pending_refresh" as const;
         return {
           id: row.id,
-          content: row.content.slice(0, 200),
+          content: face.contentPreview,
           created_at: row.created_at,
-          project: tags.find(t => t.startsWith("project:"))?.slice("project:".length) ?? null,
+          project: face.project,
           workspace: layerOf(identity, row.workspace_id),
           actor_name: layerOf(identity, row.workspace_id) === "company"
             ? resolveActorLabel(row.actor_id ?? "", labelMap, { viewerId: identity.userId })

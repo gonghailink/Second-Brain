@@ -7,7 +7,9 @@
 // creation center reads them back as 页面). Video creation
 // is not offered here either — refused by name, guided to
 // the cockpit playback entry. price=null, purchasable=false.
-import { quotaUsedCount } from "./quota-gate-input-core";
+import {
+  quotaUsedCount, snapshotQuotaInput,
+} from "./quota-gate-input-core";
 
 export const DESIGN_CREATION_FEATURE = "design_creation";
 export const DESIGN_CREATION_ADVANCED_FEATURE =
@@ -39,8 +41,22 @@ export function planDesignCreation(input: {
   isAdmin: boolean;
   usedThisMonth: number;
 }): DesignCreationVerdict {
-  const kind = typeof input.kind === "string"
-    ? input.kind.trim().toLowerCase() : "";
+  // Own-face: bare input reads let a prototype-inherited
+  // isAdmin/advancedAllowed impersonate a grant nobody made
+  // (advanced kinds + admin quota), ghost keys were silently
+  // swallowed, and flipping getters let the switch gate and
+  // the tier/quota reads judge different inputs. Declared
+  // fields snapshot own-enumerable exactly once; inherited
+  // fields read absent, ghost/hidden/symbol keys and
+  // throwing getters refuse named. sellable=0, price=null.
+  const snap = snapshotQuotaInput(input, [
+    "kind", "advancedAllowed", "isAdmin", "usedThisMonth",
+  ]);
+  if (!snap) {
+    return { ok: false, reason: "design_input_invalid", price: null };
+  }
+  const kind = typeof snap.kind === "string"
+    ? snap.kind.trim().toLowerCase() : "";
   if (kind === "video" || kind === "视频") {
     return {
       ok: false, reason: "video_creation_not_offered", price: null,
@@ -54,21 +70,21 @@ export function planDesignCreation(input: {
   if (!basic && !advancedKind) {
     return { ok: false, reason: "unknown_design_kind", price: null };
   }
-  if (advancedKind && input.isAdmin !== true && input.advancedAllowed !== true) {
+  if (advancedKind && snap.isAdmin !== true && snap.advancedAllowed !== true) {
     return {
       ok: false, reason: "advanced_switch_off", price: null,
       guide_zh: "多页站点/海报/横幅为高级设计开关，默认关闭，开通后可用",
     };
   }
-  const tier = input.isAdmin === true ? "admin"
-    : input.advancedAllowed === true ? "advanced" : "basic_free";
+  const tier = snap.isAdmin === true ? "admin"
+    : snap.advancedAllowed === true ? "advanced" : "basic_free";
   const quota = tier === "admin" ? null
     : tier === "advanced" ? DESIGN_ADVANCED_MONTHLY_QUOTA
     : DESIGN_BASIC_MONTHLY_QUOTA;
   // Corrupt used count (NaN/negative/string/fraction from a
   // broken ledger count) must refuse named, never reset to
   // 0 and hand back the full monthly quota.
-  const u = quotaUsedCount(input.usedThisMonth);
+  const u = quotaUsedCount(snap.usedThisMonth);
   if (!u.ok) {
     return { ok: false, reason: "design_used_invalid", price: null };
   }

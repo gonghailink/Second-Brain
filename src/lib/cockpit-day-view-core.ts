@@ -67,7 +67,26 @@ export interface DayViewClaim {
   purchasable: boolean; price: number | null;
 }
 export interface DayViewVerdict {
-  ok: boolean; facade_ready: false; defects: string[];
+  ok: boolean; facade_ready: false; sellable: 0; defects: string[];
+}
+
+// own-face 快照: 只认自有可枚举数据描述符, 单次读值. 继承字段读
+// 缺席 (不能冒充声明), accessor 具名拒且零调用, hidden/symbol 键
+// 整单拒. 校验/layout/summary/plan 共用同一快照, 不再回读原对象.
+function ownSnapshot(input: object): {
+  fields: Map<string, unknown>; defects: string[];
+} {
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k === "symbol") { defects.push("symbol-key"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d) continue;
+    if (!d.enumerable) { defects.push(`hidden-key:${k}`); continue; }
+    if (!("value" in d)) { defects.push(`accessor-key:${k}`); continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, defects };
 }
 const FOLD: Record<string, string> = {
   "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "х": "x",
@@ -110,21 +129,18 @@ function isFiniteNumber(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 function checkKeys(
-  rec: Record<string, unknown>, allowed: Set<string>,
+  fields: Map<string, unknown>, allowed: Set<string>,
   defects: string[], prefix: string,
 ): void {
   const seen = new Set<string>();
-  if (Object.getOwnPropertySymbols(rec).length > 0) {
-    defects.push(`${prefix}symbol-key`);
-  }
-  for (const k of Object.keys(rec)) {
+  for (const k of fields.keys()) {
     const folded = foldKey(k);
     if (k !== folded || !allowed.has(k)) defects.push(`${prefix}bad-key:${k}`);
     if (seen.has(folded)) defects.push(`${prefix}dup-key:${folded}`);
     seen.add(folded);
   }
   for (const k of allowed) {
-    if (!(k in rec)) defects.push(`${prefix}missing:${k}`);
+    if (!fields.has(k)) defects.push(`${prefix}missing:${k}`);
   }
 }
 /** 严格校验日视图声明. 精确键集 (多余/缺失/同形字含
@@ -156,31 +172,43 @@ function checkKeys(
  *  字符串数/NaN/Infinity/boolean 冒充数拒;
  *  facade_ready/accepted/purchasable 恒严格 false;
  *  price 恒 null. Fail-closed. */
-export function validateDayViewClaim(input: unknown): DayViewVerdict {
+function snapshotDayViewClaim(input: unknown): {
+  verdict: DayViewVerdict; claim: DayViewClaim | null;
+} {
   const defects: string[] = [];
-  const done = (): DayViewVerdict => ({
-    ok: defects.length === 0, facade_ready: false, defects,
+  const done = (claim: DayViewClaim | null = null) => ({
+    verdict: {
+      ok: defects.length === 0, facade_ready: false as const,
+      sellable: 0 as const, defects,
+    },
+    claim: defects.length === 0 ? claim : null,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object"); return done();
   }
-  const rec = input as Record<string, unknown>;
-  checkKeys(rec, ALLOWED_KEYS, defects, "");
-  if ("enabled" in rec && typeof rec.enabled !== "boolean") {
+  const proto = Object.getPrototypeOf(input);
+  if (proto !== Object.prototype && proto !== null) {
+    defects.push("not-plain-object"); return done();
+  }
+  const snap = ownSnapshot(input);
+  defects.push(...snap.defects);
+  const rec = Object.fromEntries(snap.fields) as Record<string, unknown>;
+  checkKeys(snap.fields, ALLOWED_KEYS, defects, "");
+  if (snap.fields.has("enabled") && typeof rec.enabled !== "boolean") {
     defects.push("enabled-not-boolean");
   }
-  const activeOk = "active_section" in rec &&
+  const activeOk = snap.fields.has("active_section") &&
     (DAY_VIEW_SECTION_IDS as readonly string[]).includes(
       rec.active_section as string);
-  if ("active_section" in rec && !activeOk) {
+  if (snap.fields.has("active_section") && !activeOk) {
     defects.push("active-section-not-allowed");
   }
-  if ("selected_tier" in rec &&
+  if (snap.fields.has("selected_tier") &&
       !(DAY_VIEW_TIER_IDS as readonly string[]).includes(
         rec.selected_tier as string)) {
     defects.push("selected-tier-not-allowed");
   }
-  if ("billing_cycle" in rec &&
+  if (snap.fields.has("billing_cycle") &&
       !(DAY_VIEW_BILLING_CYCLES as readonly string[]).includes(
         rec.billing_cycle as string)) {
     defects.push("billing-cycle-not-allowed");
@@ -188,7 +216,7 @@ export function validateDayViewClaim(input: unknown): DayViewVerdict {
   const zeroInt = (
     key: string, min: number, max: number, defectKey: string,
   ): number | undefined => {
-    if (!(key in rec)) return undefined;
+    if (!snap.fields.has(key)) return undefined;
     const v = rec[key];
     if (!isFiniteNumber(v) || !Number.isInteger(v) || v < min || v > max) {
       defects.push(`${defectKey}-out-of-range`);
@@ -233,7 +261,7 @@ export function validateDayViewClaim(input: unknown): DayViewVerdict {
   }
   zeroInt("grace_days", DAY_VIEW_LIMITS.grace_days_min,
     DAY_VIEW_LIMITS.grace_days_max, "grace-days");
-  if ("recovery_window_days" in rec && rec.recovery_window_days !== 30) {
+  if (snap.fields.has("recovery_window_days") && rec.recovery_window_days !== 30) {
     defects.push("recovery-window-not-30");
   }
   if (total === 0 && activeOk &&
@@ -254,7 +282,7 @@ export function validateDayViewClaim(input: unknown): DayViewVerdict {
     ["export_offered", "export-not-offered"],
   ];
   for (const [key, defect] of trueKeys) {
-    if (key in rec && rec[key] !== true) defects.push(defect);
+    if (snap.fields.has(key) && rec[key] !== true) defects.push(defect);
   }
   const falseKeys: Array<[string, string]> = [
     ["settings_opened", "settings-claimed-opened"],
@@ -284,9 +312,9 @@ export function validateDayViewClaim(input: unknown): DayViewVerdict {
     ["card_details_in_chat", "card-details-in-chat-claimed"],
   ];
   for (const [key, defect] of falseKeys) {
-    if (key in rec && rec[key] !== false) defects.push(defect);
+    if (snap.fields.has(key) && rec[key] !== false) defects.push(defect);
   }
-  if ("columns" in rec) {
+  if (snap.fields.has("columns")) {
     const v = rec.columns;
     if (!isFiniteNumber(v) || !Number.isInteger(v) ||
         v < DAY_VIEW_LIMITS.columns_min ||
@@ -294,28 +322,57 @@ export function validateDayViewClaim(input: unknown): DayViewVerdict {
       defects.push("columns-out-of-range");
     }
   }
-  if ("sections" in rec) {
+  let sectionEntries: DayViewSectionEntry[] = [];
+  if (snap.fields.has("sections")) {
     const sections = rec.sections;
     if (!Array.isArray(sections) ||
         sections.length !== DAY_VIEW_SECTION_IDS.length) {
       defects.push("sections-not-four");
     } else {
-      sections.forEach((entry, i) => {
+      // 数组面同严: 元素须自有可枚举数据描述符, ghost/hidden/
+      // symbol 键整单拒, accessor 零调用, 稀疏读缺席.
+      const allowedIdx = new Set([
+        "length", ...DAY_VIEW_SECTION_IDS.map((_, i) => String(i)),
+      ]);
+      for (const k of Reflect.ownKeys(sections)) {
+        if (typeof k === "symbol") { defects.push("sections-symbol-key"); continue; }
+        if (!allowedIdx.has(k)) defects.push(`sections-bad-key:${k}`);
+      }
+      const rawEntries: unknown[] = [];
+      for (let i = 0; i < DAY_VIEW_SECTION_IDS.length; i++) {
+        const d = Object.getOwnPropertyDescriptor(sections, String(i));
+        if (!d) { defects.push(`entry-missing:${i}`); rawEntries.push(null); continue; }
+        if (!d.enumerable) {
+          defects.push(`entry-hidden:${i}`); rawEntries.push(null); continue;
+        }
+        if (!("value" in d)) {
+          defects.push(`entry-accessor:${i}`); rawEntries.push(null); continue;
+        }
+        rawEntries.push(d.value);
+      }
+      rawEntries.forEach((entry, i) => {
         const wantId = DAY_VIEW_SECTION_IDS[i];
         if (typeof entry !== "object" || entry === null ||
             Array.isArray(entry)) {
           defects.push(`entry-not-object:${i}`); return;
         }
-        const e = entry as Record<string, unknown>;
-        checkKeys(e, ENTRY_KEYS, defects, `entry${i}-`);
-        if ("id" in e && e.id !== wantId) {
+        const eproto = Object.getPrototypeOf(entry);
+        if (eproto !== Object.prototype && eproto !== null) {
+          defects.push(`entry-not-plain-object:${i}`); return;
+        }
+        const esnap = ownSnapshot(entry);
+        for (const d of esnap.defects) defects.push(`entry${i}-${d}`);
+        const e = Object.fromEntries(esnap.fields) as
+          Record<string, unknown>;
+        checkKeys(esnap.fields, ENTRY_KEYS, defects, `entry${i}-`);
+        if (esnap.fields.has("id") && e.id !== wantId) {
           defects.push(`entry-id-mismatch:${i}`);
         }
-        if ("label_zh" in e &&
+        if (esnap.fields.has("label_zh") &&
             e.label_zh !== DAY_VIEW_SECTION_LABELS_ZH[wantId]) {
           defects.push(`entry-label-mismatch:${i}`);
         }
-        if ("badge_count" in e) {
+        if (esnap.fields.has("badge_count")) {
           const v = e.badge_count;
           if (!isFiniteNumber(v) || !Number.isInteger(v) ||
               v < DAY_VIEW_LIMITS.badge_count_min ||
@@ -323,7 +380,8 @@ export function validateDayViewClaim(input: unknown): DayViewVerdict {
             defects.push(`badge-count-out-of-range:${i}`);
           }
         }
-        if ("available" in e && typeof e.available !== "boolean") {
+        if (esnap.fields.has("available") &&
+            typeof e.available !== "boolean") {
           defects.push(`available-not-boolean:${i}`);
         }
         if (wantId === "confirm-day" && e.available === true) {
@@ -333,20 +391,27 @@ export function validateDayViewClaim(input: unknown): DayViewVerdict {
             e.available !== true) {
           defects.push("active-section-unavailable");
         }
+        sectionEntries.push(e as unknown as DayViewSectionEntry);
       });
     }
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (snap.fields.has("facade_ready") && rec.facade_ready !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (snap.fields.has("accepted") && rec.accepted !== false) {
     defects.push("accepted-claimed");
   }
-  if ("purchasable" in rec && rec.purchasable !== false) {
+  if (snap.fields.has("purchasable") && rec.purchasable !== false) {
     defects.push("purchasable-claimed");
   }
-  if ("price" in rec && rec.price !== null) defects.push("price-claimed");
-  return done();
+  if (snap.fields.has("price") && rec.price !== null) defects.push("price-claimed");
+  return done({
+    ...(rec as unknown as DayViewClaim), sections: sectionEntries,
+  });
+}
+
+export function validateDayViewClaim(input: unknown): DayViewVerdict {
+  return snapshotDayViewClaim(input).verdict;
 }
 /** 当前默认声明: 总览/日视图/日视图可看、确认日视图灰置、
  *  免费档、年付、计数与延迟日视图复核宽限恒 0、恢复 30 天、两列. */
@@ -388,8 +453,8 @@ export function currentDayViewClaim(): DayViewClaim {
 }
 /** 布局: 合法启用只排可用节按列切分; 非法/disabled 空. */
 export function dayViewLayout(claim: unknown): string[][] {
-  if (!validateDayViewClaim(claim).ok) return [];
-  const c = claim as DayViewClaim;
+  const c = snapshotDayViewClaim(claim).claim;
+  if (!c) return [];
   if (!c.enabled) return [];
   const ids = c.sections.filter((e) => e.available).map((e) => e.id);
   const rows: string[][] = [];
@@ -400,8 +465,8 @@ export function dayViewLayout(claim: unknown): string[][] {
 }
 /** 摘要: 合法启用才出且明标未开卖, 无日视图明标暂无日视图记录. */
 export function dayViewSummary(claim: unknown): string {
-  if (!validateDayViewClaim(claim).ok) return "";
-  const c = claim as DayViewClaim;
+  const c = snapshotDayViewClaim(claim).claim;
+  if (!c) return "";
   if (!c.enabled) return "";
   const total = c.day_view_count === 0
     ? "暂无日视图记录" : `${c.day_view_count}项日视图`;
@@ -418,8 +483,10 @@ export function planCockpitDayView(opts: {
   graceDays?: number; recoveryWindowDays?: number;
   columns?: number; reducedMotion?: boolean;
 } = {}) {
-  const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+  const fail = (reason: string) => ({
+    ok: false as const, reason, facade_ready: false as const,
+    sellable: 0 as const, price: null,
+  });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -430,51 +497,52 @@ export function planCockpitDayView(opts: {
     "reminderIntervalDays", "graceDays", "recoveryWindowDays",
     "columns", "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
+  const osnap = ownSnapshot(opts);
+  if (osnap.defects.length > 0) return fail(osnap.defects[0]);
+  for (const k of osnap.fields.keys()) {
+    // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
     if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
       return fail(`bad-key:${k}`);
     }
   }
-  if (Object.getOwnPropertySymbols(opts).length > 0) {
-    return fail("symbol-key");
-  }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  const o = Object.fromEntries(osnap.fields) as typeof opts;
+  if (o.reducedMotion !== undefined &&
+      typeof o.reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: DayViewClaim = {
     ...currentDayViewClaim(),
-    enabled: !(opts.reducedMotion ?? false),
-    ...(opts.selectedTier !== undefined
-      ? { selected_tier: opts.selectedTier } : {}),
-    ...(opts.billingCycle !== undefined
-      ? { billing_cycle: opts.billingCycle } : {}),
-    ...(opts.dayViewCount !== undefined
-      ? { day_view_count: opts.dayViewCount } : {}),
-    ...(opts.noticeDayViewCount !== undefined
-      ? { notice_day_view_count: opts.noticeDayViewCount } : {}),
-    ...(opts.aggregateDayViewCount !== undefined
-      ? { aggregate_day_view_count: opts.aggregateDayViewCount } : {}),
-    ...(opts.pendingDayViewCount !== undefined
-      ? { pending_day_view_count: opts.pendingDayViewCount } : {}),
-    ...(opts.completedDayViewCount !== undefined
-      ? { completed_day_view_count: opts.completedDayViewCount } : {}),
-    ...(opts.reminderLeadDays !== undefined
-      ? { reminder_lead_days: opts.reminderLeadDays } : {}),
-    ...(opts.reminderIntervalDays !== undefined
-      ? { reminder_interval_days: opts.reminderIntervalDays } : {}),
-    ...(opts.graceDays !== undefined
-      ? { grace_days: opts.graceDays } : {}),
-    ...(opts.recoveryWindowDays !== undefined
-      ? { recovery_window_days: opts.recoveryWindowDays } : {}),
-    ...(opts.columns !== undefined ? { columns: opts.columns } : {}),
+    enabled: !(o.reducedMotion ?? false),
+    ...(o.selectedTier !== undefined
+      ? { selected_tier: o.selectedTier } : {}),
+    ...(o.billingCycle !== undefined
+      ? { billing_cycle: o.billingCycle } : {}),
+    ...(o.dayViewCount !== undefined
+      ? { day_view_count: o.dayViewCount } : {}),
+    ...(o.noticeDayViewCount !== undefined
+      ? { notice_day_view_count: o.noticeDayViewCount } : {}),
+    ...(o.aggregateDayViewCount !== undefined
+      ? { aggregate_day_view_count: o.aggregateDayViewCount } : {}),
+    ...(o.pendingDayViewCount !== undefined
+      ? { pending_day_view_count: o.pendingDayViewCount } : {}),
+    ...(o.completedDayViewCount !== undefined
+      ? { completed_day_view_count: o.completedDayViewCount } : {}),
+    ...(o.reminderLeadDays !== undefined
+      ? { reminder_lead_days: o.reminderLeadDays } : {}),
+    ...(o.reminderIntervalDays !== undefined
+      ? { reminder_interval_days: o.reminderIntervalDays } : {}),
+    ...(o.graceDays !== undefined
+      ? { grace_days: o.graceDays } : {}),
+    ...(o.recoveryWindowDays !== undefined
+      ? { recovery_window_days: o.recoveryWindowDays } : {}),
+    ...(o.columns !== undefined ? { columns: o.columns } : {}),
   };
   const verdict = validateDayViewClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
   return {
     ok: true as const, claim, layout: dayViewLayout(claim),
-    facade_ready: false as const, accepted: false as const, price: null,
-    purchasable: false,
+    facade_ready: false as const, accepted: false as const,
+    sellable: 0 as const, price: null, purchasable: false,
     summary_zh: claim.enabled
       ? dayViewSummary(claim) : "日视图静止（减少动态）",
   };

@@ -41,26 +41,26 @@ describe("member renew/upgrade entry sellable face", () => {
   });
 
   it("flipped or missing sellable claim is rejected fail-closed", () => {
-    const r1 = structuredClone(currentRenewEntryClaim()) as
+    const r1 = structuredClone(currentRenewEntryClaim()) as unknown as
       Record<string, unknown>;
     r1.sellable = 1;
     expect(validateRenewEntryClaim(r1).ok).toBe(false);
     expect(validateRenewEntryClaim(r1).defects)
       .toContain("sellable-claimed");
-    const r2 = structuredClone(currentRenewEntryClaim()) as
+    const r2 = structuredClone(currentRenewEntryClaim()) as unknown as
       Record<string, unknown>;
     delete r2.sellable;
     expect(validateRenewEntryClaim(r2).ok).toBe(false);
     expect(validateRenewEntryClaim(r2).defects)
       .toContain("missing:sellable");
 
-    const u1 = structuredClone(currentUpgradeEntryClaim()) as
+    const u1 = structuredClone(currentUpgradeEntryClaim()) as unknown as
       Record<string, unknown>;
     u1.sellable = 1;
     expect(validateUpgradeEntryClaim(u1).ok).toBe(false);
     expect(validateUpgradeEntryClaim(u1).defects)
       .toContain("sellable-claimed");
-    const u2 = structuredClone(currentUpgradeEntryClaim()) as
+    const u2 = structuredClone(currentUpgradeEntryClaim()) as unknown as
       Record<string, unknown>;
     delete u2.sellable;
     expect(validateUpgradeEntryClaim(u2).ok).toBe(false);

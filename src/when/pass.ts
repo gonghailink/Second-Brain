@@ -203,8 +203,16 @@ export type CommitmentOutcome =
 
 const ENTRY_EXCERPT_CHARS = 800;
 const MAX_WHAT_CHARS = 120;
+// Brain203: this model reply was the one uncapped sibling — classify,
+// duplicate, insight-reason and jev all bound their replies (4Ki/64Ki),
+// but here a provider returning far past WHEN_PASS_MAX_TOKENS was
+// greedy-matched and JSON.parsed whole, twice. Same 64Ki bound as
+// duplicate/reason; oversized reads as no readable judgement (failed,
+// retryable), never a guessed commitment.
+const MAX_COMMITMENT_REPLY_CHARS = 64 * 1024;
 
 function isReadableJsonObject(raw: string): boolean {
+  if (typeof raw !== "string" || raw.length > MAX_COMMITMENT_REPLY_CHARS) return false;
   const match = raw.match(/\{[\s\S]*\}/);
   if (!match) return false;
   try {
@@ -218,6 +226,7 @@ function isReadableJsonObject(raw: string): boolean {
 function parseCommitmentJson(raw: string, timezone: string): {
   isCommitment: boolean; what: string; dueAt: number | null; confidence: number; kind: "due" | "event";
 } | null {
+  if (typeof raw !== "string" || raw.length > MAX_COMMITMENT_REPLY_CHARS) return null;
   const match = raw.match(/\{[\s\S]*\}/);
   if (!match) return null;
   let parsed: Record<string, unknown>;
@@ -234,7 +243,12 @@ function parseCommitmentJson(raw: string, timezone: string): {
   // astral character straddling it split into a lone high surrogate
   // stored/displayed as U+FFFD, and a model-emitted lone surrogate
   // passed through raw. Strip halves, cut whole characters only.
-  const what = typeof parsed.what === "string" ? sliceWholeChars(stripLoneSurrogates(parsed.what.trim()), MAX_WHAT_CHARS) : "";
+  // Brain203: U+FFFD/control chars in `what` persisted and displayed
+  // as-is; a dirty instruction is no instruction (empty -> declined),
+  // never rewritten into a guessed one. Astral text is preserved.
+  const whatRaw = typeof parsed.what === "string" ? parsed.what.trim() : "";
+  const what = whatRaw && !whatRaw.includes("\uFFFD") && !/[\u0000-\u001f\u007f]/.test(whatRaw)
+    ? sliceWholeChars(stripLoneSurrogates(whatRaw), MAX_WHAT_CHARS) : "";
   let dueAt: number | null = null;
   const dueAtMatch = typeof parsed.due_at === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(parsed.due_at.trim()) : null;
   // Anchored in the brain's configured TIMEZONE (src/when/timezone.ts), not

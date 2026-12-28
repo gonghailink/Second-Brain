@@ -8,7 +8,7 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function validatePriceAnchor(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0)
       throw new Error("bad_price_anchor_response");
     if (r.anchor_is_final_price !== false || r.currency !== "USD")
       throw new Error("bad_price_anchor_response");
@@ -24,7 +24,7 @@
       throw new Error("bad_price_anchor_response");
     var eprev = Infinity;
     r.entry_tiers.forEach(function (t) {
-      if (!t || t.price !== null || t.purchasable !== false)
+      if (!t || t.price !== null || t.purchasable !== false || t.sellable !== 0)
         throw new Error("bad_price_anchor_response");
       var c = t.candidate_band_usd_monthly;
       if (!c || !(c.low > 0) || !(c.high >= c.low) || c.high > eprev)
@@ -38,7 +38,7 @@
       throw new Error("bad_price_anchor_response");
     var aprev = Infinity;
     r.advanced_tiers.forEach(function (t) {
-      if (!t || t.price !== null || t.purchasable !== false)
+      if (!t || t.price !== null || t.purchasable !== false || t.sellable !== 0)
         throw new Error("bad_price_anchor_response");
       var c = t.candidate_band_usd_monthly;
       if (!c || !(c.low > 0) || !(c.high >= c.low) || c.high > aprev)
@@ -47,7 +47,7 @@
     });
     var prev = Infinity;
     r.tiers.forEach(function (t) {
-      if (!t || t.price !== null || t.purchasable !== false)
+      if (!t || t.price !== null || t.purchasable !== false || t.sellable !== 0)
         throw new Error("bad_price_anchor_response");
       var c = t.candidate_band_usd_monthly;
       if (!c || !(c.low > 0) || !(c.high >= c.low) || c.high > prev)

@@ -6,7 +6,7 @@
 // regional consumption levels, price stays adjustable (never
 // hardcoded), and a raise becomes eligible only after users are
 // rooted (落地生根) AND scale is reached — never automatic,
-// always approval-gated. price stays null, nothing purchasable
+// always approval-gated. price stays null, nothing purchasable/sellable (sellable=0)
 // until 掌舵人 opens payment and the team sets amounts from data.
 
 export const PRICE_ADJUSTMENT_PHASES = [
@@ -32,6 +32,7 @@ export function planPriceAdjustment() {
     existing_users_notice_required: true,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
   };
 }
 
@@ -53,5 +54,6 @@ export function evaluatePriceAdjustment(input: { rooted: boolean; scale_reached:
         : "scale_not_reached_yet_keep_competitive",
     price: null,
     purchasable: false,
+    sellable: 0 as const,
   };
 }

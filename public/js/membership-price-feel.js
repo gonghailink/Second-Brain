@@ -7,7 +7,7 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function validatePriceFeel(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false ||
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0 ||
         r.state !== "price_pending" || r.anchor_first !== true ||
         JSON.stringify(r.feel) !== JSON.stringify(["anchor_first", "annual_discount", "cheapest_same_capacity", "capacity_visible"]))
       throw new Error("bad_price_feel_response");
@@ -32,7 +32,7 @@
     r.plans.forEach(function (p, i) {
       var e = EXPECTED[i];
       if (!p || p.plan !== e.plan || p.label_zh !== e.label_zh || p.best_value !== e.best_value ||
-          p.price !== null || p.purchasable !== false || !Number.isSafeInteger(p.capacity_bytes) || p.capacity_bytes <= 0 ||
+          p.price !== null || p.purchasable !== false || p.sellable !== 0 || !Number.isSafeInteger(p.capacity_bytes) || p.capacity_bytes <= 0 ||
           p.monthly_relative_units !== e.monthly_relative_units ||
           p.annual_relative_units !== e.monthly_relative_units * 10 ||
           p.anchor_annual_relative_units !== e.monthly_relative_units * 12 ||

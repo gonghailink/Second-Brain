@@ -28,7 +28,7 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function validateRegionPricing(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0)
       throw new Error("bad_region_pricing_response");
     if (!Array.isArray(r.tiers) || r.tiers.length !== 4)
       throw new Error("bad_region_pricing_response");
@@ -42,7 +42,7 @@
     var prev = Infinity, selectedCount = 0;
     r.tiers.forEach(function (t, i) {
       if (!t || t.tier !== ORDER[i] || t.label_zh !== TIER_ZH[t.tier] ||
-          t.price !== null || t.purchasable !== false)
+          t.price !== null || t.purchasable !== false || t.sellable !== 0)
         throw new Error("bad_region_pricing_response");
       var v = t.relative_coefficient;
       if (typeof v !== "number" || !isFinite(v) || !(v > 0) || v > 2 ||

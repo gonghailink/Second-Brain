@@ -8,7 +8,7 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function validatePriceAdjustment(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false)
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0)
       throw new Error("bad_price_adjustment_response");
     if (r.adjustable !== true || r.hardcoded_price !== false)
       throw new Error("bad_price_adjustment_response");

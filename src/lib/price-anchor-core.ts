@@ -3,7 +3,7 @@
 // Mechanism only: the developed-country baseline anchor is a
 // candidate band of USD 20-30/month — generous 1G capacity at a
 // price developed-country users do not feel. This is an ANCHOR,
-// not a final price: price stays null, nothing purchasable until
+// not a final price: price stays null, nothing purchasable/sellable (sellable=0) until
 // 掌舵人 opens payment and the team sets amounts from data.
 // Lower income tiers step down from the band by the region-pricing
 // relative coefficient; region basis is billing country, never IP
@@ -17,14 +17,14 @@ export const DEVELOPED_ANCHOR_BAND_USD_MONTHLY = { low: 20, high: 30, mid: 25 } 
 // only medium/advanced anchors). Entry = 300M storage, self-chosen
 // 1 data source, IoT 2 devices, no group — half the medium band.
 // Candidate USD 10-15/month, anchor only: price stays null,
-// nothing purchasable until the team sets amounts from data.
+// nothing purchasable/sellable (sellable=0) until the team sets amounts from data.
 export const ENTRY_ANCHOR_BAND_USD_MONTHLY = { low: 10, high: 15, mid: 12.5 } as const;
 export const ENTRY_INCLUDES = ["storage_300m", "one_data_source", "iot_2_devices"] as const;
 
 // Advanced tier anchor (掌舵人 2026-12-23: 如果我们的高级功能加上去，
 // 收五六十美刀都很正常; 高级用户有数据接口和万物互联, 想要强大的
 // 数据支援就需要开通数据功能). Candidate band USD 50-60/month,
-// anchor only: price stays null, nothing purchasable.
+// anchor only: price stays null, nothing purchasable/sellable (sellable=0).
 export const ADVANCED_ANCHOR_BAND_USD_MONTHLY = { low: 50, high: 60, mid: 55 } as const;
 export const ADVANCED_INCLUDES = ["data_interface", "iot", "advanced_switches"] as const;
 
@@ -41,7 +41,7 @@ function annualAnchor(base: { low: number; high: number }) {
 function tiersFor(base: { low: number; high: number }) {
   return REGION_PRICING_TIERS.map((t) => ({
     tier: t.tier, label_zh: t.label_zh, relative_coefficient: t.relative_coefficient,
-    candidate_band_usd_monthly: band(t.relative_coefficient, base), price: null, purchasable: false,
+    candidate_band_usd_monthly: band(t.relative_coefficient, base), price: null, purchasable: false, sellable: 0 as const,
   }));
 }
 
@@ -68,5 +68,6 @@ export function planPriceAnchor() {
     advanced_tiers: tiersFor(ADVANCED_ANCHOR_BAND_USD_MONTHLY),
     price: null,
     purchasable: false,
+    sellable: 0 as const,
   };
 }

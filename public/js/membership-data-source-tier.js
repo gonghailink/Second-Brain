@@ -12,12 +12,12 @@
   ];
   function bad() { throw new Error("bad_data_source_tier_response"); }
   function validateDataSourceTier(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) bad();
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
     if (!Array.isArray(r.tiers) || r.tiers.length !== 3) bad();
     r.tiers.forEach(function (t, i) {
       if (!t || t.tier !== EXPECT[i][0] || t.own_source !== EXPECT[i][1] ||
           t.platform_data !== EXPECT[i][2] || t.bus_data_plane !== EXPECT[i][3] ||
-          t.own_key_on_bus !== false || t.price !== null || t.purchasable !== false) bad();
+          t.own_key_on_bus !== false || t.price !== null || t.purchasable !== false || t.sellable !== 0) bad();
     });
     if (r.tiers[1].own_key_location !== "user_layer") bad();
     if (r.tiers[2].platform_data_via !== "gw_bus") bad();

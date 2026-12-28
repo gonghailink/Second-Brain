@@ -7,15 +7,18 @@
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function validateTencentTierFusion(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false ||
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0 ||
         r.switch_model !== "tencent_style_switches_fused_into_tiers" ||
         r.separate_system !== false || !Array.isArray(r.tiers) || r.tiers.length !== 3 ||
         !Array.isArray(r.switches))
       throw new Error("bad_tencent_tier_fusion_response");
+    for (var i = 0; i < r.tiers.length; i++)
+      if (!r.tiers[i] || r.tiers[i].price !== null || r.tiers[i].purchasable !== false || r.tiers[i].sellable !== 0)
+        throw new Error("bad_tencent_tier_fusion_response");
     var want = { iot_connect: "medium", data_sale: "advanced", matrix_social: "advanced" };
     for (var k in want) {
       var s = r.switches.find(function (x) { return x.feature === k; });
-      if (!s || s.min_tier !== want[k] || s.price !== null || s.purchasable !== false)
+      if (!s || s.min_tier !== want[k] || s.price !== null || s.purchasable !== false || s.sellable !== 0)
         throw new Error("bad_tencent_tier_fusion_response");
     }
     return r;

@@ -8,7 +8,7 @@
 // group chat, anchor USD 50-60; data switch on only for those
 // who open it, filtering non-data advanced users off the bus
 // data face. Shop/ads stay merchant extra-fee switches.
-// Mechanism only: price null, nothing purchasable, anchors are
+// Mechanism only: price null, nothing purchasable/sellable (sellable=0), anchors are
 // candidate bands not final prices. Non-boolean entitlements
 // fail closed; admin direct-through (superset).
 import { PACKAGE_FOUR_TIER_QUOTAS as Q } from "./package-four-tier-core";
@@ -50,6 +50,7 @@ export function planTencentTierFusion(input: {
       ...(allowed ? {} : { reason: s.extra_fee ? "merchant_switch_off" : "tier_switch_off" }),
       price: null,
       purchasable: false,
+      sellable: 0 as const,
     };
   });
   const has = (tier: string) =>
@@ -73,9 +74,11 @@ export function planTencentTierFusion(input: {
       switches: switches.filter((s) => s.min_tier === t.tier).map((s) => s.feature),
       price: null,
       purchasable: false,
+      sellable: 0 as const,
     })),
     switches,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
   };
 }

@@ -43,7 +43,7 @@ export function planDataSourceTier(grants: {
     data_interface: grants?.data_interface === true,
     admin: grants?.admin === true,
   });
-  const tiers = TIERS.map((t) => ({ ...t, price: null, purchasable: false }));
+  const tiers = TIERS.map((t) => ({ ...t, price: null, purchasable: false, sellable: 0 as const }));
   return {
     ok: true as const,
     state: "price_pending" as const,
@@ -52,5 +52,6 @@ export function planDataSourceTier(grants: {
     current: tiers.find((t) => t.tier === currentTier)!,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
   };
 }

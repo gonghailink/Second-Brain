@@ -71,12 +71,12 @@ export function planRegionPricing(input: { country: unknown; coefficients?: unkn
   // character forged a billing-country identity (and whatever
   // region tier that code carries) never actually entered.
   if (typeof raw !== "string" || raw.length > 8 || !/^[A-Za-z]{2}$/.test(raw.trim())) {
-    return { ok: false as const, reason: "invalid_country", price: null, purchasable: false };
+    return { ok: false as const, reason: "invalid_country", price: null, purchasable: false, sellable: 0 as const };
   }
   const country = raw.trim().toUpperCase();
   const coeff = resolveCoefficients(input?.coefficients);
   if (!coeff.ok) {
-    return { ok: false as const, reason: "region_coefficient_invalid", price: null, purchasable: false };
+    return { ok: false as const, reason: "region_coefficient_invalid", price: null, purchasable: false, sellable: 0 as const };
   }
   const selected = COUNTRY_TIER[country] ?? null;
   return {
@@ -96,9 +96,11 @@ export function planRegionPricing(input: { country: unknown; coefficients?: unkn
       selected: t.tier === selected,
       price: null,
       purchasable: false,
+      sellable: 0 as const,
     })),
     state: "price_pending" as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
   };
 }

@@ -1,7 +1,7 @@
 // Price-feel scheme (掌舵人 2026-12-23: 设计价格方案让用户觉得
 // 买到了最便宜的容量相等的感觉; 基础付费1G池化复用, 混加数据
 // 付费再升容量). Mechanism only, RELATIVE units — no real money
-// numbers: price stays null, nothing purchasable until 掌舵人
+// numbers: price stays null, nothing purchasable/sellable (sellable=0) until 掌舵人
 // opens payment and team sets amounts from data.
 // Feel levers: (1) anchor first — annual anchor = 12 monthly
 // units shown before the annual 10 (pay 10 months, get 12);
@@ -73,9 +73,11 @@ export function planPriceFeel(caps?: PriceFeelCapacities) {
         annual_units_per_gb: annual === 0 ? 0 : annual / 12 / gb,
         price: null,
         purchasable: false,
+        sellable: 0 as const,
       };
     }),
     price: null,
     purchasable: false,
+    sellable: 0 as const,
   };
 }

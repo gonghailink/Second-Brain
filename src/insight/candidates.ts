@@ -128,17 +128,28 @@ export const parseTags = (raw: string): string[] => {
  * bad cursor could skip entries silently, which is worse. Mirrors
  * `readMigration`'s tolerance in src/migration/embedding.ts.
  */
-function parseCursor(raw: string | null): AccrualCursor | null {
-  if (!raw) return null;
+// Brain142: the shape check above the comment was only typeof — a stored
+// createdAt of 1e999 (Infinity), a far-future date, or a negative/zero
+// position was trusted as-is, and a future cursor silently skips every
+// entry forever (the exact failure the tolerance comment says is worse
+// than restarting); an unbounded or lone-surrogate id can never match a
+// real row either. Rebuild to producer shape (writeCursor stores a real
+// row's created_at + UUID id): bounded raw, safe-integer position within a year
+// ahead (import may future-date a row; beyond that a stored position
+// would skip a year-plus of new entries), bounded clean id. Anything else restarts from the top.
+export function parseCursor(raw: string | null): AccrualCursor | null {
+  if (!raw || typeof raw !== "string" || raw.length > 4096) return null;
   try {
-    const parsed = JSON.parse(raw);
-    if (typeof parsed?.createdAt === "number" && typeof parsed?.id === "string") {
-      return { createdAt: parsed.createdAt, id: parsed.id };
-    }
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+    const { createdAt, id } = parsed as { createdAt?: unknown; id?: unknown };
+    if (!Number.isSafeInteger(createdAt) || (createdAt as number) <= 0
+      || (createdAt as number) > Date.now() + 366 * 86_400_000) return null;
+    if (typeof id !== "string" || id.length === 0 || id.length > 128 || hasLoneSurrogate(id)) return null;
+    return { createdAt: createdAt as number, id };
   } catch {
-    // fall through to null
+    return null;
   }
-  return null;
 }
 
 async function writeCursor(env: Env, row: { created_at: number; id: string }): Promise<void> {

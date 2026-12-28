@@ -52,7 +52,7 @@ import type { Env } from "../env";
 import { DEFAULTS, resolveConfig, type Config } from "../config";
 import { WHEN_PASS_MAX_TOKENS } from "../constants";
 import { chatComplete } from "../lib/ai";
-import { sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
+import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 import { initializeDatabase } from "../db/init";
 import { zonedMidnightMs } from "./timezone";
 import { openLoopSql } from "../memory/loops";
@@ -96,16 +96,29 @@ export interface WhenCandidate {
 
 /** Same tolerance as insight/candidates.ts's parseCursor: unreadable means "start from the top". */
 export function parseWhenCursor(raw: string | null): WhenCursor | null {
-  if (!raw) return null;
+  // Brain142: typeof-only checks trusted a stored future/Infinity
+  // createdAt (skips every candidate forever), an unbounded or
+  // lone-surrogate id (never matches), and any failCount — negative
+  // wedges the pass on one entry forever, huge/Infinity quarantines it
+  // after a single failure, breaking the three-night bar. Producer
+  // shape only: safe-integer position within a year ahead, bounded clean
+  // ids, failCount an integer streak below the quarantine bar (the
+  // producer resets at the bar, so a stored count at/above it is not
+  // its own). A bad half is dropped, not the whole cursor.
+  if (!raw || typeof raw !== "string" || raw.length > 4096) return null;
   try {
     const parsed = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return null;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+    const cleanId = (v: unknown): v is string =>
+      typeof v === "string" && v.length > 0 && v.length <= 128 && !hasLoneSurrogate(v);
     const cursor: WhenCursor = {};
-    if (typeof parsed.createdAt === "number" && typeof parsed.id === "string") {
+    if (Number.isSafeInteger(parsed.createdAt) && parsed.createdAt > 0
+      && parsed.createdAt <= Date.now() + 366 * 86_400_000 && cleanId(parsed.id)) {
       cursor.createdAt = parsed.createdAt;
       cursor.id = parsed.id;
     }
-    if (typeof parsed.failedId === "string" && typeof parsed.failCount === "number") {
+    if (cleanId(parsed.failedId) && Number.isSafeInteger(parsed.failCount)
+      && parsed.failCount >= 1 && parsed.failCount < WHEN_QUARANTINE_AFTER) {
       cursor.failedId = parsed.failedId;
       cursor.failCount = parsed.failCount;
     }

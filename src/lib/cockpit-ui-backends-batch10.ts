@@ -4540,7 +4540,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (sku.startsWith("tier:")) {
           const tier = sku.slice(5);
           const { config } = await resolveTierConfig(env.DB);
-          if (!config || !TIER_FEATURES[tier]) {
+          if (!config || !Object.hasOwn(TIER_FEATURES, tier)) {
             return { ok: false, reason: "tier_config_invalid", code: "ORDER_CONFIG_INVALID", message: "数值配置无效，不履约", order_id: orderId, sku, status: "pending", price: null };
           }
           const trialRow = await latestTrial(order.user_id);

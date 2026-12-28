@@ -10,6 +10,8 @@
 // paid expiry never shrinks below the trial expiry or a live
 // paid expiry (renewal extends from the live expiry).
 // price=null, sellable=0: price gate stays in the caller.
+import { advancedTrialDays } from "./membership-trial-core";
+
 export const TIER_FEATURES: Record<string, readonly string[]> = {
   entry: ["iot_connect"],
   medium: ["iot_connect", "storage_expanded"],
@@ -28,6 +30,29 @@ function addMonths(ms: number, months: number): number {
   return d.getTime();
 }
 
+// Stored-face bounds (存量面): trial/existing rows are read
+// back from payloads a polluted row (old writer, hand-edited
+// DB) can forge. The trial producer grants now+trial-days, so
+// an active trial expiry beyond that window (+60s skew) is
+// unverifiable, never a floor — Infinity/far-future used to
+// become the paid expiry itself (permanent grant). A paid
+// grant's producer term is ≤12 months and renewals stack, so
+// a live paid expiry is honoured up to a generous 10 years;
+// beyond that it is unverifiable and neither extends nor
+// skips. Cents share the finance face cap.
+const MAX_MONTHLY_CENTS = 100_000_000_00;
+const MAX_PAID_HORIZON_MS = 3660 * 86400000;
+
+function storedEntry(
+  existing: Record<string, ExistingGrant> | undefined,
+  feature: string,
+): { source?: unknown; action?: unknown; expires_at?: unknown } | null {
+  if (!existing || typeof existing !== "object" ||
+      !Object.hasOwn(existing, feature)) return null;
+  const e = existing[feature];
+  return e && typeof e === "object" && !Array.isArray(e) ? e : null;
+}
+
 export function planTrialConversion(input: {
   tier: unknown;
   configuredMonthlyCents: unknown;
@@ -37,23 +62,39 @@ export function planTrialConversion(input: {
   existing?: Record<string, ExistingGrant>;
 }) {
   const tier = typeof input.tier === "string" ? input.tier : "";
-  const features = TIER_FEATURES[tier];
+  // Own keys only: "constructor"/"toString" used to pass the
+  // truthiness gate and crash the feature iteration.
+  const features = Object.hasOwn(TIER_FEATURES, tier)
+    ? TIER_FEATURES[tier]
+    : undefined;
   if (!features) return { ok: false as const, reason: "unknown_tier" };
   const cents = input.configuredMonthlyCents;
   if (cents === null || cents === undefined)
     return { ok: false as const, reason: "price_pending_no_grant" };
-  if (typeof cents !== "number" || !Number.isInteger(cents) || cents < 0)
+  if (typeof cents !== "number" || !Number.isSafeInteger(cents) ||
+      cents < 0 || cents > MAX_MONTHLY_CENTS)
     return { ok: false as const, reason: "invalid_price" };
   const term = input.termMonths === undefined ? 1 : input.termMonths;
   if (typeof term !== "number" || !Number.isInteger(term) || term < 1 || term > 12)
     return { ok: false as const, reason: "invalid_term" };
   const now = input.nowMs;
-  const trialExpires =
+  if (typeof now !== "number" || !Number.isFinite(now) || now <= 0)
+    return { ok: false as const, reason: "clock_invalid" };
+  const trialRaw =
     typeof input.trial?.expires_at === "number" ? input.trial.expires_at : null;
+  const trialWindowMs = advancedTrialDays() * 86400000 + 60000;
+  const trialExpires =
+    trialRaw !== null && Number.isFinite(trialRaw) &&
+      trialRaw <= now + trialWindowMs
+      ? trialRaw
+      : null;
   const trialActive = trialExpires !== null && trialExpires > now;
+  const grantedRaw = input.trial?.granted_features;
   const trialFeatures = new Set(
-    Array.isArray(input.trial?.granted_features)
-      ? input.trial.granted_features.filter((f): f is string => typeof f === "string")
+    Array.isArray(grantedRaw) && grantedRaw.length <= 64
+      ? grantedRaw.filter(
+          (f): f is string => typeof f === "string" && f.length <= 128,
+        )
       : [],
   );
   // Renewal extends a live PAID expiry; a trial expiry is a
@@ -61,22 +102,30 @@ export function planTrialConversion(input: {
   // must not gift trial days on top of the paid term twice.
   let paidBase = now;
   for (const f of features) {
-    const e = input.existing?.[f];
+    const e = storedEntry(input.existing, f);
     if (e?.action === "grant" && e.source !== "advanced_trial" &&
-        typeof e.expires_at === "number" && e.expires_at > paidBase)
+        typeof e.expires_at === "number" &&
+        Number.isFinite(e.expires_at) &&
+        e.expires_at <= now + MAX_PAID_HORIZON_MS &&
+        e.expires_at > paidBase)
       paidBase = e.expires_at;
   }
   const expires_at = Math.max(
     addMonths(paidBase, term),
     trialActive ? trialExpires : 0,
   );
+  if (!Number.isFinite(expires_at) || expires_at <= now)
+    return { ok: false as const, reason: "clock_invalid" };
   const grants: { feature: string; supersedes_trial: boolean }[] = [];
   const skipped_paid_held: string[] = [];
   for (const f of features) {
-    const e = input.existing?.[f];
+    const e = storedEntry(input.existing, f);
     const live = e?.action === "grant" &&
       (e.expires_at === null || e.expires_at === undefined ||
-        (typeof e.expires_at === "number" && e.expires_at >= expires_at));
+        (typeof e.expires_at === "number" &&
+          Number.isFinite(e.expires_at) &&
+          e.expires_at <= now + MAX_PAID_HORIZON_MS &&
+          e.expires_at >= expires_at));
     if (live && e?.source !== "advanced_trial") {
       skipped_paid_held.push(f);
       continue;

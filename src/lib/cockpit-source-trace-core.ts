@@ -4,7 +4,8 @@
 // 不垫数; 示例数须标示例, 真大脑未接线不冒充真数).
 // Pure logic, no bindings, no real tracing. Facade NOT
 // finished: facade_ready pinned strictly false — 未完成
-// 不冒充. accepted=false, price=null, purchasable=false
+// 不冒充. accepted=false, price=null, purchasable=false,
+// sellable=0 hard gate
 // until Commander acceptance. Not deployed.
 export const SOURCE_TRACE_SECTION_IDS = [
   "original-source", "official-bite",
@@ -63,11 +64,13 @@ export interface SourceTraceClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface SourceTraceVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -90,7 +93,7 @@ const ALLOWED_KEYS = new Set([
   "official_bite_required", "judgment",
   "source_count", "verified_count", "pending_count",
   "citation_count", "max_depth", "columns",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set(["id", "label_zh", "locked", "badge_count"]);
 
@@ -137,7 +140,8 @@ function checkKeys(
  *  恒 0; citation_count 整数 0..999999 且无来源不许有引用;
  *  max_depth 整数 1..10; columns 整数 1..2; 字符串数/NaN/
  *  Infinity/boolean/小数冒充数拒; facade_ready/accepted/
- *  purchasable 恒严格 false; price 恒 null. Fail-closed. */
+ *  purchasable 恒严格 false; price 恒 null; sellable 恒
+ *  严格 0 (翻转/缺失具名拒). Fail-closed. */
 export function validateSourceTraceClaim(
   input: unknown,
 ): SourceTraceVerdict {
@@ -145,6 +149,7 @@ export function validateSourceTraceClaim(
   const done = (): SourceTraceVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -270,6 +275,9 @@ export function validateSourceTraceClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -301,6 +309,7 @@ export function currentSourceTraceClaim(): SourceTraceClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -335,14 +344,15 @@ export function sourceTraceSummary(claim: unknown): string {
 
 /** 规划来源回溯: opts 精确键集严格校验, pending 自动重算
  *  (source-verified), reducedMotion 关面. 非法返回
- *  ok=false + reason, 不抛错, price 恒 null. */
+ *  ok=false + reason, 不抛错, price 恒 null, sellable 恒 0. */
 export function planCockpitSourceTrace(opts: {
   sourceCount?: number; verifiedCount?: number;
   citationCount?: number; maxDepth?: number;
   columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+      price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -389,6 +399,7 @@ export function planCockpitSourceTrace(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? sourceTraceSummary(claim)
       : "来源回溯静止（减少动态）",

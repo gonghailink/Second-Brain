@@ -28,7 +28,27 @@ export interface ChatInputClaim {
 export interface ChatInputVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
+}
+
+// own-face 快照: 只认自有可枚举数据描述符, 单次读值. 继承字段读
+// 缺席 (不能冒充声明), accessor 具名拒且零调用, hidden/symbol 键
+// 整单拒. 校验/draft/plan 共用同一快照, 不再回读原对象.
+function ownSnapshot(input: object): {
+  fields: Map<string, unknown>; defects: string[];
+} {
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k === "symbol") { defects.push("symbol-key"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d) continue;
+    if (!d.enumerable) { defects.push(`hidden-key:${k}`); continue; }
+    if (!("value" in d)) { defects.push(`accessor-key:${k}`); continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, defects };
 }
 
 // 同形字折叠: 西里尔/希腊/全角/零宽伪装键名一律规范化后比对.
@@ -60,30 +80,43 @@ function isFiniteNumber(v: unknown): v is number {
  *  boolean 冒充数一律拒); submit_mode 须在白名单;
  *  facade_ready/accepted 恒严格 false; price 恒 null.
  *  Fail-closed, 不抛错. */
-export function validateChatInputClaim(input: unknown): ChatInputVerdict {
+function snapshotChatInputClaim(input: unknown): {
+  verdict: ChatInputVerdict; claim: ChatInputClaim | null;
+} {
   const defects: string[] = [];
-  const done = (): ChatInputVerdict => ({
-    ok: defects.length === 0,
-    facade_ready: false,
-    defects,
+  const done = (claim: ChatInputClaim | null = null) => ({
+    verdict: {
+      ok: defects.length === 0,
+      facade_ready: false as const,
+      sellable: 0 as const,
+      defects,
+    },
+    claim: defects.length === 0 ? claim : null,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const proto = Object.getPrototypeOf(input);
+  if (proto !== Object.prototype && proto !== null) {
+    defects.push("not-plain-object");
+    return done();
+  }
+  const snap = ownSnapshot(input);
+  defects.push(...snap.defects);
+  const rec = Object.fromEntries(snap.fields) as Record<string, unknown>;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of snap.fields.keys()) {
     const folded = foldKey(k);
     if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!snap.fields.has(k)) defects.push(`missing:${k}`);
   }
   for (const k of ["enabled", "matrix_plus_visible"]) {
-    if (k in rec && typeof rec[k] !== "boolean") {
+    if (snap.fields.has(k) && typeof rec[k] !== "boolean") {
       defects.push(`${k}-not-boolean`);
     }
   }
@@ -93,26 +126,30 @@ export function validateChatInputClaim(input: unknown): ChatInputVerdict {
     ["rows", CHAT_INPUT_LIMITS.rows_min, CHAT_INPUT_LIMITS.rows_max],
   ];
   for (const [k, lo, hi] of ranged) {
-    if (k in rec && (!isFiniteNumber(rec[k]) ||
+    if (snap.fields.has(k) && (!isFiniteNumber(rec[k]) ||
         !Number.isInteger(rec[k]) || rec[k] < lo || rec[k] > hi)) {
       defects.push(`${k}-out-of-range`);
     }
   }
-  if ("submit_mode" in rec &&
+  if (snap.fields.has("submit_mode") &&
       !(CHAT_INPUT_SUBMIT_MODES as readonly string[]).includes(
         rec.submit_mode as string)) {
     defects.push("submit_mode-not-allowed");
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (snap.fields.has("facade_ready") && rec.facade_ready !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (snap.fields.has("accepted") && rec.accepted !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (snap.fields.has("price") && rec.price !== null) {
     defects.push("price-claimed");
   }
-  return done();
+  return done(rec as unknown as ChatInputClaim);
+}
+
+export function validateChatInputClaim(input: unknown): ChatInputVerdict {
+  return snapshotChatInputClaim(input).verdict;
 }
 
 /** 当前默认声明: 输入框开, 矩阵 + 号在左侧可见 (灰锁态由会员层管,
@@ -135,6 +172,7 @@ export interface ChatDraftVerdict {
   reason: string | null;
   char_count: number;
   remaining: number;
+  sellable: 0;
 }
 
 /** 草稿校验: 输入先过严格校验; 未启用/非字符串/空草稿 (纯空白)/
@@ -143,9 +181,9 @@ export function validateChatDraft(
   claim: unknown, text: unknown,
 ): ChatDraftVerdict {
   const fail = (reason: string, char_count = 0, remaining = 0) =>
-    ({ ok: false, reason, char_count, remaining });
-  if (!validateChatInputClaim(claim).ok) return fail("claim-invalid");
-  const c = claim as ChatInputClaim;
+    ({ ok: false, reason, char_count, remaining, sellable: 0 as const });
+  const { claim: c } = snapshotChatInputClaim(claim);
+  if (!c) return fail("claim-invalid");
   if (!c.enabled) return fail("input-disabled", 0, c.max_chars);
   if (typeof text !== "string") return fail("text-not-string", 0, c.max_chars);
   const char_count = [...text].length;
@@ -154,7 +192,7 @@ export function validateChatDraft(
   if (char_count > c.max_chars) {
     return fail("draft-too-long", char_count, remaining);
   }
-  return { ok: true, reason: null, char_count, remaining };
+  return { ok: true, reason: null, char_count, remaining, sellable: 0 };
 }
 
 /** 规划聊天输入框: opts 精确键集严格校验; 非法输入返回
@@ -164,33 +202,39 @@ export function planCockpitChatInput(opts: {
   submitMode?: string; matrixPlusVisible?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+      sellable: 0 as const, price: null });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
+  const snap = ownSnapshot(opts);
+  if (snap.defects.length > 0) return fail(snap.defects[0]);
+  const o = Object.fromEntries(snap.fields) as Record<string, unknown>;
   const allowed = new Set([
     "enabled", "maxChars", "rows", "submitMode", "matrixPlusVisible",
   ]);
-  for (const k of Object.keys(opts)) {
+  for (const k of snap.fields.keys()) {
     // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
     if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
       return fail(`bad-key:${k}`);
     }
   }
   for (const k of ["enabled", "matrixPlusVisible"] as const) {
-    if (opts[k] !== undefined && typeof opts[k] !== "boolean") {
+    if (o[k] !== undefined && typeof o[k] !== "boolean") {
       return fail(`${k}-must-be-boolean`);
     }
   }
   const claim: ChatInputClaim = {
     ...currentChatInputClaim(),
-    ...(opts.enabled !== undefined ? { enabled: opts.enabled } : {}),
-    ...(opts.maxChars !== undefined ? { max_chars: opts.maxChars } : {}),
-    ...(opts.rows !== undefined ? { rows: opts.rows } : {}),
-    ...(opts.submitMode !== undefined
-      ? { submit_mode: opts.submitMode } : {}),
-    ...(opts.matrixPlusVisible !== undefined
-      ? { matrix_plus_visible: opts.matrixPlusVisible } : {}),
+    ...(o.enabled !== undefined
+      ? { enabled: o.enabled as boolean } : {}),
+    ...(o.maxChars !== undefined
+      ? { max_chars: o.maxChars as number } : {}),
+    ...(o.rows !== undefined ? { rows: o.rows as number } : {}),
+    ...(o.submitMode !== undefined
+      ? { submit_mode: o.submitMode as string } : {}),
+    ...(o.matrixPlusVisible !== undefined
+      ? { matrix_plus_visible: o.matrixPlusVisible as boolean } : {}),
   };
   const verdict = validateChatInputClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
@@ -198,6 +242,7 @@ export function planCockpitChatInput(opts: {
     ok: true as const,
     claim,
     facade_ready: false as const,
+    sellable: 0 as const,
     accepted: false as const,
     price: null,
     purchasable: false,

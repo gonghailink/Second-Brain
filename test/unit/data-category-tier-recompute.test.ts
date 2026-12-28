@@ -20,7 +20,7 @@ function realCounts() {
 }
 
 describe("category x tier recompute after write-card", () => {
-  it("214 cards: mapped 196, unmapped 18 named, zero-feed 8 (B9 CMD005)", () => {
+  it("214 cards: mapped 200, unmapped 14 named, zero-feed 7 (B9-B11 CMD005)", () => {
     const r = planCategoryTierRecompute({
       tier: "advanced",
       purchased_category_ids: ["energy", "military_spending"],
@@ -29,10 +29,11 @@ describe("category x tier recompute after write-card", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.card_total).toBe(214);
-    expect(r.mapped_card_count).toBe(196);
-    expect(r.unmapped_card_count).toBe(18);
+    expect(r.mapped_card_count).toBe(200);
+    expect(r.unmapped_card_count).toBe(14);
     expect(r.unmapped_card_categories).toContainEqual(
-      { card_category: "环境气候", cards: 2 });
+      { card_category: "人道灾害", cards: 3 });
+    expect(r.unmapped_card_categories).toHaveLength(6);
     const byId = new Map(r.categories.map((c) => [c.category_id, c]));
     expect(byId.get("governance")!.card_count).toBe(160);
     expect(byId.get("education")!.card_count).toBe(9);
@@ -44,8 +45,13 @@ describe("category x tier recompute after write-card", () => {
     expect(r.zero_feed_category_ids).toEqual([
       "ai_compute", "sovereign_credit", "wealth_migration",
       "livability", "happiness", "freedom", "military_spending",
-      "environment_climate",
     ]);
+    // B10/B11 feeds: 环境气候 2, 劳动就业 joins 经济财政 on gdp
+    expect(byId.get("environment_climate")!.card_count).toBe(2);
+    expect(byId.get("corporate_registry")!.card_count).toBe(4);
+    expect(byId.get("gdp_per_capita")!.card_count).toBe(9);
+    expect(byId.get("gdp_per_capita")!.fed_by_card_categories)
+      .toEqual(["经济财政", "劳动就业"]);
     expect(r.supply_ready_count).toBe(0);
     expect(r.locks_verified).toBe(0);
     expect(r.sellable).toBe(0);

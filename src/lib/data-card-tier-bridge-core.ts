@@ -1,4 +1,4 @@
-// Card-to-tier bridge B1+B2+B3+B4+B5+B6+B7+B8+B9+B10 (2026-12-28): the 17 card
+// Card-to-tier bridge B1-B11 (2026-12-28): the 17 card
 // categories (DCAT-mapped, data-source-card-classification)
 // and the 17 tier categories (data-category-registry) are
 // two distinct closed sets with no join — a classified card
@@ -49,9 +49,15 @@
 // 192->196/214. B10 bridges 环境气候 (2/214 cards, both
 // dataset, no portal) onto environment_climate (seq 19);
 // OpenAQ carries secondary 健康医药, granting no health
-// tier row through this bridge. Coverage 196->198/214;
-// B11 劳动就业 follows per CMD005, INTERNAL_ONLY/HOLD
-// 6 categories (14 cards) stay
+// tier row through this bridge. Coverage 196->198/214.
+// B11 bridges 劳动就业 (2/214 cards, both indicator, no
+// portal) onto gdp_per_capita (seq 7) per CMD005 - no
+// separate labor row; the bridge carries source label
+// 劳动就业 so render faces name the source card category
+// against semantic dilution, BLS secondary 经济财政
+// exposed via also_maps_to (cross_border_finance_debt,
+// 照 B3) but never entitled. Coverage 198->200/214;
+// INTERNAL_ONLY/HOLD 6 categories (14 cards) stay
 // named unmapped, never force-fitted. Other card
 // categories reject as not yet bridged, never guessed.
 // Supply is not fabricated: locks 0/17, sellable=0.
@@ -122,25 +128,44 @@ export const CARD_TIER_BRIDGE_B10 = {
   max_depth: "deep_api",
 } as const;
 
+export const CARD_TIER_BRIDGE_B11 = {
+  card_category_primary: "劳动就业",
+  tier_category_id: "gdp_per_capita",
+  max_depth: "deep_api",
+  also_maps_to: ["cross_border_finance_debt"],
+  source_label_zh: "劳动就业",
+} as const;
+
 const BRIDGES = [
   { bridge: "B1" as const, also_maps_to: [] as readonly string[],
+    source_label_zh: null as string | null,
     ...CARD_TIER_BRIDGE_B1 },
   { bridge: "B2" as const, also_maps_to: [] as readonly string[],
+    source_label_zh: null as string | null,
     ...CARD_TIER_BRIDGE_B2 },
-  { bridge: "B3" as const, ...CARD_TIER_BRIDGE_B3 },
+  { bridge: "B3" as const, source_label_zh: null as string | null,
+    ...CARD_TIER_BRIDGE_B3 },
   { bridge: "B4" as const, also_maps_to: [] as readonly string[],
+    source_label_zh: null as string | null,
     ...CARD_TIER_BRIDGE_B4 },
   { bridge: "B5" as const, also_maps_to: [] as readonly string[],
+    source_label_zh: null as string | null,
     ...CARD_TIER_BRIDGE_B5 },
   { bridge: "B6" as const, also_maps_to: [] as readonly string[],
+    source_label_zh: null as string | null,
     ...CARD_TIER_BRIDGE_B6 },
   { bridge: "B7" as const, also_maps_to: [] as readonly string[],
+    source_label_zh: null as string | null,
     ...CARD_TIER_BRIDGE_B7 },
   { bridge: "B8" as const, also_maps_to: [] as readonly string[],
+    source_label_zh: null as string | null,
     ...CARD_TIER_BRIDGE_B8 },
-  { bridge: "B9" as const, ...CARD_TIER_BRIDGE_B9 },
+  { bridge: "B9" as const, source_label_zh: null as string | null,
+    ...CARD_TIER_BRIDGE_B9 },
   { bridge: "B10" as const, also_maps_to: [] as readonly string[],
+    source_label_zh: null as string | null,
     ...CARD_TIER_BRIDGE_B10 },
+  { bridge: "B11" as const, ...CARD_TIER_BRIDGE_B11 },
 ];
 
 function ownSnapshot(
@@ -195,6 +220,7 @@ export function bridgeCardToTier(input: unknown) {
     tier_category_id: row.category_id,
     also_maps_to: [...spec.also_maps_to],
     also_maps_entitled: false,
+    source_label_zh: spec.source_label_zh,
     tier_category_label_zh: row.label_zh,
     depth: capped ? "headline" as const : row.depth,
     entitled_deep: capped ? false : row.entitled_deep,

@@ -35,6 +35,12 @@ export const CARD_TO_TIER_CATEGORY: Readonly<
   // CMD20261228005 B9: 企业法人 direct to seq18; SEC secondary
   // 经济财政 also_maps exposed in bridge, not double-counted.
   "企业法人": ["corporate_registry"],
+  // CMD20261228005 B10/B11: 环境气候 direct to seq19;
+  // 劳动就业 bridges gdp_per_capita with source label
+  // (bridge core), BLS secondary 经济财政 also_maps
+  // exposed, not double-counted. Mapped 200/214.
+  "环境气候": ["environment_climate"],
+  "劳动就业": ["gdp_per_capita"],
 };
 
 const CARD_CATS = new Set<string>(CARD_CATEGORY_CLOSED_SET);

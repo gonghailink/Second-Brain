@@ -91,8 +91,7 @@ describe("card-tier bridge B9 corporate registry (CMD20261228005)", () => {
     // CMD005: 人道灾害 INTERNAL_ONLY, 新闻事件 HOLD - named
     // unmapped until B10/B11 sequence, never force-fitted.
     for (const cat of ["人道灾害", "地理空间", "文化图书",
-      "通用知识图谱/网页语料", "生物生态", "新闻事件",
-      "劳动就业"]) {
+      "通用知识图谱/网页语料", "生物生态", "新闻事件"]) {
       expect(bridgeCardToTier({ card: { ...corp,
         category_primary: cat } }))
         .toMatchObject({ ok: false,

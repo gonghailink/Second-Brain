@@ -66,9 +66,9 @@ describe("card-tier bridge B10 environment climate (CMD20261228005)", () => {
       .toBe("portal_topic_unexpanded");
   });
   it("remaining categories and dirty input reject named", () => {
-    // B11 劳动就业 next per CMD005; INTERNAL_ONLY/HOLD stay
-    // named unmapped, never force-fitted.
-    for (const cat of ["劳动就业", "人道灾害", "地理空间",
+    // B11 劳动就业 bridged per CMD005; INTERNAL_ONLY/HOLD
+    // stay named unmapped, never force-fitted.
+    for (const cat of ["人道灾害", "地理空间",
       "文化图书", "通用知识图谱/网页语料", "生物生态",
       "新闻事件"]) {
       expect(bridgeCardToTier({ card: { ...env,

@@ -1,0 +1,1826 @@
+{
+ "generated": "2026-12-28",
+ "basis": "education-p0-global-coverage-20261228.md §4/§7.4",
+ "sellable": 0,
+ "charging": false,
+ "price": null,
+ "denominators": {
+  "worldbank_real_economies": 217,
+  "worldbank_aggregates": 79,
+  "uis_national": 241,
+  "uis_regional": 226,
+  "unicef_sample_ref_areas": 303,
+  "unicef_sample_iso3": 206,
+  "unicef_sample_aggregates": 97
+ },
+ "intersections": {
+  "all_three": 201,
+  "union": 243,
+  "wb_not_uis": [
+   "CHI",
+   "XKX"
+  ],
+  "uis_not_wb": [
+   "AIA",
+   "ALA",
+   "ANT",
+   "BLM",
+   "COK",
+   "ESH",
+   "FLK",
+   "GGY",
+   "GLP",
+   "GUF",
+   "JEY",
+   "MSR",
+   "MTQ",
+   "MYT",
+   "NFK",
+   "NIU",
+   "PCN",
+   "REU",
+   "SHN",
+   "SJM",
+   "SPM",
+   "TKL",
+   "VAT",
+   "WLF",
+   "XDN",
+   "ZZA"
+  ],
+  "wb_not_unicef_sample": [
+   "ASM",
+   "CHI",
+   "FRO",
+   "GIB",
+   "GRL",
+   "GUM",
+   "IMN",
+   "KWT",
+   "MAF",
+   "MNP",
+   "NCL",
+   "PRI",
+   "PYF",
+   "SOM",
+   "VIR",
+   "XKX"
+  ],
+  "unicef_sample_not_wb": [
+   "AIA",
+   "COK",
+   "MSR",
+   "NIU",
+   "TKL"
+  ],
+  "uis_not_unicef_sample": [
+   "ALA",
+   "ANT",
+   "ASM",
+   "BLM",
+   "ESH",
+   "FLK",
+   "FRO",
+   "GGY",
+   "GIB",
+   "GLP",
+   "GRL",
+   "GUF",
+   "GUM",
+   "IMN",
+   "JEY",
+   "KWT",
+   "MAF",
+   "MNP",
+   "MTQ",
+   "MYT",
+   "NCL",
+   "NFK",
+   "PCN",
+   "PRI",
+   "PYF",
+   "REU",
+   "SHN",
+   "SJM",
+   "SOM",
+   "SPM",
+   "VAT",
+   "VIR",
+   "WLF",
+   "XDN",
+   "ZZA"
+  ],
+  "unicef_sample_not_uis": []
+ },
+ "notes": {
+  "XKX": "Kosovo: World Bank code XKX, absent UIS NATIONAL and UNICEF sample; keep XKX as geo_code, do not map to SRB",
+  "CHI": "Channel Islands: World Bank aggregate-like economy CHI; UIS splits GGY/JEY",
+  "ANT": "Netherlands Antilles legacy code in UIS only",
+  "XDN": "UIS-only code, name as listed",
+  "ZZA": "UIS-only code, name as listed",
+  "aggregates": "WB 79 / UIS REGIONAL 226 / UNICEF 97 excluded from country counts, single-listed"
+ },
+ "rows": [
+  {
+   "iso3": "ABW",
+   "name": "Aruba",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "AFG",
+   "name": "Afghanistan",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "AGO",
+   "name": "Angola",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "AIA",
+   "name": "Anguilla",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ALA",
+   "name": "Åland Islands",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "ALB",
+   "name": "Albania",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "AND",
+   "name": "Andorra",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ANT",
+   "name": "Netherlands Antilles",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "ARE",
+   "name": "United Arab Emirates",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ARG",
+   "name": "Argentina",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ARM",
+   "name": "Armenia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ASM",
+   "name": "American Samoa",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "ATG",
+   "name": "Antigua and Barbuda",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "AUS",
+   "name": "Australia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "AUT",
+   "name": "Austria",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "AZE",
+   "name": "Azerbaijan",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BDI",
+   "name": "Burundi",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BEL",
+   "name": "Belgium",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BEN",
+   "name": "Benin",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BFA",
+   "name": "Burkina Faso",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BGD",
+   "name": "Bangladesh",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BGR",
+   "name": "Bulgaria",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BHR",
+   "name": "Bahrain",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BHS",
+   "name": "Bahamas",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BIH",
+   "name": "Bosnia and Herzegovina",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BLM",
+   "name": "Saint-Barthélemy",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "BLR",
+   "name": "Belarus",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BLZ",
+   "name": "Belize",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BMU",
+   "name": "Bermuda",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BOL",
+   "name": "Bolivia (Plurinational State of)",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BRA",
+   "name": "Brazil",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BRB",
+   "name": "Barbados",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BRN",
+   "name": "Brunei Darussalam",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BTN",
+   "name": "Bhutan",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "BWA",
+   "name": "Botswana",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CAF",
+   "name": "Central African Republic",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CAN",
+   "name": "Canada",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CHE",
+   "name": "Switzerland",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CHI",
+   "name": "Channel Islands",
+   "worldbank": true,
+   "uis": false,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "CHL",
+   "name": "Chile",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CHN",
+   "name": "China",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CIV",
+   "name": "Côte d'Ivoire",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CMR",
+   "name": "Cameroon",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "COD",
+   "name": "Democratic Republic of the Congo",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "COG",
+   "name": "Congo",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "COK",
+   "name": "Cook Islands",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "COL",
+   "name": "Colombia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "COM",
+   "name": "Comoros",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CPV",
+   "name": "Cabo Verde",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CRI",
+   "name": "Costa Rica",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CUB",
+   "name": "Cuba",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CUW",
+   "name": "Curaçao",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CYM",
+   "name": "Cayman Islands",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CYP",
+   "name": "Cyprus",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "CZE",
+   "name": "Czechia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "DEU",
+   "name": "Germany",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "DJI",
+   "name": "Djibouti",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "DMA",
+   "name": "Dominica",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "DNK",
+   "name": "Denmark",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "DOM",
+   "name": "Dominican Republic",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "DZA",
+   "name": "Algeria",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ECU",
+   "name": "Ecuador",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "EGY",
+   "name": "Egypt",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ERI",
+   "name": "Eritrea",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ESH",
+   "name": "Western Sahara",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "ESP",
+   "name": "Spain",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "EST",
+   "name": "Estonia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ETH",
+   "name": "Ethiopia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "FIN",
+   "name": "Finland",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "FJI",
+   "name": "Fiji",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "FLK",
+   "name": "Falkland Islands (Malvinas)",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "FRA",
+   "name": "France",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "FRO",
+   "name": "Faeroe Islands",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "FSM",
+   "name": "Micronesia (Federated States of)",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "GAB",
+   "name": "Gabon",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "GBR",
+   "name": "United Kingdom of Great Britain and Northern Ireland",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "GEO",
+   "name": "Georgia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "GGY",
+   "name": "Guernsey",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "GHA",
+   "name": "Ghana",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "GIB",
+   "name": "Gibraltar",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "GIN",
+   "name": "Guinea",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "GLP",
+   "name": "Guadeloupe",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "GMB",
+   "name": "Gambia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "GNB",
+   "name": "Guinea-Bissau",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "GNQ",
+   "name": "Equatorial Guinea",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "GRC",
+   "name": "Greece",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "GRD",
+   "name": "Grenada",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "GRL",
+   "name": "Greenland",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "GTM",
+   "name": "Guatemala",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "GUF",
+   "name": "French Guiana",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "GUM",
+   "name": "Guam",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "GUY",
+   "name": "Guyana",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "HKG",
+   "name": "China, Hong Kong Special Administrative Region",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "HND",
+   "name": "Honduras",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "HRV",
+   "name": "Croatia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "HTI",
+   "name": "Haiti",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "HUN",
+   "name": "Hungary",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "IDN",
+   "name": "Indonesia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "IMN",
+   "name": "Isle of Man",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "IND",
+   "name": "India",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "IRL",
+   "name": "Ireland",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "IRN",
+   "name": "Iran (Islamic Republic of)",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "IRQ",
+   "name": "Iraq",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ISL",
+   "name": "Iceland",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ISR",
+   "name": "Israel",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ITA",
+   "name": "Italy",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "JAM",
+   "name": "Jamaica",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "JEY",
+   "name": "Jersey",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "JOR",
+   "name": "Jordan",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "JPN",
+   "name": "Japan",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "KAZ",
+   "name": "Kazakhstan",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "KEN",
+   "name": "Kenya",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "KGZ",
+   "name": "Kyrgyzstan",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "KHM",
+   "name": "Cambodia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "KIR",
+   "name": "Kiribati",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "KNA",
+   "name": "Saint Kitts and Nevis",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "KOR",
+   "name": "Republic of Korea",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "KWT",
+   "name": "Kuwait",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "LAO",
+   "name": "Lao People's Democratic Republic",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "LBN",
+   "name": "Lebanon",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "LBR",
+   "name": "Liberia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "LBY",
+   "name": "Libya",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "LCA",
+   "name": "Saint Lucia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "LIE",
+   "name": "Liechtenstein",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "LKA",
+   "name": "Sri Lanka",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "LSO",
+   "name": "Lesotho",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "LTU",
+   "name": "Lithuania",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "LUX",
+   "name": "Luxembourg",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "LVA",
+   "name": "Latvia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MAC",
+   "name": "China, Macao Special Administrative Region",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MAF",
+   "name": "Saint-Martin (French part)",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "MAR",
+   "name": "Morocco",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MCO",
+   "name": "Monaco",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MDA",
+   "name": "Republic of Moldova",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MDG",
+   "name": "Madagascar",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MDV",
+   "name": "Maldives",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MEX",
+   "name": "Mexico",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MHL",
+   "name": "Marshall Islands",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MKD",
+   "name": "North Macedonia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MLI",
+   "name": "Mali",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MLT",
+   "name": "Malta",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MMR",
+   "name": "Myanmar",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MNE",
+   "name": "Montenegro",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MNG",
+   "name": "Mongolia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MNP",
+   "name": "Northern Mariana Islands",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "MOZ",
+   "name": "Mozambique",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MRT",
+   "name": "Mauritania",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MSR",
+   "name": "Montserrat",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MTQ",
+   "name": "Martinique",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "MUS",
+   "name": "Mauritius",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MWI",
+   "name": "Malawi",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MYS",
+   "name": "Malaysia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "MYT",
+   "name": "Mayotte",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "NAM",
+   "name": "Namibia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "NCL",
+   "name": "New Caledonia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "NER",
+   "name": "Niger",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "NFK",
+   "name": "Norfolk Island",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "NGA",
+   "name": "Nigeria",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "NIC",
+   "name": "Nicaragua",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "NIU",
+   "name": "Niue",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "NLD",
+   "name": "Netherlands (Kingdom of the)",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "NOR",
+   "name": "Norway",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "NPL",
+   "name": "Nepal",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "NRU",
+   "name": "the Republic of Naoero",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "NZL",
+   "name": "New Zealand",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "OMN",
+   "name": "Oman",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "PAK",
+   "name": "Pakistan",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "PAN",
+   "name": "Panama",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "PCN",
+   "name": "Pitcairn",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "PER",
+   "name": "Peru",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "PHL",
+   "name": "Philippines",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "PLW",
+   "name": "Palau",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "PNG",
+   "name": "Papua New Guinea",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "POL",
+   "name": "Poland",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "PRI",
+   "name": "Puerto Rico",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "PRK",
+   "name": "Democratic People's Republic of Korea",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "PRT",
+   "name": "Portugal",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "PRY",
+   "name": "Paraguay",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "PSE",
+   "name": "Palestine",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "PYF",
+   "name": "French Polynesia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "QAT",
+   "name": "Qatar",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "REU",
+   "name": "Réunion",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "ROU",
+   "name": "Romania",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "RUS",
+   "name": "Russian Federation",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "RWA",
+   "name": "Rwanda",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SAU",
+   "name": "Saudi Arabia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SDN",
+   "name": "Sudan",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SEN",
+   "name": "Senegal",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SGP",
+   "name": "Singapore",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SHN",
+   "name": "Saint Helena",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "SJM",
+   "name": "Svalbard and Jan Mayen Islands",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "SLB",
+   "name": "Solomon Islands",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SLE",
+   "name": "Sierra Leone",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SLV",
+   "name": "El Salvador",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SMR",
+   "name": "San Marino",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SOM",
+   "name": "Somalia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "SPM",
+   "name": "Saint Pierre and Miquelon",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "SRB",
+   "name": "Serbia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SSD",
+   "name": "South Sudan",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "STP",
+   "name": "Sao Tome and Principe",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SUR",
+   "name": "Suriname",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SVK",
+   "name": "Slovakia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SVN",
+   "name": "Slovenia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SWE",
+   "name": "Sweden",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SWZ",
+   "name": "Eswatini",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SXM",
+   "name": "Sint Maarten (Dutch part)",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SYC",
+   "name": "Seychelles",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "SYR",
+   "name": "Syrian Arab Republic",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "TCA",
+   "name": "Turks and Caicos Islands",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "TCD",
+   "name": "Chad",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "TGO",
+   "name": "Togo",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "THA",
+   "name": "Thailand",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "TJK",
+   "name": "Tajikistan",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "TKL",
+   "name": "Tokelau",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "TKM",
+   "name": "Turkmenistan",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "TLS",
+   "name": "Timor-Leste",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "TON",
+   "name": "Tonga",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "TTO",
+   "name": "Trinidad and Tobago",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "TUN",
+   "name": "Tunisia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "TUR",
+   "name": "Türkiye",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "TUV",
+   "name": "Tuvalu",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "TZA",
+   "name": "United Republic of Tanzania",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "UGA",
+   "name": "Uganda",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "UKR",
+   "name": "Ukraine",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "URY",
+   "name": "Uruguay",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "USA",
+   "name": "United States of America",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "UZB",
+   "name": "Uzbekistan",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "VAT",
+   "name": "Holy See",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "VCT",
+   "name": "Saint Vincent and the Grenadines",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "VEN",
+   "name": "Venezuela (Bolivarian Republic of)",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "VGB",
+   "name": "British Virgin Islands",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "VIR",
+   "name": "United States Virgin Islands",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "VNM",
+   "name": "Viet Nam",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "VUT",
+   "name": "Vanuatu",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "WLF",
+   "name": "Wallis and Futuna Islands",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "WSM",
+   "name": "Samoa",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "XDN",
+   "name": "Sudan (pre-secession)",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "XKX",
+   "name": "Kosovo",
+   "worldbank": true,
+   "uis": false,
+   "unicef_sample": false
+  },
+  {
+   "iso3": "YEM",
+   "name": "Yemen",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ZAF",
+   "name": "South Africa",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ZMB",
+   "name": "Zambia",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ZWE",
+   "name": "Zimbabwe",
+   "worldbank": true,
+   "uis": true,
+   "unicef_sample": true
+  },
+  {
+   "iso3": "ZZA",
+   "name": "Channel Islands",
+   "worldbank": false,
+   "uis": true,
+   "unicef_sample": false
+  }
+ ]
+}

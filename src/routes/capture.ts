@@ -18,6 +18,7 @@ import { parseExplicitWhen } from "../when/input";
 import { contentByteLength, isOverContentLimit, tooLargeRestBody, MAX_CONTENT_BYTES } from "../lib/content-size";
 import { checkEntryWriteBrake, isEntryWriteBlocked, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 import { parseValidityInput, updateEntryValidity, VALIDITY_WITH_CONTENT_ERROR, type UpdateValidityResult } from "../memory/validity";
+import { parseStoredTagsStrict } from "../quarantine/tags";
 
 // Copy deck 9.1 (T-0089.4.2): too_long's own REST message, ahead of any T7 reply text or the
 // generic held message — there is no nightly check to wait on any more, just a note over the
@@ -350,7 +351,15 @@ export async function handleCaptureRoutes(
     }
 
     const existingContent = row.content as string;
-    const tags: string[] = JSON.parse(row.tags ?? "[]");
+    // Brain183: append rewrites the tags column, so read it strict --
+    // the bare JSON.parse threw on a corrupt column (500) and a lenient
+    // filter would silently drop planted/oversized elements on rewrite.
+    // Unverifiable stored tags refuse the append, nothing written.
+    const tags = parseStoredTagsStrict(row.tags);
+    if (tags === null) {
+      if (!checkEntryWriteBrake(identity.userId)) return expensiveReadDenyResponse();
+      return json({ ok: false, error: "Stored tags are unreadable; append refused" }, 409);
+    }
     const source = row.source as string;
 
     if (await isManagedMirror(source, env)) {

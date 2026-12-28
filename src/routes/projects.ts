@@ -19,6 +19,7 @@ import {
   type ProjectRow,
 } from "../projects/registry";
 import { PROJECT_TAG_PREFIX } from "../tags/system";
+import { parseStoredTags } from "../quarantine/tags";
 import { writeContextFor } from "./capture";
 import { checkEntryWriteBrake, checkProjectCountsBrake, isEntryWriteBlocked, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
 
@@ -76,12 +77,13 @@ async function tallyMembers(env: Env, identity: Identity, opts: { layer?: "perso
 
   const counts = new Map<string, number>();
   for (const row of results) {
-    let tags: unknown;
-    try { tags = JSON.parse(row.tags); } catch { continue; }
-    if (!Array.isArray(tags)) continue;
+    // Brain183: bounded producer-shape rebuild -- the bare parse
+    // whole-parsed an oversized column per scanned row and let
+    // lone-surrogate/oversized slugs into the counts.
+    const tags = parseStoredTags(row.tags);
+    if (tags === null) continue;
     const slugs = new Set<string>();
     for (const tag of tags) {
-      if (typeof tag !== "string") continue;
       const t = tag.trim().toLowerCase();
       if (t.startsWith(PROJECT_TAG_PREFIX)) slugs.add(t.slice(PROJECT_TAG_PREFIX.length));
     }

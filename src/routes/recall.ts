@@ -13,7 +13,7 @@ import { recallEntries } from "../recall/search";
 import type { StandingFire } from "../recall/types";
 import { readProjectParam } from "./project-param";
 import { allowanceFor, snippetOf } from "../recall/snippet";
-import { editedCanonicalAt } from "../quarantine/tags";
+import { editedCanonicalAt, parseStoredTags } from "../quarantine/tags";
 import { parseSupersededBy, validitySummary } from "../recall/validity-view";
 import { parseValidityDate, validityDatePreRefusal } from "../memory/validity";
 import { checkChatBrake, checkRecallBrake, isRecallBlocked, checkDigestBrake, checkListingScanBrake, isListingScanBlocked, expensiveReadDenyResponse } from "../lib/expensive-read-firewall";
@@ -145,7 +145,7 @@ export async function handleRecallRoutes(
         createdAt: Number(r.created_at),
         validFrom: r.valid_from as number | null | undefined,
         validUntil: r.valid_until as number | null | undefined,
-        tags: JSON.parse((r.tags as string) ?? "[]"),
+        tags: parseStoredTags(r.tags as string | null | undefined) ?? [], // Brain183: one corrupt column must not kill the whole list
         supersededBy: parseSupersededBy(superseded_by_json),
       });
       // actor_name is always present, null where there is no author to name —

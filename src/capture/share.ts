@@ -6,7 +6,8 @@ import type { ChangeContext } from "../lib/audit";
 import { changesOf } from "../memory/versions";
 import { resolveConfig } from "../config";
 import { standingTouched } from "../standing/cache";
-import { isHeld } from "../quarantine/tags";
+import { isHeld, parseStoredTags } from "../quarantine/tags";
+import { hasLoneSurrogate } from "../text/chunk";
 
 /** Move entries between personal and company workspaces; sharing is not a copy. */
 
@@ -39,8 +40,9 @@ export async function moveEntry(
   if (!row) return { status: "not_found" };
 
   // Parse before moving the row so malformed metadata cannot fail after commit.
-  let vectorIds: string[] = [];
-  try { vectorIds = JSON.parse(row.vector_ids ?? "[]") as string[]; } catch { vectorIds = []; }
+  // Body127: producer-shape parse — a string-form column used to be cast
+  // straight through and masquerade as the id list itself.
+  const vectorIds: string[] = parseStoredTags(row.vector_ids) ?? [];
 
   // Admins un-share another person's entry into their own personal workspace.
   const targetWorkspaceId = scopeWrite(identity, target, target === "company" ? team : undefined);
@@ -100,16 +102,14 @@ export async function moveEntry(
       .bind(id).first<{ workspace_id: string; vector_ids: string }>();
     if (!stillThere) return { status: "not_found" };
     if (stillThere.workspace_id === targetWorkspaceId) {
-      let sameVectorIds: string[] = [];
-      try { sameVectorIds = JSON.parse(stillThere.vector_ids ?? "[]") as string[]; } catch { sameVectorIds = []; }
+      const sameVectorIds: string[] = parseStoredTags(stillThere.vector_ids) ?? [];
       return { status: "no_change", workspaceId: targetWorkspaceId, vectorIds: sameVectorIds };
     }
     return { status: "conflict" };
   }
 
   if (ctx) {
-    let tags: string[] = [];
-    try { tags = JSON.parse(row.tags ?? "[]"); } catch { /* leave empty: an unparsable tags column touches nothing */ }
+    const tags: string[] = parseStoredTags(row.tags) ?? [];
     // A move names BOTH workspaces (spec 15 2.6): the row left one and entered the other.
     if (tags.includes("standing:active")) standingTouched(env, ctx, await resolveConfig(env), [row.workspace_id, targetWorkspaceId]);
   }
@@ -152,7 +152,11 @@ export async function restampVectorWorkspace(env: Env, vectorIds: string[], work
       ok = false;
     }
   }
-  const parentIds = [...new Set(allVectors.map(v => String((v.metadata as any)?.parentId ?? "")).filter(Boolean))];
+  const parentIdOf = (v: VectorizeVector): string => {
+    const pid = (v.metadata as any)?.parentId;
+    return typeof pid === "string" && pid.length <= 128 && !hasLoneSurrogate(pid) ? pid : "";
+  };
+  const parentIds = [...new Set(allVectors.map(parentIdOf).filter(Boolean))];
   const heldParents = new Set<string>();
   if (parentIds.length) {
     // scope-exempt: by-id: re-checking rows this same request's own D1 move already authorized
@@ -160,10 +164,14 @@ export async function restampVectorWorkspace(env: Env, vectorIds: string[], work
       `SELECT id, tags FROM entries WHERE id IN (${parentIds.map(() => "?").join(", ")})`
     ).bind(...parentIds).all<{ id: string; tags: string }>();
     for (const r of results ?? []) {
-      try { if (isHeld(JSON.parse(r.tags ?? "[]"))) heldParents.add(r.id); } catch { /* not held */ }
+      // Body127: unverifiable held state counts as held here too — the
+      // old catch read corrupt/non-array tags as "not held" and the
+      // re-stamp revived a held row's vector in the index.
+      const tags = parseStoredTags(r.tags);
+      if (tags === null || isHeld(tags)) heldParents.add(r.id);
     }
   }
-  const restampable = allVectors.filter(v => !heldParents.has(String((v.metadata as any)?.parentId ?? "")));
+  const restampable = allVectors.filter(v => !heldParents.has(parentIdOf(v)));
   if (restampable.length < allVectors.length) ok = false;
   for (let i = 0; i < restampable.length; i += VECTORIZE_GET_BY_IDS_BATCH) {
     const batch = restampable.slice(i, i + VECTORIZE_GET_BY_IDS_BATCH);

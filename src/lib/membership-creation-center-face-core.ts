@@ -50,14 +50,43 @@ function entryKind(tagsJson: string): Kind {
   return "document";
 }
 
+// Own-enumerable snapshot, read once: an inherited
+// role:"admin" / userId must not impersonate an admin
+// session nobody authenticated (full creation list plus
+// reading another user's face), hidden fields read absent,
+// accessor properties are never invoked (a flipping getter
+// could pass the gate as admin and vanish at render), and
+// the target id is a bounded clean code, never raw text.
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    return undefined;
+  }
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v)
+    ? v : null;
+}
+
 export async function planCreationCenterFace(
   db: CreationDb,
   session: { userId: string; role: string },
   targetUserId?: string,
   nowMs: number = Date.now(),
 ) {
-  const accountId = targetUserId || session.userId;
-  if (session.role !== "admin" && accountId !== session.userId) {
+  const snap = {
+    userId: cleanCode(ownData(session, "userId"), 128),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+  const target = targetUserId === undefined
+    ? null : cleanCode(targetUserId, 128);
+  if (targetUserId !== undefined && !target) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  const accountId = target || snap.userId;
+  if (!accountId || (snap.role !== "admin" && accountId !== snap.userId)) {
     return { ok: false as const, reason: "cannot_read_other_user", price: null };
   }
   const events = (
@@ -150,17 +179,19 @@ export async function planCreationCenterFace(
   for (const i of items) counts[i.kind]++;
 
   const record: any = await planAccountRecordFace(
-    db as never, session, targetUserId, new Date(nowMs).toISOString());
+    db as never,
+    { userId: snap.userId ?? "", role: snap.role ?? "" },
+    target ?? undefined, new Date(nowMs).toISOString());
   const summary = record.ok ? record.summary : null;
   const tier = summary ? (summary.tier_effective_now ?? summary.tier) : null;
-  const isAdmin = session.role === "admin";
+  const isAdmin = snap.role === "admin";
   const canViewFull = isAdmin ? true : tier === null ? null : tier !== "free";
   const limit = canViewFull ? FULL_LIMIT : CREATION_FREE_LIMIT;
   const shown = items.slice(0, limit);
   return {
     ok: true as const,
     account_id: accountId,
-    scope: isAdmin && accountId !== session.userId ? "admin_panel" : "session_user",
+    scope: isAdmin && accountId !== snap.userId ? "admin_panel" : "session_user",
     current_tier: tier,
     current_tier_zh: record.ok ? record.current_tier_zh : "档位未知",
     can_view_full: canViewFull,

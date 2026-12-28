@@ -249,4 +249,24 @@ describe("runJevPass modes (D7 two-stage gate)", () => {
     });
     expect(JSON.parse(second.db.events[0].payload).error).toBe("x".repeat(299));
   });
+
+  it("body135: unverifiable stored tags are never judged, clean rows still are", async () => {
+    const { db, env } = await setup("gate");
+    add(db, { id: "bad-json", actor_id: ALADDIN, source: "aladdin-engine", tags: "{oops" });
+    add(db, { id: "string-form", actor_id: ALADDIN, source: "aladdin-engine", tags: '"quarantine:jev"' });
+    add(db, { id: "object-form", actor_id: ALADDIN, source: "aladdin-engine", tags: '{"quarantine:jev":1}' });
+    add(db, { id: "clean", actor_id: ALADDIN, source: "aladdin-engine", tags: '["topic:😀"]' });
+    const judged: string[] = [];
+    const s = await runJevPass(env, {
+      now: NOW, entryIds: ["bad-json", "string-form", "object-form", "clean"],
+      judge: async (input: any) => { judged.push(input.content); return judgment("pass", 0.9); },
+    });
+    expect(judged).toHaveLength(1);
+    expect(s.judged).toBe(1);
+    expect(s.skipped).toBe(3);
+    // Corrupt columns untouched -- no verdict write overwrote them.
+    expect(db.entries.get("bad-json")!.tags).toBe("{oops");
+    expect(db.entries.get("string-form")!.tags).toBe('"quarantine:jev"');
+    expect(JSON.parse(db.entries.get("clean")!.tags)).toContain("jev:pass");
+  });
 });

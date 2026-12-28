@@ -26,7 +26,7 @@
 import type { Env } from "../env";
 import { resolveConfig, type Config, type JevGateMode } from "../config";
 import { auditEventStatement } from "../lib/audit";
-import { isHeld, withHold } from "../quarantine/tags";
+import { isHeld, parseStoredTags, withHold } from "../quarantine/tags";
 import { deleteEntryVectors, persistPendingVectorDeletes } from "../vectorize/batch";
 import { isMachineSource } from "./machine";
 import { JEV_CRITERIA_VERSION, type JevJudgment } from "./criteria";
@@ -84,13 +84,13 @@ interface CandidateRow {
   workspace_id: string;
 }
 
-function parseTags(raw: string): string[] {
-  try {
-    const v = JSON.parse(raw ?? "[]");
-    return Array.isArray(v) ? v.filter(t => typeof t === "string") : [];
-  } catch {
-    return [];
-  }
+// Body135: bare JSON.parse cast read a corrupt/string-form tags column as
+// [] -- not held -- so unverifiable content went to the external judge and
+// the verdict write overwrote whatever tags (held/canonical) the row had.
+// parseStoredTags rebuilds the producer shape; null = held state
+// unverifiable, treated exactly like a recognized hold: never judged.
+function parseTags(raw: string): string[] | null {
+  return parseStoredTags(raw);
 }
 
 function neverJudge(id: string): boolean {
@@ -163,7 +163,7 @@ export async function runJevPass(env: Env, opts: JevPassOptions = {}): Promise<J
     if (summary.judged + summary.errors + casDropped >= limit) break;
     summary.examined++;
     const tags = parseTags(row.tags);
-    if (neverJudge(row.id) || isHeld(tags)) {
+    if (neverJudge(row.id) || tags === null || isHeld(tags)) {
       summary.skipped++;
       continue;
     }
@@ -202,10 +202,12 @@ export async function runJevPass(env: Env, opts: JevPassOptions = {}): Promise<J
       for (let attempt = 0; attempt < 2 && !committed; attempt++) {
         if (attempt === 1) {
           const fresh = await rereadRow(env, row.id);
-          if (!fresh || fresh.content !== row.content || isHeld(parseTags(fresh.tags))) break;
+          const freshTags = fresh ? parseTags(fresh.tags) : null;
+          if (!fresh || fresh.content !== row.content || freshTags === null || isHeld(freshTags)) break;
           base = fresh;
         }
         const baseTags = parseTags(base.tags);
+        if (baseTags === null) break;
         let nextTags = withJevVerdict(baseTags, judgment.verdict, judgment.score);
         if (hold) nextTags = withHold(nextTags, "jev");
         // versioning: exempt: verdict bookkeeping — the jev_verdict audit event is the version of record; a hold's release runs through undo, which snapshots on release
@@ -222,7 +224,7 @@ export async function runJevPass(env: Env, opts: JevPassOptions = {}): Promise<J
           committedTags = baseTags;
           if (hold) {
             summary.held++;
-            const vectorIds = parseTags(base.vector_ids);
+            const vectorIds = parseTags(base.vector_ids) ?? [];
             if (vectorIds.length) {
               const del = await deleteEntryVectors(env, [{ entryId: row.id, vectorIds }]);
               if (!del.done && del.remaining.length) {

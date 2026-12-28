@@ -16,7 +16,7 @@ import { readScopeWorkspaces } from "../lib/scope";
 import { resolveConfig, type Config } from "../config";
 import { scoreWrite } from "../quarantine/score";
 import { getProvider } from "../integrations";
-import { isHeld, isHoldReasonValue } from "../quarantine/tags";
+import { isHeld, isHoldReasonValue, parseStoredTags } from "../quarantine/tags";
 import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 
 /** Matches src/brief/compute.ts's RECENT_WINDOW_MS window. */
@@ -130,16 +130,16 @@ function parsePayload(raw: string): Record<string, unknown> {
   }
 }
 
-/** The row's current tags: `entries.tags` (live) or `entries_trash.row_json.$.tags` (trashed),
- * COALESCEd in SQL into one `tags_json` column -- null when the row is neither (purged). */
-function parseTagsJson(tagsJson: string | null): string[] {
-  if (!tagsJson) return [];
-  try {
-    const parsed = JSON.parse(tagsJson);
-    return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === "string") : [];
-  } catch {
-    return [];
-  }
+/** The row's current held status from `entries.tags` (live) or
+ * `entries_trash.row_json.$.tags` (trashed), COALESCEd in SQL into one
+ * `tags_json` column -- null when the row is neither (purged).
+ * Body135: bare JSON.parse read a corrupt/string-form column as [] -- not
+ * held -- unmasking the preview. Unverifiable held state masks exactly
+ * like a recognized hold; only a purged row (null) reads not-held. */
+export function storedHeldNow(tagsJson: string | null): boolean {
+  if (tagsJson === null) return false;
+  const tags = parseStoredTags(tagsJson);
+  return tags === null || isHeld(tags);
 }
 
 interface Classified {
@@ -214,7 +214,7 @@ function classify(row: RawRow, identity: Identity, cfg: Readonly<Config>): Class
   const base = {
     id: entryId, eventId, event: row.event, actorId, client,
     createdAt: row.created_at, preview: storedChangePreview(row.preview),
-    heldNow: isHeld(parseTagsJson(row.tags_json)), canAct,
+    heldNow: storedHeldNow(row.tags_json), canAct,
   };
 
   switch (row.event) {

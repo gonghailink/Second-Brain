@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  decodeGroupKey, groupKey, renderChangesText, safeClient, storedChangeReasons,
+  decodeGroupKey, groupKey, renderChangesText, safeClient, storedChangeReasons, storedHeldNow,
   type ChangesResult,
 } from "../../src/brief/changes";
 import { DEFAULTS, type Config } from "../../src/config";
@@ -53,5 +53,15 @@ describe("body124 brief changes stored face", () => {
     expect(decodeGroupKey(groupKey("held", "u1", null, end, end - 1))).toBeNull();
     expect(decodeGroupKey(groupKey("held", "u\ud800", null, end - 1, end))).toBeNull();
     expect(decodeGroupKey("x".repeat(2000))).toBeNull();
+  });
+
+  it("body135: unverifiable stored tags mask the preview like a hold", () => {
+    expect(storedHeldNow("{oops")).toBe(true);
+    expect(storedHeldNow('"quarantine:jev"')).toBe(true);
+    expect(storedHeldNow('{"quarantine:jev":1}')).toBe(true);
+    expect(storedHeldNow('["quarantine:jev"]')).toBe(true);
+    expect(storedHeldNow('["topic:😀"]')).toBe(false);
+    expect(storedHeldNow("[]")).toBe(false);
+    expect(storedHeldNow(null)).toBe(false); // purged row
   });
 });

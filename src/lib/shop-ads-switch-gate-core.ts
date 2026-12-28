@@ -17,10 +17,28 @@ export interface ShopAdsSplit {
   high: number;
 }
 
+// Own-enumerable read-once: prototype-inherited fields must not
+// impersonate a declaration (an inherited virtual_shop grant
+// opened the merchant switch, an inherited split validated),
+// and a throwing getter must fail closed, never crash the gate.
+type OwnRead = { present: boolean; value?: unknown; unreadable?: boolean };
+function ownRead(v: unknown, key: string): OwnRead {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return { present: false };
+  let desc: PropertyDescriptor | undefined;
+  try { desc = Object.getOwnPropertyDescriptor(v, key); } catch { return { present: false, unreadable: true }; }
+  if (!desc || !desc.enumerable) return { present: false };
+  try { return { present: true, value: (v as Record<string, unknown>)[key] }; }
+  catch { return { present: false, unreadable: true }; }
+}
+
 /** Valid split config, or null when corrupt/out of band. */
 export function validateShopAdsSplit(v: unknown): ShopAdsSplit | null {
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
-  const { low, high } = v as Record<string, unknown>;
+  const lowR = ownRead(v, "low");
+  const highR = ownRead(v, "high");
+  if (!lowR.present || !highR.present) return null;
+  const low = lowR.value;
+  const high = highR.value;
   if (!Number.isSafeInteger(low) || !Number.isSafeInteger(high)) return null;
   const lo = low as number;
   const hi = high as number;
@@ -36,10 +54,13 @@ export function decideShopAdsAction(input: {
   /** Admin-set split config; undefined = defaults 60/70. */
   split?: unknown;
 }) {
+  const splitR = ownRead(input, "split");
   const split =
-    input?.split === undefined
+    (!splitR.present || splitR.value === undefined) && !splitR.unreadable
       ? { ...SHOP_ADS_SPLIT_DEFAULT }
-      : validateShopAdsSplit(input.split);
+      : splitR.unreadable
+        ? null
+        : validateShopAdsSplit(splitR.value);
   const base = {
     extra_fee: true as const,
     price: null as null,
@@ -52,7 +73,7 @@ export function decideShopAdsAction(input: {
     platform_share_pct: split,
     merchant_share_pct: { low: 100 - split.high, high: 100 - split.low },
   };
-  const action = input?.action;
+  const action = ownRead(input, "action").value;
   if (action === "buy") {
     // Basic/free: every ordinary user may buy goods.
     return { allowed: true as const, reason: null, feature: "virtual_buy", extra_fee: false as const, price: null as null, purchasable: false as const, ...shares };
@@ -62,11 +83,11 @@ export function decideShopAdsAction(input: {
   if (!feature) {
     return { ...base, allowed: false as const, reason: "invalid_shop_ads_action" as const, feature: undefined, ...shares };
   }
-  const ent =
-    input?.entitlements && typeof input.entitlements === "object"
-      ? input.entitlements
-      : {};
-  const allowed = input?.role === "admin" || ent[feature] === true;
+  const ent = ownRead(input, "entitlements").value;
+  const granted = ownRead(ent, feature);
+  const allowed =
+    ownRead(input, "role").value === "admin" ||
+    (granted.present && granted.value === true);
   return {
     ...base,
     allowed,

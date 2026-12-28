@@ -71,9 +71,23 @@ const DUE_CONTENT_CHARS = 200;
  * finite only. Anything unverifiable reads as absent detail {}, the
  * same answer a corrupt blob always gave; __proto__ keys are rebuilt
  * on a null-prototype record so they stay data, never pollution.
+ *
+ * Brain230: the rebuild cap only ran after JSON.parse, so the ~8000-deep
+ * payload still reached the parser whole. Scan bracket depth outside
+ * strings first (same ≤32 bound); over-deep reads absent before parsing.
  */
 export function parseStoredAdminDetail(x: string): Record<string, unknown> {
   if (typeof x !== "string" || x.length > 16_384) return {};
+  let depth = 0; let inString = false; let escaped = false;
+  for (const ch of x) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") { if (++depth > 32) return {}; }
+    else if (ch === "}" || ch === "]") depth--;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(x); } catch { return {}; }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};

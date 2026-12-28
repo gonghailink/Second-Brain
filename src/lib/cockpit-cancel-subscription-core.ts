@@ -14,7 +14,7 @@
 // 收款开通等掌舵人点头,自动续费/结账/收款恒关.
 // Pure logic, no bindings. Facade is NOT finished:
 // facade_ready pinned strictly false — 未完成不冒充.
-// accepted=false, price=null, purchasable=false until
+// accepted=false, price=null, purchasable=false, sellable=0 until
 // Commander acceptance. Not deployed, no real user data,
 // no industry data ever published or claimed published here.
 export const CANCEL_SUBSCRIPTION_SECTION_IDS = [
@@ -120,12 +120,14 @@ export interface CancelSubscriptionClaim {
   facade_ready: boolean;
   accepted: boolean;
   purchasable: boolean;
+  sellable: 0;
   price: number | null;
 }
 
 export interface CancelSubscriptionVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -169,7 +171,7 @@ const ALLOWED_KEYS = new Set([
   "partner_count", "subscriber_count", "category_count",
   "published_category_count",
   "report_count", "min_cohort_size", "recovery_window_days",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "sellable", "price",
 ]);
 const SECTION_KEYS = new Set(["id", "label_zh", "locked", "badge_count"]);
 
@@ -211,7 +213,7 @@ export function validateCancelSubscriptionClaim(
 ): CancelSubscriptionVerdict {
   const defects: string[] = [];
   if (!isPlainObject(input)) {
-    return { ok: false, facade_ready: false, defects: ["not-plain-object"] };
+    return { ok: false, facade_ready: false, sellable: 0, defects: ["not-plain-object"] };
   }
   checkKeys(input, ALLOWED_KEYS, defects, "");
   const boolKeys = [
@@ -316,6 +318,7 @@ export function validateCancelSubscriptionClaim(
   if (input.facade_ready !== false) defects.push("facade-ready-claimed");
   if (input.accepted !== false) defects.push("accepted-claimed");
   if (input.purchasable !== false) defects.push("purchasable-claimed");
+  if (input.sellable !== 0) defects.push("sellable-claimed");
   if (input.price !== null) defects.push("price-not-null");
   if (input.recovery_window_days
     !== CANCEL_SUBSCRIPTION_LIMITS.recovery_window_days) {
@@ -462,7 +465,7 @@ export function validateCancelSubscriptionClaim(
       defects.push("guest-report-count-claimed");
     }
   }
-  return { ok: defects.length === 0, facade_ready: false, defects };
+  return { ok: defects.length === 0, facade_ready: false, sellable: 0, defects };
 }
 
 export function currentCancelSubscriptionClaim(): CancelSubscriptionClaim {
@@ -541,6 +544,7 @@ export function currentCancelSubscriptionClaim(): CancelSubscriptionClaim {
     facade_ready: false,
     accepted: false,
     purchasable: false,
+    sellable: 0,
     price: null,
   };
 }

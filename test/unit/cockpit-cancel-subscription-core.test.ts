@@ -19,13 +19,14 @@ describe("cockpit-cancel-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentCancelSubscriptionClaim();
     expect(validateCancelSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(cancelSubscriptionLayout(c)).toHaveLength(4);
     expect(cancelSubscriptionSummary(c)).toContain("无订阅可取消");
     expect(c.facade_ready).toBe(false);
     expect(c.accepted).toBe(false);
     expect(c.purchasable).toBe(false);
+    expect(c.sellable).toBe(0);
     expect(c.price).toBeNull();
   });
 

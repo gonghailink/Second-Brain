@@ -3,12 +3,12 @@ import { planCockpitDataCategoryRender }
   from "../../src/lib/cockpit-data-category-render-core";
 
 describe("cockpit data category render T6", () => {
-  it("free: 17 headline cards, SIPRI licence gate, us tag", () => {
+  it("free: 19 headline cards, SIPRI licence gate, us tag", () => {
     const r = planCockpitDataCategoryRender({ tier: "free" });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.category_count).toBe(17);
-    expect(r.headline_count).toBe(16);
+    expect(r.category_count).toBe(19);
+    expect(r.headline_count).toBe(18);
     expect(r.license_blocked_count).toBe(1);
     expect(r.supply_ready_count).toBe(0);
     expect(r.sellable).toBe(0);
@@ -20,7 +20,7 @@ describe("cockpit data category render T6", () => {
     const freedom = r.cards.find((c) => c.category_id === "freedom")!;
     expect(freedom.tags_zh).toEqual(["美方视角"]);
     expect(freedom.upgrade_zh).toContain("入门");
-    expect(r.layout.flat()).toHaveLength(17);
+    expect(r.layout.flat()).toHaveLength(19);
   });
 
   it("entry chosen: entitled but supply locked, source agg", () => {

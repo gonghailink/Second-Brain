@@ -5,11 +5,11 @@ import {
 } from "./data-category-registry-core";
 
 describe("data category registry + tier matrix (T1+T2)", () => {
-  it("registry: 17 categories, unique ids/seq, labels, unknown fail-closed", () => {
-    expect(DATA_CATEGORY_REGISTRY).toHaveLength(17);
-    expect(new Set(DATA_CATEGORY_REGISTRY.map((c) => c.id)).size).toBe(17);
+  it("registry: 19 categories (CMD005 seq18/19), unique ids/seq, labels, unknown fail-closed", () => {
+    expect(DATA_CATEGORY_REGISTRY).toHaveLength(19);
+    expect(new Set(DATA_CATEGORY_REGISTRY.map((c) => c.id)).size).toBe(19);
     expect(DATA_CATEGORY_REGISTRY.map((c) => c.seq))
-      .toEqual(Array.from({ length: 17 }, (_, i) => i + 1));
+      .toEqual(Array.from({ length: 19 }, (_, i) => i + 1));
     const freedom = getDataCategory("freedom");
     expect(freedom.ok && freedom.category.labels).toEqual(["us_perspective"]);
     expect(getDataCategory("military_spending").ok).toBe(true);
@@ -49,7 +49,7 @@ describe("data category registry + tier matrix (T1+T2)", () => {
     expect(adv.ok && adv.features).toContain("all_data_by_category");
   });
 
-  it("supply never fabricated: locks 0/17, SIPRI licence blocked, sellable=0; dirty input rejected, getter never called", () => {
+  it("supply never fabricated: locks verified 0, SIPRI licence blocked, sellable=0; dirty input rejected, getter never called", () => {
     const adv = planDataCategoryTierMatrix({ tier: "advanced",
       purchased_category_ids: DATA_CATEGORY_REGISTRY.map((c) => c.id) });
     expect(adv.ok && adv.supply_ready_count).toBe(0);

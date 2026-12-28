@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { planCliDataCategories } from "./cli-data-category-core";
 
 describe("cli data category face T7", () => {
-  it("free tier: 17 categories headline, supply not fabricated", () => {
+  it("free tier: 19 categories headline, supply not fabricated", () => {
     const r = planCliDataCategories({});
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.whoami).toEqual({ tier: "free", sellable: 0,
       charging: false });
     const data = r.organs[0];
-    expect("categories" in data && data.categories).toHaveLength(17);
+    expect("categories" in data && data.categories).toHaveLength(19);
     expect(data.supply_ready_count).toBe(0);
     expect(r.sellable).toBe(0);
     expect(r.organs.slice(1).map((o) => o.organ))

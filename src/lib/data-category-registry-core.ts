@@ -1,7 +1,9 @@
 // Data category registry + four-tier category switch matrix
 // (掌舵人 2026-12-28: 同时采集同步→信息分类→每类对接会员等级;
 // design mesh/design/data-category-tier-map-20261228.md T1+T2).
-// Single truth for the 17 information categories and which
+// Single truth for the information categories (17 rows at
+// T1+T2; CMD20261228005 落字 expands seq18 corporate_registry
+// + seq19 environment_climate, 17->19 rows) and which
 // membership tier may see each at what depth. Entitlement is
 // NOT supply: three-source locks are 0/17 and SIPRI licence
 // is stopped at the gate, so every deep row carries
@@ -19,7 +21,8 @@ export type DataCategoryId =
   | "livability" | "happiness" | "freedom" | "gdp_per_capita"
   | "health" | "education" | "population" | "energy" | "food"
   | "trade" | "military_spending" | "innovation_patents"
-  | "cross_border_finance_debt" | "governance";
+  | "cross_border_finance_debt" | "governance"
+  | "corporate_registry" | "environment_climate";
 
 type Category = {
   id: DataCategoryId; seq: number; label_zh: string;
@@ -29,7 +32,7 @@ type Category = {
   license_blocked: boolean;
 };
 
-// 17 类户口: seq/label/authority/coverage 照对接表逐行,
+// 类户口: seq/label/authority/coverage 照对接表逐行,
 // lock 全未齐 (0/17) 不垫数; 第6类带美方视角标签,
 // 第14类 SIPRI 商用许可停门外.
 export const DATA_CATEGORY_REGISTRY: readonly Category[] = [
@@ -50,6 +53,10 @@ export const DATA_CATEGORY_REGISTRY: readonly Category[] = [
   { id: "innovation_patents", seq: 15, label_zh: "创新专利", authority_zh: "WIPO GII", coverage: "gap", labels: [], license_blocked: false },
   { id: "cross_border_finance_debt", seq: 16, label_zh: "跨境金融与债务", authority_zh: "BIS/世行债务", coverage: "partial", labels: [], license_blocked: false },
   { id: "governance", seq: 17, label_zh: "治理", authority_zh: "世行WGI", coverage: "gap", labels: [], license_blocked: false },
+  // CMD20261228005: 企业法人/环境气候扩行批准, 照四档矩阵,
+  // 锁未齐恒 supply_ready=false, 数值配置驱动不写死.
+  { id: "corporate_registry", seq: 18, label_zh: "企业法人登记", authority_zh: "Companies House/GLEIF/OpenCorporates/SEC", coverage: "partial", labels: [], license_blocked: false },
+  { id: "environment_climate", seq: 19, label_zh: "环境气候", authority_zh: "EPA/OpenAQ", coverage: "partial_thin", labels: [], license_blocked: false },
 ] as const;
 
 const BY_ID = new Map(DATA_CATEGORY_REGISTRY.map((c) => [c.id, c]));

@@ -64,10 +64,10 @@ describe("card-tier bridge B7 food", () => {
       .toBe("portal_topic_unexpanded");
   });
   it("unbridged category and dirty input reject named", () => {
-    // 企业法人 (4 cards) has no direct tier row: named
-    // unmapped, never force-fitted.
+    // 人道灾害 INTERNAL_ONLY (CMD005): named unmapped,
+    // never force-fitted.
     expect(bridgeCardToTier({ card: { ...food,
-      category_primary: "企业法人" } }))
+      category_primary: "人道灾害" } }))
       .toMatchObject({ ok: false,
         error: "card_category_not_yet_bridged", sellable: 0 });
     expect(bridgeCardToTier({ card: food, sellable: 1 }))

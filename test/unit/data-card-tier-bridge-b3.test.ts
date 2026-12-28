@@ -53,7 +53,7 @@ describe("card-tier bridge B3 economy finance", () => {
   });
   it("unbridged category and dirty input reject named", () => {
     expect(bridgeCardToTier({ card: { ...econ,
-      category_primary: "企业法人" } }))
+      category_primary: "人道灾害" } }))
       .toMatchObject({ ok: false,
         error: "card_category_not_yet_bridged", sellable: 0 });
     expect(bridgeCardToTier({ card: econ, sellable: 1 }))

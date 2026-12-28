@@ -20,7 +20,7 @@ function realCounts() {
 }
 
 describe("category x tier recompute after write-card", () => {
-  it("214 cards: mapped 192, unmapped 22 named, zero-feed 7", () => {
+  it("214 cards: mapped 196, unmapped 18 named, zero-feed 8 (B9 CMD005)", () => {
     const r = planCategoryTierRecompute({
       tier: "advanced",
       purchased_category_ids: ["energy", "military_spending"],
@@ -29,10 +29,10 @@ describe("category x tier recompute after write-card", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.card_total).toBe(214);
-    expect(r.mapped_card_count).toBe(192);
-    expect(r.unmapped_card_count).toBe(22);
+    expect(r.mapped_card_count).toBe(196);
+    expect(r.unmapped_card_count).toBe(18);
     expect(r.unmapped_card_categories).toContainEqual(
-      { card_category: "企业法人", cards: 4 });
+      { card_category: "环境气候", cards: 2 });
     const byId = new Map(r.categories.map((c) => [c.category_id, c]));
     expect(byId.get("governance")!.card_count).toBe(160);
     expect(byId.get("education")!.card_count).toBe(9);
@@ -44,6 +44,7 @@ describe("category x tier recompute after write-card", () => {
     expect(r.zero_feed_category_ids).toEqual([
       "ai_compute", "sovereign_credit", "wealth_migration",
       "livability", "happiness", "freedom", "military_spending",
+      "environment_climate",
     ]);
     expect(r.supply_ready_count).toBe(0);
     expect(r.locks_verified).toBe(0);

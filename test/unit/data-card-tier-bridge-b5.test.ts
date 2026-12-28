@@ -63,7 +63,7 @@ describe("card-tier bridge B5 population society", () => {
   });
   it("unbridged category and dirty input reject named", () => {
     expect(bridgeCardToTier({ card: { ...pop,
-      category_primary: "企业法人" } }))
+      category_primary: "人道灾害" } }))
       .toMatchObject({ ok: false,
         error: "card_category_not_yet_bridged", sellable: 0 });
     expect(bridgeCardToTier({ card: pop, sellable: 1 }))

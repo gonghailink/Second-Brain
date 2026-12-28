@@ -1,7 +1,7 @@
 // Category x tier recompute (2026-12-28): after classification
 // write-card landed (214 cards, unclassified 0), recompute how
 // card categories (DCAT-mapped 17) land on tier categories
-// (registry 17) — two distinct 17s, bridged explicitly here.
+// (registry 19 after CMD005 seq18/19) — two distinct 17s, bridged explicitly here.
 // Only direct mappings count; the rest stay named unmapped,
 // never force-fitted. Entitlement depth comes from the tier
 // matrix; supply stays unready (locks 0/17, SIPRI licence
@@ -32,6 +32,9 @@ export const CARD_TO_TIER_CATEGORY: Readonly<
   "能源": ["energy"],
   "农业食品": ["food"],
   "政府公共": ["governance"],
+  // CMD20261228005 B9: 企业法人 direct to seq18; SEC secondary
+  // 经济财政 also_maps exposed in bridge, not double-counted.
+  "企业法人": ["corporate_registry"],
 };
 
 const CARD_CATS = new Set<string>(CARD_CATEGORY_CLOSED_SET);

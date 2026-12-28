@@ -11,6 +11,7 @@
 // every level, never deleted here. price=null, sellable=0.
 
 import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
+import { parseStoredPayload } from "./membership-stored-payload-core";
 
 export const MODERATION_LEVELS = [
   "none",
@@ -134,32 +135,52 @@ export function decideAppealReview(input: {
 
 // Derive current moderation state from the admin_events
 // ledger rows (oldest→newest or any order with created_at).
-// Garbage payloads are ignored, never guessed.
+// Stored rows are rebuilt to producer shape (writeEvent stamps
+// Date.now() and JSON.stringify of the decide* result): a
+// polluted row (old writer, hand-edited DB) must not move
+// enforcement state — a future-dated sanction banned the user
+// today, a future review unbanned them, a garbage appeal row
+// set has_open_appeal and blocked the real appeal forever, a
+// garbage review closed a real appeal, and payloads were
+// parsed unbounded on every status read.
 export function deriveModerationState(
   rows: Array<{ event?: unknown; payload?: unknown; created_at?: unknown }>,
+  nowMs: number = Date.now(),
 ) {
-  const sorted = [...(Array.isArray(rows) ? rows : [])].sort(
-    (a, b) => Number(a?.created_at ?? 0) - Number(b?.created_at ?? 0),
+  const now = Number.isFinite(nowMs) && nowMs > 0 ? nowMs : Date.now();
+  const clean = (Array.isArray(rows) ? rows : []).filter((row) => {
+    const at = row?.created_at;
+    return typeof at === "number" && Number.isFinite(at) && at <= now + 60_000;
+  });
+  const sorted = clean.sort(
+    (a, b) => (a.created_at as number) - (b.created_at as number),
   );
   let level = 0;
   let hasOpenAppeal = false;
   let lastReason: string | null = null;
   for (const row of sorted) {
-    let p: Record<string, unknown> = {};
-    try {
-      const parsed = typeof row?.payload === "string" ? JSON.parse(row.payload) : row?.payload;
-      if (parsed && typeof parsed === "object") p = parsed as Record<string, unknown>;
-    } catch { continue; }
+    const p = parseStoredPayload(row?.payload);
+    if (!p) continue;
     if (row?.event === "moderation_sanction" && validLevel(p.level)) {
       level = p.level;
       lastReason = typeof p.sanction_reason === "string"
         ? sliceWholeChars(stripLoneSurrogates(p.sanction_reason), 500) || null
         : null;
-    } else if (row?.event === "moderation_appeal") {
+    } else if (
+      row?.event === "moderation_appeal" &&
+      validLevel(p.level) && p.level >= 1 &&
+      typeof p.statement === "string" && p.statement.trim() &&
+      p.statement.length <= 2000 && !hasLoneSurrogate(p.statement)
+    ) {
       hasOpenAppeal = true;
-    } else if (row?.event === "moderation_appeal_review") {
+    } else if (
+      row?.event === "moderation_appeal_review" &&
+      (p.decision === "overturn" || p.decision === "reduce" ||
+        p.decision === "uphold") &&
+      validLevel(p.level_after)
+    ) {
       hasOpenAppeal = false;
-      if (validLevel(p.level_after)) level = p.level_after;
+      level = p.level_after;
     }
   }
   return { ...levelEffects(level), has_open_appeal: hasOpenAppeal, last_reason: lastReason };

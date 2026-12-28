@@ -139,3 +139,48 @@ describe("moderation text lone surrogate", () => {
     expect(st.last_reason).toBe("xy" + "z".repeat(498));
   });
 });
+
+describe("moderation stored face", () => {
+  it("future/garbage rows cannot move enforcement state", () => {
+    const now = 1_800_000_000_000;
+    const sanction = (level: number, at: unknown, extra = "") => ({
+      event: "moderation_sanction", created_at: at,
+      payload: JSON.stringify({ level, sanction_reason: "r" }) + extra,
+    });
+    // future sanction does not ban today; NaN/string time skipped;
+    // oversized payload not parsed; array payload not a producer row
+    expect(deriveModerationState([
+      sanction(1, now - 1000),
+      sanction(4, now + 86_400_000),
+      sanction(4, Number.NaN),
+      sanction(4, String(now)),
+      { event: "moderation_sanction", created_at: now - 500,
+        payload: JSON.stringify({ level: 4, pad: "x".repeat(20_000) }) },
+      { event: "moderation_sanction", created_at: now - 400, payload: "[4]" },
+    ], now)).toMatchObject({ level: 1, login_blocked: false });
+    // garbage appeal row does not block the real appeal; valid one opens
+    const base = [sanction(2, now - 3000)];
+    expect(deriveModerationState([...base,
+      { event: "moderation_appeal", created_at: now - 2000, payload: "null" },
+      { event: "moderation_appeal", created_at: now - 1900,
+        payload: JSON.stringify({ level: 0, statement: "x" }) },
+      { event: "moderation_appeal", created_at: now - 1800,
+        payload: JSON.stringify({ level: 2, statement: "bad\ud800" }) },
+    ], now)).toMatchObject({ level: 2, has_open_appeal: false });
+    const open = [...base, { event: "moderation_appeal", created_at: now - 2000,
+      payload: JSON.stringify({ level: 2, statement: "误判\u{1F600}" }) }];
+    expect(deriveModerationState(open, now))
+      .toMatchObject({ level: 2, has_open_appeal: true });
+    // garbage/future review cannot close or unban; valid review does
+    expect(deriveModerationState([...open,
+      { event: "moderation_appeal_review", created_at: now - 1000,
+        payload: JSON.stringify({ decision: "pardon", level_after: 0 }) },
+      { event: "moderation_appeal_review", created_at: now + 86_400_000,
+        payload: JSON.stringify({ decision: "overturn", level_after: 0 }) },
+    ], now)).toMatchObject({ level: 2, has_open_appeal: true });
+    expect(deriveModerationState([...open,
+      { event: "moderation_appeal_review", created_at: now - 1000,
+        payload: JSON.stringify({ decision: "overturn", level_after: 0 }) },
+    ], now)).toMatchObject({ level: 0, has_open_appeal: false });
+  });
+});

@@ -4075,7 +4075,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const rows = (await db.prepare(
           `SELECT event, payload, created_at FROM admin_events
             WHERE target_user_id = ? AND event LIKE 'moderation_%'
-            ORDER BY created_at ASC, rowid ASC LIMIT 500`,
+            ORDER BY created_at DESC, rowid DESC LIMIT 500`,
         ).bind(target).all<EventRow>()).results ?? [];
         return { ok: true, user_id: target, ...deriveModerationState(rows), sellable: 0, purchasable: false };
       },
@@ -4088,7 +4088,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const rows = (await db.prepare(
           `SELECT event, payload, created_at FROM admin_events
             WHERE target_user_id = ? AND event LIKE 'moderation_%'
-            ORDER BY created_at ASC, rowid ASC LIMIT 500`,
+            ORDER BY created_at DESC, rowid DESC LIMIT 500`,
         ).bind(target).all<EventRow>()).results ?? [];
         const state = deriveModerationState(rows);
         const d = decideSanction({
@@ -4107,7 +4107,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const rows = (await db.prepare(
           `SELECT event, payload, created_at FROM admin_events
             WHERE target_user_id = ? AND event LIKE 'moderation_%'
-            ORDER BY created_at ASC, rowid ASC LIMIT 500`,
+            ORDER BY created_at DESC, rowid DESC LIMIT 500`,
         ).bind(session.userId).all<EventRow>()).results ?? [];
         const state = deriveModerationState(rows);
         const d = decideAppeal({
@@ -4126,7 +4126,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const rows = (await db.prepare(
           `SELECT event, payload, created_at FROM admin_events
             WHERE target_user_id = ? AND event LIKE 'moderation_%'
-            ORDER BY created_at ASC, rowid ASC LIMIT 500`,
+            ORDER BY created_at DESC, rowid DESC LIMIT 500`,
         ).bind(target).all<EventRow>()).results ?? [];
         const state = deriveModerationState(rows);
         const d = decideAppealReview({

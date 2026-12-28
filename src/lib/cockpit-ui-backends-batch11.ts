@@ -101,10 +101,14 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
   ): Promise<{ event: string; payload: Record<string, unknown> } | null> {
     const { results } = await db
       .prepare(
+        // SQL time window too: JS skipping future rows is not
+        // enough — 200 future polluted rows would eat the LIMIT
+        // window and hide the true latest ledger state entirely.
         `SELECT event, payload, created_at FROM admin_events
-          WHERE event LIKE ? ORDER BY created_at DESC, rowid DESC LIMIT 200`,
+          WHERE event LIKE ? AND created_at > 0 AND created_at <= ?
+          ORDER BY created_at DESC, rowid DESC LIMIT 200`,
       )
-      .bind(`${eventPrefix}%`)
+      .bind(`${eventPrefix}%`, Date.now() + 60_000)
       .all<{ event: string; payload: string; created_at: number }>();
     const now = Date.now();
     for (const r of results ?? []) {
@@ -130,17 +134,21 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
     const limit = clamp(args[0], 50, 200);
     const { results } = await db
       .prepare(
-        `SELECT ev.id AS id, ev.entry_id AS entry_id,
+        // DISTINCT + SQL time window: duplicate membership rows
+        // must not multiply events or eat the LIMIT window, and
+        // future rows must not hide real audit history (batch5/6
+        // join-future-window口径).
+        `SELECT DISTINCT ev.id AS id, ev.entry_id AS entry_id,
                 ev.actor_id AS actor_id, ev.event AS event,
                 ev.created_at AS created_at
            FROM entry_events ev
            JOIN entries e ON e.id = ev.entry_id
            JOIN memberships m ON m.workspace_id = e.workspace_id
-          WHERE m.user_id = ?
+          WHERE m.user_id = ? AND ev.created_at > 0 AND ev.created_at <= ?
           ORDER BY ev.created_at DESC
           LIMIT ?`,
       )
-      .bind(session.userId, limit)
+      .bind(session.userId, Date.now() + 60_000, limit)
       .all<Record<string, unknown>>();
     const now = Date.now();
     const seen = new Set<string>();
@@ -315,15 +323,15 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
         const limit = clamp(args[0], 200, 500);
         const { results } = await db
           .prepare(
-            `SELECT ev.id AS id, ev.created_at AS created_at
+            `SELECT DISTINCT ev.id AS id, ev.created_at AS created_at
                FROM entry_events ev
                JOIN entries e ON e.id = ev.entry_id
                JOIN memberships m ON m.workspace_id = e.workspace_id
-              WHERE m.user_id = ?
+              WHERE m.user_id = ? AND ev.created_at > 0 AND ev.created_at <= ?
               ORDER BY ev.created_at DESC
               LIMIT ?`,
           )
-          .bind(session.userId, limit)
+          .bind(session.userId, Date.now() + 60_000, limit)
           .all<{ id: string; created_at: number }>();
         const now = Date.now();
         const valid = (results ?? []).flatMap((r) => {
@@ -398,9 +406,10 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
                     COUNT(DISTINCT e.id) AS entries
                FROM memberships m
                LEFT JOIN entries e ON e.workspace_id = m.workspace_id
+                 AND e.created_at > 0 AND e.created_at <= ?
               WHERE m.user_id = ?`,
           )
-          .bind(session.userId)
+          .bind(Date.now() + 60_000, session.userId)
           .first<{ workspaces: number; entries: number }>();
         return {
           ok: true,
@@ -467,23 +476,31 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
         const limit = clamp(args[0], 50, 200);
         const { results } = await db
           .prepare(
+            // Window in SQL: a future row must not poison
+            // MAX(created_at)/counts or eat the family LIMIT.
             `SELECT event, COUNT(*) AS n, MAX(created_at) AS latest_at
                FROM admin_events
+              WHERE created_at > 0 AND created_at <= ?
               GROUP BY event
               ORDER BY latest_at DESC
               LIMIT ?`,
           )
-          .bind(limit)
+          .bind(Date.now() + 60_000, limit)
           .all<{ event: string; n: number; latest_at: number }>();
         const now = Date.now();
-        const families = (results ?? []).flatMap((r) => {
+        const byEvent = new Map<string, { event: string; n: number; latest_at: number | null }>();
+        for (const r of results ?? []) {
           const event = cleanStored(r?.event, 80);
-          if (!event) return [];
-          return [{
-            event, n: storedCount(r?.n),
-            latest_at: storedTime(r?.latest_at, now),
-          }];
-        });
+          if (!event) continue;
+          const prev = byEvent.get(event);
+          const latest = storedTime(r?.latest_at, now);
+          byEvent.set(event, {
+            event,
+            n: Math.min((prev?.n ?? 0) + storedCount(r?.n), 1_000_000_000),
+            latest_at: Math.max(prev?.latest_at ?? 0, latest ?? 0) || null,
+          });
+        }
+        const families = [...byEvent.values()];
         return {
           ok: true, families,
           total_events: families.reduce((s, r) => s + r.n, 0),
@@ -495,7 +512,11 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
         if (session.role !== "admin") return { ok: false, reason: "admin_only", price: null };
         const ping = await db.prepare(`SELECT 1 AS ok`).first<{ ok: number }>();
         const row = await db
-          .prepare(`SELECT COUNT(*) AS n, MAX(created_at) AS latest_at FROM admin_events`)
+          .prepare(
+            `SELECT COUNT(*) AS n, MAX(created_at) AS latest_at FROM admin_events
+              WHERE created_at > 0 AND created_at <= ?`,
+          )
+          .bind(Date.now() + 60_000)
           .first<{ n: number; latest_at: number | null }>();
         return {
           ok: ping?.ok === 1, db: ping?.ok === 1 ? "up" : "unknown",
@@ -518,9 +539,10 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
         const row = await db
           .prepare(
             `SELECT COUNT(*) AS n FROM admin_events
-              WHERE actor_id = ? AND event = 'matrix_group_created'`,
+              WHERE actor_id = ? AND event = 'matrix_group_created'
+                AND created_at > 0 AND created_at <= ?`,
           )
-          .bind(session.userId)
+          .bind(session.userId, Date.now() + 60_000)
           .first<{ n: number }>();
         const decision = decideMatrixGroupCreate({
           role: session.role, entitlements,
@@ -637,19 +659,28 @@ export function buildCockpitBackendsBatch11(env: Env): UiBackends {
         const { results } = await db
           .prepare(
             // validity: any: per-source counts include expired rows by design
-            `SELECT e.source AS source, COUNT(*) AS entries
+            // COUNT(DISTINCT e.id): duplicate membership rows
+            // must not inflate sovereignty totals; future entries
+            // do not count yet.
+            `SELECT e.source AS source, COUNT(DISTINCT e.id) AS entries
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
-              WHERE m.user_id = ?
+              WHERE m.user_id = ? AND e.created_at > 0 AND e.created_at <= ?
               GROUP BY e.source
-              ORDER BY entries DESC`,
+              ORDER BY entries DESC
+              LIMIT 10000`,
           )
-          .bind(session.userId)
+          .bind(session.userId, Date.now() + 60_000)
           .all<{ source: string; entries: number }>();
-        const groups = (results ?? []).flatMap((r) => {
+        const bySource = new Map<string, number>();
+        for (const r of results ?? []) {
           const source = cleanStored(r?.source, 80);
-          return source ? [{ source, entries: storedCount(r?.entries) }] : [];
-        });
+          if (!source) continue;
+          bySource.set(source, Math.min(
+            (bySource.get(source) ?? 0) + storedCount(r?.entries), 1_000_000_000,
+          ));
+        }
+        const groups = [...bySource].map(([source, entries]) => ({ source, entries }));
         return {
           ok: true,
           groups,

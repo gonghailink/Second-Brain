@@ -58,7 +58,9 @@ export async function readNotionJsonCapped(res: Response): Promise<any> {
     await res.body?.cancel().catch(() => {});
     throw new Error(`Notion: response too large (over ${MAX_NOTION_RESPONSE_BYTES} bytes)`);
   }
-  if (!res.body) return res.json();
+  // Brain212: a body-less response bypassed both caps via res.json();
+  // a real Response with no body carries no JSON, reject it named.
+  if (!res.body) throw new Error("Notion: response has no body");
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -239,9 +241,16 @@ async function notionListChildren(token: string, blockId: string, maxRequests: n
     const qs = new URLSearchParams({ page_size: String(BLOCK_PAGE_SIZE) });
     if (cursor) qs.set("start_cursor", cursor);
     const data = await notionFetch(token, `/blocks/${blockId}/children?${qs}`);
-    blocks.push(...((data.results ?? []) as any[]));
-    if (!data.has_more) break;
-    cursor = data.next_cursor as string;
+    // Brain212: unlike the search listing (sliced to page_size), the block
+    // listing spread `results` whole — a non-array threw on spread, and an
+    // upstream returning millions of tiny entries inside the 8MiB cap blew
+    // the spread/flatten walk despite page_size=100. Rebuild to producer
+    // shape, and validate the cursor like notionListPages does.
+    if (Array.isArray(data?.results)) blocks.push(...data.results.slice(0, BLOCK_PAGE_SIZE));
+    if (!data?.has_more) break;
+    if (typeof data.next_cursor !== "string" || data.next_cursor.length === 0
+      || data.next_cursor.length > 512 || hasLoneSurrogate(data.next_cursor)) break;
+    cursor = data.next_cursor;
   }
   return blocks;
 }

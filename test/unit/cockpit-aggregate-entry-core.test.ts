@@ -19,7 +19,7 @@ describe("cockpit-aggregate-entry-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentAggregateEntryClaim();
     expect(validateAggregateEntryClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(aggregateEntryLayout(c)).toHaveLength(4);
     expect(aggregateEntrySummary(c)).toContain("采集未开通");

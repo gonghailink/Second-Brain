@@ -12,14 +12,14 @@
   ];
   function bad() { throw new Error("bad_sell_function_data_secret_response"); }
   function validateSellFunctionDataSecret(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) bad();
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false || r.sellable !== 0) bad();
     if (r.model !== "sell_functions_data_advanced_only") bad();
     if (!Array.isArray(r.tiers) || r.tiers.length !== 3) bad();
     r.tiers.forEach(function (t, i) {
       var e = EXPECTED[i];
       if (!t || t.tier !== e.tier || t.sells_functions !== true) bad();
       if (t.our_data_access !== e.our_data_access || t.data_source !== e.data_source) bad();
-      if (t.price !== null || t.purchasable !== false) bad();
+      if (t.price !== null || t.purchasable !== false || t.sellable !== 0) bad();
     });
     var s = r.data_secret;
     if (!s || s.our_data_is_world_data !== true) bad();

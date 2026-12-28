@@ -6,13 +6,35 @@
 // people ever learn our data is the world's, and the bus data
 // plane only carries users who actually do data (bus relief:
 // non-data advanced users are filtered out). Data catalogue and
-// source list are never public. price=null, sellable=0, nothing purchasable
-// until 掌舵人 opens payment.
+// source list are never public. price=null, sellable=0, nothing
+// purchasable until 掌舵人 opens payment.
+
+// Own-enumerable data-descriptor read: inherited fields read as
+// absent and accessor getters are never invoked, so a polluted
+// prototype or getter cannot impersonate admin/entitlement and
+// unlock our data. A present-but-dirty key fails closed.
+function ownDataValue(obj: unknown, key: string): { present: boolean; value?: unknown } {
+  if (obj === null || typeof obj !== "object") return { present: false };
+  const desc = Object.getOwnPropertyDescriptor(obj, key);
+  if (!desc) return { present: false };
+  if (!desc.enumerable || !("value" in desc)) throw new Error("bad_entitlement");
+  return { present: true, value: desc.value };
+}
+
 export function planSellFunctionDataSecret(input: {
   admin?: boolean;
   entitlements?: { data_interface?: boolean };
 } = {}) {
-  const di = input.entitlements?.data_interface;
+  const adminField = ownDataValue(input, "admin");
+  const admin = adminField.present ? adminField.value : undefined;
+  if (admin !== undefined && typeof admin !== "boolean") throw new Error("bad_entitlement");
+  const entField = ownDataValue(input, "entitlements");
+  const entitlements = entField.present ? entField.value : undefined;
+  if (entitlements !== undefined && (entitlements === null || typeof entitlements !== "object")) {
+    throw new Error("bad_entitlement");
+  }
+  const diField = ownDataValue(entitlements, "data_interface");
+  const di = diField.present ? diField.value : undefined;
   if (di !== undefined && typeof di !== "boolean") throw new Error("bad_entitlement");
   const tier = (name: string, label_zh: string, ourData: boolean, source: string) => ({
     tier: name,
@@ -43,7 +65,7 @@ export function planSellFunctionDataSecret(input: {
       non_data_users_filtered: true,
     },
     current: {
-      can_access_our_data: input.admin === true || di === true,
+      can_access_our_data: admin === true || di === true,
     },
     price: null,
     purchasable: false,

@@ -74,12 +74,18 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
             // validity: current: valid_until filter
             // Future/corrupt rows are excluded in SQL so they cannot
             // eat the LIMIT window or count as independent sources.
-            `SELECT e.id AS id, e.source AS source,
+            // DISTINCT: duplicate membership rows shipped one entry
+            // twice and ate LIMIT slots before the JS dedup; a text
+            // valid_until sorts above every integer in SQLite, so a
+            // polluted row never expired — typeof guard (batch8口径).
+            `SELECT DISTINCT e.id AS id, e.source AS source,
                     e.created_at AS created_at
                FROM entries e
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ?
-                AND (e.valid_until IS NULL OR e.valid_until > ?)
+                AND (e.valid_until IS NULL OR
+                     (typeof(e.valid_until) IN ('integer', 'real')
+                      AND e.valid_until > ?))
                 AND e.created_at > 0 AND e.created_at <= ?
                 AND e.content LIKE ? ESCAPE '\\'
               ORDER BY e.created_at DESC
@@ -135,6 +141,10 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
         const subject = cleanQuestion(args[1], 256);
         if (!subject) throw new Error("EMPTY_SUBJECT");
         const signals: Signal[] = Array.isArray(args[2]) ? args[2].slice(0, 128) : [];
+        // Window in the LEFT JOIN ON clauses (batch6 backup口径):
+        // future/negative entries and events used to count as real
+        // supply and poison MAX(created_at) into a fake latest_at.
+        const supplyCeiling = Date.now() + SKEW_MS;
         const supply = await db
           .prepare(
             `SELECT COUNT(DISTINCT e.id) AS entries,
@@ -142,10 +152,12 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
                     MAX(e.created_at) AS latest_at
                FROM memberships m
                LEFT JOIN entries e ON e.workspace_id = m.workspace_id
+                 AND e.created_at > 0 AND e.created_at <= ?
                LEFT JOIN entry_events ev ON ev.entry_id = e.id
+                 AND ev.created_at > 0 AND ev.created_at <= ?
               WHERE m.user_id = ?`,
           )
-          .bind(session.userId)
+          .bind(supplyCeiling, supplyCeiling, session.userId)
           .first<{
             entries: number;
             events: number;
@@ -239,7 +251,9 @@ export function buildCockpitBackendsBatch7(env: Env): UiBackends {
         const queryNow = Date.now();
         const { results } = await db
           .prepare(
-            `SELECT ev.id AS id, ev.entry_id AS entry_id,
+            // DISTINCT: duplicate membership rows shipped one audit
+            // event twice and ate the LIMIT window (base口径).
+            `SELECT DISTINCT ev.id AS id, ev.entry_id AS entry_id,
                     ev.actor_id AS actor_id, ev.event AS event,
                     ev.created_at AS created_at
                FROM entry_events ev

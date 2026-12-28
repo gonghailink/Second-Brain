@@ -100,7 +100,11 @@ describe("cockpit UI backends batch7 (UI注入六)", () => {
     expect(r1.verdict).toBe("过");
     expect(r1.green).toBe(3);
     expect(r1.stale).toBe(0);
-    expect(calls[0].binds).toEqual(["usr-m"]);
+    // Supply LEFT JOIN windows bind two ceilings before the user.
+    expect(calls[0].binds).toHaveLength(3);
+    expect(calls[0].binds[2]).toBe("usr-m");
+    expect(calls[0].sql).toContain("e.created_at > 0 AND e.created_at <= ?");
+    expect(calls[0].sql).toContain("ev.created_at > 0 AND ev.created_at <= ?");
     await expect(
       b.junshi!.assess("bad", "x", [], { session: member }),
     ).rejects.toThrow("BAD_LAYER");

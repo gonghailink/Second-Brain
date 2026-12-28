@@ -54,7 +54,7 @@ export function planDataSourceSwitchVerdict(input: unknown = {}) {
     entry_category_quota: ownData(input, "entry_category_quota"),
   });
   if (!matrix.ok) return fail(matrix.error);
-  const entitled = new Map(matrix.categories.map(
+  const entitled = new Map<string, (typeof matrix.categories)[number]>(matrix.categories.map(
     (r) => [r.category_id, r]));
   const rawSources = ownData(input, "sources");
   if (rawSources !== undefined && !Array.isArray(rawSources)) {

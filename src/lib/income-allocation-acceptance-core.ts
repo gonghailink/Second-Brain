@@ -108,7 +108,7 @@ export function snapshotIncomeAllocationInput(
         || !(ALLOCATION_FIELDS as readonly string[]).includes(key)) bad();
       const desc = Object.getOwnPropertyDescriptor(input, key);
       if (!desc || !desc.enumerable) bad();
-      out[key] = (input as Record<string, unknown>)[key];
+      out[key] = (input as unknown as Record<string, unknown>)[key];
     }
   } catch (e) {
     if (e instanceof Error && e.message === "bad_income_allocation_input")

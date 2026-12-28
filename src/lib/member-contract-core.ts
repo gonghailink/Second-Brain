@@ -418,8 +418,8 @@ function catalogEntry(
  *  and refund reach graceUntil first, so they check here. */
 const validConfigShape = (cfg: unknown): cfg is MemberContractConfig =>
   closedRecord(cfg, CONFIG_KEYS) &&
-  plainArray((cfg as MemberContractConfig).catalog) &&
-  (cfg as MemberContractConfig).catalog.length <= 256;
+  plainArray((cfg as unknown as MemberContractConfig).catalog) &&
+  (cfg as unknown as MemberContractConfig).catalog.length <= 256;
 /** Bad grace config fails closed to no extension, never NaN/forever. */
 const graceCap = (cfg: MemberContractConfig): number =>
   Number.isSafeInteger(cfg.graceDays) && cfg.graceDays >= 0 &&

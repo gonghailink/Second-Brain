@@ -31,7 +31,7 @@ const PENDING = ["final_price", "payment_opening", "deployment"];
  * sellable ghost throws; inherited stray sellable is ignored
  * and the verdict still lands price=null, sellable=0. */
 function snapshotToday(input: Record<string, unknown>): string | undefined {
-  const bad = () => { throw new Error("bad_membership_close_input"); };
+  const bad = (): never => { throw new Error("bad_membership_close_input"); };
   let today: unknown;
   try {
     const sellable = Object.getOwnPropertyDescriptor(input, "sellable");
@@ -44,16 +44,18 @@ function snapshotToday(input: Record<string, unknown>): string | undefined {
     bad();
   }
   if (today === undefined) return undefined;
-  if (typeof today !== "string" || today.length > 64) bad();
-  for (let i = 0; i < today.length; i++) {
-    const c = today.charCodeAt(i);
+  if (typeof today !== "string") bad();
+  const day = today as string;
+  if (day.length > 64) bad();
+  for (let i = 0; i < day.length; i++) {
+    const c = day.charCodeAt(i);
     if (c >= 0xd800 && c <= 0xdbff) {
-      const n = today.charCodeAt(i + 1);
+      const n = day.charCodeAt(i + 1);
       if (!(n >= 0xdc00 && n <= 0xdfff)) bad();
       i++;
     } else if (c >= 0xdc00 && c <= 0xdfff) bad();
   }
-  return today as string;
+  return day;
 }
 
 

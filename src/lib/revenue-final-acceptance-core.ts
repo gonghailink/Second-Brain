@@ -183,7 +183,7 @@ export function evaluateRevenueFinalAcceptance(input: {
     // Reverify the same snapshot that allocated; ghost/reordered
     // sets fail here too, not only on the exact-key-order check.
     allocation_shares_reverified: sharesComplete && sharesExactKeyOrder &&
-      evaluateAllocationShares(shareSnap as AllocationShares).accepted,
+      evaluateAllocationShares(shareSnap as unknown as AllocationShares).accepted,
     allocation_shares_exact_key_order: sharesExactKeyOrder,
     survival_before_owner: fuel.checks.survival_before_owner,
     no_cashout: fuel.checks.no_cashout && shares.cashout === 0,

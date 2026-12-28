@@ -66,11 +66,11 @@ export function evaluateRenewalPriceLock(input: RenewalPriceLockInput) {
   const snap: Record<string, unknown> = Object.create(null);
   try {
     for (const k of ownNames)
-      snap[k] = (input as Record<string, unknown>)[k];
+      snap[k] = (input as unknown as Record<string, unknown>)[k];
   } catch {
     bad();
   }
-  input = snap as RenewalPriceLockInput;
+  input = snap as unknown as RenewalPriceLockInput;
   if (typeof input.is_existing !== "boolean") bad();
   // Counts are producer-bounded: an unbounded notice_days_given
   // (1e308 is an "integer") faked sufficient notice, and huge

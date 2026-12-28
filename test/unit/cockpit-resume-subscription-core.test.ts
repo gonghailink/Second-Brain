@@ -19,7 +19,7 @@ describe("cockpit-resume-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentResumeSubscriptionClaim();
     expect(validateResumeSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(resumeSubscriptionLayout(c)).toHaveLength(4);
     expect(resumeSubscriptionSummary(c)).toContain("无暂停订阅可恢复");

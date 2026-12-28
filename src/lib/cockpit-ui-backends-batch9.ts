@@ -136,7 +136,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
     return db
       .prepare(
         `SELECT u.id AS user_id, u.role AS role, u.suspended AS suspended,
-                COUNT(m.workspace_id) AS workspaces
+                COUNT(DISTINCT m.workspace_id) AS workspaces
            FROM users u
            LEFT JOIN memberships m ON m.user_id = u.id
           WHERE u.id = ?
@@ -189,6 +189,26 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
       storedTimeOk(latest.created_at) &&
       latest.event === "developer_switch_opened"
     );
+  }
+
+  async function originRow(applicationId: string) {
+    return db
+      .prepare(
+        `SELECT id, actor_id, target_user_id, event, payload, created_at
+           FROM admin_events WHERE id = ?
+            AND event IN ('developer_application_pending',
+              'developer_application_approved',
+              'developer_application_rejected',
+              'developer_application_suspended')
+            AND created_at > 0 AND created_at <= ?
+            AND length(actor_id) BETWEEN 1 AND 128
+            AND length(target_user_id) BETWEEN 1 AND 128`,
+      )
+      .bind(applicationId, Date.now() + 60_000)
+      .first<{
+        id: string; actor_id: string; target_user_id: string;
+        event: string; payload: string; created_at: number;
+      }>();
   }
   function grantedScopes(payload: string | undefined): string[] {
     return scopeList(parseStoredPayload(payload).scopes);
@@ -342,7 +362,10 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
         const eventSet = `event IN ('developer_application_pending',
               'developer_application_approved', 'developer_application_rejected',
               'developer_application_suspended', 'developer_switch_opened',
-              'developer_switch_closed') AND created_at > 0 AND created_at <= ?`;
+              'developer_switch_closed') AND created_at > 0 AND created_at <= ?
+              AND length(id) BETWEEN 1 AND 128
+              AND length(actor_id) BETWEEN 1 AND 128
+              AND length(target_user_id) BETWEEN 1 AND 128`;
         const stmt = db.prepare(
             admin
               ? `SELECT id, actor_id, target_user_id, event, payload, created_at
@@ -421,16 +444,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
         if (!applicationId || !["approve", "reject", "suspend"].includes(decision)) {
           return { ok: false, reason: "invalid_args", price: null };
         }
-        const origin = await db
-          .prepare(
-            `SELECT id, actor_id, target_user_id, event, payload, created_at
-               FROM admin_events WHERE id = ?`,
-          )
-          .bind(applicationId)
-          .first<{
-            id: string; actor_id: string; target_user_id: string;
-            event: string; payload: string; created_at: number;
-          }>();
+        const origin = await originRow(applicationId);
         if (!origin || !originOk(origin)) {
           return { ok: false, reason: "not_found", price: null };
         }
@@ -517,16 +531,7 @@ export function buildCockpitBackendsBatch9(env: Env): UiBackends {
         if (!applicationId || !["open", "close"].includes(action)) {
           return { ok: false, reason: "invalid_args", price: null };
         }
-        const origin = await db
-          .prepare(
-            `SELECT id, actor_id, target_user_id, event, payload, created_at
-               FROM admin_events WHERE id = ?`,
-          )
-          .bind(applicationId)
-          .first<{
-            id: string; actor_id: string; target_user_id: string;
-            event: string; payload: string; created_at: number;
-          }>();
+        const origin = await originRow(applicationId);
         if (!origin || !originOk(origin)) {
           return { ok: false, reason: "not_found", price: null };
         }

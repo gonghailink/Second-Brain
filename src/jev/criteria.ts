@@ -6,7 +6,7 @@
 // any change here is a criteria revision and must be recorded as one.
 
 import type { JevVerdict} from "./tags";
-import { sliceWholeChars, sliceWholeRange } from "../text/chunk";
+import { hasLoneSurrogate, sliceWholeChars, sliceWholeRange } from "../text/chunk";
 
 export const JEV_CRITERIA_VERSION = "v0.3";
 
@@ -112,10 +112,31 @@ return [
 ];
 }
 
+// Brain139: the judgment reply was read by coercion — clamp01 ran
+// Number(x), so a string "0.9", boolean true, or one-element array
+// [0.9] masqueraded as a breakdown score; a non-string or
+// unrecognized hard_gate defaulted to "PASS" (fail-open: a malformed
+// FAIL could pass); the reply was parsed unbounded and reasons/risks
+// shipped unbounded with lone surrogates (UTF-8 rewrite downstream).
+// The criteria themselves (formula, bands, gates) are unchanged —
+// only the reply face is rebuilt by producer shape: exact numbers,
+// an explicit PASS/FAIL gate, bounded clean text. Anything else
+// throws, and the judge retries once then skips the entry — a failed
+// judgement is never a guessed verdict.
 function clamp01(x: unknown): number {
-const n = typeof x === "number"? x: Number(x);
-if (!Number.isFinite(n)) return 0;
-return Math.max(0, Math.min(1, n));
+if (typeof x !== "number" || !Number.isFinite(x)) throw new Error("jev: breakdown field is not a finite number");
+return Math.max(0, Math.min(1, x));
+}
+
+function cleanLines(x: unknown): string[] {
+if (!Array.isArray(x)) return [];
+const out: string[] = [];
+for (const r of x) {
+if (typeof r !== "string" || hasLoneSurrogate(r)) continue;
+out.push(sliceWholeChars(r, 500));
+if (out.length >= 20) break;
+}
+return out;
 }
 
 /**
@@ -126,12 +147,16 @@ return Math.max(0, Math.min(1, n));
 * gate the review queue IS the escalation channel (分庭定座： 分歧升级人工）.
 */
 export function parseJevJudgment(text: string): JevJudgment {
+// Judge calls cap at 4000 tokens; 64Ki chars is generous headroom.
+if (typeof text !== "string" || text.length > 65536) throw new Error("jev: judge reply oversized");
 const stripped = text.replace(/```(?:json)?/gi, " ");
 const start = stripped.indexOf("{");
 const end = stripped.lastIndexOf("}");
 if (start < 0 || end <= start) throw new Error("jev: no JSON object in judge reply");
 const raw = JSON.parse(stripped.slice(start, end + 1)) as Record<string, unknown>;
-const bd = (raw.breakdown?? {}) as Record<string, unknown>;
+if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("jev: judge reply is not an object");
+const bd = raw.breakdown as Record<string, unknown> | null;
+if (!bd || typeof bd !== "object" || Array.isArray(bd)) throw new Error("jev: breakdown missing");
 const breakdown: JevBreakdown = {
 coverage: clamp01(bd.coverage),
 hardness: clamp01(bd.hardness),
@@ -139,13 +164,15 @@ consistency: clamp01(bd.consistency),
 timeliness: clamp01(bd.timeliness),
 };
 const score = trustScore(breakdown);
-const modelScore = typeof raw.score === "number" && Number.isFinite(raw.score)? raw.score: null;
-const hardGate = typeof raw.hard_gate === "string"? raw.hard_gate: "PASS";
-const hardFail = /^fail/i.test(hardGate.trim());
+const modelScore = typeof raw.score === "number" && Number.isFinite(raw.score) && raw.score >= 0 && raw.score <= 1? raw.score: null;
+if (typeof raw.hard_gate !== "string" || hasLoneSurrogate(raw.hard_gate)) throw new Error("jev: hard_gate missing");
+const hardGate = sliceWholeChars(raw.hard_gate.trim(), 500);
+if (!/^(pass|fail)\b/i.test(hardGate)) throw new Error("jev: hard_gate unrecognized");
+const hardFail = /^fail/i.test(hardGate);
 const predictionIssue = raw.prediction_issue === true;
-const divergence = typeof raw.verdict === "string" && raw.verdict.toUpperCase() === "DIVERGENCE";
-const reasons = Array.isArray(raw.reasons)? raw.reasons.filter(r => typeof r === "string") as string[]: [];
-const risks = Array.isArray(raw.risks)? raw.risks.filter(r => typeof r === "string") as string[]: [];
+const divergence = typeof raw.verdict === "string" && raw.verdict.trim().toUpperCase() === "DIVERGENCE";
+const reasons = cleanLines(raw.reasons);
+const risks = cleanLines(raw.risks);
 
 let verdict: JevVerdict;
 if (hardFail && predictionIssue) {

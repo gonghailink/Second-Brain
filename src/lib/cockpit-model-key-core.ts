@@ -1,7 +1,7 @@
 // Cockpit model-key core — 用户模型双协议一Key框核
 // (图纸: OpenAI兼容+Claude原生同框自动识别, 占位提示;
 //  单Key框输入, sk-ant- 前缀走Claude原生, 其余走OpenAI兼容.
-//  Key不落日志、不回显全值, 只回掩码尾4位与协议判定.
+//  Key不落日志、不回显全值, 只回固定掩码与协议判定.
 //  Pure logic, no network, no storage. sellable=0 不变,
 //  price=null, purchasable=false, facade_ready=false. Not deployed.
 export const MODEL_KEY_PLACEHOLDER_ZH =
@@ -33,10 +33,10 @@ export function detectModelKeyProtocol(raw: unknown): ModelKeyVerdict {
   };
   if (key.length === 0)
     return { ...base, protocol: "empty", masked: null, key_length: 0 };
-  if (/\s/.test(key) || key.length < 8)
+  if (!/^[\x21-\x7e]+$/.test(key) || key.length < 16 || key.length > 512)
     return { ...base, protocol: "invalid", masked: null, key_length: key.length };
   const protocol: ModelKeyProtocol = key.startsWith(CLAUDE_PREFIX)
     ? "claude-native" : "openai-compatible";
-  // 掩码只留尾4位, 全值永不回显/落日志
-  return { ...base, protocol, masked: "••••" + key.slice(-4), key_length: key.length };
+  // 掩码固定四点不露尾, 全值永不回显/落日志
+  return { ...base, protocol, masked: "••••", key_length: key.length };
 }

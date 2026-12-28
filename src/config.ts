@@ -13,6 +13,7 @@
  * does nothing.
  */
 import type { Env } from "./env";
+import { hasLoneSurrogate } from "./text/chunk";
 
 // Prefixed to coexist with workers-oauth-provider's token:/grant:/client: keys
 // and the integrations: blobs in the same namespace.
@@ -498,27 +499,23 @@ export async function readConfigSnapshot(
 ): Promise<{ config: Readonly<Config>; overrides: Partial<Config> }> {
   const resolved: Config = { ...DEFAULTS };
 
-  let stored: unknown;
+  let stored: Record<string, unknown> | null;
   try {
     const raw = await env.OAUTH_KV.get(CONFIG_KEY);
     if (!raw) return { config: Object.freeze(resolved), overrides: {} };
-    stored = JSON.parse(raw);
+    stored = parseStoredConfigBlob(raw);
   } catch {
-    // KV unreachable or the blob is unparseable — ship the defaults.
+    // KV unreachable — ship the defaults.
     return { config: Object.freeze(resolved), overrides: {} };
   }
 
-  if (!isRecord(stored)) return { config: Object.freeze(resolved), overrides: {} };
+  if (!stored) return { config: Object.freeze(resolved), overrides: {} };
 
-  const overrides: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(stored)) if (k in DEFAULTS) overrides[k] = v;
+  const overrides: Record<string, unknown> = { ...stored };
 
   const notes: string[] = [];
 
   for (const [key, value] of Object.entries(stored)) {
-    // Unknown keys are ignored rather than carried through: they may be a
-    // setting removed in a later release, or a typo in a hand-edited blob.
-    if (!(key in DEFAULTS)) continue;
     const { value: safe, note } = coerce(key as ConfigKey, value);
     (resolved as Record<string, unknown>)[key] = safe;
     if (note) notes.push(note);
@@ -541,6 +538,46 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+/**
+ * Brain163: the stored override blob was a bare unbounded JSON.parse whose
+ * keys were admitted with `key in DEFAULTS` — a prototype-chain test, so a
+ * planted {"constructor":1} or {"__proto__":{…}} passed as a "known setting",
+ * RULES[key] read undefined, and coerce threw outside the parse try/catch:
+ * one hand-edited KV blob took resolveConfig (and recall with it) down,
+ * exactly what the degrade-to-defaults contract above promises never
+ * happens. Raw values were also echoed unbounded in `overrides`.
+ *
+ * Strict producer shape, salvaged per key (a bad key degrades to its
+ * default, never the whole blob): raw ≤64Ki chars, a JSON record, only own
+ * keys that are own keys of DEFAULTS, values only finite numbers or bounded
+ * strings (≤1024 chars, no lone surrogates, no control characters — every
+ * string setting is an enum, a timezone, or a push contact). Anything else
+ * is dropped before coerce or the overrides echo ever see it.
+ */
+export function parseStoredConfigBlob(raw: string): Record<string, unknown> | null {
+  if (typeof raw !== "string" || raw.length > 64 * 1024) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isRecord(parsed)) return null;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(parsed)) {
+    if (!Object.hasOwn(DEFAULTS, key)) continue;
+    if (typeof value === "number") {
+      if (!Number.isFinite(value)) continue;
+    } else if (typeof value === "string") {
+      if (value.length > 1024 || hasLoneSurrogate(value) || /[\u0000-\u001f\u007f]/.test(value)) continue;
+    } else {
+      continue;
+    }
+    out[key] = value;
+  }
+  return out;
+}
+
 // ── Write path ───────────────────────────────────────────────────────────────
 //
 // Deliberately stricter than resolve. A bad value arriving from KV is repaired,
@@ -557,7 +594,9 @@ export async function readOverrides(env: Env): Promise<Partial<Config>> {
 
 /** Strict per-key check. Returns an error message, or null when acceptable. */
 function validateStrict(key: string, value: unknown): string | null {
-  if (!(key in DEFAULTS)) return `${key} is not a known setting`;
+  // Brain163: own-key test — `key in DEFAULTS` admitted "constructor" /
+  // "__proto__" through the prototype chain and crashed on RULES[key].
+  if (!Object.hasOwn(DEFAULTS, key)) return `${key} is not a known setting`;
   const rule = RULES[key as ConfigKey];
 
   if (rule.kind === "string") {

@@ -4,6 +4,8 @@
 // Membership switch decides; code stored in the user's own
 // repo (workspace entries, creation center reads it back).
 // price=null, purchasable=false until payment opening.
+import { quotaUsedCount } from "./quota-gate-input-core";
+
 export const DEV_ASSISTANT_FEATURE = "dev_assistant";
 export const DEV_ASSISTANT_ADVANCED_FEATURE = "dev_assistant_advanced";
 export const DEV_BASIC_KINDS = ["snippet", "script"] as const;
@@ -39,19 +41,25 @@ export function planDevAssistant(input: {
   if (!basic && !advancedKind) {
     return { ok: false, reason: "unknown_dev_kind", price: null };
   }
-  if (advancedKind && !input.isAdmin && input.advancedAllowed !== true) {
+  if (advancedKind && input.isAdmin !== true && input.advancedAllowed !== true) {
     return {
       ok: false, reason: "advanced_switch_off", price: null,
       guide_zh: "项目/接口/自动化为高级开发开关，默认关闭，开通后可用",
     };
   }
-  const tier = input.isAdmin ? "admin"
+  const tier = input.isAdmin === true ? "admin"
     : input.advancedAllowed === true ? "advanced" : "basic_free";
   const quota = tier === "admin" ? null
     : tier === "advanced" ? DEV_ADVANCED_MONTHLY_QUOTA
     : DEV_BASIC_MONTHLY_QUOTA;
-  const used = Number.isFinite(input.usedThisMonth)
-    ? Math.max(0, Math.floor(input.usedThisMonth)) : 0;
+  // Corrupt used count (NaN/negative/string/fraction from a
+  // broken ledger count) must refuse named, never reset to
+  // 0 and hand back the full monthly quota.
+  const u = quotaUsedCount(input.usedThisMonth);
+  if (!u.ok) {
+    return { ok: false, reason: "dev_used_invalid", price: null };
+  }
+  const used = u.used;
   if (quota !== null && used >= quota) {
     return { ok: false, reason: "dev_quota_exhausted", price: null };
   }

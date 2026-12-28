@@ -9,6 +9,8 @@
 // sites for playback) — a video request is refused by name
 // and guided to the playback entry, never silently queued.
 // price=null, purchasable=false until payment opening.
+import { quotaUsedCount } from "./quota-gate-input-core";
+
 export const DOCUMENT_CREATION_FEATURE = "document_creation";
 export const DOCUMENT_CREATION_ADVANCED_FEATURE =
   "document_creation_advanced";
@@ -55,19 +57,25 @@ export function planDocumentCreation(input: {
   if (!basic && !advancedKind) {
     return { ok: false, reason: "unknown_document_kind", price: null };
   }
-  if (advancedKind && !input.isAdmin && input.advancedAllowed !== true) {
+  if (advancedKind && input.isAdmin !== true && input.advancedAllowed !== true) {
     return {
       ok: false, reason: "advanced_switch_off", price: null,
       guide_zh: "表格/演示/PDF为高级创作开关，默认关闭，开通后可用",
     };
   }
-  const tier = input.isAdmin ? "admin"
+  const tier = input.isAdmin === true ? "admin"
     : input.advancedAllowed === true ? "advanced" : "basic_free";
   const quota = tier === "admin" ? null
     : tier === "advanced" ? DOCUMENT_ADVANCED_MONTHLY_QUOTA
     : DOCUMENT_BASIC_MONTHLY_QUOTA;
-  const used = Number.isFinite(input.usedThisMonth)
-    ? Math.max(0, Math.floor(input.usedThisMonth)) : 0;
+  // Corrupt used count (NaN/negative/string/fraction from a
+  // broken ledger count) must refuse named, never reset to
+  // 0 and hand back the full monthly quota.
+  const u = quotaUsedCount(input.usedThisMonth);
+  if (!u.ok) {
+    return { ok: false, reason: "document_used_invalid", price: null };
+  }
+  const used = u.used;
   if (quota !== null && used >= quota) {
     return { ok: false, reason: "document_quota_exhausted", price: null };
   }

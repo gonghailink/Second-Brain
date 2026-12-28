@@ -7,6 +7,8 @@
 // center and works shelf read them back as 图片). Video
 // creation is not offered — refused by name, guided to
 // the cockpit playback entry. price=null, purchasable=false.
+import { quotaUsedCount } from "./quota-gate-input-core";
+
 export const IMAGE_CREATION_FEATURE = "image_creation";
 export const IMAGE_CREATION_ADVANCED_FEATURE =
   "image_creation_advanced";
@@ -53,19 +55,25 @@ export function planImageCreation(input: {
   if (!basic && !advancedKind) {
     return { ok: false, reason: "unknown_image_kind", price: null };
   }
-  if (advancedKind && !input.isAdmin && input.advancedAllowed !== true) {
+  if (advancedKind && input.isAdmin !== true && input.advancedAllowed !== true) {
     return {
       ok: false, reason: "advanced_switch_off", price: null,
       guide_zh: "高清/批量/头像为高级图片开关，默认关闭，开通后可用",
     };
   }
-  const tier = input.isAdmin ? "admin"
+  const tier = input.isAdmin === true ? "admin"
     : input.advancedAllowed === true ? "advanced" : "basic_free";
   const quota = tier === "admin" ? null
     : tier === "advanced" ? IMAGE_ADVANCED_MONTHLY_QUOTA
     : IMAGE_BASIC_MONTHLY_QUOTA;
-  const used = Number.isFinite(input.usedThisMonth)
-    ? Math.max(0, Math.floor(input.usedThisMonth)) : 0;
+  // Corrupt used count (NaN/negative/string/fraction from a
+  // broken ledger count) must refuse named, never reset to
+  // 0 and hand back the full monthly quota.
+  const u = quotaUsedCount(input.usedThisMonth);
+  if (!u.ok) {
+    return { ok: false, reason: "image_used_invalid", price: null };
+  }
+  const used = u.used;
   if (quota !== null && used >= quota) {
     return { ok: false, reason: "image_quota_exhausted", price: null };
   }

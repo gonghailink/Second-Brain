@@ -22,6 +22,23 @@ import { hasLoneSurrogate } from "../text/chunk";
  */
 export function parseStoredEventPayload(raw: unknown): Record<string, unknown> {
   if (typeof raw !== "string" || raw.length > 65536) return {};
+  // Brain215: the 64Ki cap bounds size, not nesting -- a planted payload
+  // could nest an unknown field thousands deep inside the char budget and
+  // hand JSON.parse (and the recursive clean walk below) a depth bomb,
+  // though producer payloads are small shallow records. Scan bracket
+  // depth outside strings first; over-deep reads absent like oversized.
+  let depth = 0; let inString = false; let escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") { if (++depth > 32) return {}; }
+    else if (ch === "}" || ch === "]") depth--;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(raw || "{}"); } catch { return {}; }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};

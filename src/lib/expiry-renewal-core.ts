@@ -23,13 +23,47 @@ function bool(v: unknown, name: string): boolean {
 }
 
 export function planExpiryRenewal(input: ExpiryRenewalInput = {}) {
+  // Own-enumerable snapshot, read once (same gate auto-tier /
+  // renewal-price-lock carry): bare input.* reads let
+  // prototype-inherited admin/iot_connect/data_interface
+  // impersonate an advanced no-expiry member nobody declared,
+  // swallowed ghost sellable/price keys, and re-invoked caller
+  // getters (now/expires_at were each read twice) — a throwing
+  // getter crashed the face, a flipping one could validate as
+  // one expiry and plan reminders for another. Producer shape
+  // is plain JSON: own, enumerable, declared keys only.
+  const DECLARED_KEYS = ["iot_connect", "data_interface", "admin",
+    "expires_at", "now"];
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    throw new Error("bad_expiry_renewal_input");
+  const ownNames = Object.getOwnPropertyNames(input);
+  if (Object.getOwnPropertySymbols(input).length > 0 ||
+      ownNames.some((k) => !DECLARED_KEYS.includes(k) ||
+        !Object.getOwnPropertyDescriptor(input, k)?.enumerable))
+    throw new Error("bad_expiry_renewal_input");
+  const snap: Record<string, unknown> = Object.create(null);
+  try {
+    for (const k of ownNames)
+      snap[k] = (input as Record<string, unknown>)[k];
+  } catch {
+    throw new Error("bad_expiry_renewal_input");
+  }
+  input = snap as ExpiryRenewalInput;
   const iot = bool(input.iot_connect, "iot_connect");
   const data = bool(input.data_interface, "data_interface");
   const admin = bool(input.admin, "admin");
   const now = input.now === undefined ? Date.now() : input.now;
-  if (typeof now !== "number" || !Number.isFinite(now)) throw new Error("bad_now");
+  // Producer epochs are Date.now()-shaped integer ms. A
+  // fractional/zero/negative clock is not a shape any producer
+  // writes, and an unbounded far-future expires_at (9999, or
+  // 1e308 still "finite") planned a term that never reminds
+  // and never expires. Annual renewals stack, so allow a
+  // generous ten-year stacking bound past now, no further.
+  if (!Number.isSafeInteger(now) || now <= 0) throw new Error("bad_now");
   const expiresAt = input.expires_at === undefined ? null : input.expires_at;
-  if (expiresAt !== null && (typeof expiresAt !== "number" || !Number.isFinite(expiresAt)))
+  if (expiresAt !== null &&
+      (!Number.isSafeInteger(expiresAt) || expiresAt <= 0 ||
+        expiresAt > now + 10 * 365 * DAY))
     throw new Error("bad_expires_at");
 
   const current_tier = admin

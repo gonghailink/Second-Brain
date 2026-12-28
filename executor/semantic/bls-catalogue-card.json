@@ -22,5 +22,9 @@
  "price": null,
  "sellable": 0,
  "flips_true_number": false,
- "deployed": false
+ "deployed": false,
+ "category_primary": "劳动就业",
+ "category_secondary": "经济财政",
+ "geo_code": "US",
+ "level": "indicator"
 }

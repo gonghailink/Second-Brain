@@ -17,5 +17,9 @@
   "entries_bytes": 269,
   "entries_sha256": "29d91071611a66acc05276e37468a8286be570a8e01e672f4f91cc23a65db9bd",
   "judgement": "待补",
-  "fetched_at": "2026-12-25"
+  "fetched_at": "2026-12-25",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "NA",
+ "level": "portal"
 }

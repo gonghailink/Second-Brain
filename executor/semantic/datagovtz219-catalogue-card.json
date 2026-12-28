@@ -32,5 +32,9 @@
   "source_id": "data-gov-tz-tanzania-open-data",
   "source_no": 219,
   "tasked_domain_status": "8 tasked probes + 2 official probes all RemoteDisconnected, controls 200, not impersonated",
-  "total": null
+  "total": null,
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "TZ",
+ "level": "portal"
 }

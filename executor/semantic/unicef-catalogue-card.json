@@ -15,5 +15,9 @@
  "price": null,
  "sellable": 0,
  "flips": false,
- "deployed": false
+ "deployed": false,
+ "category_primary": "人口社会",
+ "category_secondary": "健康医药",
+ "geo_code": "GLOBAL",
+ "level": "indicator"
 }

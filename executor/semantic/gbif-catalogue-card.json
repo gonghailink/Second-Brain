@@ -19,5 +19,9 @@
   "sellable": 0,
   "flips_true_number": false,
   "deployed": false,
-  "gw_delivered": false
+  "gw_delivered": false,
+ "category_primary": "生物生态",
+ "category_secondary": null,
+ "geo_code": "GLOBAL",
+ "level": "dataset"
 }

@@ -24,5 +24,9 @@
  "entries_file": {
   "bytes": 99,
   "sha256": "c25b895fe037ba38ae6231fb058604a164f338e4ebf6fd0be9e2bd13137c1634"
- }
+ },
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "NG",
+ "level": "portal"
 }

@@ -17,5 +17,9 @@
  "price": null,
  "sellable": 0,
  "flips": false,
- "deployed": false
+ "deployed": false,
+ "category_primary": "贸易",
+ "category_secondary": null,
+ "geo_code": "GLOBAL",
+ "level": "dataset"
 }

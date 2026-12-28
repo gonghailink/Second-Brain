@@ -62,5 +62,9 @@
  "price": null,
  "sellable": 0,
  "flips": false,
- "deployed": false
+ "deployed": false,
+ "category_primary": "教育科研",
+ "category_secondary": "企业法人",
+ "geo_code": "GLOBAL",
+ "level": "dataset"
 }

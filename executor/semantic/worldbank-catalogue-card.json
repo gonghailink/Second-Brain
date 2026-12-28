@@ -39,5 +39,9 @@
   "sellable": 0,
   "flips_true_number": false,
   "deployed": false,
-  "gw_delivered": false
+  "gw_delivered": false,
+ "category_primary": "经济财政",
+ "category_secondary": "人口社会",
+ "geo_code": "GLOBAL",
+ "level": "indicator"
 }

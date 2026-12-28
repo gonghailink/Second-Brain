@@ -21,5 +21,9 @@
   "sellable": 0,
   "flips": false,
   "deployed": false,
-  "judgement": "待补"
+  "judgement": "待补",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "BI",
+ "level": "portal"
 }

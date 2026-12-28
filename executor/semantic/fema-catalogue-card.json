@@ -19,5 +19,9 @@
  "price": null,
  "sellable": 0,
  "flips_true_number": false,
- "deployed": false
+ "deployed": false,
+ "category_primary": "人道灾害",
+ "category_secondary": null,
+ "geo_code": "US",
+ "level": "dataset"
 }

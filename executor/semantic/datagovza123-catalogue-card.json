@@ -19,5 +19,9 @@
   "entries_bytes": 131,
   "entries_sha256": "c7ca333108472c951ec3501c767759ba4c0f4f17461ccb88025fb0b6ca4072cf",
   "judgement": "待补",
-  "fetched_at": "2026-12-25"
+  "fetched_at": "2026-12-25",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "ZA",
+ "level": "portal"
 }

@@ -24,5 +24,9 @@
     "sha256": "d625ae92b700fe1e728985d50ed77fb986ad2a44c6871b394b80c72c63f6c398"
   },
   "judgement": "待补",
-  "note": "Official portal 8 probes all RemoteDisconnected; controls example.com 200/577B and BOS bos.gov.ls 200/23671B prove egress and Lesotho statistics face reachable; gov.ls also disconnected. BOS is statistics face not total index, not impersonated."
+  "note": "Official portal 8 probes all RemoteDisconnected; controls example.com 200/577B and BOS bos.gov.ls 200/23671B prove egress and Lesotho statistics face reachable; gov.ls also disconnected. BOS is statistics face not total index, not impersonated.",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "LS",
+ "level": "portal"
 }

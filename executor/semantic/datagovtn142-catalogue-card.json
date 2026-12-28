@@ -27,5 +27,9 @@
     "file": "datagovtn-entries.json",
     "bytes": 221,
     "sha256": "502efbe0d9c79f3c0b8f688b5d4548c4f17e3a18e17fc194e6c599b807982806"
-  }
+  },
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "TN",
+ "level": "portal"
 }

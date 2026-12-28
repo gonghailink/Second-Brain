@@ -23,5 +23,9 @@
   "price": null,
   "sellable": 0,
   "source_id": "data-gov-rw-rwanda-data-sharing-platform",
-  "source_no": 210
+  "source_no": 210,
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "RW",
+ "level": "portal"
 }

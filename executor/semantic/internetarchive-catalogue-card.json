@@ -18,5 +18,9 @@
  "price": null,
  "sellable": 0,
  "flips": false,
- "deployed": false
+ "deployed": false,
+ "category_primary": "文化图书",
+ "category_secondary": "通用知识图谱/网页语料",
+ "geo_code": "GLOBAL",
+ "level": "dataset"
 }

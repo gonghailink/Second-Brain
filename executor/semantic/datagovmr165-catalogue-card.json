@@ -19,5 +19,9 @@
  "entries_bytes": 177,
  "entries_sha256": "e1ff4e0ad0beb303e9ff2ddbf0a9308e74bcebe1131745e4784f71bc3f8159c9",
  "judgement": "待补",
- "fetched_at": "2026-12-25"
+ "fetched_at": "2026-12-25",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "MR",
+ "level": "portal"
 }

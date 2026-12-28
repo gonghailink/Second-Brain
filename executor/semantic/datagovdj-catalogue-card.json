@@ -26,5 +26,9 @@
     "file": "datagovdj-entries.json",
     "bytes": 107,
     "sha256": "f48ca0de840f496cd7bc96cb55df5ffc6771dcf22fd42a3d3e96e92558ea6e3c"
-  }
+  },
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "DJ",
+ "level": "portal"
 }

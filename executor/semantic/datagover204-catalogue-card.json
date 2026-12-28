@@ -21,5 +21,9 @@
   "entries_file": {
     "bytes": 190,
     "sha256": "96122ef997bec6c22113fee4c5dff129e906c431272b0a158ce962f0532540e1"
-  }
+  },
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "ER",
+ "level": "portal"
 }

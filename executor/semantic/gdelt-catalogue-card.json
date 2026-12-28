@@ -16,5 +16,9 @@
  "price": null,
  "sellable": 0,
  "flips": false,
- "deployed": false
+ "deployed": false,
+ "category_primary": "新闻事件",
+ "category_secondary": null,
+ "geo_code": "GLOBAL",
+ "level": "dataset"
 }

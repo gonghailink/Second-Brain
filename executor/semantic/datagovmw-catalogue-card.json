@@ -23,5 +23,9 @@
     "sha256": "2b052c6264a7cf6acc770be5cc05108b0febfd603e2daa5248651dbbab416d48"
   },
   "judgement": "待补",
-  "note": "Official portal 8 probes all RemoteDisconnected; NSO nsomalawi.mw and malawi.gov.mw controls 200 are statistics/government faces, not total index, not impersonated."
+  "note": "Official portal 8 probes all RemoteDisconnected; NSO nsomalawi.mw and malawi.gov.mw controls 200 are statistics/government faces, not total index, not impersonated.",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "MW",
+ "level": "portal"
 }

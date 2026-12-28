@@ -19,5 +19,9 @@
   "entries_file": {
     "bytes": 185,
     "sha256": "963e75f4135e587e8b932c0a2073eddc549c9bcd3ff3b4b6c0e51dd8ba662418"
-  }
+  },
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "ET",
+ "level": "portal"
 }

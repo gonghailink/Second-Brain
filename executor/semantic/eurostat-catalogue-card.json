@@ -20,5 +20,9 @@
  "price": null,
  "sellable": 0,
  "flips": false,
- "deployed": false
+ "deployed": false,
+ "category_primary": "人口社会",
+ "category_secondary": "经济财政",
+ "geo_code": "EU",
+ "level": "indicator"
 }

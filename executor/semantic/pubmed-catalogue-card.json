@@ -23,5 +23,9 @@
   "fetched_at": "2026-12-25T04:17:31.564599+08:00",
   "deployed": false,
   "flips_true_number": false,
-  "price": null
+  "price": null,
+ "category_primary": "健康医药",
+ "category_secondary": "教育科研",
+ "geo_code": "GLOBAL",
+ "level": "dataset"
 }

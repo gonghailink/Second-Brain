@@ -19,5 +19,9 @@
  "entries_bytes": 174,
  "entries_sha256": "93631b1654b6cc782371c52ec27a17521cf0ba055ea8c27afd1f4c07ca3b2b80",
  "judgement": "待补",
- "fetched_at": "2026-12-25"
+ "fetched_at": "2026-12-25",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "SN",
+ "level": "portal"
 }

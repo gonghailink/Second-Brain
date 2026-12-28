@@ -20,5 +20,9 @@
   "entries_file": {
     "bytes": 108,
     "sha256": "7da3321043d25acc3378648cbe2269e40aa215298a0aa24a05b83eaa8cc5da65"
-  }
+  },
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "SS",
+ "level": "portal"
 }

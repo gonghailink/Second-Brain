@@ -25,5 +25,9 @@
     "sha256": "fe55c88b57498d6186bf34bed12876d9c74e68017a27136595c21856fa7e05ac"
   },
   "entries_count": 0,
-  "total": null
+  "total": null,
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "ER",
+ "level": "portal"
 }

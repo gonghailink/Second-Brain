@@ -24,5 +24,9 @@
     "file": "datagovke-entries.json",
     "bytes": 102,
     "sha256": "02cee09d8260df85928c37e44582e9cb4aa2854185f2a75ccb625c025ed6705d"
-  }
+  },
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "KE",
+ "level": "portal"
 }

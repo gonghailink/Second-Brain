@@ -15,5 +15,9 @@
   "raw_sha256": "fbd13ed32c0145d222a88666da4b063257ae02e3a852655f2666d4ded4f8bcab",
   "flips_true_number": false,
   "price": null,
-  "sellable": 0
+  "sellable": 0,
+ "category_primary": "通用知识图谱/网页语料",
+ "category_secondary": null,
+ "geo_code": "GLOBAL",
+ "level": "dataset"
 }

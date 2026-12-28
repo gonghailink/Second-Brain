@@ -19,5 +19,9 @@
  "price": null,
  "sellable": 0,
  "flips": false,
- "deployed": false
+ "deployed": false,
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "GB",
+ "level": "portal"
 }

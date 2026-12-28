@@ -30,5 +30,9 @@
   "source_id": "data-gov-ug-uganda-open-data",
   "source_no": 208,
   "tasked_domain_status": "8 probes all RemoteDisconnected, not impersonated",
-  "total": null
+  "total": null,
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "UG",
+ "level": "portal"
 }

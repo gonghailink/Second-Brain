@@ -14,5 +14,9 @@
   "sellable": 0,
   "flips": false,
   "deployed": false,
-  "gw_aladdin_delivered": false
+  "gw_aladdin_delivered": false,
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "ER",
+ "level": "portal"
 }

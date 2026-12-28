@@ -22,5 +22,9 @@
   "entries_file": "datagovzw-entries.json",
   "entries_bytes": 107,
   "entries_sha256": "1bdc2c2b8b403eb40425b5a38a499ba9bf240a3e91de8f030ff378424eb0c852",
-  "judgement": "待补"
+  "judgement": "待补",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "ZW",
+ "level": "portal"
 }

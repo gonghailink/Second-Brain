@@ -24,5 +24,9 @@
   "entries_file": {
     "bytes": 87,
     "sha256": "852a9f5388297c66ed01e10d84fef38160c15be276533a187f6c14dd4daed742"
-  }
+  },
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "MR",
+ "level": "portal"
 }

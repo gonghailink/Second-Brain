@@ -18,5 +18,9 @@
  "price": null,
  "sellable": 0,
  "flips": false,
- "deployed": false
+ "deployed": false,
+ "category_primary": "农业食品",
+ "category_secondary": "健康医药",
+ "geo_code": "GLOBAL",
+ "level": "dataset"
 }

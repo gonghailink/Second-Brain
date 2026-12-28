@@ -17,5 +17,9 @@
   "entries_bytes": 182,
   "entries_sha256": "d33515747b60da99fb556cc34ec51fc22bf5e13dd52b098e30161cdef3ecfa07",
   "judgement": "待补",
-  "fetched_at": "2026-12-25"
+  "fetched_at": "2026-12-25",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "CM",
+ "level": "portal"
 }

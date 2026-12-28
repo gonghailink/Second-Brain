@@ -20,5 +20,9 @@
   "entries_file": "datagover-entries.json",
   "entries_bytes": 206,
   "entries_sha256": "a404dc58df5ec28cb020e7e6039693702670d28b036f77cc402fcd10e6664ffe",
-  "judgement": "待补"
+  "judgement": "待补",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "ER",
+ "level": "portal"
 }

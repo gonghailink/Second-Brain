@@ -19,5 +19,9 @@
   "entries_file": "datagovso-entries.json",
   "entries_bytes": 181,
   "entries_sha256": "bcc7de2c73682340b9e0d73316275ac3c8a496d8f8241639b40c1a8ae55d47fe",
-  "judgement": "待补"
+  "judgement": "待补",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "SO",
+ "level": "portal"
 }

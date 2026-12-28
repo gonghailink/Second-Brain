@@ -31,5 +31,9 @@
   "source_id": "data-gov-dj-djibouti-open-data",
   "source_no": 195,
   "tasked_domain_status": "11 probes all RemoteDisconnected, not impersonated",
-  "total": null
+  "total": null,
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "DJ",
+ "level": "portal"
 }

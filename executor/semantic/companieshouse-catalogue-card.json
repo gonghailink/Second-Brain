@@ -22,5 +22,9 @@
  "price": null,
  "sellable": 0,
  "flips": false,
- "deployed": false
+ "deployed": false,
+ "category_primary": "企业法人",
+ "category_secondary": null,
+ "geo_code": "GB",
+ "level": "dataset"
 }

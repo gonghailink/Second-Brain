@@ -28,5 +28,9 @@
   "flips": false,
   "deployed": false,
   "delivered_gw_aladdin": false,
-  "notes": "11 probes RemoteDisconnected; controls example.com 200/577B and INSTAT instat.mg 200. No wall bypass, no impersonation, third-party aggregates not counted as official entries."
+  "notes": "11 probes RemoteDisconnected; controls example.com 200/577B and INSTAT instat.mg 200. No wall bypass, no impersonation, third-party aggregates not counted as official entries.",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "MG",
+ "level": "portal"
 }

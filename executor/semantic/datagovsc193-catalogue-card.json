@@ -26,5 +26,9 @@
   "entries_bytes": 212,
   "entries_sha256": "18e8e9c77ca0872a60d711ad45dba391bafb2d5fa4e394213659d1ea4aba626e",
   "judgement": "待补",
-  "fetched_at": "2026-12-25"
+  "fetched_at": "2026-12-25",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "SC",
+ "level": "portal"
 }

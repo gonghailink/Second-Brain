@@ -23,5 +23,9 @@
   "entries_file": "datagovna-entries.json",
   "entries_bytes": 219,
   "entries_sha256": "82873a0251b4b633217abfaa8e5d4e05a51c75a84bdb820ba15aec60a1729cca",
-  "judgement": "待补"
+  "judgement": "待补",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "NA",
+ "level": "portal"
 }

@@ -43,7 +43,11 @@
         "entry_count": 5,
         "total_results": 1043946
       },
-      "note": "local only, not deployed, not delivered to gw/Aladdin yet, true number not flipped"
+      "note": "local only, not deployed, not delivered to gw/Aladdin yet, true number not flipped",
+      "category_primary": "教育科研",
+      "category_secondary": null,
+      "geo_code": "GLOBAL",
+      "level": "dataset"
     }
   ]
 }

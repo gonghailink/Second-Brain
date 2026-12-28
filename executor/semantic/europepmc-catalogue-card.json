@@ -26,5 +26,9 @@
   "deployed": false,
   "flips_true_number": false,
   "price": null,
-  "sellable": 0
+  "sellable": 0,
+ "category_primary": "健康医药",
+ "category_secondary": "教育科研",
+ "geo_code": "GLOBAL",
+ "level": "dataset"
 }

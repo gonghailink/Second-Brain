@@ -21,5 +21,9 @@
  "raw_bytes": 13171,
  "raw_sha256": "77cf06de57576f67252582a5554279f66f701320f6eae5ff793b43e68960c55c",
  "judgement": "过真抓 / 待补交付",
- "fetched_at": "2026-12-25"
+ "fetched_at": "2026-12-25",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "GH",
+ "level": "portal"
 }

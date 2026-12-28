@@ -27,5 +27,9 @@
   "flips": false,
   "deployed": false,
   "delivered_gw_aladdin": false,
-  "note": "Official tasked domain all disconnected; Statistics Botswana live but statistical portal, not national open-data index; do not impersonate."
+  "note": "Official tasked domain all disconnected; Statistics Botswana live but statistical portal, not national open-data index; do not impersonate.",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "BW",
+ "level": "portal"
 }

@@ -26,5 +26,9 @@
   "entries_file": "datagovbw-entries.json",
   "entries_bytes": 186,
   "entries_sha256": "d533bc832dc33229602c0311eac583cc6d3874172b70ac4cce92da21773ae6cc",
-  "judgement": "待补"
+  "judgement": "待补",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "BW",
+ "level": "portal"
 }

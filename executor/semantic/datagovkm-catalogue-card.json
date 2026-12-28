@@ -17,5 +17,9 @@
   "entries_bytes": 196,
   "entries_sha256": "c7eff20644a4d413a9fbab0d999c2b632b8101c1e6425e32e2c8b2d9554e71e3",
   "judgement": "待补",
-  "fetched_at": "2026-12-25"
+  "fetched_at": "2026-12-25",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "KM",
+ "level": "portal"
 }

@@ -18,5 +18,9 @@
  "probe_sha256": "27396f39972f07031643b82b1a8d2dcf1da073b008f026601fdb067a6dffbed2",
  "entries_file": "datagovsn-entries.json",
  "entries_sha256": "2c606feb83301b3ec3d9a9df4e7ae043eb3287502f82e815b685d338d3738829",
- "judgement": "待补"
+ "judgement": "待补",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "SN",
+ "level": "portal"
 }

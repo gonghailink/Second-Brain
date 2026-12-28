@@ -16,5 +16,9 @@
   "probe_sha256": "f09002f3668fae21e0f8b769e88fe0e37cb070f46d5f33d0a146ae7c75aa2900",
   "entries_bytes": 183,
   "entries_sha256": "34c48fb86f8a5f78ec38586fa3b2e517099fa63e6720df14facef780c2a1f300",
-  "judgement": "待补"
+  "judgement": "待补",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "CG",
+ "level": "portal"
 }

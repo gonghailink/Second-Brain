@@ -21,5 +21,9 @@
   "entries_file": {
     "bytes": 208,
     "sha256": "19b617cfcb706c1f01f212ee47e5e2517448f26aa0e2e071dd18159f5b3802e2"
-  }
+  },
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "BI",
+ "level": "portal"
 }

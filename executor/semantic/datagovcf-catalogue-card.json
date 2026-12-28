@@ -16,5 +16,9 @@
   "probe_sha256": "c56be2e9b9512c0a32d40276fb27cefd2eb04df83c577b7eec52594379ded974",
   "entries_bytes": 198,
   "entries_sha256": "773de22d81a6b0b1fbec3bf958d12cba3397f111ecbf9174005a70080702c832",
-  "judgement": "待补"
+  "judgement": "待补",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "CF",
+ "level": "portal"
 }

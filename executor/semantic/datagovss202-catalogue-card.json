@@ -23,5 +23,9 @@
     "bytes": 108,
     "sha256": "a3665f5ecc4466a45a34474c4d9c0e38e6f3bffebbb9fad4be76e41b2288ed6e"
   },
-  "judgement": "待补"
+  "judgement": "待补",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "SS",
+ "level": "portal"
 }

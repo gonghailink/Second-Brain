@@ -31,5 +31,9 @@
  "country": "EG",
  "region": "North Africa, Arabic/English",
  "alignment_hard_key": "dataset id + name (CKAN, unverified)",
- "honest_boundary": "not delivered gw/Aladdin, not deployed, not pushed, price=null, sellable=0, true numbers unflipped; source registration != retrieval capability"
+ "honest_boundary": "not delivered gw/Aladdin, not deployed, not pushed, price=null, sellable=0, true numbers unflipped; source registration != retrieval capability",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "EG",
+ "level": "portal"
 }

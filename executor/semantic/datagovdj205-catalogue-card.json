@@ -25,5 +25,9 @@
     "bytes": 271,
     "sha256": "0e5c0fa0266c4edc15709cc2286a7bc3ab4cf3b1be804b80790b0ac712ae9e3f"
   },
-  "judgement": "待补"
+  "judgement": "待补",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "DJ",
+ "level": "portal"
 }

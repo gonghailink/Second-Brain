@@ -18,5 +18,9 @@
  "price": null,
  "sellable": 0,
  "flips": false,
- "deployed": false
+ "deployed": false,
+ "category_primary": "能源",
+ "category_secondary": null,
+ "geo_code": "GLOBAL",
+ "level": "indicator"
 }

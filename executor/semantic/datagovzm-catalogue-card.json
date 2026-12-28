@@ -23,5 +23,9 @@
     "sha256": "e0995c2d3836a17d87f3ec415bba65f30642446499b3a989efca0bbb2a993ba0"
   },
   "judgement": "待补",
-  "note": "Official portal probes all RemoteDisconnected; ZamStats is statistics face not total index, not impersonated. www.zamstats.gov.zm returned 200 with anomalous protest title at probe time, not used as entries."
+  "note": "Official portal probes all RemoteDisconnected; ZamStats is statistics face not total index, not impersonated. www.zamstats.gov.zm returned 200 with anomalous protest title at probe time, not used as entries.",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "ZM",
+ "level": "portal"
 }

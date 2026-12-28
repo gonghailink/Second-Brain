@@ -23,5 +23,9 @@
     "sha256": "9b3786bf156321f941ae4ae9533c8566f9a91740f59b4221d216741df85607ff"
   },
   "judgement": "待补",
-  "note": "Official portal probes all RemoteDisconnected; BOS bos.gov.ls is statistics face not total index, not impersonated."
+  "note": "Official portal probes all RemoteDisconnected; BOS bos.gov.ls is statistics face not total index, not impersonated.",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "LS",
+ "level": "portal"
 }

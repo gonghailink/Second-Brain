@@ -20,5 +20,9 @@
   "entries_file": {
     "bytes": 224,
     "sha256": "5de1cc98bfccb3458aca56c2ac6f39f9c50bd0a7d871ce0f42957dc0437bead6"
-  }
+  },
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "SO",
+ "level": "portal"
 }

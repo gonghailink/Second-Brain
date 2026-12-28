@@ -31,5 +31,9 @@
   "flips": false,
   "deployed": false,
   "delivered_gw_aladdin": false,
-  "note": "10 tasked/candidate probes disconnected or timed out; controls example.com 200, ins-rdc.org 403 (reachable, not bypassed). No third-party aggregation impersonated as official entries."
+  "note": "10 tasked/candidate probes disconnected or timed out; controls example.com 200, ins-rdc.org 403 (reachable, not bypassed). No third-party aggregation impersonated as official entries.",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "CD",
+ "level": "portal"
 }

@@ -24,5 +24,9 @@
     "sha256": "b6139d909c590a6ff1c75fe59f9962a49e851133cfede0aaaf46af8d0aa3ff94"
   },
   "entries_count": 0,
-  "total": null
+  "total": null,
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "UG",
+ "level": "portal"
 }

@@ -27,5 +27,9 @@
   "flips": false,
   "deployed": false,
   "delivered_gw_aladdin": false,
-  "notes": "9 probes RemoteDisconnected; controls example.com 200/577B and NBS nbs.gov.sc 200 (truncated read), www.gov.sc read timeout. No wall bypass, no impersonation, NBS statistics face not counted as total index entries."
+  "notes": "9 probes RemoteDisconnected; controls example.com 200/577B and NBS nbs.gov.sc 200 (truncated read), www.gov.sc read timeout. No wall bypass, no impersonation, NBS statistics face not counted as total index entries.",
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "SC",
+ "level": "portal"
 }

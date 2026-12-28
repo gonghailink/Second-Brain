@@ -26,5 +26,9 @@
     "file": "datagovsz-entries.json",
     "bytes": 105,
     "sha256": "3d7f6e9642de255d465893ec074c014704f90b0b4681c3a378a2d37c595e1db0"
-  }
+  },
+ "category_primary": "政府公共",
+ "category_secondary": null,
+ "geo_code": "SZ",
+ "level": "portal"
 }

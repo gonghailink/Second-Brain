@@ -6,6 +6,7 @@ import {
   REST_TOKEN_MAX_CHARS,
 } from "./oauth-firewall";
 import { ensureTenantBootstrap } from "./tenancy";
+import { hasLoneSurrogate } from "../text/chunk";
 
 /** Request identity resolved at the edge and passed into domain code. */
 export interface Identity {
@@ -54,8 +55,20 @@ export function extractToken(request: Request): string | null {
 
 // Aggregate company memberships into the single identity query. The personal
 // workspace remains an inner join because it is required for authentication.
+// Brain169: the packed list is comma-joined `id@created_at` segments, and
+// companyWorkspaceIds is a scope grant (src/lib/scope.ts) -- a planted
+// workspace id containing a comma (e.g. `x,ws-victim`) used to split into a
+// fake `ws-victim@<created_at>` segment, granting a workspace the user never
+// joined. Only producer-shape rows may enter the pack: bounded id with no
+// comma/@ separator characters, integer created_at in the past. A planted
+// row is excluded whole rather than salvaged into segments. GROUP_CONCAT
+// skips the NULLs the CASE yields for excluded rows.
 const COMPANY_WORKSPACES_SELECT =
-  `GROUP_CONCAT(DISTINCT c.id || '@' || c.created_at) AS companyWorkspaces`;
+  `GROUP_CONCAT(DISTINCT CASE WHEN length(c.id) BETWEEN 1 AND 128` +
+  ` AND instr(c.id, ',') = 0 AND instr(c.id, '@') = 0` +
+  ` AND typeof(c.created_at) IN ('integer', 'real')` +
+  ` AND c.created_at > 0 AND c.created_at = CAST(c.created_at AS INTEGER)` +
+  ` THEN c.id || '@' || CAST(c.created_at AS INTEGER) END) AS companyWorkspaces`;
 
 const IDENTITY_FROM =
   ` FROM users u` +
@@ -93,22 +106,34 @@ const IDENTITY_BY_ID_SQL =
   ` WHERE u.id = ? AND u.suspended = 0 AND (u.removed_at IS NULL OR u.removed_at = 0)` +
   ` GROUP BY u.id`;
 
-/** Parse and order the packed company workspace list. */
-function parseCompanyWorkspaces(packed: string | null | undefined): string[] {
-  if (!packed) return [];
-  return packed
-    .split(",")
-    .map((part) => {
-      const at = part.lastIndexOf("@");
-      // Ids are `ws-<uuid>` and carry no "@", so the last one is always the
-      // separator this query added.
-      return at === -1
-        ? { id: part, createdAt: 0 }
-        : { id: part.slice(0, at), createdAt: Number(part.slice(at + 1)) || 0 };
-    })
-    .filter((w) => w.id)
-    .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
-    .map((w) => w.id);
+/**
+ * Parse and order the packed company workspace list.
+ *
+ * Brain169: defense in depth behind the SQL producer-shape guard above.
+ * The old bare split trusted every segment -- a segment with no `@` read
+ * as createdAt 0 (oldest, so it became the default team workspace), a
+ * text/negative/huge created_at sorted a planted row first, and an
+ * unbounded pack was split whole on every authenticated request. Only
+ * strict `id@<epoch-ms>` segments survive now: bounded clean id (no
+ * separator/control/lone-surrogate characters), safe-integer timestamp
+ * not in the future, duplicates collapsed to the earliest claim.
+ * Exported for test/unit/identity-company-workspaces-packed-face.test.ts.
+ */
+export function parseCompanyWorkspaces(packed: string | null | undefined): string[] {
+  if (!packed || typeof packed !== "string" || packed.length > 1024 * 1024) return [];
+  const ceiling = Date.now() + 60_000;
+  const byId = new Map<string, number>();
+  for (const part of packed.split(",").slice(0, 10_000)) {
+    const m = /^([^,@\s\u0000-\u001f\u007f]{1,128})@(\d{1,16})$/.exec(part);
+    if (!m || hasLoneSurrogate(m[1])) continue;
+    const createdAt = Number(m[2]);
+    if (!Number.isSafeInteger(createdAt) || createdAt <= 0 || createdAt > ceiling) continue;
+    const prior = byId.get(m[1]);
+    if (prior === undefined || createdAt < prior) byId.set(m[1], createdAt);
+  }
+  return [...byId.entries()]
+    .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
+    .map(([id]) => id);
 }
 
 interface IdentityRow {

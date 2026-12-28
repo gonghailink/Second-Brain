@@ -38,6 +38,9 @@ export const RESERVED_SWITCHES: ReadonlySet<string> = new Set([
 
 const SWITCH_NAME_RE = /^[a-z][a-z0-9_]{0,63}$/;
 const MAX_SWITCHES_PER_TIER = 64;
+// Producer audit grows ≤4 entries per manual canvas save;
+// the cap only bounds replay work on a corrupt stored row.
+const MAX_AUDIT_ENTRIES = 100_000;
 
 export interface TierSwitchAuditEntry {
   seq: number;
@@ -76,10 +79,60 @@ export function defaultTierSwitchConfig(): TierSwitchConfig {
   };
 }
 
-function exactKeys(obj: unknown, keys: readonly string[]): boolean {
-  return !!obj && typeof obj === "object" && !Array.isArray(obj) &&
-    Object.keys(obj as object).length === keys.length &&
-    keys.every((k) => k in (obj as object));
+// Own-face (2026-12-28): exactKeys used `k in obj`, so a
+// declared field inherited from the prototype plus a ghost
+// own key to balance the count passed as producer shape —
+// an inherited actor_is_admin:true impersonated the admin
+// canvas save, an inherited sellable:0 waved a ghost price
+// through, and flipping getters let validate/replay judge
+// one config while the save landed another. Declared fields
+// now snapshot own-enumerable exactly once; inherited/
+// hidden declared fields, ghost/hidden/symbol keys, and
+// throwing getters refuse named, never impersonate.
+function snapshotExact(
+  obj: unknown,
+  keys: readonly string[],
+): Record<string, unknown> | null {
+  try {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+    const own = Reflect.ownKeys(obj);
+    if (own.length !== keys.length) return null;
+    const out: Record<string, unknown> = Object.create(null);
+    for (const k of own) {
+      if (typeof k !== "string" || !keys.includes(k)) return null;
+      const d = Object.getOwnPropertyDescriptor(obj, k);
+      if (!d || !d.enumerable) return null;
+      out[k] = (obj as Record<string, unknown>)[k];
+    }
+    return out;
+  } catch {
+    return null; // throwing getter: corrupt, fail closed
+  }
+}
+
+/** Dense own-index list snapshot, read once: holes, ghost/
+ * hidden/symbol properties, over-cap length, and throwing
+ * getters read null (corrupt), never a partial list. */
+function snapshotList(v: unknown, cap: number): unknown[] | null {
+  try {
+    if (!Array.isArray(v) || v.length > cap) return null;
+    const out: unknown[] = new Array(v.length);
+    for (const k of Reflect.ownKeys(v)) {
+      if (k === "length") continue;
+      const i = typeof k === "string" ? Number(k) : NaN;
+      if (!Number.isInteger(i) || i < 0 || i >= v.length ||
+          String(i) !== k) return null;
+      const d = Object.getOwnPropertyDescriptor(v, k);
+      if (!d || !d.enumerable) return null;
+    }
+    for (let i = 0; i < v.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(v, i)) return null;
+      out[i] = v[i];
+    }
+    return out;
+  } catch {
+    return null;
+  }
 }
 
 function attribution(v: unknown): boolean {
@@ -95,14 +148,22 @@ function attribution(v: unknown): boolean {
     !/[\u0000-\u001f\u007f-\u009f]/u.test(v) && !/\p{Cf}/u.test(v);
 }
 
-function switchesValid(v: unknown): v is string[] {
+function snapshotSwitches(v: unknown): string[] | null {
   // Namespace alignment (member body7): a tier switch must be a
   // registered public feature, so canvas saves land in the same
   // namespace can_use judges; invented names refuse fail-closed.
-  return Array.isArray(v) && v.length <= MAX_SWITCHES_PER_TIER &&
-    v.every((s) => typeof s === "string" && SWITCH_NAME_RE.test(s) &&
-      !RESERVED_SWITCHES.has(s) && featureEntry(s)?.public === true) &&
-    new Set(v).size === v.length;
+  // The list snapshots once: the names judged here are the
+  // names replayed/saved, never a second flipping read.
+  const list = snapshotList(v, MAX_SWITCHES_PER_TIER);
+  if (!list) return null;
+  const out: string[] = [];
+  for (const s of list) {
+    if (typeof s !== "string" || !SWITCH_NAME_RE.test(s) ||
+        RESERVED_SWITCHES.has(s) ||
+        featureEntry(s)?.public !== true) return null;
+    out.push(s);
+  }
+  return new Set(out).size === out.length ? out : null;
 }
 
 function supersetOk(
@@ -128,29 +189,53 @@ export function validateTierSwitchConfig(
   if (!config || typeof config !== "object" || Array.isArray(config)) {
     return bad("config_missing");
   }
-  if (config.sellable !== 0) return bad("sellable_not_zero");
-  if (!Array.isArray(config.audit) || config.version !== config.audit.length) {
+  const cfg = snapshotExact(config,
+    ["version", "tiers", "audit", "sellable"]);
+  if (!cfg) return bad("config_shape_invalid");
+  if (cfg.sellable !== 0) return bad("sellable_not_zero");
+  const auditRaw = snapshotList(cfg.audit, MAX_AUDIT_ENTRIES);
+  if (!auditRaw || cfg.version !== auditRaw.length) {
     return bad("version_audit_mismatch");
   }
-  if (!exactKeys(config, ["version", "tiers", "audit", "sellable"])) {
-    return bad("config_shape_invalid");
-  }
-  if (!exactKeys(config.tiers, TIER_ORDER)) return bad("config_shape_invalid");
+  const tiersRaw = snapshotExact(cfg.tiers, TIER_ORDER);
+  if (!tiersRaw) return bad("config_shape_invalid");
+  const tiers = {} as Record<PackageFourTierName, string[]>;
   for (const tier of TIER_ORDER) {
-    if (!switchesValid(config.tiers[tier])) return bad("switches_invalid");
+    const list = snapshotSwitches(tiersRaw[tier]);
+    if (!list) return bad("switches_invalid");
+    tiers[tier] = list;
   }
-  if (!supersetOk(config.tiers)) return bad("superset_broken");
+  if (!supersetOk(tiers)) return bad("superset_broken");
+  // Snapshot every audit entry once up front: replay judges
+  // the same values the shape check judged, flipping getters
+  // cannot split the two.
+  const entries: {
+    seq: unknown; actor: unknown; field: unknown;
+    old_value: string[] | null; new_value: string[] | null;
+    at: unknown; reason: unknown;
+  }[] = [];
+  for (const raw of auditRaw) {
+    const a = snapshotExact(raw,
+      ["seq", "actor", "field", "old_value", "new_value", "at", "reason"]);
+    if (!a) return bad("audit_entry_invalid");
+    entries.push({
+      seq: a.seq, actor: a.actor, field: a.field,
+      old_value: snapshotSwitches(a.old_value),
+      new_value: snapshotSwitches(a.new_value),
+      at: a.at, reason: a.reason,
+    });
+  }
   // Audit replay from defaults must reproduce stored tiers.
   const replay = defaultTierSwitchConfig();
   let prevAt = -Infinity;
-  for (let i = 0; i < config.audit.length; i++) {
-    const a = config.audit[i];
-    const atMs = typeof a?.at === "string" ? Date.parse(a.at) : NaN;
-    if (!exactKeys(a, ["seq", "actor", "field", "old_value", "new_value", "at", "reason"]) ||
-        a.seq !== i + 1 || !attribution(a.actor) || !attribution(a.reason) ||
+  for (let i = 0; i < entries.length; i++) {
+    const a = entries[i];
+    const atMs = typeof a.at === "string" ? Date.parse(a.at) : NaN;
+    if (a.seq !== i + 1 || !attribution(a.actor) ||
+        !attribution(a.reason) ||
         !Number.isFinite(atMs) || atMs < prevAt ||
         atMs > nowMs + 5 * 60 * 1000 ||
-        !switchesValid(a.old_value) || !switchesValid(a.new_value) ||
+        !a.old_value || !a.new_value ||
         sameList(a.old_value, a.new_value)) {
       return bad("audit_entry_invalid");
     }
@@ -169,13 +254,13 @@ export function validateTierSwitchConfig(
     // the batch boundary, not mid-batch (adding a switch to
     // free+entry+medium+advanced in one save is superset-true
     // only once the whole batch lands).
-    const nextAt = config.audit[i + 1]?.at;
+    const nextAt = entries[i + 1]?.at;
     if (nextAt !== a.at && !supersetOk(replay.tiers)) {
       return bad("audit_replay_mismatch");
     }
   }
   for (const tier of TIER_ORDER) {
-    if (!sameList(replay.tiers[tier], config.tiers[tier])) {
+    if (!sameList(replay.tiers[tier], tiers[tier])) {
       return bad("audit_replay_mismatch");
     }
   }
@@ -198,61 +283,96 @@ export function adminSetTierSwitches(
     reason: string;
   },
 ): { ok: true; config: TierSwitchConfig } | { ok: false; reason: string } {
-  if (!input || typeof input !== "object" || Array.isArray(input) ||
-      !exactKeys(input, ["actor_is_admin", "actor", "changes", "at", "reason"])) {
-    return { ok: false, reason: "input_invalid" };
-  }
-  if (input.actor_is_admin !== true) return { ok: false, reason: "admin_only" };
-  if (!attribution(input.actor) || !attribution(input.reason)) {
+  const inp = snapshotExact(input,
+    ["actor_is_admin", "actor", "changes", "at", "reason"]);
+  if (!inp) return { ok: false, reason: "input_invalid" };
+  if (inp.actor_is_admin !== true) return { ok: false, reason: "admin_only" };
+  if (!attribution(inp.actor) || !attribution(inp.reason) ||
+      typeof inp.at !== "string") {
     return { ok: false, reason: "audit_attribution_required" };
   }
   if (!validateTierSwitchConfig(config).ok) {
     return { ok: false, reason: "config_invalid" };
   }
-  if (!Array.isArray(input.changes) || input.changes.length === 0 ||
-      input.changes.length > TIER_ORDER.length) {
+  const changes = snapshotList(inp.changes, TIER_ORDER.length);
+  if (!changes || changes.length === 0) {
     return { ok: false, reason: "changes_empty" };
+  }
+  // Config just validated producer-shape; snapshot its lists
+  // once so the save lands the values validation judged.
+  const cfgTiers = snapshotExact(config.tiers, TIER_ORDER);
+  const cfgAudit = snapshotList(config.audit, MAX_AUDIT_ENTRIES);
+  if (!cfgTiers || !cfgAudit) {
+    return { ok: false, reason: "config_invalid" };
+  }
+  const baseTiers = {} as Record<PackageFourTierName, string[]>;
+  for (const tier of TIER_ORDER) {
+    const list = snapshotSwitches(cfgTiers[tier]);
+    if (!list) return { ok: false, reason: "config_invalid" };
+    baseTiers[tier] = list;
+  }
+  const baseAudit: TierSwitchAuditEntry[] = [];
+  for (const raw of cfgAudit) {
+    const a = snapshotExact(raw,
+      ["seq", "actor", "field", "old_value", "new_value", "at", "reason"]);
+    const oldValue = a && snapshotSwitches(a.old_value);
+    const newValue = a && snapshotSwitches(a.new_value);
+    if (!a || !oldValue || !newValue) {
+      return { ok: false, reason: "config_invalid" };
+    }
+    baseAudit.push({
+      seq: a.seq as number, actor: a.actor as string,
+      field: a.field as string, old_value: oldValue,
+      new_value: newValue, at: a.at as string,
+      reason: a.reason as string,
+    });
   }
   const seen = new Set<string>();
   const next: TierSwitchConfig = {
-    version: config.version,
+    version: baseAudit.length,
     tiers: {
-      free: [...config.tiers.free], entry: [...config.tiers.entry],
-      medium: [...config.tiers.medium], advanced: [...config.tiers.advanced],
+      free: [...baseTiers.free], entry: [...baseTiers.entry],
+      medium: [...baseTiers.medium], advanced: [...baseTiers.advanced],
     },
-    audit: [...config.audit],
+    audit: baseAudit,
     sellable: 0,
   };
-  for (const change of input.changes) {
-    if (!exactKeys(change, ["tier", "switches"]) ||
+  for (const rawChange of changes) {
+    const change = snapshotExact(rawChange, ["tier", "switches"]);
+    if (!change ||
         !TIER_ORDER.includes(change.tier as PackageFourTierName)) {
       return { ok: false, reason: "unknown_tier" };
     }
-    if (seen.has(change.tier)) return { ok: false, reason: "duplicate_tier" };
-    seen.add(change.tier);
-    if (!Array.isArray(change.switches)) {
+    const tierName = change.tier as string;
+    if (seen.has(tierName)) return { ok: false, reason: "duplicate_tier" };
+    seen.add(tierName);
+    const rawSwitches = snapshotList(
+      change.switches, MAX_SWITCHES_PER_TIER);
+    if (!rawSwitches) {
       return { ok: false, reason: "switches_invalid" };
     }
-    if (change.switches.some((s) => RESERVED_SWITCHES.has(s))) {
+    if (rawSwitches.some(
+        (s) => typeof s === "string" && RESERVED_SWITCHES.has(s))) {
       return { ok: false, reason: "reserved_switch" };
     }
-    if (!switchesValid(change.switches)) {
+    const switches = snapshotSwitches(rawSwitches);
+    if (!switches) {
       return { ok: false, reason: "switches_invalid" };
     }
-    const tier = change.tier as PackageFourTierName;
-    if (sameList(next.tiers[tier], change.switches)) {
+    const tier = tierName as PackageFourTierName;
+    if (sameList(next.tiers[tier], switches)) {
       return { ok: false, reason: "no_op" };
     }
     next.audit.push({
       seq: next.audit.length + 1,
-      actor: input.actor,
+      actor: inp.actor as string,
       field: `${tier}:switches`,
       old_value: [...next.tiers[tier]],
-      new_value: [...change.switches],
-      at: input.at,
-      reason: input.reason,
+      new_value: [...switches],
+      at: inp.at,
+      reason: inp.reason as string,
     });
-    next.tiers[tier] = [...change.switches];
+    next.tiers[tier] = [...switches];
   }
   next.version = next.audit.length;
   const verdict = validateTierSwitchConfig(next);

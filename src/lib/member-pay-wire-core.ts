@@ -22,10 +22,35 @@ export type PayWireResult =
 
 const MAX_AMOUNT_CENTS = 99_999_999; // stripeflare L3 cap
 
+// Money-gate own face: the pre-gate used to bare-read
+// cfg.sellable/charging — a config missing both inherited
+// sellable=1/charging=true from its prototype and passed the
+// money pre-gate (the contract then refused misnamed
+// pricing_not_set), a null/array config or a throwing getter
+// crashed unnamed instead of refusing, and a flipping getter
+// was judged once here and again inside createMemberOrder.
+// Only own-enumerable declared gate fields count, read once;
+// inherited reads absent (closed), unreadable refuses named.
+const gateField = (cfg: unknown, key: string): { ok: boolean; value?: unknown } => {
+  if (typeof cfg !== "object" || cfg === null || Array.isArray(cfg))
+    return { ok: false };
+  try {
+    const desc = Object.getOwnPropertyDescriptor(cfg, key);
+    if (!desc) return { ok: true, value: undefined };
+    if (!desc.enumerable || !("value" in desc)) return { ok: false };
+    return { ok: true, value: desc.value };
+  } catch {
+    return { ok: false };
+  }
+};
+
 export function shadowMemberPayWire(cfg: MemberContractConfig, req: MemberOrderRequest): PayWireResult {
   const refuse = (reason: string): PayWireResult => ({ ok: false, reason, granted: false, sellable: 0, charging: false });
-  if (cfg.sellable !== 1) return refuse("sellable_closed");
-  if (cfg.charging !== true) return refuse("charging_closed");
+  const sellable = gateField(cfg, "sellable");
+  const charging = gateField(cfg, "charging");
+  if (!sellable.ok || !charging.ok) return refuse("bad_pay_wire_input");
+  if (sellable.value !== 1) return refuse("sellable_closed");
+  if (charging.value !== true) return refuse("charging_closed");
   const order = createMemberOrder(cfg, req);
   if (!order.ok) return refuse(order.reason);
   if (!Number.isSafeInteger(order.amountCents) || order.amountCents <= 0 || order.amountCents > MAX_AMOUNT_CENTS)
@@ -42,9 +67,12 @@ export function shadowMemberPayWire(cfg: MemberContractConfig, req: MemberOrderR
     charging: false,
   };
   // Shadow reconciliation: organ amount/currency must equal contract.
+  // Reconcile against the contract order alone: re-reading
+  // req.idempotencyKey here judged a second, possibly flipped
+  // value the contract never saw.
   const reconciled = request.amount_total === order.amountCents &&
     request.currency === order.currency.toLowerCase() &&
-    request.metadata.idempotencyKey === req.idempotencyKey;
+    request.client_reference_id === order.metadata.idempotencyKey;
   if (!reconciled) return refuse("shadow_mismatch");
   return { ok: true, shadow: true, request, reconciled: true };
 }

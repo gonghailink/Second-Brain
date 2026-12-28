@@ -88,22 +88,41 @@ const SKIN_BY_KEY: Record<string, ThemeSkin> = Object.fromEntries(
 
 type Verdict = { allowed?: unknown; reason?: unknown } | null | undefined;
 
+// Own-face reads: only an own enumerable data field counts.
+// An inherited allowed:true / role:"admin" must not
+// impersonate an unlock or the admin superset, a hidden or
+// accessor field reads absent, and a getter is never called
+// (a flipping getter would give each gate a different value).
+function ownField(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return undefined;
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function verdictAllowed(verdict: Verdict): boolean {
+  return ownField(verdict, "allowed") === true;
+}
+
 export function decideThemeSkinSelect(
   verdict: Verdict, skinKey: unknown, isAdmin: boolean,
 ) {
   if (typeof skinKey !== "string" || !Object.hasOwn(SKIN_BY_KEY, skinKey)) {
-    return { ok: false as const, reason: "unknown_theme_skin", price: null };
+    return {
+      ok: false as const, reason: "unknown_theme_skin",
+      price: null, purchasable: false, sellable: 0 as const,
+    };
   }
   const skin = SKIN_BY_KEY[skinKey];
-  if (skin.luxury && !isAdmin && verdict?.allowed !== true) {
+  if (skin.luxury && isAdmin !== true && !verdictAllowed(verdict)) {
     return {
       ok: false as const, reason: "theme_skin_locked",
-      skin: skin.key, skin_zh: skin.name_zh, price: null,
+      skin: skin.key, skin_zh: skin.name_zh,
+      price: null, purchasable: false, sellable: 0 as const,
     };
   }
   return {
     ok: true as const, skin: skin.key, skin_zh: skin.name_zh,
-    luxury: skin.luxury, vars: skin.vars, price: null,
+    luxury: skin.luxury, vars: skin.vars,
+    price: null, purchasable: false, sellable: 0 as const,
   };
 }
 
@@ -121,12 +140,20 @@ export async function planThemeSkinFace(
   verdict: Verdict,
   targetUserId?: string,
 ) {
-  const accountId = targetUserId || session.userId;
-  if (accountId !== session.userId) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  const ownUserId = ownField(session, "userId");
+  const sessionUserId = typeof ownUserId === "string" &&
+    ownUserId.length > 0 && ownUserId.length <= 256 &&
+    !hasLoneSurrogate(ownUserId) ? ownUserId : null;
+  const accountId = targetUserId || sessionUserId;
+  if (!sessionUserId || accountId !== sessionUserId) {
+    return {
+      ok: false as const, reason: "cannot_read_other_user",
+      price: null, purchasable: false, sellable: 0 as const,
+    };
   }
-  const isAdmin = session.role === "admin";
-  const unlocked = isAdmin || verdict?.allowed === true;
+  const isAdmin = ownField(session, "role") === "admin";
+  const unlocked = isAdmin || verdictAllowed(verdict);
+  const verdictReason = ownField(verdict, "reason");
   const nowMs = Date.now();
   const rows = (
     await db.prepare(
@@ -172,10 +199,10 @@ export async function planThemeSkinFace(
     unlock_reason: isAdmin
       ? "admin_superset_no_membership_gate"
       : unlocked ? "advanced_entitlement"
-      : typeof verdict?.reason === "string" &&
-          verdict.reason.length <= 256 &&
-          !hasLoneSurrogate(verdict.reason)
-        ? verdict.reason : "switch_off",
+      : typeof verdictReason === "string" &&
+          verdictReason.length <= 256 &&
+          !hasLoneSurrogate(verdictReason)
+        ? verdictReason : "switch_off",
     current_skin: current.key,
     current_skin_zh: current.name_zh,
     selected_skin: selected,
@@ -200,5 +227,6 @@ export async function planThemeSkinFace(
       : `当前${current.name_zh}；深空黑金/星云紫/极光青为高级皮肤，开通会员解锁`,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
   };
 }

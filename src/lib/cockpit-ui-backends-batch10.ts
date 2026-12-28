@@ -3135,7 +3135,7 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           });
         return { ok: true, skin: gate.skin, skin_zh: gate.skin_zh,
           luxury: gate.luxury, vars: gate.vars, price: null,
-          purchasable: false };
+          purchasable: false, sellable: 0 };
       },
 
       skill_center: async (...args: unknown[]) => {

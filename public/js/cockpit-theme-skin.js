@@ -24,7 +24,8 @@
     });
   }
   function validSkinFace(r) {
-    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false) return false;
+    if (!r || r.ok !== true || r.price !== null || r.purchasable !== false ||
+        r.sellable !== 0) return false;
     if (!Array.isArray(r.skins) || r.skin_count !== r.skins.length) return false;
     if (r.luxury_count !== r.skins.filter(function (s) { return s.luxury; }).length) return false;
     if (typeof r.luxury_unlocked !== "boolean") return false;

@@ -9,6 +9,29 @@ export const LOGIN_RATE_WINDOW_SECONDS = 600;
 export const LOGIN_MAX_BODY_BYTES = 4096;
 export const LOGIN_MAX_TOKEN_CHARS = 512;
 
+/** Brain230: the three gate JSON faces below capped chars only
+ *  (ticket 1024 / login 4096 / session 1024), so an unauthenticated
+ *  body or polluted KV value could nest brackets ~2000 deep inside
+ *  the budget and hand JSON.parse a depth bomb on every gate check,
+ *  though every producer shape is one flat object (depth 1).
+ *  Brackets inside strings/escapes do not count. */
+export function gateJsonTooDeep(raw: string): boolean {
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    if (inString) {
+      if (c === "\\") i++;
+      else if (c === '"') inString = false;
+      continue;
+    }
+    if (c === '"') inString = true;
+    else if (c === "{" || c === "[") { if (++depth > 8) return true; }
+    else if (c === "}" || c === "]") depth--;
+  }
+  return false;
+}
+
 /** Per-session-user brake for cockpit navigation. Navigation re-reads
  *  the users row (D1 survival line) and forwards to the asset layer;
  *  status/intent/ticket/generic-API all brake per user before their
@@ -146,7 +169,7 @@ export const TICKET_MINT_MAX_BODY_CHARS = 1024;
 export function parseTicketMintBody(raw: string): boolean {
   // Core-level cap, not just the route's stream cap: "{}" padded
   // with megabytes of whitespace parsed fine and minted.
-  if (typeof raw !== "string" || raw.length > TICKET_MINT_MAX_BODY_CHARS) {
+  if (typeof raw !== "string" || raw.length > TICKET_MINT_MAX_BODY_CHARS || gateJsonTooDeep(raw)) {
     return false;
   }
   let body: unknown;
@@ -187,7 +210,7 @@ export function hasLoneSurrogate(s: string): boolean {
  *  fields are refused, not ignored, same whitelist face as membership
  *  intent; an oversized token never reaches hashing / D1 lookup. */
 export function parseLoginToken(raw: string): string | null {
-  if (typeof raw !== "string" || raw.length > LOGIN_MAX_BODY_BYTES) {
+  if (typeof raw !== "string" || raw.length > LOGIN_MAX_BODY_BYTES || gateJsonTooDeep(raw)) {
     return null;
   }
   let body: unknown;
@@ -385,7 +408,7 @@ export const SESSION_MAX_RAW_CHARS = 1024;
 
 export function parseSession(raw: string | null): CockpitSession | null {
   if (!raw || typeof raw !== "string" ||
-      raw.length > SESSION_MAX_RAW_CHARS) {
+      raw.length > SESSION_MAX_RAW_CHARS || gateJsonTooDeep(raw)) {
     return null;
   }
   try {

@@ -173,8 +173,11 @@ export function buildCockpitBackendsBatch5(env: Env): UiBackends {
           feature: plan.feature, action: "revoke", expires_at: null,
           quota: null, source: "data_pack_expired_reclaim",
           pack: plan.pack, order_id: plan.order_id,
+          category_id: plan.category_id,
+          category_feature: plan.category_feature,
           reclaimed_expires_at: plan.expires_at,
           notification_id: plan.notification_id, price: null,
+          sellable: 0,
         };
         await db
           .prepare(

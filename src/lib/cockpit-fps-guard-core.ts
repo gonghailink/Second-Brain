@@ -5,7 +5,7 @@
 // flapping. Pure config + decision core; client samples real
 // rAF frame times (EMA) and applies the tier. The brain shape
 // survives every tier (stride sampling, never a smaller brain).
-// price=null, not deployed.
+// price=null, sellable=0, not deployed.
 export type FpsDensity = "basic" | "luxury";
 export interface FpsTier {
   tier: number; name: string;
@@ -60,7 +60,7 @@ export function planCockpitFpsGuard(opts: {
   density?: FpsDensity; motion?: boolean; reducedMotion?: boolean;
 } = {}) {
   if (ghostKeys(opts, ["density", "motion", "reducedMotion"]))
-    return { ok: false as const, reason: "invalid_fps_guard_input", price: null };
+    return { ok: false as const, reason: "invalid_fps_guard_input", price: null, sellable: 0 as const, purchasable: false as const };
   const densityF = ownField(opts, "density");
   const motionF = ownField(opts, "motion");
   const reducedF = ownField(opts, "reducedMotion");
@@ -72,21 +72,21 @@ export function planCockpitFpsGuard(opts: {
     ["reducedMotion", reducedF, "reduced_motion_must_be_boolean"],
   ] as const) {
     if (!f.present && Object.getOwnPropertyDescriptor(opts, key))
-      return { ok: false as const, reason, price: null };
+      return { ok: false as const, reason, price: null, sellable: 0 as const, purchasable: false as const };
   }
   const density = densityF.present && densityF.value !== undefined ? densityF.value : "luxury";
   if (density !== "basic" && density !== "luxury")
-    return { ok: false as const, reason: "unknown_density", price: null };
+    return { ok: false as const, reason: "unknown_density", price: null, sellable: 0 as const, purchasable: false as const };
   if (motionF.present && motionF.value !== undefined && typeof motionF.value !== "boolean")
-    return { ok: false as const, reason: "motion_must_be_boolean", price: null };
+    return { ok: false as const, reason: "motion_must_be_boolean", price: null, sellable: 0 as const, purchasable: false as const };
   if (reducedF.present && reducedF.value !== undefined && typeof reducedF.value !== "boolean")
-    return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
+    return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null, sellable: 0 as const, purchasable: false as const };
   const motionOn = motionF.value !== false && !reducedF.value;
   // Reduced motion / motion off: one static frame, cheapest
   // tier that still shows the whole brain shape.
   const startTier = motionOn ? CAP_TIER[density] : FPS_TIERS.length - 1;
   return {
-    ok: true as const, price: null, density,
+    ok: true as const, price: null, sellable: 0 as const, purchasable: false as const, density,
     model: "fps_guard" as const,
     source: "cockpit-glow-brain" as const, earth: false as const,
     tiers: FPS_TIERS.map((t) => ({ ...t })),

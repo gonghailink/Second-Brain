@@ -27,15 +27,26 @@ export function decideMembershipCancel(input: {
   if (input?.role === "admin") {
     return { ok: false as const, reason: "admin_no_membership_to_cancel" as const, data_deleted: false, price: null };
   }
-  const ent =
-    input?.entitlements && typeof input.entitlements === "object"
-      ? input.entitlements
+  // Entitlements are a plain grant record: an array carrying
+  // grant props, or a throwing getter, must never count as a
+  // paid grant (revoking on forged shape) or crash the face.
+  const rawEnt = input?.entitlements;
+  const ent: Record<string, unknown> =
+    rawEnt && typeof rawEnt === "object" && !Array.isArray(rawEnt)
+      ? rawEnt
       : {};
-  const iot = ent["iot_connect"] === true;
+  let iot: boolean, dataIface: boolean, storage: boolean;
+  try {
+    iot = ent["iot_connect"] === true;
+    dataIface = ent["data_interface"] === true;
+    storage = ent["storage_expanded"] === true;
+  } catch {
+    return { ok: false as const, reason: "entitlements_invalid" as const, data_deleted: false, price: null };
+  }
   const tier =
-    iot && ent["data_interface"] === true
+    iot && dataIface
       ? "advanced"
-      : iot && ent["storage_expanded"] === true
+      : iot && storage
         ? "medium"
         : iot
           ? "entry"
@@ -43,12 +54,43 @@ export function decideMembershipCancel(input: {
   if (tier === "free") {
     return { ok: false as const, reason: "already_free" as const, tier_before: tier, data_deleted: false, price: null };
   }
-  const quotaBefore = input?.config
-    ? input.config.tiers[tier].storage_quota_bytes
-    : Q[tier].storage_quota_bytes;
-  const quotaAfter = input?.config
-    ? input.config.tiers.free.storage_quota_bytes
-    : Q.free.storage_quota_bytes;
+  // Quota figures land verbatim in the cancel audit event, so
+  // a partial/corrupt config must fail closed here — never
+  // crash on a missing tier row, never audit NaN/negative/
+  // string quota, never silently zero-release on a paid quota
+  // below free (monotonicity inversion = corrupt config).
+  // Producer shape (tier-config validate): safe integer > 0.
+  let quotaBefore: number, quotaAfter: number;
+  if (input?.config === undefined || input?.config === null) {
+    quotaBefore = Q[tier].storage_quota_bytes;
+    quotaAfter = Q.free.storage_quota_bytes;
+  } else {
+    const quotaOf = (row: unknown): number | null => {
+      if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+      let v: unknown;
+      try {
+        v = (row as Record<string, unknown>)["storage_quota_bytes"];
+      } catch {
+        return null;
+      }
+      return Number.isSafeInteger(v) && (v as number) > 0 ? (v as number) : null;
+    };
+    let before: number | null = null, after: number | null = null;
+    try {
+      const tiers = (input.config as { tiers?: unknown }).tiers;
+      if (tiers && typeof tiers === "object" && !Array.isArray(tiers)) {
+        before = quotaOf((tiers as Record<string, unknown>)[tier]);
+        after = quotaOf((tiers as Record<string, unknown>)["free"]);
+      }
+    } catch {
+      before = after = null;
+    }
+    if (before === null || after === null || before < after) {
+      return { ok: false as const, reason: "tier_config_invalid" as const, data_deleted: false, price: null };
+    }
+    quotaBefore = before;
+    quotaAfter = after;
+  }
   const life = planDeletionLifecycle({
     trigger: "membership_cancel",
     requestedAt: input?.requestedAt,

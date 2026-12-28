@@ -43,7 +43,7 @@ function fakeEnv(grants: string[], opened: string[] = [], split: unknown = undef
         bind(...args: unknown[]) {
           return {
             async all() {
-              if (args.includes("virtual_shop_opened")) return { results: opened.map((d) => ({ payload: JSON.stringify({ shop_id: d }) })) };
+              if (args.includes("virtual_shop_opened")) return { results: opened.map((d) => ({ payload: JSON.stringify({ shop_id: d }), created_at: Date.now() - 1000 })) };
               if (sql.includes("membership_entitlement_set")) {
                 return { results: grants.map((f) => ({
                   id: `e-${f}`, actor_id: "admin", target_user_id: args[0], workspace_id: "",

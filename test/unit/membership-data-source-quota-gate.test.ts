@@ -51,8 +51,8 @@ function fakeEnv(grants: string[], selected: { source_id: string; source_kind: s
         bind(...args: unknown[]) {
           return {
             async all() {
-              if (sql.includes("data_source_selected")) {
-                return { results: selected.map((s) => ({ payload: JSON.stringify(s) })) };
+              if (args.includes("data_source_selected")) {
+                return { results: selected.map((s) => ({ payload: JSON.stringify(s), created_at: Date.now() - 1000 })) };
               }
               if (sql.includes("membership_entitlement_set")) {
                 return { results: grants.map((f) => ({

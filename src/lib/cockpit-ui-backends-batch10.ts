@@ -819,6 +819,28 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
     return d.allowed ? null : { ok: false, ...d, purchasable: false };
   }
 
+
+  // Quota/duplicate ledger reads share the entitlement time
+  // window: a future-dated planted row must not eat today's
+  // device/source/storage quota, mark a shop/ad/write as
+  // already done, or list in the right market. SQL excludes
+  // future/negative/text-time rows (text sorts above integers)
+  // and oversized payloads before the LIMIT window; the JS
+  // re-check reads a polluted row as absent.
+  async function actorLedgerPayloads(userId: string, event: string) {
+    const rows = await db.prepare(
+      `SELECT payload, created_at FROM admin_events
+        WHERE actor_id = ? AND event = ?
+          AND created_at > 0 AND created_at <= ?
+          AND length(payload) BETWEEN 1 AND 16384
+        ORDER BY created_at ASC, rowid ASC LIMIT 5000`,
+    ).bind(userId, event, Date.now() + 60_000)
+      .all<{ payload: string; created_at: number }>();
+    return (rows.results ?? [])
+      .filter((r) => validStoredCreatedAt(r.created_at))
+      .map((r) => parsePayload(r.payload));
+  }
+
   async function shopAdsAction(action: "open_shop" | "place_ad", args: unknown[]) {
     const { session } = ctxOf(args);
     const graceRefusal = await graceWriteRefusal(session);
@@ -839,11 +861,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
     }
     const event = action === "open_shop" ? "virtual_shop_opened" : "virtual_ad_placed";
     const key = action === "open_shop" ? "shop_id" : "ad_id";
-    const rows = await db.prepare(
-      `SELECT payload FROM admin_events WHERE actor_id = ? AND event = ?`,
-    ).bind(session.userId, event).all<{ payload: string }>();
-    for (const r of rows.results ?? []) {
-      if (parsePayload(r.payload)[key] === id) {
+    for (const pl of await actorLedgerPayloads(session.userId, event)) {
+      if (pl[key] === id) {
         return { ok: true, duplicate: true, [key]: id, feature: decision.feature, extra_fee: true, platform_share_pct: decision.platform_share_pct, merchant_share_pct: decision.merchant_share_pct, price: null, purchasable: false };
       }
     }
@@ -932,16 +951,9 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           data_interface: v["data_interface"]?.allowed === true,
           storage_expanded: v["storage_expanded"]?.allowed === true,
         };
-        const rows = await db
-          .prepare(
-            `SELECT payload FROM admin_events
-              WHERE actor_id = ? AND event = 'iot_device_connected'`,
-          )
-          .bind(session.userId)
-          .all<{ payload: string }>();
         const connected = new Set<string>();
-        for (const r of rows.results ?? []) {
-          const id = parsePayload(r.payload)["device_id"];
+        for (const pl of await actorLedgerPayloads(session.userId, "iot_device_connected")) {
+          const id = pl["device_id"];
           if (typeof id === "string" && id && id.length <= 80 &&
               !hasLoneSurrogate(id)) connected.add(id);
         }
@@ -998,16 +1010,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           data_interface: v["data_interface"]?.allowed === true,
           storage_expanded: v["storage_expanded"]?.allowed === true,
         };
-        const rows = await db
-          .prepare(
-            `SELECT payload FROM admin_events
-              WHERE actor_id = ? AND event = 'data_source_selected'`,
-          )
-          .bind(session.userId)
-          .all<{ payload: string }>();
         const selected = new Set<string>();
-        for (const r of rows.results ?? []) {
-          const pl = parsePayload(r.payload);
+        for (const pl of await actorLedgerPayloads(session.userId, "data_source_selected")) {
           if (typeof pl["source_id"] === "string" && pl["source_id"] &&
               pl["source_id"].length <= 80 &&
               !hasLoneSurrogate(pl["source_id"]) &&
@@ -1067,21 +1071,14 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           data_interface: v["data_interface"]?.allowed === true,
           storage_expanded: v["storage_expanded"]?.allowed === true,
         };
-        const rows = await db
-          .prepare(
-            `SELECT payload FROM admin_events
-              WHERE actor_id = ? AND event = 'storage_bytes_written'`,
-          )
-          .bind(session.userId)
-          .all<{ payload: string }>();
         let bytesUsed = 0;
-        for (const r of rows.results ?? []) {
-          const pl = parsePayload(r.payload);
+        for (const pl of await actorLedgerPayloads(session.userId, "storage_bytes_written")) {
           if (pl["write_key"] === writeKey) {
             return { ok: true, duplicate: true, write_key: writeKey, price: null };
           }
           const b = pl["bytes"];
-          if (typeof b === "number" && Number.isSafeInteger(b) && b > 0) bytesUsed += b;
+          if (typeof b === "number" && Number.isSafeInteger(b) && b > 0)
+            bytesUsed = Math.min(Number.MAX_SAFE_INTEGER, bytesUsed + b);
         }
         const decision = decideStorageWrite({
           role: session.role, entitlements,
@@ -2733,12 +2730,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const { session } = ctxOf(args);
         const split = await latestAdminConfigPayload("shop_ads_split_set");
         const v = await membershipCanUseMany(env, session, ["virtual_shop", "virtual_ads"]);
-        const rowsOf = async (event: string) => {
-          const rows = await db.prepare(
-            `SELECT payload FROM admin_events WHERE actor_id = ? AND event = ?`,
-          ).bind(session.userId, event).all<{ payload: string }>();
-          return (rows.results ?? []).map((r) => parsePayload(r.payload));
-        };
+        const rowsOf = (event: string) =>
+          actorLedgerPayloads(session.userId, event);
         return planRightMarketFace({
           role: session.role,
           split,

@@ -37,8 +37,8 @@ function fakeEnv(grants: string[], devices: string[]) {
         bind(...args: unknown[]) {
           return {
             async all() {
-              if (sql.includes("iot_device_connected")) {
-                return { results: devices.map((d) => ({ payload: JSON.stringify({ device_id: d }) })) };
+              if (args.includes("iot_device_connected")) {
+                return { results: devices.map((d) => ({ payload: JSON.stringify({ device_id: d }), created_at: Date.now() - 1000 })) };
               }
               if (sql.includes("membership_entitlement_set")) {
                 return { results: grants.map((f) => ({

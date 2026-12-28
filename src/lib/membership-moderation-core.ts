@@ -48,6 +48,8 @@ function levelEffects(level: number) {
     data_deleted: false,
     audit_required: true,
     price: null,
+    sellable: 0 as const,
+    purchasable: false as const,
   };
 }
 
@@ -105,27 +107,27 @@ export function decideSanction(input: {
 }) {
   const snap = snapshotInput(input, SANCTION_DECLARED);
   if (!snap)
-    return { ok: false as const, reason: "moderation_input_invalid" as const, price: null };
+    return { ok: false as const, reason: "moderation_input_invalid" as const, price: null, sellable: 0 as const, purchasable: false as const };
   if (snap.actorRole !== "admin")
-    return { ok: false as const, reason: "admin_only" as const, price: null };
+    return { ok: false as const, reason: "admin_only" as const, price: null, sellable: 0 as const, purchasable: false as const };
   if (!validLevel(snap.currentLevel) || !validLevel(snap.requestedLevel))
-    return { ok: false as const, reason: "invalid_level" as const, price: null };
+    return { ok: false as const, reason: "invalid_level" as const, price: null, sellable: 0 as const, purchasable: false as const };
   const reason = boundedText(snap.reason, 8192);
   if (!reason || hasLoneSurrogate(reason))
-    return { ok: false as const, reason: "reason_required" as const, price: null };
+    return { ok: false as const, reason: "reason_required" as const, price: null, sellable: 0 as const, purchasable: false as const };
   const cur = snap.currentLevel;
   const req = snap.requestedLevel;
   if (req === cur)
-    return { ok: false as const, reason: "level_unchanged" as const, price: null };
+    return { ok: false as const, reason: "level_unchanged" as const, price: null, sellable: 0 as const, purchasable: false as const };
   if (req > cur) {
     // Ban is the last rung: freeze first, even when severe.
     if (req === 4 && cur < 3)
-      return { ok: false as const, reason: "ban_requires_freeze_first" as const, price: null };
+      return { ok: false as const, reason: "ban_requires_freeze_first" as const, price: null, sellable: 0 as const, purchasable: false as const };
     // Escalation is stepwise; severe illegality may jump
     // straight to freeze (配合合法调查）, nothing higher.
     const severeJump = snap.severe === true && req === 3;
     if (req > cur + 1 && !severeJump)
-      return { ok: false as const, reason: "escalation_must_be_stepwise" as const, price: null };
+      return { ok: false as const, reason: "escalation_must_be_stepwise" as const, price: null, sellable: 0 as const, purchasable: false as const };
   }
   // Downgrade/restore （误封可恢复）: any lower level, admin only.
   return {
@@ -145,14 +147,14 @@ export function decideAppeal(input: {
 }) {
   const snap = snapshotInput(input, APPEAL_DECLARED);
   if (!snap)
-    return { ok: false as const, reason: "moderation_input_invalid" as const, price: null };
+    return { ok: false as const, reason: "moderation_input_invalid" as const, price: null, sellable: 0 as const, purchasable: false as const };
   if (!validLevel(snap.currentLevel) || snap.currentLevel === 0)
-    return { ok: false as const, reason: "no_sanction_to_appeal" as const, price: null };
+    return { ok: false as const, reason: "no_sanction_to_appeal" as const, price: null, sellable: 0 as const, purchasable: false as const };
   const statement = boundedText(snap.statement, 16384);
   if (!statement || hasLoneSurrogate(statement))
-    return { ok: false as const, reason: "statement_required" as const, price: null };
+    return { ok: false as const, reason: "statement_required" as const, price: null, sellable: 0 as const, purchasable: false as const };
   if (snap.hasOpenAppeal === true)
-    return { ok: false as const, reason: "appeal_already_open" as const, price: null };
+    return { ok: false as const, reason: "appeal_already_open" as const, price: null, sellable: 0 as const, purchasable: false as const };
   return {
     ok: true as const,
     state: "open" as const,
@@ -160,6 +162,8 @@ export function decideAppeal(input: {
     statement: sliceWholeChars(statement, 2000),
     audit_required: true,
     price: null,
+    sellable: 0 as const,
+    purchasable: false as const,
   };
 }
 
@@ -171,16 +175,16 @@ export function decideAppealReview(input: {
 }) {
   const snap = snapshotInput(input, REVIEW_DECLARED);
   if (!snap)
-    return { ok: false as const, reason: "moderation_input_invalid" as const, price: null };
+    return { ok: false as const, reason: "moderation_input_invalid" as const, price: null, sellable: 0 as const, purchasable: false as const };
   if (snap.actorRole !== "admin")
-    return { ok: false as const, reason: "admin_only" as const, price: null };
+    return { ok: false as const, reason: "admin_only" as const, price: null, sellable: 0 as const, purchasable: false as const };
   if (snap.hasOpenAppeal !== true)
-    return { ok: false as const, reason: "no_open_appeal" as const, price: null };
+    return { ok: false as const, reason: "no_open_appeal" as const, price: null, sellable: 0 as const, purchasable: false as const };
   if (!validLevel(snap.currentLevel))
-    return { ok: false as const, reason: "invalid_level" as const, price: null };
+    return { ok: false as const, reason: "invalid_level" as const, price: null, sellable: 0 as const, purchasable: false as const };
   const decision = snap.decision;
   if (decision !== "overturn" && decision !== "reduce" && decision !== "uphold")
-    return { ok: false as const, reason: "invalid_decision" as const, price: null };
+    return { ok: false as const, reason: "invalid_decision" as const, price: null, sellable: 0 as const, purchasable: false as const };
   const cur = snap.currentLevel;
   const after =
     decision === "overturn" ? 0 : decision === "reduce" ? Math.max(0, cur - 1) : cur;

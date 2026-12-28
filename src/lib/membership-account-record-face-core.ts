@@ -50,11 +50,11 @@ export async function planAccountRecordFace(
   };
   const target = cleanCode(targetUserId, 128);
   if (targetUserId && !target) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0 as const, purchasable: false as const };
   }
   const accountId = target || snap.userId;
   if (!accountId || (snap.role !== "admin" && accountId !== snap.userId)) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0 as const, purchasable: false as const };
   }
   const rows = (
     await db
@@ -75,7 +75,7 @@ export async function planAccountRecordFace(
     viewerIsAdmin: snap.role === "admin",
     now: nowIso,
   });
-  if (!result.ok) return { ...result, price: null };
+  if (!result.ok) return { ...result, price: null, sellable: 0 as const, purchasable: false as const };
   const effectiveTier =
     result.summary.tier_effective_now ?? result.summary.tier;
   const current_tier_zh =
@@ -84,6 +84,8 @@ export async function planAccountRecordFace(
   return {
     ...result,
     current_tier_zh,
+    sellable: 0 as const,
+    purchasable: false as const,
     scope:
       snap.role === "admin" && accountId !== snap.userId
         ? "admin_panel"

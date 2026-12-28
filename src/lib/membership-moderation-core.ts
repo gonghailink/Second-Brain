@@ -9,6 +9,18 @@
 // / moderation_appeal / moderation_appeal_review) and derives
 // current state from that same ledger. Data is retained at
 // every level, never deleted here. price=null, sellable=0.
+//
+// Own-face: each decide* input is an own-enumerable snapshot,
+// every declared field read exactly once. A prototype-
+// inherited actorRole used to impersonate an admin nobody
+// authenticated (batch10 then wrote the sanction event),
+// inherited levels/decision impersonated enforcement state,
+// flipping getters could pass one gate at one level and
+// apply another, ghost keys (sellable/price) were silently
+// swallowed, a throwing getter crashed the face, and an
+// unbounded reason/statement was trimmed whole before the
+// 500/2000-char audit cap. Inherited fields read absent;
+// undeclared, non-enumerable or symbol keys refuse named.
 
 import { hasLoneSurrogate, sliceWholeChars, stripLoneSurrogates } from "../text/chunk";
 import { parseStoredPayload } from "./membership-stored-payload-core";
@@ -39,9 +51,50 @@ function levelEffects(level: number) {
   };
 }
 
+/** Own-enumerable declared-field snapshot, read once; null on
+ * any undeclared / non-enumerable / symbol key, a non-object
+ * or array input, or a throwing getter. Inherited fields are
+ * absent, never impersonating an admin or a level. */
+function snapshotInput(
+  input: unknown,
+  declared: ReadonlySet<string>,
+): Record<string, unknown> | null {
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    return null;
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string" || !declared.has(key)) return null;
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) return null;
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch {
+    return null;
+  }
+  return out;
+}
+
+/** Bounded audit text: producer caps are 500 (reason) / 2000
+ * (statement) chars after trim, so anything past a generous
+ * raw bound is unverifiable, never trimmed whole. */
+function boundedText(v: unknown, rawCap: number): string {
+  return typeof v === "string" && v.length <= rawCap ? v.trim() : "";
+}
+
 function validLevel(v: unknown): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 4;
 }
+
+const SANCTION_DECLARED = new Set([
+  "actorRole", "currentLevel", "requestedLevel", "reason", "severe",
+]);
+const APPEAL_DECLARED = new Set([
+  "currentLevel", "hasOpenAppeal", "statement",
+]);
+const REVIEW_DECLARED = new Set([
+  "actorRole", "hasOpenAppeal", "currentLevel", "decision",
+]);
 
 export function decideSanction(input: {
   actorRole?: unknown;
@@ -50,15 +103,18 @@ export function decideSanction(input: {
   reason?: unknown;
   severe?: unknown;
 }) {
-  if (input?.actorRole !== "admin")
+  const snap = snapshotInput(input, SANCTION_DECLARED);
+  if (!snap)
+    return { ok: false as const, reason: "moderation_input_invalid" as const, price: null };
+  if (snap.actorRole !== "admin")
     return { ok: false as const, reason: "admin_only" as const, price: null };
-  if (!validLevel(input?.currentLevel) || !validLevel(input?.requestedLevel))
+  if (!validLevel(snap.currentLevel) || !validLevel(snap.requestedLevel))
     return { ok: false as const, reason: "invalid_level" as const, price: null };
-  const reason = typeof input?.reason === "string" ? input.reason.trim() : "";
+  const reason = boundedText(snap.reason, 8192);
   if (!reason || hasLoneSurrogate(reason))
     return { ok: false as const, reason: "reason_required" as const, price: null };
-  const cur = input.currentLevel;
-  const req = input.requestedLevel;
+  const cur = snap.currentLevel;
+  const req = snap.requestedLevel;
   if (req === cur)
     return { ok: false as const, reason: "level_unchanged" as const, price: null };
   if (req > cur) {
@@ -67,7 +123,7 @@ export function decideSanction(input: {
       return { ok: false as const, reason: "ban_requires_freeze_first" as const, price: null };
     // Escalation is stepwise; severe illegality may jump
     // straight to freeze (配合合法调查）, nothing higher.
-    const severeJump = input?.severe === true && req === 3;
+    const severeJump = snap.severe === true && req === 3;
     if (req > cur + 1 && !severeJump)
       return { ok: false as const, reason: "escalation_must_be_stepwise" as const, price: null };
   }
@@ -75,7 +131,7 @@ export function decideSanction(input: {
   return {
     ok: true as const,
     level_before: cur,
-    severe: input?.severe === true,
+    severe: snap.severe === true,
     sanction_reason: sliceWholeChars(reason, 500),
     restored: req < cur,
     ...levelEffects(req),
@@ -87,17 +143,20 @@ export function decideAppeal(input: {
   hasOpenAppeal?: unknown;
   statement?: unknown;
 }) {
-  if (!validLevel(input?.currentLevel) || input.currentLevel === 0)
+  const snap = snapshotInput(input, APPEAL_DECLARED);
+  if (!snap)
+    return { ok: false as const, reason: "moderation_input_invalid" as const, price: null };
+  if (!validLevel(snap.currentLevel) || snap.currentLevel === 0)
     return { ok: false as const, reason: "no_sanction_to_appeal" as const, price: null };
-  const statement = typeof input?.statement === "string" ? input.statement.trim() : "";
+  const statement = boundedText(snap.statement, 16384);
   if (!statement || hasLoneSurrogate(statement))
     return { ok: false as const, reason: "statement_required" as const, price: null };
-  if (input?.hasOpenAppeal === true)
+  if (snap.hasOpenAppeal === true)
     return { ok: false as const, reason: "appeal_already_open" as const, price: null };
   return {
     ok: true as const,
     state: "open" as const,
-    level: input.currentLevel,
+    level: snap.currentLevel,
     statement: sliceWholeChars(statement, 2000),
     audit_required: true,
     price: null,
@@ -110,16 +169,19 @@ export function decideAppealReview(input: {
   currentLevel?: unknown;
   decision?: unknown;
 }) {
-  if (input?.actorRole !== "admin")
+  const snap = snapshotInput(input, REVIEW_DECLARED);
+  if (!snap)
+    return { ok: false as const, reason: "moderation_input_invalid" as const, price: null };
+  if (snap.actorRole !== "admin")
     return { ok: false as const, reason: "admin_only" as const, price: null };
-  if (input?.hasOpenAppeal !== true)
+  if (snap.hasOpenAppeal !== true)
     return { ok: false as const, reason: "no_open_appeal" as const, price: null };
-  if (!validLevel(input?.currentLevel))
+  if (!validLevel(snap.currentLevel))
     return { ok: false as const, reason: "invalid_level" as const, price: null };
-  const decision = input?.decision;
+  const decision = snap.decision;
   if (decision !== "overturn" && decision !== "reduce" && decision !== "uphold")
     return { ok: false as const, reason: "invalid_decision" as const, price: null };
-  const cur = input.currentLevel;
+  const cur = snap.currentLevel;
   const after =
     decision === "overturn" ? 0 : decision === "reduce" ? Math.max(0, cur - 1) : cur;
   return {

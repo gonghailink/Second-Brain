@@ -18,5 +18,9 @@
  "category_primary": "地理空间",
  "category_secondary": "人道灾害",
  "geo_code": "US",
- "level": "dataset"
+ "level": "dataset",
+ "licence_evidence": {
+  "attribution_recorded": "Source: U.S. Geological Survey (USGS), public domain, attribution requested",
+  "per_dataset_metadata_checked": "per-dataset metadata checked before use; third-party imagery per item, stop if not USGS-authored"
+ }
 }

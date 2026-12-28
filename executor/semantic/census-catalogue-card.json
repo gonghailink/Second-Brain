@@ -24,5 +24,9 @@
  "category_primary": "人口社会",
  "category_secondary": null,
  "geo_code": "US",
- "level": "dataset"
+ "level": "dataset",
+ "licence_evidence": {
+  "attribution_recorded": "Source: U.S. Census Bureau, Population Estimates Program (public domain, attribution requested); no identification/endorsement use",
+  "access_face_separated": "API key (api.census.gov) is access face only, recorded in auth field, separate from licence face; bulk CSV needs no key"
+ }
 }

@@ -22,5 +22,9 @@
  "category_primary": "地理空间",
  "category_secondary": null,
  "geo_code": "GLOBAL",
- "level": "dataset"
+ "level": "dataset",
+ "licence_evidence": {
+  "attribution_recorded": "GeoNames geographical database, CC BY 4.0, attribution: GeoNames (https://www.geonames.org)",
+  "dump_route_declared": "route=dump (download.geonames.org); web service credits capped, premium face unread, stop"
+ }
 }

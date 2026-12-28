@@ -20,5 +20,9 @@
  "category_primary": "企业法人",
  "category_secondary": "经济财政",
  "geo_code": "US",
- "level": "dataset"
+ "level": "dataset",
+ "licence_evidence": {
+  "fair_access_declared": "fair access: max 10 requests/second",
+  "ua_declared": "descriptive User-Agent declared (no credential in UA); SEC seal/logo/artwork stop, not collected"
+ }
 }

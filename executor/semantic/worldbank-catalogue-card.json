@@ -43,5 +43,9 @@
  "category_primary": "经济财政",
  "category_secondary": "人口社会",
  "geo_code": "GLOBAL",
- "level": "indicator"
+ "level": "indicator",
+ "licence_evidence": {
+  "attribution_recorded": "Source: World Bank Open Data, CC BY 4.0, attribution per indicator metadata; no endorsement implied",
+  "per_indicator_note_checked": "third-party/microdata/custom indicators per item note check; ODbL face separate, not in this card"
+ }
 }

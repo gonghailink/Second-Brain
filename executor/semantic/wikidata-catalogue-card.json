@@ -19,5 +19,8 @@
  "category_primary": "通用知识图谱/网页语料",
  "category_secondary": null,
  "geo_code": "GLOBAL",
- "level": "dataset"
+ "level": "dataset",
+ "licence_evidence": {
+  "structured_scope_declared": "structured data CC0 only; other-namespace text CC BY-SA not collected; media per file licence, stop by default"
+ }
 }

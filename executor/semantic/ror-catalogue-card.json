@@ -66,5 +66,8 @@
  "category_primary": "教育科研",
  "category_secondary": "企业法人",
  "geo_code": "GLOBAL",
- "level": "dataset"
+ "level": "dataset",
+ "licence_evidence": {
+  "attribution_recorded": "ROR registry CC0; location fields carry GeoNames CC BY 4.0 attribution; academic institutions only"
+ }
 }

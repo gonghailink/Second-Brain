@@ -26,26 +26,61 @@ type SkillCenterDb = {
 const DAY = 86400000;
 const FREQUENT_WINDOW_MS = 30 * DAY;
 
+// Own-enumerable snapshot, read once: an inherited
+// role:"admin" / userId must not impersonate an admin
+// session nobody authenticated (audit another user's
+// skills plus the annotation superset), hidden fields read
+// absent, accessor properties are never invoked (a flipping
+// getter could pass the gate as admin and vanish at
+// render), and the target id is a bounded clean code.
+function ownData(obj: unknown, key: string): unknown {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+    return undefined;
+  }
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  return d && d.enumerable && "value" in d ? d.value : undefined;
+}
+function cleanCode(v: unknown, max: number): string | null {
+  return typeof v === "string" && v.length >= 1 && v.length <= max
+    && !hasLoneSurrogate(v) && !/[\u0000-\u001f\u007f]/.test(v)
+    ? v : null;
+}
+
 export async function planSkillCenterFace(
   db: SkillCenterDb,
   session: { userId: string; role: string },
   targetUserId?: string,
   nowMs: number = Date.now(),
 ) {
-  const accountId = targetUserId || session.userId;
-  if (session.role !== "admin" && accountId !== session.userId) {
+  const snap = {
+    userId: cleanCode(ownData(session, "userId"), 128),
+    role: cleanCode(ownData(session, "role"), 32),
+  };
+  const target = targetUserId === undefined
+    ? null : cleanCode(targetUserId, 128);
+  if (targetUserId !== undefined && !target) {
     return { ok: false as const, reason: "cannot_read_other_user", price: null };
   }
+  const accountId = target || snap.userId;
+  if (!accountId || (snap.role !== "admin" && accountId !== snap.userId)) {
+    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+  }
+  if (!Number.isFinite(nowMs) || nowMs <= 0) nowMs = Date.now();
   const rows = (
     await db
       .prepare(
+        // SQL window: future/text-time skill rows and
+        // unbounded payloads were fetched whole before the
+        // JS rebuild below could drop them.
         `SELECT event, payload, created_at FROM admin_events
           WHERE target_user_id = ?
             AND event IN ('user_skill_registered', 'user_skill_used',
                           'user_skill_annotated')
+            AND created_at > 0 AND created_at <= ?
+            AND length(payload) BETWEEN 1 AND 16384
           ORDER BY created_at ASC, rowid ASC LIMIT 5000`,
       )
-      .bind(accountId)
+      .bind(accountId, nowMs + 60000)
       .all<{ event: string; payload: string; created_at: number }>()
   ).results ?? [];
 
@@ -72,7 +107,12 @@ export async function planSkillCenterFace(
     return cleaned ? cleaned : null;
   };
   const byKey = new Map<string, Skill>();
-  for (const row of rows) {
+  for (const rawRow of rows) {
+    const row = {
+      event: ownData(rawRow, "event"),
+      payload: ownData(rawRow, "payload"),
+      created_at: ownData(rawRow, "created_at"),
+    };
     if (typeof row.payload !== "string" ||
         row.payload.length > 16384) continue;
     let p: Record<string, unknown>;
@@ -102,7 +142,8 @@ export async function planSkillCenterFace(
       const s = byKey.get(key);
       if (!s) continue; // use of unregistered skill: no fake row
       s.use_count += 1;
-      if (Number.isFinite(row.created_at) && row.created_at > 0 &&
+      if (typeof row.created_at === "number" &&
+          Number.isFinite(row.created_at) && row.created_at > 0 &&
           row.created_at <= nowMs + 60000) {
         s.last_used_at = Math.max(s.last_used_at ?? 0, row.created_at);
       }
@@ -115,12 +156,13 @@ export async function planSkillCenterFace(
   }
 
   const record: any = await planAccountRecordFace(
-    db as never, session, targetUserId, new Date(nowMs).toISOString());
+    db as never, { userId: snap.userId ?? "", role: snap.role ?? "" },
+    target ?? undefined, new Date(nowMs).toISOString());
   const summary = record.ok ? record.summary : null;
   const tier = summary
     ? (summary.tier_effective_now ?? summary.tier)
     : null;
-  const isAdmin = session.role === "admin";
+  const isAdmin = snap.role === "admin";
   const canAnnotate = isAdmin ? true : tier === null ? null : tier === "advanced";
 
   const skills = [...byKey.values()].map((s) => {
@@ -159,7 +201,7 @@ export async function planSkillCenterFace(
   return {
     ok: true as const,
     account_id: accountId,
-    scope: isAdmin && accountId !== session.userId ? "admin_panel" : "session_user",
+    scope: isAdmin && accountId !== snap.userId ? "admin_panel" : "session_user",
     current_tier: tier,
     current_tier_zh: record.ok ? record.current_tier_zh : "档位未知",
     can_annotate: canAnnotate,

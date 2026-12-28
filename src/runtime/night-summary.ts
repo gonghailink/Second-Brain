@@ -83,8 +83,19 @@ export async function readNightSummaries(
   }
 }
 
+// Brain194: the stored blob was a bare unbounded JSON.parse whose only
+// checks were typeof -- a planted far-future/fractional/negative ranAt
+// impersonated last night's run in GET /stats/night (and won the
+// Math.max latest-ranAt across workspaces forever), and an unbounded
+// count (1e15) impersonated a nightly pass total. Rebuild to producer
+// shape (recordNightSummary writes Date.now() plus one night's pass
+// counts, ~200 chars): bounded raw, ranAt a safe-integer millisecond
+// timestamp not past now (60s clock-skew allowance, same as the other
+// stored faces), each count a bounded nonnegative safe integer.
+// Anything else reads as no record, the same answer a corrupt blob
+// always gave; absent counts still read as 0 for pre-pass records.
 function parseNightSummary(raw: string | null): NightSummary | null {
-  if (!raw) return null;
+  if (!raw || typeof raw !== "string" || raw.length > 4096) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
     const record = asRecord(parsed);
@@ -104,7 +115,8 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 function isTimestamp(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
+  return typeof value === "number" && Number.isSafeInteger(value)
+    && value > 0 && value <= Date.now() + 60_000;
 }
 
 /**
@@ -114,7 +126,7 @@ function isTimestamp(value: unknown): value is number {
  */
 function nonnegativeCount(value: unknown): number | null {
   if (value === undefined) return 0;
-  if (typeof value === "number" && Number.isInteger(value) && value >= 0) return value;
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 1_000_000) return value;
   return null;
 }
 

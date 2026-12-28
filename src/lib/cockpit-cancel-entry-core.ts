@@ -65,11 +65,13 @@ export interface CancelEntryClaim {
   accepted: boolean;
   purchasable: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface CancelEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -94,7 +96,7 @@ const ALLOWED_KEYS = new Set([
   "requires_james_nod", "downgrade_on_cancel",
   "data_retained_on_cancel", "delete_on_cancel", "immediate_cancel",
   "auto_renew", "columns", "facade_ready", "accepted",
-  "purchasable", "price",
+  "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "badge_count", "locked", "available",
@@ -153,6 +155,7 @@ export function validateCancelEntryClaim(
   const done = (): CancelEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -307,6 +310,9 @@ export function validateCancelEntryClaim(
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 
@@ -349,6 +355,7 @@ export function currentCancelEntryClaim(): CancelEntryClaim {
     accepted: false,
     purchasable: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -385,7 +392,7 @@ export function planCockpitCancelEntry(opts: {
   activeSection?: string; columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -423,6 +430,7 @@ export function planCockpitCancelEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? cancelEntrySummary(claim)
       : "取消入口静止（减少动态）",

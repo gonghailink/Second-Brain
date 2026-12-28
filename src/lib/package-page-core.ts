@@ -95,17 +95,47 @@ const INPUT_KEYS = new Set([
   "now",
 ]);
 
-export function planPackagePage(input: PackagePageInput = {}) {
+// Own-enumerable snapshot, read once: the input was bare-read
+// all through the plan — an inherited admin:true (or inherited
+// config/pricing/trial state) impersonated a declared caller
+// state nobody passed, flipping getters judged one tier/config/
+// pricing/region and rendered another, and hidden/symbol ghost
+// keys were silently swallowed. Only own enumerable declared
+// keys count; inherited fields read absent, inherited stray
+// sellable/price stay ignored (price=null), ghost own keys keep
+// the named unexpected_input_keys refusal with a bounded echo.
+function snapshotPackagePageInput(raw: PackagePageInput): PackagePageInput {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw new Error("bad_input");
+  const snap: Record<string, unknown> = Object.create(null);
+  const extra: string[] = [];
+  for (const key of Reflect.ownKeys(raw)) {
+    if (typeof key === "symbol") throw new Error("bad_input");
+    const desc = Object.getOwnPropertyDescriptor(raw, key);
+    if (!desc || !desc.enumerable) throw new Error("bad_input");
+    if (!INPUT_KEYS.has(key)) { extra.push(key); continue; }
+    try {
+      snap[key] = "value" in desc ? desc.value : desc.get?.call(raw);
+    } catch {
+      throw new Error("bad_input");
+    }
+  }
+  if (extra.length) {
+    const echo = extra.slice(0, 8)
+      .map((k) => (/^[A-Za-z0-9_]{1,64}$/.test(k) ? k : "?")).join(",");
+    throw new Error(`unexpected_input_keys:${echo}`);
+  }
+  return snap as PackagePageInput;
+}
+
+export function planPackagePage(rawInput: PackagePageInput = {}) {
   // Exact input shape, same rule as the pinned envelope:
   // ghost sellable/purchasable/price/current_tier keys were
   // silently swallowed while the core planned price=null and
   // derived the tier itself — a caller believing its override
   // took effect. Non-object input is refused by name, never
   // a bare TypeError. Declared undefined optionals stay legal.
-  if (!input || typeof input !== "object" || Array.isArray(input))
-    throw new Error("bad_input");
-  const extra = Object.keys(input).filter((k) => !INPUT_KEYS.has(k));
-  if (extra.length) throw new Error(`unexpected_input_keys:${extra.join(",")}`);
+  const input = snapshotPackagePageInput(rawInput);
   for (const k of ["admin", "iot_connect", "data_interface", "storage_expanded"] as const) {
     if (input[k] !== undefined && typeof input[k] !== "boolean")
       throw new Error(`bad_entitlement:${k}`);

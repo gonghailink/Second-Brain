@@ -8,6 +8,12 @@
 // through (superset). Mechanism only: price stays null, nothing
 // purchasable until 掌舵人 opens payment. Non-boolean entitlement
 // values fail closed (never truthy-coerced open).
+import {
+  DATA_PACK_MAX_EPOCH_MS,
+  DATA_PACK_MAX_HORIZON_MS,
+  validDataPackEpochMs,
+} from "./membership-data-pack-grant-core";
+
 export const VIRTUAL_SHOP_FEATURE = "virtual_shop";
 export const VIRTUAL_ADS_FEATURE = "virtual_ads";
 
@@ -88,13 +94,28 @@ export function planMerchantGrant(input: {
   if (!Number.isSafeInteger(cents) || (cents as number) <= 0) return { ok: false, reason: "price_invalid_no_grant" };
   const term = input.termMonths === undefined ? 1 : input.termMonths;
   if (!Number.isSafeInteger(term) || (term as number) < 1 || (term as number) > 12) return { ok: false, reason: "term_months_invalid" };
-  if (!Number.isFinite(input.nowMs) || input.nowMs <= 0) return { ok: false, reason: "now_invalid" };
-  const existing = typeof input.existingExpiresAt === "number" &&
-    Number.isFinite(input.existingExpiresAt) && input.existingExpiresAt > input.nowMs
+  if (!validDataPackEpochMs(input.nowMs)) return { ok: false, reason: "now_invalid" };
+  // Extend only a producer-shaped live expiry, same bound as
+  // the data-pack grant road this mirrors: one term is at
+  // most 12 months and renewals stack from the live expiry,
+  // so ten years of stacked max terms is the generous
+  // producer horizon. A polluted far-future existing expiry
+  // (year-9999 hand-edited row) used to be extended into a
+  // near-permanent merchant switch; it is ignored (fresh
+  // term from now), never extended and never blocks a paid
+  // fulfilment.
+  const existing = validDataPackEpochMs(input.existingExpiresAt) &&
+    input.existingExpiresAt > input.nowMs &&
+    input.existingExpiresAt <= input.nowMs + DATA_PACK_MAX_HORIZON_MS
     ? input.existingExpiresAt : null;
   const starts = existing ?? input.nowMs;
+  const expires = addMonthsUtc(starts, term as number);
+  if (!validDataPackEpochMs(expires) || expires <= starts ||
+      expires > DATA_PACK_MAX_EPOCH_MS) {
+    return { ok: false, reason: "now_invalid" };
+  }
   return { ok: true, feature, term_months: term as number,
     configured_monthly_cents: cents as number, starts_at: starts,
-    expires_at: addMonthsUtc(starts, term as number),
+    expires_at: expires,
     extends_existing: existing !== null };
 }

@@ -78,7 +78,28 @@ export async function readNotionJsonCapped(res: Response): Promise<any> {
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(merged));
+  const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(merged);
+  // Brain209: the 8MiB cap bounds bytes, not nesting -- a compromised or
+  // broken upstream could nest an unknown field thousands deep inside the
+  // byte budget and hand JSON.parse (and every recursive walk after it) a
+  // stack-depth bomb, though every field this module reads sits ~8 deep
+  // (results > page > properties > prop > title > rich text > annotations).
+  // Scan bracket depth outside strings first; over-deep rejects whole,
+  // exactly like an oversized body.
+  let depth = 0; let inString = false; let escaped = false;
+  for (const ch of text) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") {
+      if (++depth > 64) throw new Error("Notion: response nested too deep (over 64)");
+    } else if (ch === "}" || ch === "]") depth--;
+  }
+  return JSON.parse(text);
 }
 
 async function notionFetch(token: string, path: string, init?: RequestInit): Promise<any> {

@@ -7,6 +7,7 @@ import { storeEntry, upsertEntryVectors, discardUpload } from "../capture/store"
 import { changedRows } from "../memory/trash";
 import { INDEXABLE_SQL } from "../capture/lifecycle";
 import { parseStoredTagsStrict } from "../quarantine/tags";
+import { hasLoneSurrogate } from "../text/chunk";
 
 /**
  * Deferred rows: vector_ids = '[]' past the grace window, not deprecated. POST /vectorize-pending
@@ -81,17 +82,49 @@ const FAILURES_KV_KEY = "vectorize-pending:failures";
 const FAILURES_TTL_SECONDS = 30 * 86_400;
 type FailureCounts = Record<string, { n: number; at: number }>;
 
-async function readFailures(env: Env): Promise<FailureCounts> {
-  let raw: Record<string, unknown> = {};
-  try { raw = JSON.parse((await env.OAUTH_KV.get(FAILURES_KV_KEY)) ?? "{}") as Record<string, unknown>; } catch { raw = {}; }
-  const cutoff = Date.now() - FAILURES_TTL_SECONDS * 1000;
-  const out: FailureCounts = {};
-  for (const [id, v] of Object.entries(raw)) {
+/**
+ * Brain171: the failure-count blob was a bare JSON.parse cast with typeof
+ * checks only. A planted future `at` (or 1e999, which parses to Infinity)
+ * satisfied `at >= cutoff` forever, so the entry never aged out and its row
+ * stayed demoted behind the queue permanently; a negative `n` incremented
+ * -999, -998, ... and never reached the demotion threshold; an unbounded
+ * blob/entry count flowed straight into the demoted-id json_each bind.
+ * Rebuild to producer shape (finish() writes {n: positive int, at: now},
+ * the pre-TTL shape was a bare count): bounded raw, record only, bounded
+ * clean ids, exact {n, at} keys, n a bounded positive integer, at a safe
+ * integer inside the TTL window and not past now. Anything else drops that
+ * entry only — a lost count delays demotion, it never skips a row.
+ */
+export function parseStoredPendingFailures(raw: string | null, now: number = Date.now()): FailureCounts {
+  const out: FailureCounts = Object.create(null);
+  if (raw === null || typeof raw !== "string" || raw.length > 1024 * 1024) return out;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return out; }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return out;
+  const cutoff = now - FAILURES_TTL_SECONDS * 1000;
+  let kept = 0;
+  for (const [id, v] of Object.entries(parsed)) {
+    if (kept >= 10_000) break;
+    if (id.length === 0 || id.length > 128 || hasLoneSurrogate(id) || /[\u0000-\u001f\u007f]/.test(id)) continue;
     // A bare number is the pre-TTL shape: treat it as failing now, so it ages out on schedule.
-    const entry = typeof v === "number" ? { n: v, at: Date.now() } : (v as { n?: number; at?: number });
-    if (typeof entry?.n === "number" && typeof entry.at === "number" && entry.at >= cutoff) out[id] = { n: entry.n, at: entry.at };
+    let n: unknown;
+    let at: unknown;
+    if (typeof v === "number") { n = v; at = now; }
+    else if (typeof v === "object" && v !== null && !Array.isArray(v)) {
+      const keys = Object.keys(v);
+      if (keys.length !== 2 || !keys.includes("n") || !keys.includes("at")) continue;
+      ({ n, at } = v as { n: unknown; at: unknown });
+    } else continue;
+    if (!Number.isSafeInteger(n) || (n as number) < 1 || (n as number) > 100_000) continue;
+    if (!Number.isSafeInteger(at) || (at as number) < cutoff || (at as number) > now + 60_000) continue;
+    out[id] = { n: n as number, at: at as number };
+    kept++;
   }
   return out;
+}
+
+async function readFailures(env: Env): Promise<FailureCounts> {
+  return parseStoredPendingFailures(await env.OAUTH_KV.get(FAILURES_KV_KEY));
 }
 
 /**

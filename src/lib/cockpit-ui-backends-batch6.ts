@@ -41,7 +41,12 @@ function storedId(v: unknown, max = 128): string | null {
   return typeof v === "string" && v && v.trim() === v && v.length <= max && !hasLoneSurrogate(v) ? v : null;
 }
 function storedCount(v: unknown): number {
-  return typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+  // Producer counts come from COUNT(DISTINCT ...): a polluted
+  // aggregate beyond any real row count (1e308) reads 0, never
+  // echoes into totals (batch5/7口径).
+  return typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 1e12
+    ? Math.floor(v)
+    : 0;
 }
 function storedAt(v: unknown, now: number): number | null {
   return typeof v === "number" && Number.isFinite(v) && v > 0 && v <= now + CLOCK_SKEW_MS ? v : null;
@@ -112,12 +117,14 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
                     MAX(e.created_at) AS latest_at
                FROM memberships m
                LEFT JOIN entries e ON e.workspace_id = m.workspace_id
+                 AND e.created_at > 0 AND e.created_at <= ?
                LEFT JOIN entry_versions v ON v.workspace_id = m.workspace_id
+                 AND v.created_at > 0 AND v.created_at <= ?
               WHERE m.user_id = ?
               GROUP BY m.workspace_id
               ORDER BY m.workspace_id`,
           )
-          .bind(session.userId)
+          .bind(Date.now() + CLOCK_SKEW_MS, Date.now() + CLOCK_SKEW_MS, session.userId)
           .all<{
             workspace_id: string;
             entries: number;
@@ -125,9 +132,11 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
             latest_at: number | null;
           }>();
         const now = Date.now();
+        const seenWs = new Set<string>();
         const workspaces = (results ?? []).flatMap((r) => {
           const workspace_id = storedId(r?.workspace_id);
-          if (!workspace_id) return [];
+          if (!workspace_id || seenWs.has(workspace_id)) return [];
+          seenWs.add(workspace_id);
           return [{
             workspace_id,
             entries: storedCount(r.entries),
@@ -166,11 +175,12 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
                JOIN entries e ON e.id = ev.entry_id
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ? AND ev.actor_id IN (?, ?)
+                AND ev.created_at > 0 AND ev.created_at <= ?
               GROUP BY ev.actor_id, ev.event
               ORDER BY created_at DESC
               LIMIT 20`,
           )
-          .bind(session.userId, ids[0], ids[1])
+          .bind(session.userId, ids[0], ids[1], Date.now() + CLOCK_SKEW_MS)
           .all<PresenceEventRow>();
         return { ...buildPresenceSignals(results), scope: "session_workspaces" };
       },
@@ -185,9 +195,10 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
                JOIN memberships m2 ON m2.workspace_id = m.workspace_id
                LEFT JOIN entries e ON e.workspace_id = m.workspace_id
                LEFT JOIN entry_events ev ON ev.entry_id = e.id
+                 AND ev.created_at > 0 AND ev.created_at <= ?
               WHERE m.user_id = ?`,
           )
-          .bind(session.userId)
+          .bind(Date.now() + CLOCK_SKEW_MS, session.userId)
           .first<{
             members: number;
             workspaces: number;
@@ -221,17 +232,18 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
         const limit = clampLimit(args[1], 50, 200);
         const { results } = await db
           .prepare(
-            `SELECT ev.id AS id, ev.entry_id AS entry_id,
+            `SELECT DISTINCT ev.id AS id, ev.entry_id AS entry_id,
                     ev.actor_id AS actor_id, ev.event AS event,
                     ev.created_at AS created_at
                FROM entry_events ev
                JOIN entries e ON e.id = ev.entry_id
                JOIN memberships m ON m.workspace_id = e.workspace_id
               WHERE m.user_id = ? AND ev.created_at > ?
+                AND ev.created_at <= ?
               ORDER BY ev.created_at ASC
               LIMIT ?`,
           )
-          .bind(session.userId, since, limit)
+          .bind(session.userId, since, Date.now() + CLOCK_SKEW_MS, limit)
           .all<{
             id: string;
             entry_id: string;
@@ -243,7 +255,7 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
           .prepare(
             `SELECT id, actor_id, payload, created_at FROM admin_events
               WHERE event = 'collab_message_posted'
-                AND created_at > ?
+                AND created_at > ? AND created_at <= ?
                 AND json_valid(payload) = 1
                 AND json_extract(payload, '$.channel_id') IN (
                   SELECT json_extract(payload, '$.channel_id')
@@ -254,7 +266,7 @@ export function buildCockpitBackendsBatch6(env: Env): UiBackends {
               ORDER BY created_at ASC, rowid ASC
               LIMIT ?`,
           )
-          .bind(since, session.userId, limit)
+          .bind(since, Date.now() + CLOCK_SKEW_MS, session.userId, limit)
           .all<{
             id: string;
             actor_id: string;

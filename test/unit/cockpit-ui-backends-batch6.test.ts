@@ -66,7 +66,9 @@ describe("cockpit UI backends batch6 (UI注入五续)", () => {
     expect(r.total_versions).toBe(5);
     expect(r.r2_package_verified).toBe(false);
     expect(r.deletion).toBe("reserved_helmsman_approval");
-    expect(calls[0].binds).toEqual(["usr-m"]);
+    expect(calls[0].binds[2]).toBe("usr-m");
+    expect(calls[0].binds[0] as number).toBeGreaterThan(Date.now());
+    expect(calls[0].sql).toContain("e.created_at <= ?");
     expect(calls[0].sql).not.toContain("content");
     expect(calls[0].sql).not.toContain("payload");
   });
@@ -82,7 +84,8 @@ describe("cockpit UI backends batch6 (UI注入五续)", () => {
     expect(r.light).toBe("green");
     expect(r.members).toBe(2);
     expect(r.realtime).toBe(false);
-    expect(calls[0].binds).toEqual(["usr-m"]);
+    expect(calls[0].binds[1]).toBe("usr-m");
+    expect(calls[0].sql).toContain("ev.created_at <= ?");
   });
 
   it("collab poll is cursor-scoped metadata, no payload", async () => {
@@ -94,7 +97,10 @@ describe("cockpit UI backends batch6 (UI注入五续)", () => {
     };
     expect(r.events).toHaveLength(1);
     expect(r.cursor).toBe(42);
-    expect(calls[0].binds).toEqual(["usr-m", 10, 50]);
+    expect(calls[0].binds[0]).toBe("usr-m");
+    expect(calls[0].binds[1]).toBe(10);
+    expect(calls[0].binds[3]).toBe(50);
+    expect(calls[0].sql).toContain("DISTINCT ev.id");
     expect(calls[0].sql).not.toContain("payload");
   });
 
@@ -130,7 +136,7 @@ describe("collab-chat write face (post/create/join ledger)", () => {
           },
           async all() {
             if (sql.includes("collab_message_posted")) {
-              const mine = new Set(rows.filter((r) => ["collab_channel_created", "collab_channel_joined"].includes(r.event) && r.actor_id === binds[1]).map((r) => JSON.parse(r.payload).channel_id));
+              const mine = new Set(rows.filter((r) => ["collab_channel_created", "collab_channel_joined"].includes(r.event) && r.actor_id === binds[2]).map((r) => JSON.parse(r.payload).channel_id));
               return { results: rows.filter((r) => r.event === "collab_message_posted" && r.created_at > (binds[0] as number) && mine.has(JSON.parse(r.payload).channel_id)) };
             }
             return { results: [] };

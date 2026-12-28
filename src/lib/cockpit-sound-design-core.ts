@@ -7,7 +7,8 @@
 // gain, per-category toggles. Settings persist own-row in
 // sound_prefs (additive columns, old code ignores them);
 // corrupt stored values read as OFF, never as sound-on.
-// price=null, purchasable=false.
+// price=null, purchasable=false, sellable=0 on every
+// production face return (plan + set success/failure).
 
 export type SoundCategory = "operation" | "ritual" | "notify";
 
@@ -160,7 +161,7 @@ export function planSoundDesignFace(settings: SoundSettings) {
     cues: SOUND_CUES,
     max_gain: SOUND_MAX_GAIN,
     default_off: true,
-    price: null, purchasable: false,
+    price: null, purchasable: false as const, sellable: 0 as const,
   };
 }
 
@@ -234,7 +235,10 @@ export async function setSoundDesign(
   now: number = Date.now(),
 ) {
   const gate = decideSoundSettings(input);
-  if (!gate.ok) return gate;
+  if (!gate.ok) {
+    return { ...gate, price: null,
+      purchasable: false as const, sellable: 0 as const };
+  }
   await ensureSoundTable(db);
   const s = gate.settings;
   await db.prepare(
@@ -247,5 +251,6 @@ export async function setSoundDesign(
   ).bind(userId, s.enabled ? 1 : 0, s.volume,
     JSON.stringify(s.categories),
     Number.isFinite(now) && now > 0 ? Math.floor(now) : Date.now()).run();
-  return { ok: true as const, settings: s, price: null };
+  return { ok: true as const, settings: s, price: null,
+    purchasable: false as const, sellable: 0 as const };
 }

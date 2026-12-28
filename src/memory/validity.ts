@@ -584,6 +584,23 @@ const PROPAGATE_LIMIT = 10;
 export function parseReplacedRows(raw: unknown): { id: string; from: number }[] | null {
   if (raw === null || raw === undefined) return [];
   if (typeof raw !== "string" || raw.length > 16384) return null;
+  // Brain219: the 16Ki cap left nesting depth unbounded — a corrupt blob
+  // could nest thousands of layers inside the char budget and hand
+  // JSON.parse a depth bomb on every start move, though the producer
+  // shape is an array of flat {id, from} objects (depth 2). Scan bracket
+  // depth before parsing (brackets inside strings, e.g. in an id, and
+  // escaped quotes do not count); over-deep reads absent (null), the
+  // same fail-closed verdict as an oversized blob.
+  let depth = 0, inString = false, escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "[" || ch === "{") { if (++depth > 8) return null; }
+    else if (ch === "]" || ch === "}") depth--;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return null; }
   if (!Array.isArray(parsed) || parsed.length > PROPAGATE_LIMIT) return null;

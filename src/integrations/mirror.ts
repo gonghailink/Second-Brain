@@ -25,9 +25,24 @@ import { MIRROR_VERSION_KEEP, WRITE_CAS_ATTEMPTS } from "../constants";
 import { changesOf, mirrorPruneStatement, pruneStatement, snapshotStatement } from "../memory/versions";
 import { scoreWrite } from "../quarantine/score";
 import { heldTagsFor, holdDecision, holdStatements } from "../quarantine/hold";
-import { isHeld } from "../quarantine/tags";
+import { isHeld, parseStoredTags } from "../quarantine/tags";
 import { normalizeTagList } from "../tags/system";
 import { deleteEntryVectors } from "../vectorize/batch";
+
+/**
+ * Brain blueprint body131: a mirror update read the row's tags/vector_ids
+ * with bare JSON.parse casts — a corrupt column threw the sync away,
+ * string-form tags hid held/canonical protection (the refresh overwrote
+ * Worker tags and re-embedded), and string-form vector_ids iterated as
+ * characters into vector cleanup. Producer-shape rebuild via
+ * parseStoredTags; unverifiable tags refuse the update untouched
+ * (held state unknown), unverifiable vector_ids delete nothing.
+ */
+export function mirrorStoredFace(tagsRaw: unknown, vectorIdsRaw?: unknown): { tags: string[]; vectorIds: string[]; tagsUnverifiable: boolean } {
+  const tags = parseStoredTags(tagsRaw as string | null | undefined);
+  const vectorIds = parseStoredTags(vectorIdsRaw as string | null | undefined);
+  return { tags: tags ?? [], vectorIds: vectorIds ?? [], tagsUnverifiable: tags === null };
+}
 
 export function makeMirrorStore(env: Env, writeCtx: WriteContext = OWNER_WRITE_CONTEXT, resolved?: Readonly<Config>, providerId?: string): MirrorStore & { flushAudit(): Promise<void> } {
   // The write context is a property of the store rather than of each method because
@@ -173,9 +188,13 @@ export function makeMirrorStore(env: Env, writeCtx: WriteContext = OWNER_WRITE_C
         if (!row) return "not_found";
 
         const readContent: string = row.content;
-        const readTags: string = row.tags ?? "[]";
-        const tags: string[] = JSON.parse(readTags);
-        const oldVectorIds: string[] = JSON.parse(row.vector_ids ?? "[]");
+        const readTags: string = typeof row.tags === "string" ? row.tags : "[]";
+        const face = mirrorStoredFace(row.tags, row.vector_ids);
+        // Body131: held state unverifiable — leave the row untouched for
+        // the next sync rather than overwrite Worker tags blind.
+        if (face.tagsUnverifiable) return "busy";
+        const tags: string[] = face.tags;
+        const oldVectorIds: string[] = face.vectorIds;
 
         let refreshedTags = tagsAfterWrite(tags);
         const now = Date.now();

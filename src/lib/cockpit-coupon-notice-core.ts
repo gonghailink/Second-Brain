@@ -4,7 +4,7 @@
 // James 点头). Pure logic, no real coupon/notice/payment.
 // 与 coupon-expiry 分工: 那核管过期面, 本核管提醒面.
 // Facade NOT finished: facade_ready pinned strictly false.
-// accepted=false, price=null, purchasable=false. Not deployed.
+// accepted=false, price=null, purchasable=false, sellable=0. Not deployed.
 export const COUPON_NOTICE_SECTION_IDS = [
   "notice-overview", "expiring-notice", "expired-notice",
   "notice-settings",
@@ -55,10 +55,10 @@ export interface CouponNoticeClaim {
   checkout_open: boolean; payment_opened: boolean;
   auto_renew: boolean; card_details_in_chat: boolean;
   columns: number; facade_ready: boolean; accepted: boolean;
-  purchasable: boolean; price: number | null;
+  purchasable: boolean; price: number | null; sellable: 0;
 }
 export interface CouponNoticeVerdict {
-  ok: boolean; facade_ready: false; defects: string[];
+  ok: boolean; facade_ready: false; defects: string[]; sellable: 0;
 }
 const FOLD: Record<string, string> = {
   "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "х": "x",
@@ -88,6 +88,7 @@ const ALLOWED_KEYS = new Set([
   "checkout_open", "payment_opened", "auto_renew",
   "card_details_in_chat",
   "columns", "facade_ready", "accepted", "purchasable", "price",
+  "sellable",
 ]);
 const ENTRY_KEYS = new Set(["id", "label_zh", "badge_count", "available"]);
 function isFiniteNumber(v: unknown): v is number {
@@ -132,13 +133,13 @@ function checkKeys(
  *  恒严格 false; columns 整数 1..4;
  *  字符串数/NaN/Infinity/boolean 冒充数拒;
  *  facade_ready/accepted/purchasable 恒严格 false;
- *  price 恒 null. Fail-closed. */
+ *  price 恒 null; sellable 恒严格 0. Fail-closed. */
 export function validateCouponNoticeClaim(
   input: unknown,
 ): CouponNoticeVerdict {
   const defects: string[] = [];
   const done = (): CouponNoticeVerdict => ({
-    ok: defects.length === 0, facade_ready: false, defects,
+    ok: defects.length === 0, facade_ready: false, defects, sellable: 0,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object"); return done();
@@ -297,6 +298,7 @@ export function validateCouponNoticeClaim(
     defects.push("purchasable-claimed");
   }
   if ("price" in rec && rec.price !== null) defects.push("price-claimed");
+  if (rec.sellable !== 0) defects.push("sellable-claimed");
   return done();
 }
 /** 当前默认声明: 总览/到期/过期提醒可看、提醒设置灰置、
@@ -325,6 +327,7 @@ export function currentCouponNoticeClaim(): CouponNoticeClaim {
     checkout_open: false, payment_opened: false, auto_renew: false,
     card_details_in_chat: false, columns: 2,
     facade_ready: false, accepted: false, purchasable: false, price: null,
+    sellable: 0,
   };
 }
 /** 布局: 合法启用只排可用节按列切分; 非法/disabled 空. */
@@ -359,7 +362,7 @@ export function planCockpitCouponNotice(opts: {
   columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const, price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -405,7 +408,7 @@ export function planCockpitCouponNotice(opts: {
   return {
     ok: true as const, claim, layout: couponNoticeLayout(claim),
     facade_ready: false as const, accepted: false as const, price: null,
-    purchasable: false,
+    purchasable: false, sellable: 0 as const,
     summary_zh: claim.enabled
       ? couponNoticeSummary(claim) : "优惠券提醒静止（减少动态）",
   };

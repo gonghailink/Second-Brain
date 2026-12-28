@@ -7,7 +7,8 @@
 import type { Env } from "../env";
 import { resolveConfig, type Config } from "../config";
 import { dueLabel, dueSql } from "../when/input";
-import { NOT_HELD_SQL } from "../quarantine/tags";
+import { NOT_HELD_SQL, parseStoredTagsStrict } from "../quarantine/tags";
+import { hasLoneSurrogate } from "../text/chunk";
 import { encryptWebPush } from "./crypto";
 import { vapidAuthHeader } from "./vapid";
 import { fromBase64Url } from "./base64url";
@@ -136,26 +137,65 @@ function acquireRunLease(env: Env, budget: PushBudget): Promise<LeaseResult> {
   return budget.lease;
 }
 
+/**
+ * Brain166: the three push KV blobs below were bare JSON.parse casts.
+ * A planted lease with until=1e999 (Infinity) or a far-future timestamp
+ * read as busy forever (the producer writes a 60-second TTL, but a
+ * planted value need not carry one); a negative or fractional daily
+ * count defeated the KV-write cap arithmetic; a delivery record with
+ * a future w suppressed that item's push permanently and an unbounded
+ * blob/hash list was re-parsed and re-stringified every run. Strict
+ * producer shape now: bounded blob, exact keys, bounded clean strings,
+ * safe-integer timestamps no later than the producer could have
+ * written. Anything else is unverifiable and reads as absent, so the
+ * next run rewrites a clean value instead of pinning on the plant.
+ */
+function storedPushRecord(raw: string | null, maxChars: number): Record<string, unknown> | null {
+  if (!raw || raw.length > maxChars) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  return parsed as Record<string, unknown>;
+}
+
+function cleanStoredPushString(value: unknown, maxChars: number): string | null {
+  return typeof value === "string" && value.length > 0 && value.length <= maxChars
+    && !hasLoneSurrogate(value) && !/[\u0000-\u001f\u007f]/.test(value) ? value : null;
+}
+
+export function parseStoredPushLease(raw: string | null, now: number = Date.now()): { token: string; until: number } | null {
+  const value = storedPushRecord(raw, 1024);
+  if (!value || Object.keys(value).sort().join(",") !== "token,until") return null;
+  const token = cleanStoredPushString(value.token, 128);
+  const until = value.until;
+  // The producer writes until = write-time + 60s under a 60s KV TTL;
+  // allow one TTL of clock skew, no more.
+  if (!token || !Number.isSafeInteger(until) || (until as number) <= 0
+    || (until as number) > now + PUSH_LEASE_TTL_SECONDS * 2000) return null;
+  return { token, until: until as number };
+}
+
 function parseLease(raw: string | null): { token: string; until: number } | null {
-  if (!raw) return null;
-  try {
-    const value = JSON.parse(raw) as { token?: unknown; until?: unknown };
-    return typeof value.token === "string" && typeof value.until === "number" ? { token: value.token, until: value.until } : null;
-  } catch {
-    return null;
-  }
+  return parseStoredPushLease(raw);
 }
 
 const utcDate = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
 /** Today's write count against MAX_PUSH_KV_WRITES_PER_DAY, or 0 for a stored day that has passed. */
+/** Brain166: strict producer shape; a present-but-unverifiable blob reads
+ * 0 (recoverable: the next sending run overwrites it) rather than pinning
+ * the cap shut forever, but a valid count is a bounded safe integer. */
+export function parseStoredDailyKvWriteCount(raw: string | null, now: number): number {
+  const parsed = storedPushRecord(raw, 1024);
+  if (!parsed || Object.keys(parsed).sort().join(",") !== "count,date") return 0;
+  if (parsed.date !== utcDate(now)) return 0;
+  return Number.isSafeInteger(parsed.count) && (parsed.count as number) >= 0 && (parsed.count as number) <= 10000
+    ? parsed.count as number : 0;
+}
+
 async function readDailyKvWriteCount(env: Env, now: number): Promise<number> {
   try {
-    const raw = await env.OAUTH_KV.get(PUSH_KV_WRITE_COUNT_KEY);
-    if (!raw) return 0;
-    const parsed = JSON.parse(raw) as { date?: unknown; count?: unknown };
-    if (parsed.date !== utcDate(now) || typeof parsed.count !== "number") return 0;
-    return parsed.count;
+    return parseStoredDailyKvWriteCount(await env.OAUTH_KV.get(PUSH_KV_WRITE_COUNT_KEY), now);
   } catch {
     return 0;
   }
@@ -243,13 +283,11 @@ interface SendOutcome {
   httpStatus: number | null;
 }
 
+/** Brain166: strict producer shape (brain152/153) -- a string-form or
+ * padded column must not let a planted ledger:decision / owed tag
+ * relabel the notification; unverifiable reads as no tags. */
 function parseTags(raw: unknown): string[] {
-  try {
-    const parsed = JSON.parse(typeof raw === "string" ? raw : "[]");
-    return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === "string") : [];
-  } catch {
-    return [];
-  }
+  return parseStoredTagsStrict(raw) ?? [];
 }
 
 function pushedKvKey(workspaceId: string): string {
@@ -267,22 +305,44 @@ const ALL_SUBSCRIPTIONS = "*";
  * map stored a bare when_at, meaning every subscription had it: read that
  * as delivered to all, so upgrading re-sends nothing.
  */
-async function readDeliveryMap(env: Env, workspaceId: string): Promise<DeliveryMap> {
-  const raw = await env.OAUTH_KV.get(pushedKvKey(workspaceId));
-  if (!raw) return {};
-  let parsed: unknown;
-  try { parsed = JSON.parse(raw); } catch { return {}; }
-  if (!parsed || typeof parsed !== "object") return {};
+/**
+ * Brain166: strict producer shape. w is a due when_at the producer had
+ * already reached, so a future or non-integer w is a plant that would
+ * suppress the item forever -- drop that entry, keep the rest. Entry
+ * and hash counts are capped so a planted blob cannot make every run
+ * re-parse and re-stringify an unbounded map.
+ */
+export function parseStoredDeliveryMap(raw: string | null, now: number = Date.now()): DeliveryMap {
+  const parsed = storedPushRecord(raw, 8 * 1024 * 1024);
+  if (!parsed) return {};
+  const entries = Object.entries(parsed);
+  if (entries.length > 10000) return {};
   const map: DeliveryMap = {};
-  for (const [id, value] of Object.entries(parsed as Record<string, unknown>)) {
-    if (typeof value === "number") {
+  const validW = (w: unknown): w is number =>
+    Number.isSafeInteger(w) && (w as number) > 0 && (w as number) <= now + 60_000;
+  for (const [id, value] of entries) {
+    if (!cleanStoredPushString(id, 256)) continue;
+    if (validW(value)) {
       map[id] = { w: value, s: [ALL_SUBSCRIPTIONS] };
-    } else if (value && typeof value === "object") {
-      const { w, s } = value as { w?: unknown; s?: unknown };
-      if (typeof w === "number" && Array.isArray(s)) map[id] = { w, s: s.filter((h): h is string => typeof h === "string") };
+    } else if (value && typeof value === "object" && !Array.isArray(value)) {
+      const record = value as Record<string, unknown>;
+      if (Object.keys(record).sort().join(",") !== "s,w") continue;
+      if (!validW(record.w) || !Array.isArray(record.s) || record.s.length > 256) continue;
+      const hashes: string[] = [];
+      let ok = true;
+      for (const h of record.s) {
+        const hash = h === ALL_SUBSCRIPTIONS ? h : cleanStoredPushString(h, 256);
+        if (!hash) { ok = false; break; }
+        if (!hashes.includes(hash)) hashes.push(hash);
+      }
+      if (ok) map[id] = { w: record.w, s: hashes };
     }
   }
   return map;
+}
+
+async function readDeliveryMap(env: Env, workspaceId: string): Promise<DeliveryMap> {
+  return parseStoredDeliveryMap(await env.OAUTH_KV.get(pushedKvKey(workspaceId)));
 }
 
 /**

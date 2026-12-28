@@ -25,7 +25,7 @@ import { withKind } from "../memory/kind";
 import { checkVectorizeHealth } from "../vectorize/health";
 import { vectorizeFilterState } from "../vectorize/scope";
 import { TAG_LIKE_ESCAPE, tagLikePattern } from "../memory/tag-sql";
-import { notHeldSqlFor } from "../quarantine/tags";
+import { notHeldSqlFor, parseStoredTags, parseStoredTagsStrict } from "../quarantine/tags";
 import { reasonOverPair, restatesRecent } from "../insight/reason";
 import { MAX_INSIGHTS_PER_RUN, RECENT_INSIGHT_WINDOW, rawInsightText } from "../insight/weekly";
 import { runInsightAccrual, isEligiblePair, parseTags } from "../insight/candidates";
@@ -55,6 +55,12 @@ const GRAPH_STATS_TOP_DEGREE = 20;
 const DUE_FEED_LIMIT = 20;
 /** How much of an entry's content GET /due and GET /extract/dry-run print. */
 const DUE_CONTENT_CHARS = 200;
+
+/** Brain184: stored audit payload detail, bounded before parsing. */
+export function parseStoredAdminDetail(x: string): Record<string, unknown> {
+  if (typeof x !== "string" || x.length > 16_384) return {};
+  try { const v: unknown = JSON.parse(x); return v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {}; } catch { return {}; }
+}
 
 export async function handleAdminRoutes(
   request: Request,
@@ -647,8 +653,10 @@ export async function handleAdminRoutes(
       const key = String(id ?? "");
       return key ? names.get(key) ?? null : null;
     };
-    // A hand-edited payload must not 500 the feed.
-    const safeParse = (x: string) => { try { return JSON.parse(x); } catch { return {}; } };
+    // A hand-edited payload must not 500 the feed. Brain184: it also must
+    // not whole-parse/echo an unbounded planted payload per row -- bound
+    // before parsing, objects only, anything else reads absent detail.
+    const safeParse = parseStoredAdminDetail;
     return json({
       ok: true,
       events: rows.map((r) => ({
@@ -1300,7 +1308,9 @@ export async function handleAdminRoutes(
       // worth a human's attention, and it keeps paging stable while entries drop
       // out of the queue as they are edited.
       entries: (rows.results as Record<string, any>[]).map(r => {
-        const tags = JSON.parse((r.tags as string) ?? "[]") as string[];
+        // Brain184: bare parse killed the whole stale queue on one corrupt
+        // tags column and echoed planted elements; unverifiable reads no tags.
+        const tags = parseStoredTags(r.tags as string | null) ?? [];
         return {
           id: r.id as string,
           content: r.content as string,
@@ -1694,7 +1704,8 @@ export async function handleAdminRoutes(
     // one pattern can act on "not found" and the bulk form cannot.
     if (body.ids === undefined) {
       if (!found.length) return json({ ok: false, error: `No memory found with ID: ${ids[0]}` }, 404);
-      if (!(JSON.parse(found[0].tags ?? "[]") as string[]).includes("auto-insight")) {
+      // Brain184: unverifiable tags fail closed -- not a derived insight.
+      if (!(parseStoredTagsStrict(found[0].tags) ?? []).includes("auto-insight")) {
         return json({ ok: false, error: "Entry is not a derived insight" }, 400);
       }
     }
@@ -1800,9 +1811,14 @@ export async function handleAdminRoutes(
       try {
         // cfg carries the user's LLM_MODEL choice; without it this backfill
         // classifies with the shipped default and ignores their setting.
-        const { canonical, kind } = await classifyEntry(row.content as string, env, cfg);
         const readTags: string = row.tags as string;
-        let tags: string[] = JSON.parse(readTags);
+        // Brain184: this face REWRITES the column, so strict shape -- an
+        // unverifiable column is skipped untouched, never rebuilt lossily
+        // (and never sent to the model first).
+        const parsedTags = parseStoredTagsStrict(readTags);
+        if (parsedTags === null) { skipped++; continue; }
+        const { canonical, kind } = await classifyEntry(row.content as string, env, cfg);
+        let tags: string[] = parsedTags;
         if (kind) tags = withKind(tags, kind);
         if (canonical && getStatus(tags) === null && !hasCapsuleTag(tags)) tags = withStatus(tags, "canonical");
         // versioning: exempt: hygiene, compare-and-set on the tags read (T-0089.10); a miss is skipped, not overwritten

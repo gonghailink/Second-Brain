@@ -12,6 +12,18 @@
 // only from final recognised, never deferred/refunded, no
 // cashout. Drift fails loudly, garbage throws. Relative
 // units, price=null, pending reserved to the helmsman.
+//
+// Own-face: input (and the nested refund_cycle2) is read as
+// an own-enumerable snapshot, each declared field exactly
+// once. Prototype-inherited subscribers/renewers/refund used
+// to impersonate renewal cash nobody declared, ghost keys
+// (sellable/price) were silently swallowed, a throwing
+// getter crashed the ledger and a flipping getter could
+// pass the renewers<=subscribers gate against one count and
+// book cash against another; unbounded counts (1e308 is an
+// integer) booked Infinity cash. Inherited fields never
+// enter the snapshot; undeclared, non-enumerable or symbol
+// keys and throwing getters throw the named bad-input error.
 import { evaluateRevenueSameLedger } from "./revenue-same-ledger-core";
 import { evaluateIncomeAllocation, type IncomeAllocationInput } from "./income-allocation-acceptance-core";
 import { planRevenueFuel } from "./revenue-fuel-core";
@@ -19,6 +31,38 @@ import { planRevenueFuel } from "./revenue-fuel-core";
 function bad(): never {
   throw new Error("bad_revenue_renewal_ledger_input");
 }
+
+/** Own-enumerable declared-field snapshot, read once; null on
+ * any undeclared / non-enumerable / symbol key or a throwing
+ * getter. Inherited fields are absent, never impersonating. */
+function snapshotDeclared(
+  input: unknown,
+  declared: ReadonlySet<string>,
+): Record<string, unknown> | null {
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    return null;
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string" || !declared.has(key)) return null;
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) return null;
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch {
+    return null;
+  }
+  return out;
+}
+
+const DECLARED = new Set([
+  "annual_subscribers", "renewers", "refund_cycle2",
+  "agent_channel_share_of_recognized", "platform_share_of_agent_pct",
+]);
+const REFUND_DECLARED = new Set(["subscribers", "at_month"]);
+// Producer counts are people: cap far above the >100k-user
+// planning scale while keeping cash arithmetic exact.
+const MAX_SUBSCRIBERS = 100_000_000;
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 const EPS = 1e-6;
 const CHECKS = [
@@ -52,25 +96,32 @@ const CANONICAL: RevenueRenewalLedgerInput = {
 const PAID = 10; // annual pay-10-use-12, locked old price on renewal
 const PER_MONTH = PAID / 12;
 
-export function evaluateRevenueRenewalLedger(input: RevenueRenewalLedgerInput) {
-  if (!input || typeof input !== "object") bad();
-  const subs = input.annual_subscribers;
-  const renewers = input.renewers;
-  if (!Number.isInteger(subs) || subs <= 0) bad();
-  if (!Number.isInteger(renewers) || renewers < 0 || renewers > subs) bad();
-  const agentShare = input.agent_channel_share_of_recognized;
-  const platformPct = input.platform_share_of_agent_pct;
+export function evaluateRevenueRenewalLedger(rawInput: RevenueRenewalLedgerInput) {
+  const input = snapshotDeclared(rawInput, DECLARED);
+  if (!input) bad();
+  const subs = input.annual_subscribers as number;
+  const renewers = input.renewers as number;
+  if (!Number.isSafeInteger(subs) || (subs as number) <= 0
+    || (subs as number) > MAX_SUBSCRIBERS) bad();
+  if (!Number.isSafeInteger(renewers) || (renewers as number) < 0
+    || (renewers as number) > (subs as number)) bad();
+  const agentShare = input.agent_channel_share_of_recognized as number;
+  const platformPct = input.platform_share_of_agent_pct as number;
   if (typeof agentShare !== "number" || !Number.isFinite(agentShare) || agentShare < 0 || agentShare > 1) bad();
   if (typeof platformPct !== "number" || !Number.isFinite(platformPct) || platformPct < 0 || platformPct > 100) bad();
   let refunders = 0;
   let refundAt = 0;
   let refundExpected = 0;
-  if (input.refund_cycle2) {
-    const r = input.refund_cycle2;
-    if (!Number.isInteger(r.subscribers) || r.subscribers <= 0 || r.subscribers > renewers) bad();
-    if (!Number.isInteger(r.at_month) || r.at_month < 13 || r.at_month > 24) bad();
-    refunders = r.subscribers;
-    refundAt = r.at_month;
+  if (input.refund_cycle2 !== undefined && input.refund_cycle2 !== null) {
+    const r = snapshotDeclared(input.refund_cycle2, REFUND_DECLARED);
+    if (!r) bad();
+    if (!Number.isSafeInteger(r.subscribers)
+      || (r.subscribers as number) <= 0
+      || (r.subscribers as number) > (renewers as number)) bad();
+    if (!Number.isSafeInteger(r.at_month)
+      || (r.at_month as number) < 13 || (r.at_month as number) > 24) bad();
+    refunders = r.subscribers as number;
+    refundAt = r.at_month as number;
     refundExpected = refunders * (PAID - PER_MONTH * (refundAt - 12));
   }
 

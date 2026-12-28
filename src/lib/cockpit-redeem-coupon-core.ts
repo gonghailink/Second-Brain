@@ -3,7 +3,7 @@
 // 价格数值不写死; price=null 未定价未开卖, 收款开通等
 // James 点头). Pure logic, no real coupon/redeem/payment.
 // Facade NOT finished: facade_ready pinned strictly false.
-// accepted=false, price=null, purchasable=false. Not deployed.
+// accepted=false, price=null, purchasable=false, sellable=0. Not deployed.
 export const REDEEM_COUPON_SECTION_IDS = [
   "redeemable-coupons", "redeem-rules", "confirm-redeem", "redeem-records",
 ] as const;
@@ -45,10 +45,10 @@ export interface RedeemCouponClaim {
   stackable: boolean; checkout_open: boolean; payment_opened: boolean;
   auto_renew: boolean; card_details_in_chat: boolean;
   columns: number; facade_ready: boolean; accepted: boolean;
-  purchasable: boolean; price: number | null;
+  purchasable: boolean; price: number | null; sellable: 0;
 }
 export interface RedeemCouponVerdict {
-  ok: boolean; facade_ready: false; defects: string[];
+  ok: boolean; facade_ready: false; defects: string[]; sellable: 0;
 }
 const FOLD: Record<string, string> = {
   "а": "a", "с": "c", "е": "e", "о": "o", "р": "p", "х": "x",
@@ -71,7 +71,7 @@ const ALLOWED_KEYS = new Set([
   "coupon_issued", "coupon_claimed", "coupon_redeemed", "auto_redeem",
   "transferable", "stackable", "checkout_open", "payment_opened",
   "auto_renew", "card_details_in_chat", "columns", "facade_ready",
-  "accepted", "purchasable", "price",
+  "accepted", "purchasable", "price", "sellable",
 ]);
 const ENTRY_KEYS = new Set(["id", "label_zh", "badge_count", "available"]);
 function isFiniteNumber(v: unknown): v is number {
@@ -109,13 +109,13 @@ function checkKeys(
  *  payment_opened/auto_renew/card_details_in_chat 恒严格
  *  false; columns 整数 1..4; 字符串数/NaN/Infinity/boolean
  *  冒充数拒; facade_ready/accepted/purchasable 恒严格
- *  false; price 恒 null. Fail-closed. */
+ *  false; price 恒 null; sellable 恒严格 0. Fail-closed. */
 export function validateRedeemCouponClaim(
   input: unknown,
 ): RedeemCouponVerdict {
   const defects: string[] = [];
   const done = (): RedeemCouponVerdict => ({
-    ok: defects.length === 0, facade_ready: false, defects,
+    ok: defects.length === 0, facade_ready: false, defects, sellable: 0,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object"); return done();
@@ -256,6 +256,9 @@ export function validateRedeemCouponClaim(
     defects.push("purchasable-claimed");
   }
   if ("price" in rec && rec.price !== null) defects.push("price-claimed");
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   return done();
 }
 /** 当前默认声明: 可兑换/规则可看、确认/记录灰置、免费档、
@@ -277,6 +280,7 @@ export function currentRedeemCouponClaim(): RedeemCouponClaim {
     stackable: false, checkout_open: false, payment_opened: false,
     auto_renew: false, card_details_in_chat: false, columns: 2,
     facade_ready: false, accepted: false, purchasable: false, price: null,
+    sellable: 0,
   };
 }
 /** 布局: 合法启用只排可用节按列切分; 非法/disabled 空. */
@@ -308,7 +312,8 @@ export function planCockpitRedeemCoupon(opts: {
   validityDays?: number; columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+       price: null, sellable: 0 as const });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -346,7 +351,7 @@ export function planCockpitRedeemCoupon(opts: {
   return {
     ok: true as const, claim, layout: redeemCouponLayout(claim),
     facade_ready: false as const, accepted: false as const, price: null,
-    purchasable: false,
+    purchasable: false, sellable: 0 as const,
     summary_zh: claim.enabled
       ? redeemCouponSummary(claim) : "兑换优惠券静止（减少动态）",
   };

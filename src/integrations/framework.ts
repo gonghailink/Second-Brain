@@ -24,6 +24,7 @@
  *   the free plan). Outcomes report `remaining` so callers loop until it hits
  *   0 — same pattern as POST /vectorize-pending.
  */
+import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
 
 export interface IntegrationEnv {
   OAUTH_KV: KVNamespace;
@@ -99,7 +100,7 @@ const INTEGRATIONS_KEY_PREFIX = "integrations:";
 
 export async function loadIntegration(env: IntegrationEnv, provider: string): Promise<IntegrationRecord | null> {
   const raw = await env.OAUTH_KV.get(`${INTEGRATIONS_KEY_PREFIX}${provider}`);
-  return parseIntegrationRecord(raw);
+  return parseIntegrationRecord(raw, provider);
 }
 
 /**
@@ -114,30 +115,106 @@ export async function loadIntegrations(
 ): Promise<Map<string, IntegrationRecord | null>> {
   if (!providers.length) return new Map();
   const raw = await env.OAUTH_KV.get(providers.map((p) => `${INTEGRATIONS_KEY_PREFIX}${p}`));
-  return new Map(providers.map((p) => [p, parseIntegrationRecord(raw.get(`${INTEGRATIONS_KEY_PREFIX}${p}`) ?? null)]));
+  return new Map(providers.map((p) => [p, parseIntegrationRecord(raw.get(`${INTEGRATIONS_KEY_PREFIX}${p}`) ?? null, p)]));
 }
 
-function parseIntegrationRecord(raw: string | null): IntegrationRecord | null {
-  if (!raw) return null;
-  try {
-    const record = JSON.parse(raw) as any;
-    // Migrate pre-registry blobs (first Notion release): pageMap/lastEdited →
-    // itemMap/version. Persisted back on the next save; losing the map would
-    // duplicate every mirror on the following sync.
-    if (record.pageMap && !record.itemMap) {
-      record.itemMap = Object.fromEntries(
-        Object.entries(record.pageMap as Record<string, any>).map(([id, v]) => [
-          id,
-          { entryId: v.entryId, version: v.version ?? v.lastEdited ?? "" },
-        ])
-      );
-      delete record.pageMap;
-    }
-    record.itemMap ??= {};
-    return record as IntegrationRecord;
-  } catch {
-    return null;
+// Brain136: the stored KV blob was a bare JSON.parse cast — a string-form
+// blob masqueraded as a record, a string itemMap was walked by index, a
+// null credentials crashed every provider read, and one null pageMap entry
+// threw the whole record away (losing the map duplicates every mirror).
+// Rebuild to producer shape: unverifiable pieces fall to their empty/error
+// form, valid mirrors and config survive, astral text inside bounds is kept.
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const boundedText = (v: unknown, max: number): string | null =>
+  typeof v === "string" && v.length <= max && !hasLoneSurrogate(v) ? v : null;
+const finiteNonNegative = (v: unknown): number | null =>
+  typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
+
+function storedItemMap(source: unknown, legacy: boolean): Record<string, ItemMapEntry> {
+  const out: Record<string, ItemMapEntry> = {};
+  if (!isPlainObject(source)) return out;
+  for (const [id, v] of Object.entries(source)) {
+    if (Object.keys(out).length >= 100_000) break;
+    if (!id || boundedText(id, 512) === null || !isPlainObject(v)) continue;
+    const entryId = boundedText(v.entryId, 256);
+    if (!entryId) continue;
+    const rawVersion = legacy ? (v.version ?? v.lastEdited ?? "") : v.version;
+    const version = boundedText(rawVersion, 256)
+      ?? (typeof rawVersion === "number" && Number.isFinite(rawVersion) ? String(rawVersion) : null);
+    if (version === null) continue;
+    // Item ids are arbitrary upstream strings: "__proto__" must land as an
+    // own entry, never as a prototype write.
+    Object.defineProperty(out, id, { value: { entryId, version }, enumerable: true, writable: true, configurable: true });
   }
+  return out;
+}
+
+function storedConfig(source: unknown): Record<string, unknown> {
+  if (!isPlainObject(source)) return {};
+  // Deep lone-surrogate scan with a node budget: a corrupt config value
+  // would be silently rewritten to U+FFFD on the next UTF-8 encode.
+  const stack: unknown[] = [source];
+  let budget = 10_000;
+  while (stack.length) {
+    if (--budget < 0) return {};
+    const node = stack.pop();
+    if (typeof node === "string") { if (hasLoneSurrogate(node)) return {}; }
+    else if (Array.isArray(node)) stack.push(...node);
+    else if (isPlainObject(node)) {
+      for (const [k, v] of Object.entries(node)) {
+        if (hasLoneSurrogate(k)) return {};
+        stack.push(v);
+      }
+    }
+  }
+  return source;
+}
+
+function parseIntegrationRecord(raw: string | null, provider: string): IntegrationRecord | null {
+  if (!raw || raw.length > 16 * 1024 * 1024) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (!isPlainObject(parsed)) return null;
+  // A blob naming a different provider is not this provider's record.
+  if (parsed.provider !== undefined && parsed.provider !== provider) return null;
+  const credentials = isPlainObject(parsed.credentials) ? parsed.credentials : {};
+  const token = boundedText(credentials.token, 16_384) ?? "";
+  // Migrate pre-registry blobs (first Notion release): pageMap/lastEdited →
+  // itemMap/version. Persisted back on the next save; losing the map would
+  // duplicate every mirror on the following sync.
+  const itemMap = isPlainObject(parsed.itemMap)
+    ? storedItemMap(parsed.itemMap, false)
+    : storedItemMap(parsed.pageMap, true);
+  const lastSyncError = typeof parsed.lastSyncError === "string" && !hasLoneSurrogate(parsed.lastSyncError)
+    ? sliceWholeChars(parsed.lastSyncError, 2_000)
+    : null;
+  let disconnecting: IntegrationRecord["disconnecting"];
+  if (isPlainObject(parsed.disconnecting)) {
+    const purged = finiteNonNegative(parsed.disconnecting.purged);
+    const skipped = finiteNonNegative(parsed.disconnecting.skipped);
+    if (purged !== null && skipped !== null) {
+      disconnecting = { purged: Math.floor(purged), skipped: Math.floor(skipped) };
+      const fromCursor = boundedText(parsed.disconnecting.fromCursor, 512);
+      const nextCursor = boundedText(parsed.disconnecting.nextCursor, 512);
+      if (fromCursor !== null) disconnecting.fromCursor = fromCursor;
+      if (nextCursor !== null) disconnecting.nextCursor = nextCursor;
+    }
+  }
+  return {
+    provider,
+    authKind: "token",
+    credentials: { token },
+    config: storedConfig(parsed.config),
+    status: parsed.status === "connected" && token ? "connected" : "error",
+    workspaceName: boundedText(parsed.workspaceName, 512),
+    lastSyncedAt: finiteNonNegative(parsed.lastSyncedAt),
+    lastSyncError,
+    itemMap,
+    ...(disconnecting ? { disconnecting } : {}),
+    createdAt: finiteNonNegative(parsed.createdAt) ?? 0,
+    updatedAt: finiteNonNegative(parsed.updatedAt) ?? 0,
+  };
 }
 
 // Create-or-replace, for connect only — partial updates go through updateIntegration.

@@ -124,6 +124,21 @@ export function parseStoredMigrationState(
   now: number = Date.now(),
 ): MigrationState | null {
   if (!raw || raw.length > 4096) return null;
+  // Brain223: the 4096 cap bounds size, not nesting -- a corrupt ledger
+  // blob could nest an unknown key ~2000 deep inside the char budget and
+  // hand JSON.parse a depth bomb, though the producer state is one flat
+  // record (depth 1). Scan bracket depth outside strings first; over-deep
+  // reads absent (restart), exactly like an oversized blob.
+  let depth = 0; let inString = false; let escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") { if (++depth > 8) return null; }
+    else if (ch === "}" || ch === "]") depth--;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return null; }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;

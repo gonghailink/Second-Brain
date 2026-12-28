@@ -42,7 +42,18 @@ export async function loadStoredTierConfig(
     )
     .first<{ config_json: unknown; version: unknown; updated_at: unknown }>();
   if (!row) return null;
-  if (typeof row.config_json !== "string" || !row.config_json) {
+  // Producer bound (same road as the tier-switch store): the
+  // config body is four tiers of bounded numbers and each audit
+  // entry is bounded (actor/reason <=500 chars, one numeric
+  // field), so even a long admin history stays far under this
+  // cap. A larger stored string was not written by the save
+  // path — refuse before parsing it whole on every consumer
+  // face that reads this row.
+  if (
+    typeof row.config_json !== "string" ||
+    !row.config_json ||
+    row.config_json.length > 4 * 1024 * 1024
+  ) {
     throw new Error("tier_config_stored_invalid");
   }
   // Broken JSON syntax is the same corrupt row as every other

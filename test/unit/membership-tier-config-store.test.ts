@@ -191,4 +191,23 @@ describe("tier-config store canonical json integrity", () => {
     );
     expect(ok.source).toBe("stored");
   });
+
+  it("oversized stored json is refused before parse, never defaults", async () => {
+    // Valid JSON, canonical spelling — only the size is wrong:
+    // no save-path config (bounded tiers + bounded audit
+    // entries) reaches 4MiB, so this row was not written by
+    // saveStoredTierConfig and must not be parsed whole on
+    // every consumer face.
+    const config_json = JSON.stringify({
+      version: 0,
+      pad: "x".repeat(4 * 1024 * 1024),
+    });
+    const row = { config_json, version: 0, updated_at: Date.now() };
+    await expect(loadStoredTierConfig(dbWith(row))).rejects.toThrow(
+      "tier_config_stored_invalid",
+    );
+    const r = await resolveTierConfig(dbWith(row));
+    expect(r.source).toBe("invalid");
+    expect(r.config).toBeNull();
+  });
 });

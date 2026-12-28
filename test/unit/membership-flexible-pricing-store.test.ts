@@ -105,4 +105,21 @@ describe("灵活定价持久层 (price=null未开售)", () => {
     await expect(saveStoredFlexiblePricing(fakeDb(null, 0) as never, config, 0))
       .rejects.toThrow("flexible_pricing_version_race");
   });
+
+  it("超大存量 json 解析前整拒, 不回落默认价", async () => {
+    // Valid JSON, canonical spelling — only the size is wrong:
+    // no save-path pricing config (bounded tiers/terms +
+    // bounded audit entries) reaches 4MiB, so this row was not
+    // written by saveStoredFlexiblePricing and must not be
+    // parsed whole on every consumer face.
+    const config_json = JSON.stringify({
+      version: 0,
+      pad: "x".repeat(4 * 1024 * 1024),
+    });
+    const row = { config_json, version: 0, updated_at: Date.parse(AT) };
+    await expect(loadStoredFlexiblePricing(fakeDb(row) as never))
+      .rejects.toThrow("flexible_pricing_stored_invalid");
+    const resolved = await resolveFlexiblePricing(fakeDb(row) as never);
+    expect(resolved).toEqual({ config: null, source: "invalid" });
+  });
 });

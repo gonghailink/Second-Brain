@@ -526,6 +526,22 @@ function shortTermSampleStmt(env: Env, terms: string[], bounds: Readonly<TimeBou
  */
 export function parseScannedCounts(raw: unknown, termCount: number): { total: number; counts: number[] } | null {
   if (typeof raw !== "string" || raw.length > 65536 || !Number.isSafeInteger(termCount) || termCount < 0 || termCount > 1024) return null;
+  // Brain222: the 64Ki cap bounds size, not nesting — a corrupt blob could
+  // nest arrays thousands deep inside the budget and hand JSON.parse a
+  // depth bomb on every distillation read, though the producer shape is
+  // one flat counts array (depth 1). Scan bracket depth before parsing
+  // (brackets inside strings/escapes do not count); over 8 reads absent
+  // (null), the same fallback as an oversized/corrupt blob.
+  let depth = 0, inString = false, escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "[" || ch === "{") { if (++depth > 8) return null; }
+    else if (ch === "]" || ch === "}") depth--;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return null; }
   if (!Array.isArray(parsed) || parsed.length !== termCount + 1) return null;

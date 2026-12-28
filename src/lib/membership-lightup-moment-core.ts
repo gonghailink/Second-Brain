@@ -12,7 +12,9 @@
 // glow. price=null, purchasable=false.
 
 import { hasLoneSurrogate } from "../text/chunk";
-import { parseStoredPayload } from "./membership-stored-payload-core";
+import {
+  parseStoredPayload, validStoredCreatedAt,
+} from "./membership-stored-payload-core";
 
 export const LIGHTUP_FEATURE_ZH: Record<string, string> = {
   matrix_social: "矩阵社交",
@@ -109,6 +111,7 @@ export async function planLightupFace(
     createdAt: number;
   }>();
   for (const row of rows) {
+    if (!validStoredCreatedAt(row.created_at, now)) continue;
     const p = parseStoredPayload(row.payload);
     if (!p) continue;
     if (row.event === "lightup_moment_seen") {

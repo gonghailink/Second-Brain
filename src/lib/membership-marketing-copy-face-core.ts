@@ -9,7 +9,9 @@
 // price=null, purchasable=false until payment opening.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
-import { parseStoredPayload } from "./membership-stored-payload-core";
+import {
+  parseStoredPayload, validStoredCreatedAt,
+} from "./membership-stored-payload-core";
 
 export const MARKETING_COPY_FEATURE = "marketing_copy";
 export const MARKETING_COPY_CATEGORIES = [
@@ -81,6 +83,7 @@ export async function planMarketingCopyFace(
     rows.sort((a, b) => b.created_at - a.created_at);
     const seen = new Set<string>();
     for (const row of rows) {
+      if (!validStoredCreatedAt(row.created_at)) continue;
       const p = parseStoredPayload(row.payload);
       if (!p) continue;
       const id = typeof p.copy_id === "string" ? p.copy_id : "";

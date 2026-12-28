@@ -10,7 +10,9 @@
 // price=null, purchasable=false until payment opening.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
-import { parseStoredPayload } from "./membership-stored-payload-core";
+import {
+  parseStoredPayload, validStoredCreatedAt,
+} from "./membership-stored-payload-core";
 
 export const LEARNING_CENTER_FEATURE = "learning_center";
 export const LEARNING_CATEGORIES = [
@@ -86,6 +88,7 @@ export async function planLearningCenterFace(
     ).results ?? [];
     rows.sort((a, b) => a.created_at - b.created_at);
     for (const row of rows) {
+      if (!validStoredCreatedAt(row.created_at)) continue;
       const p = parseStoredPayload(row.payload);
       if (!p) continue;
       const id = typeof p.lesson_id === "string" ? p.lesson_id : "";

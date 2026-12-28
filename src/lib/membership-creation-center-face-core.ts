@@ -10,7 +10,9 @@
 // price=null, purchasable=false until payment opening.
 import { planAccountRecordFace } from "./membership-account-record-face-core";
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
-import { parseStoredPayload, parseStoredTags } from "./membership-stored-payload-core";
+import {
+  parseStoredPayload, parseStoredTags, validStoredCreatedAt,
+} from "./membership-stored-payload-core";
 
 type CreationDb = {
   prepare(sql: string): {
@@ -78,6 +80,7 @@ export async function planCreationCenterFace(
   const seenOrders = new Set<string>();
   const seenChannels = new Set<string>();
   for (const row of events) {
+    if (!validStoredCreatedAt(row.created_at, nowMs)) continue;
     const p = parseStoredPayload(row.payload);
     if (!p) continue;
     if (row.event.startsWith("erp_order_")) {
@@ -119,7 +122,10 @@ export async function planCreationCenterFace(
     items.push({
       kind, kind_zh: KIND_ZH[kind], id: e.id,
       title: titleLine(e.content), state_zh: null,
-      created_at: e.created_at,
+      // A work with a polluted time sinks to the bottom
+      // instead of vanishing or topping the face forever.
+      created_at: validStoredCreatedAt(e.created_at, nowMs)
+        ? e.created_at : 0,
     });
   }
   items.sort((a, b) => b.created_at - a.created_at);

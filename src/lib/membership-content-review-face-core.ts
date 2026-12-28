@@ -10,7 +10,9 @@
 // re-decided. price=null, purchasable=false until payment.
 
 import { hasLoneSurrogate, sliceWholeChars } from "../text/chunk";
-import { parseStoredPayload } from "./membership-stored-payload-core";
+import {
+  parseStoredPayload, validStoredCreatedAt,
+} from "./membership-stored-payload-core";
 
 export const CONTENT_REVIEW_FEATURE = "content_review";
 export const CONTENT_REVIEW_CATEGORIES = [
@@ -113,6 +115,7 @@ export async function planContentReviewFace(
     ).results ?? [];
     const decided = new Map<string, string>();
     for (const row of rows) {
+      if (!validStoredCreatedAt(row.created_at)) continue;
       if (row.event !== "content_review_decided") continue;
       const p = parseStoredPayload(row.payload);
       if (!p) continue;
@@ -126,6 +129,7 @@ export async function planContentReviewFace(
     }
     const seen = new Set<string>();
     for (const row of rows) {
+      if (!validStoredCreatedAt(row.created_at)) continue;
       if (row.event !== "content_review_submitted") continue;
       const p = parseStoredPayload(row.payload);
       if (!p) continue;

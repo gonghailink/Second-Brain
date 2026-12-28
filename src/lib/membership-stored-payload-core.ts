@@ -42,3 +42,18 @@ export function parseStoredTags(value: unknown): string[] {
   return parsed.slice(0, 1024).filter(
     (t): t is string => typeof t === "string" && t.length <= 512);
 }
+
+// Stored row time (admin_events.created_at / entries.created_at):
+// producer rows carry epoch ms at write time. A polluted
+// future row would top every newest-first face forever (and
+// a future decided/completed/seen row would decide state
+// today); NaN/string times poison sort comparators. Skip
+// the row whole — never clamp a fake time into place.
+export function validStoredCreatedAt(
+  value: unknown,
+  nowMs: number = Date.now(),
+): value is number {
+  return typeof value === "number" && Number.isFinite(value)
+    && value > 0 && Number.isFinite(nowMs)
+    && value <= nowMs + 60_000;
+}

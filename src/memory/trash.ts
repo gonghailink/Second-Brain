@@ -677,6 +677,27 @@ export async function restoreEntry(
   // parseStoredTags. Unverifiable fails closed as conflict before any
   // embed, trash row untouched — same posture as the nonce guard above.
   if (typeof trashed.row_json !== "string" || trashed.row_json.length > 2 * 1024 * 1024) return { status: "conflict" };
+  // Brain224: the 2Mi caps bound size, not nesting -- a corrupt column
+  // could nest thousands deep inside the char budget and hand JSON.parse
+  // a depth bomb on every restore attempt, though the producer shapes
+  // are flat (row_json depth 1, edges_json an array of flat edge rows,
+  // depth 2). Scan bracket depth outside strings first; over-deep reads
+  // unverifiable (conflict, trash row untouched, no embed), exactly like
+  // an oversized column.
+  const tooDeep = (raw: string): boolean => {
+    let depth = 0; let inString = false; let escaped = false;
+    for (const ch of raw) {
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inString = false;
+      } else if (ch === '"') inString = true;
+      else if (ch === "{" || ch === "[") { if (++depth > 8) return true; }
+      else if (ch === "}" || ch === "]") depth--;
+    }
+    return false;
+  };
+  if (tooDeep(trashed.row_json)) return { status: "conflict" };
   let row: Record<string, unknown>;
   try {
     const parsed: unknown = JSON.parse(trashed.row_json);
@@ -687,6 +708,7 @@ export async function restoreEntry(
   // threw mid-batch after the re-embed upload. Producer shape is a JSON
   // array within the same trash budget; anything else is unverifiable.
   if (typeof trashed.edges_json !== "string" || trashed.edges_json.length > 2 * 1024 * 1024) return { status: "conflict" };
+  if (tooDeep(trashed.edges_json)) return { status: "conflict" };
   try {
     if (!Array.isArray(JSON.parse(trashed.edges_json))) return { status: "conflict" };
   } catch { return { status: "conflict" }; }

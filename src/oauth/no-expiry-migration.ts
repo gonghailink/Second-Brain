@@ -58,6 +58,7 @@
  * make every request rescan the OAuth keys.
  */
 import type { Env } from "../env";
+import { hasLoneSurrogate } from "../text/chunk";
 
 /** KV key of the completion marker. Prefixed like the Worker's other own keys
  * (`migration:embedding`, `config:overrides`) so it can't collide with the
@@ -206,6 +207,35 @@ export function parseStoredAttempts(raw: string | null): number {
   return n <= MAX_FAILED_RUNS ? n : 0;
 }
 
+/**
+ * Brain175: the completion marker was read by bare truthiness — any planted
+ * non-empty value ("x", "{}", a future-dated blob) latched the migration
+ * done forever, so pre-4.0.4 client/grant records kept their expiries and
+ * connections lapsed on schedule with no rescue ever running. The producer
+ * writes exactly two shapes — {at, clients, grants} on success and
+ * {at, gaveUp:true, attempts, leftoverKeys} on give-up — so only those
+ * count as done. Anything else is unverifiable and reads not-done: the
+ * pass is idempotent, so it simply reruns and rewrites the marker clean.
+ */
+export function parseStoredMigrationMarker(raw: string | null, now = Date.now()): boolean {
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > 8192) return false;
+  let v: unknown;
+  try { v = JSON.parse(raw); } catch { return false; }
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  const o = v as Record<string, unknown>;
+  const keys = Object.keys(o).sort().join(",");
+  // A real marker stamps a run that already happened; a future `at` is planted.
+  if (!Number.isSafeInteger(o.at) || (o.at as number) <= 0 || (o.at as number) > now + 60_000) return false;
+  const count = (x: unknown): boolean => Number.isSafeInteger(x) && (x as number) >= 0 && (x as number) <= 1_000_000;
+  if (keys === "at,clients,grants") return count(o.clients) && count(o.grants);
+  if (keys !== "at,attempts,gaveUp,leftoverKeys" || o.gaveUp !== true) return false;
+  if (!Number.isSafeInteger(o.attempts) || (o.attempts as number) < MAX_FAILED_RUNS
+    || (o.attempts as number) > MAX_FAILED_RUNS + 1) return false;
+  if (!Array.isArray(o.leftoverKeys) || o.leftoverKeys.length > LEFTOVER_KEYS_KEPT) return false;
+  return o.leftoverKeys.every(k => typeof k === "string" && k.length > 0 && k.length <= 512
+    && !hasLoneSurrogate(k) && !/[\u0000-\u001f\u007f\ufffd]/.test(k));
+}
+
 async function readAttempts(kv: KVNamespace): Promise<number> {
   const raw = await kv.get(OAUTH_NO_EXPIRY_ATTEMPTS_KEY).catch(() => null);
   return parseStoredAttempts(raw);
@@ -222,7 +252,7 @@ export function ensureOAuthNoExpiryMigration(env: Env): Promise<void> {
   const kv = env.OAUTH_KV;
   const run = (async () => {
     try {
-      if (await kv.get(OAUTH_NO_EXPIRY_MIGRATION_KEY)) { latch = "done"; return; }
+      if (parseStoredMigrationMarker(await kv.get(OAUTH_NO_EXPIRY_MIGRATION_KEY))) { latch = "done"; return; }
       const r = await migrateOAuthRecordsToNoExpiry(env);
       const leftBehind = r.failed + r.changedDuringRewrite;
       console.log(

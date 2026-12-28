@@ -86,22 +86,68 @@ function isIntIn(v: unknown, min: number, max: number): boolean {
   return isFiniteNumber(v) && Number.isInteger(v) && v >= min && v <= max;
 }
 
-function checkKeys(
-  rec: Record<string, unknown>,
+// Own-enumerable data-descriptor snapshot, read once: inherited
+// fields read absent (missing), accessor/hidden/symbol/ghost keys
+// are named defects and getters are never called, so a prototype
+// or getter cannot impersonate a producer claim or change values
+// between validation and layout/summary.
+function snapshotRecord(
+  raw: unknown,
   allowed: Set<string>,
   defects: string[],
   prefix: string,
-): void {
+): Record<string, unknown> | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw))
+    return null;
+  const out: Record<string, unknown> = Object.create(null);
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of Reflect.ownKeys(raw)) {
+    if (typeof k !== "string") {
+      defects.push(`${prefix}bad-key:symbol`);
+      continue;
+    }
     const folded = foldKey(k);
-    if (k !== folded || !allowed.has(k)) defects.push(`${prefix}bad-key:${k}`);
+    if (k !== folded || !allowed.has(k))
+      defects.push(`${prefix}bad-key:${k}`);
     if (seen.has(folded)) defects.push(`${prefix}dup-key:${folded}`);
     seen.add(folded);
+    const d = Object.getOwnPropertyDescriptor(raw, k);
+    if (!d || !d.enumerable || !("value" in d)) {
+      defects.push(`${prefix}bad-key:${k}`);
+      continue;
+    }
+    if (allowed.has(k) && k === folded) out[k] = d.value;
   }
   for (const k of allowed) {
-    if (!(k in rec)) defects.push(`${prefix}missing:${k}`);
+    if (!(k in out)) defects.push(`${prefix}missing:${k}`);
   }
+  return out;
+}
+
+function snapshotSections(
+  raw: unknown,
+  defects: string[],
+): (Record<string, unknown> | null)[] | null {
+  if (!Array.isArray(raw) ||
+      raw.length !== DATA_CENTER_SECTION_IDS.length ||
+      Reflect.ownKeys(raw).length !== raw.length + 1) {
+    defects.push("sections-not-four");
+    return null;
+  }
+  const out: (Record<string, unknown> | null)[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(raw, String(i));
+    if (!d || !d.enumerable || !("value" in d)) {
+      defects.push(`entry-not-object:${i}`);
+      out.push(null);
+      continue;
+    }
+    const entry = snapshotRecord(d.value, ENTRY_KEYS, defects,
+      `entry${i}-`);
+    if (!entry) defects.push(`entry-not-object:${i}`);
+    out.push(entry);
+  }
+  return out;
 }
 
 /** 严格校验数据中心声明. 精确键集 (多余/缺失/同形字含西里尔
@@ -115,22 +161,25 @@ function checkKeys(
  *  字符串数/NaN/Infinity/boolean/小数冒充数拒;
  *  facade_ready/accepted/purchasable 恒严格 false, price 恒 null.
  *  Fail-closed, 不抛错. */
-export function validateDataCenterClaim(
-  input: unknown,
-): DataCenterVerdict {
+function validateSnapshot(input: unknown): {
+  verdict: DataCenterVerdict;
+  snap: DataCenterClaim | null;
+} {
   const defects: string[] = [];
-  const done = (): DataCenterVerdict => ({
-    ok: defects.length === 0,
-    facade_ready: false,
-    sellable: 0,
-    defects,
+  const done = (snap: DataCenterClaim | null = null) => ({
+    verdict: {
+      ok: defects.length === 0,
+      facade_ready: false as const,
+      sellable: 0 as const,
+      defects,
+    },
+    snap: defects.length === 0 ? snap : null,
   });
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+  const rec = snapshotRecord(input, ALLOWED_KEYS, defects, "");
+  if (!rec) {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
-  checkKeys(rec, ALLOWED_KEYS, defects, "");
   for (const k of ["enabled", "show_locked"]) {
     if (k in rec && typeof rec[k] !== "boolean") {
       defects.push(`${k}-not-boolean`);
@@ -161,21 +210,13 @@ export function validateDataCenterClaim(
       rec.item_count === 0 && (rec.source_count as number) > 0) {
     defects.push("sources-without-items");
   }
+  let sections: (Record<string, unknown> | null)[] | null = null;
   if ("sections" in rec) {
-    const sections = rec.sections;
-    if (!Array.isArray(sections) ||
-        sections.length !== DATA_CENTER_SECTION_IDS.length) {
-      defects.push("sections-not-four");
-    } else {
-      sections.forEach((entry, i) => {
+    sections = snapshotSections(rec.sections, defects);
+    if (sections) {
+      sections.forEach((e, i) => {
+        if (!e) return;
         const wantId = DATA_CENTER_SECTION_IDS[i];
-        if (typeof entry !== "object" || entry === null ||
-            Array.isArray(entry)) {
-          defects.push(`entry-not-object:${i}`);
-          return;
-        }
-        const e = entry as Record<string, unknown>;
-        checkKeys(e, ENTRY_KEYS, defects, `entry${i}-`);
         if ("id" in e && e.id !== wantId) {
           defects.push(`entry-id-mismatch:${i}`);
         }
@@ -220,7 +261,15 @@ export function validateDataCenterClaim(
   if ("sellable" in rec && rec.sellable !== 0) {
     defects.push("sellable-claimed");
   }
-  return done();
+  return done(sections
+    ? { ...rec, sections } as unknown as DataCenterClaim
+    : null);
+}
+
+export function validateDataCenterClaim(
+  input: unknown,
+): DataCenterVerdict {
+  return validateSnapshot(input).verdict;
 }
 
 /** 当前默认声明: 数据总览/数据源免费开放, 知识图谱/数据导出会员
@@ -252,8 +301,8 @@ export function currentDataCenterClaim(): DataCenterClaim {
 /** 数据中心布局: 合法且 enabled 时按列切分节 id 行;
  *  show_locked=false 时滤掉锁定节; 不合法/disabled 返回空数组. */
 export function dataCenterLayout(claim: unknown): string[][] {
-  if (!validateDataCenterClaim(claim).ok) return [];
-  const c = claim as DataCenterClaim;
+  const { verdict, snap: c } = validateSnapshot(claim);
+  if (!verdict.ok || !c) return [];
   if (!c.enabled) return [];
   const visible = c.sections.filter((e) => c.show_locked || !e.locked);
   const rows: string[][] = [];
@@ -266,8 +315,8 @@ export function dataCenterLayout(claim: unknown): string[][] {
 /** 数据中心摘要: 合法启用才出计数串, 空数据明标暂无;
  *  非法/disabled 返回空串 fail-closed. */
 export function dataCenterSummary(claim: unknown): string {
-  if (!validateDataCenterClaim(claim).ok) return "";
-  const c = claim as DataCenterClaim;
+  const { verdict, snap: c } = validateSnapshot(claim);
+  if (!verdict.ok || !c) return "";
   if (!c.enabled) return "";
   if (c.item_count === 0) return "数据中心 · 暂无数据";
   return `数据中心 · ${c.item_count}条 · ${c.source_count}个数据源`;
@@ -285,21 +334,29 @@ export function planCockpitDataCenter(opts: {
     return fail("opts-not-object");
   }
   const allowed = new Set(["activeSection", "columns", "reducedMotion"]);
-  for (const k of Object.keys(opts)) {
+  const snap: Record<string, unknown> = Object.create(null);
+  for (const k of Reflect.ownKeys(opts)) {
+    if (typeof k !== "string") return fail("bad-key:symbol");
     if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
       return fail(`bad-key:${k}`);
     }
+    const d = Object.getOwnPropertyDescriptor(opts, k);
+    if (!d || !d.enumerable || !("value" in d)) {
+      return fail(`bad-key:${k}`);
+    }
+    snap[k] = d.value;
   }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  if (snap.reducedMotion !== undefined &&
+      typeof snap.reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: DataCenterClaim = {
     ...currentDataCenterClaim(),
-    enabled: !(opts.reducedMotion ?? false),
-    ...(opts.activeSection !== undefined
-      ? { active_section: opts.activeSection } : {}),
-    ...(opts.columns !== undefined ? { columns: opts.columns } : {}),
+    enabled: !(snap.reducedMotion ?? false),
+    ...(snap.activeSection !== undefined
+      ? { active_section: snap.activeSection as string } : {}),
+    ...(snap.columns !== undefined
+      ? { columns: snap.columns as number } : {}),
   };
   const verdict = validateDataCenterClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);

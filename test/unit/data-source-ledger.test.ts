@@ -28,9 +28,31 @@ describe("数据源源账 D1 (214卡导入复算对平, sellable=0不点火)", (
       sources: 127,
       duplicate_source_ids: 49,
       duplicate_extra_cards: 87,
+      // 写卡后复算 (CMD001 落字): 213 单卡全分类, 去重后
+      // 126/127 源有主类; catalogue-card.json 内嵌 arxiv 卡
+      // 未在 213 写卡内, 具名未分类不垫数.
+      classified_sources: 126,
+      unclassified_sources: 1,
+      category_conflict_sources: 0,
+      categories_present: 17,
       sellable: 0,
       price: null,
     });
+    expect(r.unclassified.map((u) => u.source_id)).toEqual(["arxiv-api"]);
+    expect(r.category_conflicts).toEqual([]);
+    const byCat = new Map<string, number>();
+    for (const row of r.rows) {
+      if (row.category) byCat.set(row.category, (byCat.get(row.category) ?? 0) + 1);
+    }
+    expect(byCat.get("政府公共")).toBe(73);
+    expect(byCat.get("教育科研")).toBe(8);
+    expect(byCat.get("经济财政")).toBe(7);
+    expect(byCat.get("能源")).toBe(3);
+    const eurostat = r.rows.find((row) => row.source_id === "eurostat-dissemination-api")!;
+    expect([eurostat.category, eurostat.category_secondary, eurostat.geo_code, eurostat.level])
+      .toEqual(["人口社会", "经济财政", "EU", "indicator"]);
+    const owid = r.rows.find((row) => row.source_id === "owid-grapher-api")!;
+    expect([owid.category, owid.geo_code, owid.level]).toEqual(["能源", "GLOBAL", "indicator"]);
     expect(r.rejected).toEqual([]);
     expect(r.rows).toHaveLength(127);
     expect(r.duplicates).toHaveLength(49);
@@ -44,7 +66,7 @@ describe("数据源源账 D1 (214卡导入复算对平, sellable=0不点火)", (
     expect(new Set(allFiles).size).toBe(214);
   });
 
-  it("fail-closed: 全行 sellable=0/price=null/三锁未验/分类档位待定/代理关", () => {
+  it("fail-closed: 全行 sellable=0/price=null/三锁未验/档位待定/代理关 (分类已落字不翻闸)", () => {
     const r = importCatalogueCards(loadRealCards());
     for (const row of r.rows) {
       expect(row.sellable).toBe(0);
@@ -52,7 +74,8 @@ describe("数据源源账 D1 (214卡导入复算对平, sellable=0不点火)", (
       expect([row.lock_official, row.lock_cross, row.lock_fetched]).toEqual([
         "unverified", "unverified", "unverified",
       ]);
-      expect(row.category).toBeNull();
+      if (row.source_id === "arxiv-api") expect(row.category).toBeNull();
+      else expect(row.category).not.toBeNull();
       expect(row.tier_mapping).toBeNull();
       expect(row.agency_resale).toBe(0);
       expect(row.freshness_at).toBeNull();
@@ -82,6 +105,30 @@ describe("数据源源账 D1 (214卡导入复算对平, sellable=0不点火)", (
     expect(r.rejected.map((x) => x.file)).toEqual(["c.json", "d.json"]);
     expect(classifyLicenceFacet(undefined)).toBe("unverified");
     expect(classifyLicenceFacet("per-dataset conditional unverified")).toBe("conditional_unverified");
+  });
+
+  it("分类种植: 未知类/重复冲突读缺席具名, 干净类照常入账", () => {
+    const cls = (primary: string) => ({
+      category_primary: primary, category_secondary: null,
+      geo_code: "GLOBAL", level: "dataset",
+    });
+    const r = importCatalogueCards([
+      { file: "a.json", card: { source_id: "clean-src", ...cls("能源") } },
+      { file: "b.json", card: { source_id: "bad-src", ...cls("军事") } },
+      { file: "c.json", card: { source_id: "conflict-src", ...cls("能源") } },
+      { file: "d.json", card: { source_id: "conflict-src", ...cls("贸易") } },
+    ]);
+    const byId = new Map(r.rows.map((row) => [row.source_id, row]));
+    expect(byId.get("clean-src")!.category).toBe("能源");
+    expect(byId.get("bad-src")!.category).toBeNull();
+    expect(byId.get("conflict-src")!.category).toBeNull();
+    expect(r.unclassified.map((u) => u.source_id)).toEqual(["bad-src"]);
+    expect(r.category_conflicts).toEqual([{
+      source_id: "conflict-src", categories: ["能源", "贸易"].sort(),
+      card_files: ["c.json", "d.json"],
+    }]);
+    expect(r.reconciliation.classified_sources).toBe(1);
+    expect(JSON.stringify(r)).not.toContain("�");
   });
 
   it("DDL: 源账表 sellable CHECK=0, 主键 source_id, 分类索引", () => {

@@ -10,9 +10,15 @@
 // Fail-closed by construction: sellable is forced 0 and price
 // null regardless of card content, three-source locks start
 // unverified (三锁齐 0/17), licence is classified into a facet
-// only (conditional/unverified stays unverified), category and
-// tier mapping stay null until classification 定版 (D-分类) and
-// the category×tier map land. No ignition, no first grab.
+// only (conditional/unverified stays unverified). Card
+// classification landed 2026-12-28 (commander CMD20261228001
+// 落字闭集, 213 cards written ac64e7a20): importer now carries
+// category_primary/secondary + geo_code + level through the
+// closed-set validator; unclassified/conflicting sources stay
+// category=null and are named, never padded. Tier mapping
+// stays null (card 17 类 ≠ tier-registry 17 类, mapping not
+// landed). No ignition, no first grab.
+import { validateCardClassification } from "./data-source-card-classification-core";
 
 export const DATA_SOURCE_LEDGER_DDL = `
 CREATE TABLE IF NOT EXISTS data_source_ledger (
@@ -26,6 +32,9 @@ CREATE TABLE IF NOT EXISTS data_source_ledger (
   lock_cross TEXT NOT NULL DEFAULT 'unverified',
   lock_fetched TEXT NOT NULL DEFAULT 'unverified',
   category TEXT,
+  category_secondary TEXT,
+  geo_code TEXT,
+  level TEXT,
   country TEXT,
   region TEXT,
   tier_mapping TEXT,
@@ -59,7 +68,10 @@ export interface DataSourceLedgerRow {
   lock_official: "unverified";
   lock_cross: "unverified";
   lock_fetched: "unverified";
-  category: null;
+  category: string | null;
+  category_secondary: string | null;
+  geo_code: string | null;
+  level: string | null;
   country: string | null;
   region: string | null;
   tier_mapping: null;
@@ -152,12 +164,38 @@ export function importCatalogueCards(inputs: CatalogueCardInput[]) {
 
   const rows: DataSourceLedgerRow[] = [];
   const duplicates: { source_id: string; card_count: number; card_files: string[] }[] = [];
+  const unclassified: { source_id: string; card_files: string[]; reasons: string[] }[] = [];
+  const categoryConflicts: { source_id: string; categories: string[]; card_files: string[] }[] = [];
+  // Unique-or-null across duplicate cards: disagreement or any
+  // invalid card fails closed to null, named below.
+  const uniqueOrNull = (vals: (string | null)[]): string | null => {
+    const set = new Set(vals.filter((v): v is string => v !== null));
+    return set.size === 1 ? [...set][0]! : null;
+  };
   for (const sourceId of [...bySource.keys()].sort()) {
     const { files, cards } = bySource.get(sourceId)!;
     let facet: LicenceFacet = "public_domain";
     for (const card of cards) {
       const f = classifyLicenceFacet(card.licence);
       if (FACET_RANK[f] < FACET_RANK[facet]) facet = f;
+    }
+    const verdicts = cards.map((card) => validateCardClassification(card));
+    const valid = verdicts.filter((v) => v.ok);
+    const reasons = [...new Set(verdicts.filter((v) => !v.ok).map((v) => v.error))];
+    const primaries = [...new Set(valid.map((v) => v.category_primary))].sort();
+    let category: string | null = null;
+    let categorySecondary: string | null = null;
+    let geoCode: string | null = null;
+    let level: string | null = null;
+    if (primaries.length > 1) {
+      categoryConflicts.push({ source_id: sourceId, categories: primaries, card_files: files });
+    } else if (valid.length === cards.length && primaries.length === 1) {
+      category = primaries[0]!;
+      categorySecondary = uniqueOrNull(valid.map((v) => v.category_secondary));
+      geoCode = uniqueOrNull(valid.map((v) => v.geo_code));
+      level = uniqueOrNull(valid.map((v) => v.level));
+    } else {
+      unclassified.push({ source_id: sourceId, card_files: files, reasons });
     }
     rows.push({
       source_id: sourceId,
@@ -169,7 +207,10 @@ export function importCatalogueCards(inputs: CatalogueCardInput[]) {
       lock_official: "unverified",
       lock_cross: "unverified",
       lock_fetched: "unverified",
-      category: null,
+      category,
+      category_secondary: categorySecondary,
+      geo_code: geoCode,
+      level,
       country: firstClean(cards, ["country"]),
       region: firstClean(cards, ["region"]),
       tier_mapping: null,
@@ -190,12 +231,20 @@ export function importCatalogueCards(inputs: CatalogueCardInput[]) {
     rows,
     duplicates,
     rejected,
+    unclassified,
+    category_conflicts: categoryConflicts,
     reconciliation: {
       cards_in: inputs.length,
       cards_imported: inputs.length - rejected.length,
       sources: rows.length,
       duplicate_source_ids: duplicates.length,
       duplicate_extra_cards: duplicates.reduce((n, d) => n + d.card_count - 1, 0),
+      classified_sources: rows.filter((r) => r.category !== null).length,
+      unclassified_sources: unclassified.length,
+      category_conflict_sources: categoryConflicts.length,
+      categories_present: new Set(
+        rows.map((r) => r.category).filter((c) => c !== null),
+      ).size,
       sellable: 0 as const,
       price: null,
     },

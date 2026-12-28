@@ -58,7 +58,7 @@ export async function readGwReplyCapped(resp: Response, label: string): Promise<
   const buf = new Uint8Array(total);
   let off = 0;
   for (const c of chunks) { buf.set(c, off); off += c.byteLength; }
-  return new TextDecoder("utf-8", { fatal: true }).decode(buf);
+  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(buf);
 }
 
 function titleOf(body: string): string {

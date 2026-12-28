@@ -78,7 +78,7 @@ export async function readNotionJsonCapped(res: Response): Promise<any> {
     merged.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(merged));
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(merged));
 }
 
 async function notionFetch(token: string, path: string, init?: RequestInit): Promise<any> {

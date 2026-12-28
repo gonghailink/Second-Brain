@@ -810,7 +810,7 @@ export async function readStreamText(stream: ReadableStream, timeoutMs: number =
   // JSON gate then dropped, returning the partial text). Fatal
   // decoding fails closed; split multi-byte characters still
   // reassemble via { stream: true }.
-  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false });
   let text = "";
   let buffer = "";
   let total = 0;
@@ -1315,7 +1315,7 @@ async function readJsonCapped(response: Response, maxBytes: number, label: strin
 
 function decodeUtf8Fatal(bytes: Uint8Array | ArrayBuffer, label: string): string {
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes);
   } catch {
     throw new Error(`${label}: response is not valid UTF-8`);
   }

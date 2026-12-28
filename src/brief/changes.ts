@@ -514,7 +514,7 @@ export const GROUP_FAMILIES: readonly ChangeFamily[] = ["held", "released", "can
 function fromBase64Url(key: string): string {
   const binary = atob(key.replace(/-/g, "+").replace(/_/g, "/"));
   const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes);
 }
 
 /** The inverse of groupKey() above. Never trusts the decoded fields as-is beyond their shape --

@@ -47,7 +47,7 @@ export async function readBoundedBody(
   }
   const bytes = concat(chunks, total);
   try {
-    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), passthrough: null };
+    return { text: new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes), passthrough: null };
   } catch {
     return {
       text: null,

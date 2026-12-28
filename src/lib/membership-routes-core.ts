@@ -877,7 +877,7 @@ export async function handleMembershipSessionRoute(
       // parse as the same package_id and could mint against a
       // replacement-char catalogue entry the client never named.
       body = JSON.parse(
-        new TextDecoder("utf-8", { fatal: true }).decode(rawBytes),
+        new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(rawBytes),
       ) as typeof body;
     } catch {
       return json(400, { ok: false, error: "bad_json" });

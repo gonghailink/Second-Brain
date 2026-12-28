@@ -343,7 +343,7 @@ export async function readBodyCappedUtf8(
   try {
     return {
       ok: true,
-      text: new TextDecoder("utf-8", { fatal: true }).decode(buf),
+      text: new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(buf),
     };
   } catch {
     return { ok: false, error: "invalid_utf8" };

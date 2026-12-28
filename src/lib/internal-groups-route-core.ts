@@ -132,7 +132,7 @@ export async function handleInternalGroupsRoute(
       // enter the mesh ledger as the same tampered message text
       // the sender never wrote (member intent face same disease).
       payload = JSON.parse(
-        new TextDecoder("utf-8", { fatal: true }).decode(rawBytes),
+        new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(rawBytes),
       );
     } catch {
       return json(400, { ok: false, error: "bad_json" });

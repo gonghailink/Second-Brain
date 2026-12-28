@@ -66,7 +66,7 @@ export async function readAnnounceBody(resp: Response): Promise<string | null> {
     offset += chunk.byteLength;
   }
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(merged);
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(merged);
   } catch {
     return null;
   }

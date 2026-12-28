@@ -99,32 +99,66 @@ export function validateSourceUrl(raw: unknown): string {
   return u.toString();
 }
 
+// Own-enumerable data-descriptor snapshot: inherited/accessor/hidden/
+// symbol/ghost keys cannot impersonate wrapper, list or point fields,
+// and getters are never called. JSON.parse output is plain, so clean
+// bodies are unaffected; only hand-built pollution is refused.
+function ownSnapshot(v: unknown): Record<string, unknown> | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const out: Record<string, unknown> = Object.create(null);
+  for (const k of Reflect.ownKeys(v)) {
+    if (typeof k !== "string") return null;
+    const d = Object.getOwnPropertyDescriptor(v, k);
+    if (!d || !d.enumerable || !("value" in d)) return null;
+    out[k] = d.value;
+  }
+  return out;
+}
+
+function ownArraySnapshot(v: unknown): unknown[] | null {
+  if (!Array.isArray(v)) return null;
+  const lenDesc = Object.getOwnPropertyDescriptor(v, "length");
+  if (!lenDesc || !("value" in lenDesc) ||
+      !Number.isInteger(lenDesc.value) || lenDesc.value < 0) return null;
+  const len = lenDesc.value as number;
+  const keys = Reflect.ownKeys(v);
+  if (keys.length !== len + 1) return null;
+  const out: unknown[] = [];
+  for (let i = 0; i < len; i++) {
+    const d = Object.getOwnPropertyDescriptor(v, String(i));
+    if (!d || !d.enumerable || !("value" in d)) return null;
+    out.push(d.value);
+  }
+  return out;
+}
+
 /** Parse a fetched JSON body into normalized points. Accepts a bare
  *  array or {series|points|data: [...]} of {day, value|entries};
  *  same point rules as render-supplied series. */
 export function parseFetchedSeries(body: unknown): ChartPoint[] {
   let arr: unknown = body;
   if (body && typeof body === "object" && !Array.isArray(body)) {
-    const o = body as Record<string, unknown>;
+    const o = ownSnapshot(body);
+    if (!o) throw new Error("bad_source_response");
     const keys = Object.keys(o);
     // 严格: 包装恰一个 series/points/data 键, 多键/异键整单拒.
     if (keys.length !== 1 || !["series", "points", "data"].includes(keys[0]))
       throw new Error("bad_source_response");
     arr = o[keys[0]];
   }
-  if (!Array.isArray(arr) || arr.length === 0 || arr.length > 366)
+  const list = ownArraySnapshot(arr);
+  if (!list || list.length === 0 || list.length > 366)
     throw new Error("bad_source_response");
-  const points = arr.map((pt) => {
-    if (!pt || typeof pt !== "object" || Array.isArray(pt))
-      throw new Error("bad_source_response");
-    const o = pt as Record<string, unknown>;
+  const points = list.map((pt) => {
+    const o = ownSnapshot(pt);
+    if (!o) throw new Error("bad_source_response");
     const keys = Object.keys(o);
     // 严格: 点恰 {day, value|entries}, 多字段/双值整单拒.
     if (keys.length !== 2 || !keys.includes("day") ||
         keys.filter((k) => k === "value" || k === "entries").length !== 1)
       throw new Error("bad_source_response");
     const day = o.day;
-    const value = o.entries !== undefined ? o.entries : o.value;
+    const value = "entries" in o ? o.entries : o.value;
     if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
         Number.isNaN(Date.parse(`${day}T00:00:00Z`)) ||
         new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) !== day ||
@@ -143,7 +177,7 @@ export function parseFetchedSeries(body: unknown): ChartPoint[] {
 export async function fetchChartSource(
   endpointUrl: string,
   fetchFn: typeof fetch = fetch,
-): Promise<{ points: ChartPoint[]; fetched_at: string }> {
+): Promise<{ points: ChartPoint[]; fetched_at: string; sellable: 0 }> {
   const url = validateSourceUrl(endpointUrl);
   let res: Response;
   try {
@@ -172,5 +206,5 @@ export async function fetchChartSource(
   if (exceedsJsonDepth(text)) throw new Error("bad_source_response");
   let body: unknown;
   try { body = JSON.parse(text); } catch { throw new Error("bad_source_response"); }
-  return { points: parseFetchedSeries(body), fetched_at: new Date().toISOString() };
+  return { points: parseFetchedSeries(body), fetched_at: new Date().toISOString(), sellable: 0 };
 }

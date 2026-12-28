@@ -54,10 +54,34 @@ const CONTRADICTION_REASON_MAX_CHARS = 200;
 const DIRTY_BODY_TEXT = /[\uFFFD\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 const DIRTY_REASON_TEXT = /[\uFFFD\u0000-\u001F\u007F]/;
 
+// Brain222: the 64Ki cap left nesting depth unbounded -- a runaway or
+// planted reply could nest an unknown field thousands deep inside the
+// byte budget and hand JSON.parse a depth bomb, though both producer
+// verdicts are flat records. Scan bracket depth before parsing
+// (brackets inside strings/escapes do not count); over-depth reads as
+// no verdict, the same safe fallback as an unreadable reply.
+function verdictTooDeep(raw: string): boolean {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") { if (++depth > 8) return true; }
+    else if (ch === "}" || ch === "]") depth--;
+  }
+  return false;
+}
+
 function parseVerdictObject(text: string): Record<string, unknown> | null {
   if (typeof text !== "string" || text.length > 64 * 1024) return null;
   const match = text.match(/\{[\s\S]*\}/);
-  if (!match) return null;
+  if (!match || verdictTooDeep(match[0])) return null;
   try {
     const parsed: unknown = JSON.parse(match[0]);
     return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)

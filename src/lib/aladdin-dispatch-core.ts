@@ -72,6 +72,23 @@ export function planAladdinDispatch(input: unknown): AladdinDispatchPlan {
   const sources = ownData(input, "sources");
   if (!Array.isArray(sources)) { plan.rejected.push("sources_not_array"); return plan; }
   if (sources.length > MAX_SOURCES) { plan.rejected.push("sources_over_cap"); return plan; }
+  // List face: only own-enumerable index data descriptors
+  // (+length) may ride along. Ghost/hidden/symbol extra keys
+  // refuse the whole round — a polluted list cannot smuggle
+  // a second dispatch face past the element checks, and no
+  // accessor on the list is ever invoked.
+  for (const key of Reflect.ownKeys(sources)) {
+    if (key === "length") continue;
+    const d = typeof key === "string"
+      ? Object.getOwnPropertyDescriptor(sources, key)
+      : undefined;
+    if (!d || !d.enumerable || !("value" in d) ||
+        !/^(0|[1-9]\d*)$/.test(key as string) ||
+        Number(key) >= sources.length) {
+      plan.rejected.push("sources_extra_key");
+      return plan;
+    }
+  }
   const seen = new Set<string>();
   for (let i = 0; i < sources.length; i++) {
     const d = Object.getOwnPropertyDescriptor(sources, String(i));

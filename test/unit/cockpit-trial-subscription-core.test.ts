@@ -19,7 +19,7 @@ describe("cockpit-trial-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentTrialSubscriptionClaim();
     expect(validateTrialSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(trialSubscriptionLayout(c)).toHaveLength(4);
     expect(trialSubscriptionSummary(c)).toContain("无试用资格可试用");

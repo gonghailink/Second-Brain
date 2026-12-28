@@ -1324,14 +1324,21 @@
 </section>
 <script>
 const dualprotoState={set:false,masked:'',kind:null,model:'',layer:'user',sentToBus:false,persisted:false};
+// Single truth: transplant of src/lib/cockpit-model-key-core.ts detectModelKeyProtocol (same gates/mask/names; core tests govern)
+function detectModelKeyProtocol(raw){
+ const key=String(raw||'').trim();
+ if(key.length===0) return {protocol:'empty',masked:null,key_length:0,sellable:0,price:null,purchasable:false,facade_ready:false,deployed:false};
+ if(!/^[\x21-\x7e]+$/.test(key)||key.length<16||key.length>512) return {protocol:'invalid',masked:null,key_length:key.length,sellable:0,price:null,purchasable:false,facade_ready:false,deployed:false};
+ return {protocol:key.startsWith('sk-ant-')?'claude-native':'openai-compatible',masked:'\u2022\u2022\u2022\u2022',key_length:key.length,sellable:0,price:null,purchasable:false,facade_ready:false,deployed:false};
+}
 function dualprotoDetect(raw,baseUrl){
- const k=String(raw||'').trim(); if(k.length<8) return null;
- const kind=k.startsWith('sk-ant-')?'claude':'openai-compatible';
- return {set:true,masked:k.slice(0,4)+'\u2026'+k.slice(-2),kind:kind,
-  baseUrl:kind==='claude'?'':String(baseUrl||'').trim(),
+ const v=detectModelKeyProtocol(raw);
+ if(v.protocol==='empty'||v.protocol==='invalid') return null;
+ return {set:true,masked:v.masked,kind:v.protocol,
+  baseUrl:v.protocol==='claude-native'?'':String(baseUrl||'').trim(),
   layer:'user',sentToBus:false,persisted:false};
 }
-const dualprotoModels=(window.DUALPROTO_MODELS&&typeof window.DUALPROTO_MODELS==='object')?window.DUALPROTO_MODELS:{claude:[],'openai-compatible':[]};
+const dualprotoModels=(window.DUALPROTO_MODELS&&typeof window.DUALPROTO_MODELS==='object')?window.DUALPROTO_MODELS:{'claude-native':[],'openai-compatible':[]};
 function dualprotoPopulateModels(kind){
  const sel=document.getElementById('dualproto-model'); if(!sel) return 0;
  const list=Array.isArray(dualprotoModels[kind])?dualprotoModels[kind]:[];

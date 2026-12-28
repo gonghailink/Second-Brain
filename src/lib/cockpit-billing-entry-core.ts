@@ -5,7 +5,7 @@
 // 未开卖, 收款开通等 James 点头). Pure logic, no bindings, no
 // real payment. Facade is NOT finished: facade_ready pinned
 // strictly false — 未完成不冒充. accepted=false, price=null,
-// purchasable=false until Commander acceptance / James pricing.
+// purchasable=false, sellable=0 until Commander acceptance / James pricing.
 export const BILLING_STEP_IDS = [
   "choose-plan", "confirm-cycle", "pay", "activate",
 ] as const;
@@ -53,12 +53,15 @@ export interface BillingEntryClaim {
   facade_ready: boolean;
   accepted: boolean;
   purchasable: boolean;
+  sellable: 0;
   price: number | null;
 }
 
 export interface BillingEntryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
+  purchasable: false;
   defects: string[];
 }
 
@@ -79,7 +82,7 @@ const ALLOWED_KEYS = new Set([
   "enabled", "current_tier", "billing_cycle", "active_step", "steps",
   "invoice_count", "show_invoice", "membership_in_payment",
   "configurable", "payment_opened", "requires_james_nod", "columns",
-  "facade_ready", "accepted", "purchasable", "price",
+  "facade_ready", "accepted", "purchasable", "sellable", "price",
 ]);
 const ENTRY_KEYS = new Set([
   "id", "label_zh", "badge_count", "locked", "available",
@@ -121,7 +124,8 @@ function checkKeys(
  *  /requires_james_nod 恒严格 true (会员支付内衍生/数值不写死/
  *  收款开通等点头, 声称已开拒); payment_opened 恒严格 false;
  *  columns 整数 1..4; 字符串数/NaN/Infinity/boolean 冒充数拒;
- *  facade_ready/accepted/purchasable 恒严格 false; price 恒 null.
+ *  facade_ready/accepted/purchasable 恒严格 false; sellable 恒 0;
+ *  price 恒 null.
  *  Fail-closed, 不抛错. */
 export function validateBillingEntryClaim(
   input: unknown,
@@ -130,6 +134,8 @@ export function validateBillingEntryClaim(
   const done = (): BillingEntryVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
+    purchasable: false,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -243,6 +249,9 @@ export function validateBillingEntryClaim(
   if ("purchasable" in rec && rec.purchasable !== false) {
     defects.push("purchasable-claimed");
   }
+  if ("sellable" in rec && rec.sellable !== 0) {
+    defects.push("sellable-claimed");
+  }
   if ("price" in rec && rec.price !== null) {
     defects.push("price-claimed");
   }
@@ -277,6 +286,7 @@ export function currentBillingEntryClaim(): BillingEntryClaim {
     facade_ready: false,
     accepted: false,
     purchasable: false,
+    sellable: 0,
     price: null,
   };
 }
@@ -305,13 +315,14 @@ export function billingEntrySummary(claim: unknown): string {
 }
 
 /** 规划账单入口: opts 精确键集严格校验, reducedMotion 关面.
- *  非法返回 ok=false + reason, 不抛错, price 恒 null. */
+ *  非法返回 ok=false + reason, 不抛错, price 恒 null, sellable 恒 0. */
 export function planCockpitBillingEntry(opts: {
   currentTier?: string; billingCycle?: string; activeStep?: string;
   columns?: number; reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+      sellable: 0 as const, purchasable: false as const, price: null });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -349,6 +360,7 @@ export function planCockpitBillingEntry(opts: {
     accepted: false as const,
     price: null,
     purchasable: false,
+    sellable: 0 as const,
     summary_zh: claim.enabled
       ? billingEntrySummary(claim)
       : "账单入口静止（减少动态）",

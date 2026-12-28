@@ -16,7 +16,8 @@ describe("cockpit billing entry core", () => {
   it("当前声明合法, 布局只排可用步, 摘要明标未开通", () => {
     const c = currentBillingEntryClaim();
     expect(validateBillingEntryClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, purchasable: false,
+      defects: [],
     });
     expect(billingEntryLayout(c)).toEqual([["choose-plan", "confirm-cycle"]]);
     expect(billingEntrySummary(c)).toContain("收款未开通");

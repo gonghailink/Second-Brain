@@ -40,7 +40,27 @@ export interface ChatHistoryClaim {
 export interface ChatHistoryVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
+}
+
+// own-face 快照: 只认自有可枚举数据描述符, 单次读值. 继承字段读
+// 缺席 (不能冒充声明), accessor 具名拒且零调用, hidden/symbol 键
+// 整单拒. 校验/summary/css/plan 共用同一快照, 不再回读原对象.
+function ownSnapshot(input: object): {
+  fields: Map<string, unknown>; defects: string[];
+} {
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k === "symbol") { defects.push("symbol-key"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d) continue;
+    if (!d.enumerable) { defects.push(`hidden-key:${k}`); continue; }
+    if (!("value" in d)) { defects.push(`accessor-key:${k}`); continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, defects };
 }
 
 // 同形字折叠: 西里尔/希腊/全角/零宽伪装键名一律规范化后比对.
@@ -80,12 +100,18 @@ function isIntIn(v: unknown, lo: number, hi: number): v is number {
  *  NaN/Infinity/boolean/小数冒充数一律拒); sort_mode/group_mode
  *  白名单大小写敏感; facade_ready/accepted 恒严格 false;
  *  price 恒 null. 示例计数不冒充真数. Fail-closed, 不抛错. */
-export function validateChatHistoryClaim(input: unknown): ChatHistoryVerdict {
+function snapshotChatHistoryClaim(input: unknown): {
+  verdict: ChatHistoryVerdict; claim: ChatHistoryClaim | null;
+} {
   const defects: string[] = [];
-  const done = (): ChatHistoryVerdict => ({
-    ok: defects.length === 0,
-    facade_ready: false,
-    defects,
+  const done = (claim: ChatHistoryClaim | null = null) => ({
+    verdict: {
+      ok: defects.length === 0,
+      facade_ready: false as const,
+      sellable: 0 as const,
+      defects,
+    },
+    claim: defects.length === 0 ? claim : null,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object");
@@ -96,19 +122,21 @@ export function validateChatHistoryClaim(input: unknown): ChatHistoryVerdict {
     defects.push("not-plain-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input);
+  defects.push(...snap.defects);
+  const rec = Object.fromEntries(snap.fields) as Record<string, unknown>;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of snap.fields.keys()) {
     const folded = foldKey(k);
     if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!snap.fields.has(k)) defects.push(`missing:${k}`);
   }
   for (const k of ["enabled", "show_search", "show_timestamps"]) {
-    if (k in rec && typeof rec[k] !== "boolean") {
+    if (snap.fields.has(k) && typeof rec[k] !== "boolean") {
       defects.push(`${k}-not-boolean`);
     }
   }
@@ -121,11 +149,11 @@ export function validateChatHistoryClaim(input: unknown): ChatHistoryVerdict {
     ["retention_days", L.retention_days_min, L.retention_days_max],
   ];
   for (const [k, lo, hi] of ints) {
-    if (k in rec && !isIntIn(rec[k], lo, hi)) {
+    if (snap.fields.has(k) && !isIntIn(rec[k], lo, hi)) {
       defects.push(`${k}-out-of-range`);
     }
   }
-  if ("gap_px" in rec &&
+  if (snap.fields.has("gap_px") &&
       (!isFiniteNumber(rec.gap_px) ||
        rec.gap_px < L.gap_px_min || rec.gap_px > L.gap_px_max)) {
     defects.push("gap_px-out-of-range");
@@ -140,24 +168,28 @@ export function validateChatHistoryClaim(input: unknown): ChatHistoryVerdict {
       rec.pinned_count > rec.visible_count) {
     defects.push("pinned-exceeds-visible");
   }
-  if ("sort_mode" in rec &&
+  if (snap.fields.has("sort_mode") &&
       !(CHAT_HISTORY_SORTS as readonly string[]).includes(rec.sort_mode as string)) {
     defects.push("sort_mode-not-allowed");
   }
-  if ("group_mode" in rec &&
+  if (snap.fields.has("group_mode") &&
       !(CHAT_HISTORY_GROUPS as readonly string[]).includes(rec.group_mode as string)) {
     defects.push("group_mode-not-allowed");
   }
-  if ("facade_ready" in rec && rec.facade_ready !== false) {
+  if (snap.fields.has("facade_ready") && rec.facade_ready !== false) {
     defects.push("facade-claimed-ready");
   }
-  if ("accepted" in rec && rec.accepted !== false) {
+  if (snap.fields.has("accepted") && rec.accepted !== false) {
     defects.push("accepted-claimed");
   }
-  if ("price" in rec && rec.price !== null) {
+  if (snap.fields.has("price") && rec.price !== null) {
     defects.push("price-claimed");
   }
-  return done();
+  return done(rec as unknown as ChatHistoryClaim);
+}
+
+export function validateChatHistoryClaim(input: unknown): ChatHistoryVerdict {
+  return snapshotChatHistoryClaim(input).verdict;
 }
 
 /** 当前实盘默认声明: 空历史占位 (visible/pinned 恒 0, 示例不冒充
@@ -184,8 +216,8 @@ export function currentChatHistoryClaim(): ChatHistoryClaim {
 /** 历史列表摘要: 合法启用才出计数串, 非法/disabled 返空串
  *  (fail-closed). 空历史明标暂无, 不冒充有记录. */
 export function chatHistorySummary(claim: unknown): string {
-  if (!validateChatHistoryClaim(claim).ok) return "";
-  const c = claim as ChatHistoryClaim;
+  const { claim: c } = snapshotChatHistoryClaim(claim);
+  if (!c) return "";
   if (!c.enabled) return "";
   if (c.visible_count === 0) return "对话历史 · 暂无记录";
   return `对话历史 · ${c.visible_count} 条 · 置顶 ${c.pinned_count} · ${c.sort_mode}`;
@@ -193,8 +225,8 @@ export function chatHistorySummary(claim: unknown): string {
 
 /** 历史列表 CSS: 条目高 + 间距, 合法启用有记录才出, 否则空串. */
 export function chatHistoryCss(claim: unknown): string {
-  if (!validateChatHistoryClaim(claim).ok) return "";
-  const c = claim as ChatHistoryClaim;
+  const { claim: c } = snapshotChatHistoryClaim(claim);
+  if (!c) return "";
   if (!c.enabled || c.visible_count === 0) return "";
   return [
     `grid-auto-rows:${c.item_height_px}px`,
@@ -213,7 +245,8 @@ export function planCockpitChatHistory(opts: {
   reducedMotion?: boolean;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+      sellable: 0 as const, price: null });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
@@ -222,34 +255,37 @@ export function planCockpitChatHistory(opts: {
     "pinnedCount", "itemHeightPx", "gapPx", "retentionDays",
     "sortMode", "groupMode", "reducedMotion",
   ]);
-  for (const k of Object.keys(opts)) {
+  const snap = ownSnapshot(opts);
+  if (snap.defects.length > 0) return fail(snap.defects[0]);
+  const o = Object.fromEntries(snap.fields) as Record<string, unknown>;
+  for (const k of snap.fields.keys()) {
     // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
     if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
       return fail(`bad-key:${k}`);
     }
   }
-  if (opts.reducedMotion !== undefined &&
-      typeof opts.reducedMotion !== "boolean") {
+  if (o.reducedMotion !== undefined &&
+      typeof o.reducedMotion !== "boolean") {
     return fail("reducedMotion-must-be-boolean");
   }
   const claim: ChatHistoryClaim = {
     ...currentChatHistoryClaim(),
-    enabled: !(opts.reducedMotion ?? false),
-    ...(opts.showSearch !== undefined ? { show_search: opts.showSearch } : {}),
-    ...(opts.showTimestamps !== undefined
-      ? { show_timestamps: opts.showTimestamps } : {}),
-    ...(opts.maxItems !== undefined ? { max_items: opts.maxItems } : {}),
-    ...(opts.visibleCount !== undefined
-      ? { visible_count: opts.visibleCount } : {}),
-    ...(opts.pinnedCount !== undefined
-      ? { pinned_count: opts.pinnedCount } : {}),
-    ...(opts.itemHeightPx !== undefined
-      ? { item_height_px: opts.itemHeightPx } : {}),
-    ...(opts.gapPx !== undefined ? { gap_px: opts.gapPx } : {}),
-    ...(opts.retentionDays !== undefined
-      ? { retention_days: opts.retentionDays } : {}),
-    ...(opts.sortMode !== undefined ? { sort_mode: opts.sortMode } : {}),
-    ...(opts.groupMode !== undefined ? { group_mode: opts.groupMode } : {}),
+    enabled: !((o.reducedMotion as boolean | undefined) ?? false),
+    ...(o.showSearch !== undefined ? { show_search: o.showSearch as boolean } : {}),
+    ...(o.showTimestamps !== undefined
+      ? { show_timestamps: o.showTimestamps as boolean } : {}),
+    ...(o.maxItems !== undefined ? { max_items: o.maxItems as number } : {}),
+    ...(o.visibleCount !== undefined
+      ? { visible_count: o.visibleCount as number } : {}),
+    ...(o.pinnedCount !== undefined
+      ? { pinned_count: o.pinnedCount as number } : {}),
+    ...(o.itemHeightPx !== undefined
+      ? { item_height_px: o.itemHeightPx as number } : {}),
+    ...(o.gapPx !== undefined ? { gap_px: o.gapPx as number } : {}),
+    ...(o.retentionDays !== undefined
+      ? { retention_days: o.retentionDays as number } : {}),
+    ...(o.sortMode !== undefined ? { sort_mode: o.sortMode as string } : {}),
+    ...(o.groupMode !== undefined ? { group_mode: o.groupMode as string } : {}),
   };
   const verdict = validateChatHistoryClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
@@ -259,6 +295,7 @@ export function planCockpitChatHistory(opts: {
     summary: chatHistorySummary(claim),
     css: chatHistoryCss(claim),
     facade_ready: false as const,
+    sellable: 0 as const,
     accepted: false as const,
     price: null,
     purchasable: false,

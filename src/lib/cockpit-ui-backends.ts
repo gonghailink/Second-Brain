@@ -136,6 +136,27 @@ function storedAuditPayload(raw: unknown): Record<string, unknown> {
   return out;
 }
 
+// Base navigate/audit faces read the same stored rows batch11's
+// auditLog already rebuilds, but shipped them raw: a polluted
+// membership/entry_events row (old writer / hand-edited DB) put an
+// unbounded or lone-surrogate workspace/role/event string on the
+// cockpit face (UTF-8 encode rewrites lone halves to U+FFFD, so a
+// lone-surrogate id collides with the replacement-char id), a
+// future created_at topped the audit timeline forever, duplicate
+// event ids shipped twice, and navigate had no row bound at all.
+// Rebuild to producer shape (membership role is admin|member per
+// team-admin, entry_events created_at is Date.now() ms); a row
+// that cannot be verified is skipped, never stripped into a
+// colliding identity. sellable=0 unchanged.
+function storedBaseTime(v: unknown, now: number): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v > 0 &&
+    v <= now + 60_000 ? v : null;
+}
+function storedBaseCount(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) && v > 0
+    ? Math.min(Math.floor(v), 1_000_000_000) : 0;
+}
+
 export function buildCockpitBackends(env: Env): UiBackends {
   const db = env.DB;
   const backends: UiBackends = {
@@ -207,13 +228,26 @@ export function buildCockpitBackends(env: Env): UiBackends {
                LEFT JOIN entries e ON e.workspace_id = m.workspace_id
               WHERE m.user_id = ?
               GROUP BY m.workspace_id, m.role
-              ORDER BY m.workspace_id`,
+              ORDER BY m.workspace_id
+              LIMIT 500`,
           )
           .bind(session.userId)
-          .all<{ workspace_id: string; role: string; entries: number }>();
+          .all<Record<string, unknown>>();
+        const seenWs = new Set<string>();
+        const workspaces: { workspace_id: string; role: string; entries: number }[] = [];
+        for (const r of results ?? []) {
+          const workspaceId = storedAuditId(r?.workspace_id);
+          if (!workspaceId || seenWs.has(workspaceId)) continue;
+          seenWs.add(workspaceId);
+          workspaces.push({
+            workspace_id: workspaceId,
+            role: r?.role === "admin" ? "admin" : "member",
+            entries: storedBaseCount(r?.entries),
+          });
+        }
         return {
-          workspaces: results,
-          total_entries: results.reduce((s, r) => s + r.entries, 0),
+          workspaces,
+          total_entries: workspaces.reduce((s, r) => s + r.entries, 0),
           scope: "session_workspaces",
         };
       },
@@ -237,14 +271,28 @@ export function buildCockpitBackends(env: Env): UiBackends {
               LIMIT ?`,
           )
           .bind(session.userId, limit)
-          .all<{
-            id: string;
-            entry_id: string;
-            actor_id: string;
-            event: string;
-            created_at: number;
-          }>();
-        return { events: results, limit, scope: "session_workspaces" };
+          .all<Record<string, unknown>>();
+        const now = Date.now();
+        const seenEv = new Set<string>();
+        const events: Record<string, unknown>[] = [];
+        for (const r of results ?? []) {
+          const id = storedAuditId(r?.id);
+          const entryId = storedAuditId(r?.entry_id);
+          const actorId = storedAuditId(r?.actor_id);
+          const event = typeof r?.event === "string" &&
+            r.event.length > 0 && r.event.length <= 80 &&
+            r.event.trim() === r.event && !hasLoneSurrogate(r.event)
+            ? r.event : null;
+          const createdAt = storedBaseTime(r?.created_at, now);
+          if (!id || !entryId || !actorId || !event || createdAt === null) continue;
+          if (seenEv.has(id)) continue;
+          seenEv.add(id);
+          events.push({
+            id, entry_id: entryId, actor_id: actorId, event,
+            created_at: createdAt,
+          });
+        }
+        return { events, limit, scope: "session_workspaces" };
       },
     },
     // Chart face: entries-per-day series from real D1 rows, view-only.

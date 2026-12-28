@@ -2,11 +2,11 @@
 // visual behind the cockpit home. Renders backend config
 // only (cockpit_starfield); tampered payloads rejected.
 // Honours prefers-reduced-motion, pauses when hidden,
-// DPR capped at 2. price=null prototype, not deployed.
+// DPR capped at 2. price=null sellable=0 prototype, not deployed.
 (function () {
   "use strict";
   function validStarfield(r) {
-    return !!r && r.ok === true && r.price === null && r.purchasable === false &&
+    return !!r && r.ok === true && r.price === null && r.sellable === 0 && r.purchasable === false &&
       Array.isArray(r.stars) && r.star_count === r.stars.length &&
       Array.isArray(r.nebula) && r.nebula.length >= 3 &&
       typeof r.motion_enabled === "boolean" &&

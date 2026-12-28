@@ -4,7 +4,7 @@
 // in three depth layers (far/mid/near parallax + twinkle),
 // nebula gradient blobs, density tiers, reduced-motion
 // honoured. Pure config core; canvas client renders only.
-// No external assets (no licence risk). price=null.
+// No external assets (no licence risk). price=null, sellable=0.
 export type StarDensity = "basic" | "luxury";
 const DENSITY_COUNT: Record<StarDensity, number> = { basic: 380, luxury: 900 };
 const LAYER = [
@@ -105,17 +105,17 @@ export function planCockpitStarfield(opts: {
 } = {}) {
   const snap = snapshotStarfieldOpts(opts);
   if (!snap.ok)
-    return { ok: false as const, reason: "invalid_starfield_input", price: null };
+    return { ok: false as const, reason: "invalid_starfield_input", price: null, sellable: 0 as const, purchasable: false as const };
   const density = snap.density ?? "luxury";
   if (density !== "basic" && density !== "luxury")
-    return { ok: false as const, reason: "unknown_density", price: null };
+    return { ok: false as const, reason: "unknown_density", price: null, sellable: 0 as const, purchasable: false as const };
   if (snap.motion !== undefined && typeof snap.motion !== "boolean")
-    return { ok: false as const, reason: "motion_must_be_boolean", price: null };
+    return { ok: false as const, reason: "motion_must_be_boolean", price: null, sellable: 0 as const, purchasable: false as const };
   if (snap.reducedMotion !== undefined && typeof snap.reducedMotion !== "boolean")
-    return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
+    return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null, sellable: 0 as const, purchasable: false as const };
   const seed = cleanSeed(snap.seed);
   if (seed === null)
-    return { ok: false as const, reason: "invalid_seed", price: null };
+    return { ok: false as const, reason: "invalid_seed", price: null, sellable: 0 as const, purchasable: false as const };
   const stars = generateStars(seed, DENSITY_COUNT[density as StarDensity]);
   const motionEnabled = (snap.motion ?? true) && !(snap.reducedMotion ?? false);
   return {
@@ -125,6 +125,6 @@ export function planCockpitStarfield(opts: {
     motion_enabled: motionEnabled,
     summary_zh: `深空星场 · ${density === "luxury" ? "奢侈" : "基础"}密度 ${stars.length} 星 · 三层景深 · 星云 ${NEBULA.length} 团` +
       (motionEnabled ? " · 微光闪烁" : " · 静止（减少动态）"),
-    price: null, purchasable: false,
+    price: null, sellable: 0 as const, purchasable: false as const,
   };
 }

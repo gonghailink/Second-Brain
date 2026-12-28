@@ -89,7 +89,15 @@ export function planDataChain(input: unknown = {}) {
   const push = (i: number, ok: boolean, blocker: string | null) =>
     segments.push({ segment: DATA_CHAIN_SEGMENTS[i].segment,
       owner: DATA_CHAIN_SEGMENTS[i].owner, ok, blocker });
-  const verdict = (extra: Record<string, unknown>) => ({
+  type VerdictExtra = {
+    reachable: boolean; depth: string | null;
+    blocker: string | null; detail?: string;
+    retained?: string | null;
+    card_category_primary?: string;
+    tier_category_id: string | null;
+    tier?: string; entitled_deep?: boolean;
+  };
+  const verdict = (extra: VerdictExtra) => ({
     ok: true as const,
     chain: DATA_CHAIN_SENTENCE,
     segments,

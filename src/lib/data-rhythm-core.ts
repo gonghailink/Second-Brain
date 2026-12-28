@@ -37,10 +37,11 @@ export type DataRhythmRow = {
 // arrays refuse the whole input instead of changing between the
 // freshness validation and rhythm calculation.
 function snapshotArray(raw: unknown, max: number): unknown[] {
-  const bad = () => {
+  const bad = (): never => {
     throw new Error("bad_data_rhythm_input");
   };
-  if (!Array.isArray(raw) || raw.length > max) bad();
+  if (!Array.isArray(raw) || raw.length > max)
+    throw new Error("bad_data_rhythm_input");
   const keys = Reflect.ownKeys(raw);
   if (keys.length !== raw.length + 1) bad();
   const out: unknown[] = [];
@@ -50,7 +51,8 @@ function snapshotArray(raw: unknown, max: number): unknown[] {
     const idx = Number(k);
     if (idx >= raw.length) bad();
     const d = Object.getOwnPropertyDescriptor(raw, k);
-    if (!d || !d.enumerable || !("value" in d)) bad();
+    if (!d || !d.enumerable || !("value" in d))
+      throw new Error("bad_data_rhythm_input");
     out[idx] = d.value;
   }
   if (out.length !== raw.length) bad();
@@ -58,15 +60,17 @@ function snapshotArray(raw: unknown, max: number): unknown[] {
 }
 
 function snapshotRow(raw: unknown, nowMs: number): DataRhythmRow {
-  const bad = () => {
+  const bad = (): never => {
     throw new Error("bad_data_rhythm_input");
   };
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad();
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw new Error("bad_data_rhythm_input");
   if (Reflect.ownKeys(raw as object).length !== ROW_KEYS.length) bad();
   const out: Record<string, unknown> = {};
   for (const k of ROW_KEYS) {
     const d = Object.getOwnPropertyDescriptor(raw as object, k);
-    if (!d || !d.enumerable || !("value" in d)) bad();
+    if (!d || !d.enumerable || !("value" in d))
+      throw new Error("bad_data_rhythm_input");
     out[k] = d.value;
   }
   const activeAt = snapshotArray(out.active_at, MAX_ACTIVE_AT);

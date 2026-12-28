@@ -10,6 +10,34 @@ export const CURSOR_MCP_REDIRECT_URIS = [
 ];
 
 /**
+ * Brain226: the 16Ki body cap alone let an unauthenticated caller nest
+ * brackets thousands deep inside the byte budget and hand JSON.parse
+ * (and the JSON.stringify rebuild below) a depth bomb, though a real
+ * registration body is a flat client-metadata object whose deepest
+ * producer shape (redirect_uris / jwks) stays well under 8. Scan
+ * bracket depth before parsing — brackets inside strings do not count.
+ */
+function registrationBodyTooDeep(raw: string): boolean {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") {
+      depth++;
+      if (depth > 8) return true;
+    } else if (ch === "}" || ch === "]") depth--;
+  }
+  return false;
+}
+
+/**
  * Returns the augmented request, the original request when the body is
  * not JSON (the provider then refuses it in its own shape), or null when
  * the body exceeds the cap — registration is unauthenticated and every
@@ -21,7 +49,7 @@ export async function augmentOAuthRegistrationRequest(request: Request): Promise
   // Read the original, not a clone: cancelling a tee'd clone branch at
   // the cap can hang while the original branch sits unread.
   const raw = await readBodyCapped(request, OAUTH_REGISTER_MAX_BODY_BYTES);
-  if (raw === null) return null;
+  if (raw === null || registrationBodyTooDeep(raw)) return null;
   let body: Record<string, unknown>;
   try {
     body = JSON.parse(raw);

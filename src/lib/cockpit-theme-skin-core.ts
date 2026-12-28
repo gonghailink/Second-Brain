@@ -11,6 +11,8 @@
 // tokens the client applies verbatim; tampered payloads are
 // rejected client-side. price=null, purchasable=false.
 
+import { hasLoneSurrogate } from "../text/chunk";
+
 export const THEME_SKINS_FEATURE = "theme_skins";
 export const DEFAULT_SKIN_KEY = "deep_space_cyan";
 
@@ -89,7 +91,7 @@ type Verdict = { allowed?: unknown; reason?: unknown } | null | undefined;
 export function decideThemeSkinSelect(
   verdict: Verdict, skinKey: unknown, isAdmin: boolean,
 ) {
-  if (typeof skinKey !== "string" || !(skinKey in SKIN_BY_KEY)) {
+  if (typeof skinKey !== "string" || !Object.hasOwn(SKIN_BY_KEY, skinKey)) {
     return { ok: false as const, reason: "unknown_theme_skin", price: null };
   }
   const skin = SKIN_BY_KEY[skinKey];
@@ -134,11 +136,20 @@ export async function planThemeSkinFace(
       .all<{ payload: string; created_at: number }>()
   ).results ?? [];
   let selected = DEFAULT_SKIN_KEY;
+  const nowMs = Date.now();
   for (const row of rows) {
-    let p: Record<string, unknown>;
+    // Stored rows rebuild to producer shape: a polluted row
+    // (null/oversized payload, prototype skin key, future
+    // timestamp topping the ledger forever) never selects.
+    if (typeof row.payload !== "string" || row.payload.length > 16384) continue;
+    if (!Number.isFinite(row.created_at) || row.created_at <= 0 ||
+        row.created_at > nowMs + 60000) continue;
+    let p: unknown;
     try { p = JSON.parse(row.payload); } catch { continue; }
-    if (typeof p.skin === "string" && p.skin in SKIN_BY_KEY) {
-      selected = p.skin;
+    if (!p || typeof p !== "object" || Array.isArray(p)) continue;
+    const skin = (p as Record<string, unknown>).skin;
+    if (typeof skin === "string" && Object.hasOwn(SKIN_BY_KEY, skin)) {
+      selected = skin;
       break;
     }
   }
@@ -155,7 +166,10 @@ export async function planThemeSkinFace(
     unlock_reason: isAdmin
       ? "admin_superset_no_membership_gate"
       : unlocked ? "advanced_entitlement"
-      : typeof verdict?.reason === "string" ? verdict.reason : "switch_off",
+      : typeof verdict?.reason === "string" &&
+          verdict.reason.length <= 256 &&
+          !hasLoneSurrogate(verdict.reason)
+        ? verdict.reason : "switch_off",
     current_skin: current.key,
     current_skin_zh: current.name_zh,
     selected_skin: selected,

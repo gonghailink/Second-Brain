@@ -118,4 +118,30 @@ describe("theme skins into single-face body", () => {
     const noBody = JSON.parse(JSON.stringify(face)); delete noBody.body;
     expect((client as any).validSkinFace(noBody)).toBe(false);
   });
+  it("prototype skin keys and polluted stored rows never select", async () => {
+    for (const k of ["toString", "constructor", "__proto__", "hasOwnProperty"]) {
+      const d: any = decideThemeSkinSelect(on, k, true);
+      expect(d.ok).toBe(false);
+      expect(d.reason).toBe("unknown_theme_skin");
+    }
+    const now = Date.now();
+    const rows = [
+      { payload: JSON.stringify({ skin: "aurora_cyan" }), created_at: now + 86400000 },
+      { payload: "null", created_at: now - 1000 },
+      { payload: JSON.stringify({ skin: "toString" }), created_at: now - 2000 },
+      { payload: JSON.stringify(["nebula_purple"]), created_at: now - 3000 },
+      { payload: JSON.stringify({ skin: "nebula_purple", pad: "x".repeat(20000) }), created_at: now - 4000 },
+      { payload: JSON.stringify({ skin: "deep_space_black_gold" }), created_at: now - 5000 },
+    ];
+    const face: any = await planThemeSkinFace(fakeDb(rows), member, on);
+    expect(face.ok).toBe(true);
+    expect(face.selected_skin).toBe("deep_space_black_gold");
+    expect(face.current_skin).toBe("deep_space_black_gold");
+    const badReason: any = await planThemeSkinFace(
+      fakeDb([]), member, { allowed: false, reason: "x\ud800" });
+    expect(badReason.unlock_reason).toBe("switch_off");
+    const longReason: any = await planThemeSkinFace(
+      fakeDb([]), member, { allowed: false, reason: "y".repeat(5000) });
+    expect(longReason.unlock_reason).toBe("switch_off");
+  });
 });

@@ -668,9 +668,42 @@ export async function validateCalendarUrl(rawUrl: string): Promise<string> {
   return (root.getFirstPropertyValue("x-wr-calname") as string) || new URL(url).host;
 }
 
+// Brain180: calendarMeta was cast straight off the stored config — a
+// planted start of 1e999 (Infinity) read as "upcoming" forever, so a
+// vanished past occurrence was deleted as cancelled; a planted ancient
+// end made retention prune a live mirror; a truthy-string isRecurring
+// shortened the horizon; and entries for keys no longer in the feed were
+// written back whole every sync, self-renewing. Rebuild to producer
+// shape (the sync writes {start,end,isRecurring} for occurrences inside
+// the lookback/future windows): unverifiable entries drop, which only
+// ever keeps a mirror, never deletes one.
+export function parseStoredCalendarMeta(source: unknown, nowMs: number): Record<string, CalendarMetaEntry> {
+  const out: Record<string, CalendarMetaEntry> = {};
+  if (!source || typeof source !== "object" || Array.isArray(source)) return out;
+  const now = Number.isSafeInteger(nowMs) && nowMs > 0 ? nowMs : Date.now();
+  for (const [key, v] of Object.entries(source as Record<string, unknown>)) {
+    if (Object.keys(out).length >= 10_000) break;
+    if (!key || key.length > 512 || /[\u0000-\u001f\u007f]/.test(key) || hasLoneSurrogate(key)) continue;
+    if (!v || typeof v !== "object" || Array.isArray(v)) continue;
+    const e = v as Record<string, unknown>;
+    if (Object.keys(e).length !== 3) continue;
+    const { start, end, isRecurring } = e;
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) continue;
+    const s = start as number;
+    const en = end as number;
+    if (s <= 0 || en < s || en - s > 366 * DAY_MS) continue;
+    if (s < now - 2 * RETENTION_MS || s > now + 366 * DAY_MS) continue;
+    if (typeof isRecurring !== "boolean") continue;
+    Object.defineProperty(out, key, {
+      value: { start: s, end: en, isRecurring },
+      enumerable: true, writable: true, configurable: true,
+    });
+  }
+  return out;
+}
+
 function getMeta(record: IntegrationRecord): Record<string, CalendarMetaEntry> {
-  const m = (record.config as any)?.calendarMeta;
-  return m && typeof m === "object" ? (m as Record<string, CalendarMetaEntry>) : {};
+  return parseStoredCalendarMeta((record.config as any)?.calendarMeta, Date.now());
 }
 
 async function runCalendarSync(env: IntegrationEnv, store: MirrorStore, providerId: string): Promise<SyncOutcome> {

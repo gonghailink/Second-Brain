@@ -142,7 +142,13 @@ export function isCockpitLoginRequest(
  *  (smuggled caps/role/workspace fields, arrays, junk) is refused,
  *  not ignored — mint parameters come from the session + membership
  *  lighting server-side, never from the request body. */
+export const TICKET_MINT_MAX_BODY_CHARS = 1024;
 export function parseTicketMintBody(raw: string): boolean {
+  // Core-level cap, not just the route's stream cap: "{}" padded
+  // with megabytes of whitespace parsed fine and minted.
+  if (typeof raw !== "string" || raw.length > TICKET_MINT_MAX_BODY_CHARS) {
+    return false;
+  }
   let body: unknown;
   try {
     body = JSON.parse(raw);
@@ -181,6 +187,9 @@ export function hasLoneSurrogate(s: string): boolean {
  *  fields are refused, not ignored, same whitelist face as membership
  *  intent; an oversized token never reaches hashing / D1 lookup. */
 export function parseLoginToken(raw: string): string | null {
+  if (typeof raw !== "string" || raw.length > LOGIN_MAX_BODY_BYTES) {
+    return null;
+  }
   let body: unknown;
   try {
     body = JSON.parse(raw);
@@ -369,9 +378,16 @@ export const SESSION_MAX_USER_ID_CHARS = 256;
 // 2100-01-01 epoch seconds: minted exp is now+7d, so anything past
 // this is not a cockpit session whatever the KV TTL says.
 export const SESSION_MAX_EXP_SECONDS = 4_102_444_800;
+// Minted value is ~320 chars worst case (256-char userId + frame);
+// a polluted KV value padded with whitespace parsed unbounded on
+// every cockpit request before any shape check ran.
+export const SESSION_MAX_RAW_CHARS = 1024;
 
 export function parseSession(raw: string | null): CockpitSession | null {
-  if (!raw) return null;
+  if (!raw || typeof raw !== "string" ||
+      raw.length > SESSION_MAX_RAW_CHARS) {
+    return null;
+  }
   try {
     const v = JSON.parse(raw) as Partial<CockpitSession> | null;
     if (!v || typeof v !== "object" || Array.isArray(v)) return null;

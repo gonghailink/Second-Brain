@@ -141,6 +141,18 @@ describe("cockpit gate", () => {
     expect(parseSession(JSON.stringify({ userId: "u", role: "member" }))).toBeNull();
     expect(parseSession('["u","member",1]')).toBeNull();
     expect(parseSession("null")).toBeNull();
+    // Raw cap: whitespace-padded polluted KV value is anonymous
+    // without parsing; minted shape and 256-char userId still pass.
+    expect(parseSession(good + " ".repeat(2000))).toBeNull();
+    expect(parseSession(" ".repeat(2000) + good)).toBeNull();
+    expect(parseSession(JSON.stringify(
+      { userId: "x".repeat(256), role: "admin", exp: now }))).not.toBeNull();
+    // Login/ticket bodies are capped in the core too, not only by
+    // the route stream cap.
+    expect(parseLoginToken('{"token":"abc"}' + " ".repeat(5000))).toBeNull();
+    expect(parseLoginToken('{"token":"abc"}')).toBe("abc");
+    expect(parseTicketMintBody("{}" + " ".repeat(2000))).toBe(false);
+    expect(parseTicketMintBody(" { } ")).toBe(true);
   });
   it("login face: same-origin JSON only (login CSRF / simple-request refused)", () => {
     const self = "https://brain.example";

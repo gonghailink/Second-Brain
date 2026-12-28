@@ -10,8 +10,8 @@ name: aladdin-weekly
 
 on:
   schedule:
-    # UTC 周一 00:00 = 北京周一 08:00，与 aladdin-daily 北京 08:00 档同钟点、周一单跑
-    - cron: '0 0 * * 1'
+    # UTC 周一 00:17 = 北京周一 08:17，错峰避整点拥挤（GitHub schedule 整点档延迟数小时/可丢弃），周一单跑
+    - cron: '17 0 * * 1'
   workflow_dispatch: {}
 
 # 防双点闸：同 workflow 并发只跑一轮，后到排队不并行点火（手动 dispatch 撞 schedule 也不双打）

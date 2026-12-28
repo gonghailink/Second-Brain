@@ -20,10 +20,10 @@
 // through this bridge - one card, one tier row, no double
 // grant. B4 bridges 健康医药 (5/214 cards, dataset 4 +
 // indicator 1, no portal): topic data landing on tier
-// category health (seq 8); depth follows the tier matrix
-// entitlement, supply still waits on the locks. Other
-// card categories reject as not yet bridged,
-// never guessed.
+// category health (seq 8); three cards carry secondary
+// 教育科研, which grants no education tier row through
+// this bridge. Other card categories reject as not yet
+// bridged, never guessed.
 // Supply is not fabricated: locks 0/17, sellable=0.
 import { validateCardClassification } from
   "./data-source-card-classification-core";
@@ -104,7 +104,7 @@ export function bridgeCardToTier(input: unknown) {
   const portal = card.level === "portal";
   // Portal ontology never impersonates topic data: B1 depth
   // is capped at headline even when the tier matrix would
-  // entitle governance deep. B2 topic cards follow the
+  // entitle governance deep. B2-B4 topic cards follow the
   // matrix entitlement; supply still waits on the locks.
   const capped = portal || spec.max_depth === "headline";
   return {

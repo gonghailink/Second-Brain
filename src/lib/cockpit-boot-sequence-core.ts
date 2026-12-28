@@ -23,17 +23,59 @@ const LINE_DEFS: Array<Omit<CockpitBootLine, "at_ms">> = [
   { id: "language",   label_en: "Interface language", label_zh: "界面语言", status_en: "ENGLISH", status_zh: "英文默认" },
 ];
 
+// Own-enumerable snapshot, read once: prototype-inherited
+// motion/reducedMotion/density used to impersonate settings
+// nobody declared (inherited reducedMotion silently killed
+// the boot animation, inherited basic density downgraded the
+// facade), flipping getters were judged as one value and
+// applied as another, hidden/symbol ghost keys were
+// swallowed, and null/array opts crashed the line. Only own
+// enumerable data descriptors count; accessors never invoked.
+function ownField(obj: unknown, key: string): { present: boolean; value?: unknown } {
+  if (!obj || typeof obj !== "object") return { present: false };
+  const d = Object.getOwnPropertyDescriptor(obj, key);
+  if (!d || !d.enumerable || !("value" in d)) return { present: false };
+  return { present: true, value: d.value };
+}
+function ghostKeys(obj: unknown, allowed: string[]): boolean {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return true;
+  return Reflect.ownKeys(obj).some((k) => {
+    if (typeof k !== "string" || !allowed.includes(k)) return true;
+    const d = Object.getOwnPropertyDescriptor(obj, k);
+    return !d?.enumerable;
+  });
+}
+
 export function planCockpitBootSequence(opts: {
   motion?: boolean; reducedMotion?: boolean; density?: string;
 } = {}) {
-  if (opts.motion !== undefined && typeof opts.motion !== "boolean")
+  if (ghostKeys(opts, ["motion", "reducedMotion", "density"]))
+    return { ok: false as const, reason: "invalid_boot_sequence_input", price: null };
+  const motionF = ownField(opts, "motion");
+  const reducedF = ownField(opts, "reducedMotion");
+  const densityF = ownField(opts, "density");
+  // Present-but-accessor/hidden declared fields are corrupt
+  // shapes, not absent defaults (accessor never invoked).
+  for (const [key, f, reason] of [
+    ["motion", motionF, "motion_must_be_boolean"],
+    ["reducedMotion", reducedF, "reduced_motion_must_be_boolean"],
+    ["density", densityF, "unknown_density"],
+  ] as const) {
+    if (!f.present && Object.getOwnPropertyDescriptor(opts, key))
+      return { ok: false as const, reason, price: null };
+  }
+  // Present-undefined keeps the batch10 caller contract
+  // (motion/reducedMotion may arrive undefined = absent).
+  const motion = motionF.present ? motionF.value : undefined;
+  const reducedMotion = reducedF.present ? reducedF.value : undefined;
+  if (motion !== undefined && typeof motion !== "boolean")
     return { ok: false as const, reason: "motion_must_be_boolean", price: null };
-  if (opts.reducedMotion !== undefined && typeof opts.reducedMotion !== "boolean")
+  if (reducedMotion !== undefined && typeof reducedMotion !== "boolean")
     return { ok: false as const, reason: "reduced_motion_must_be_boolean", price: null };
-  const density = opts.density ?? "luxury";
+  const density = (densityF.present ? densityF.value : undefined) ?? "luxury";
   if (density !== "luxury" && density !== "basic")
     return { ok: false as const, reason: "unknown_density", price: null };
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+  const motionEnabled = (motion ?? true) && !(reducedMotion ?? false);
   // Basic boots faster with fewer scan sweeps; luxury lingers.
   const lineMs = density === "luxury" ? 260 : 170;
   const lines: CockpitBootLine[] = LINE_DEFS.map((d, i) => ({

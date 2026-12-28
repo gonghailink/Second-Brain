@@ -134,3 +134,6 @@ superset 含低档所选；超 quota 具名拒，单类加购只留开关位；�
 
 ### 驾驶舱知识教学栏目预留（CMD017，掌舵人 17:18 令）
 栏目位「知识教学」预留灰显 OFF_RESERVED，管理员同灰显不走后门，点开只显「筹备中」具名 blocker（knowledge_teaching_off_reserved／education_supply_not_ready／three_locks_0_of_19／true_numbers_0_of_118／cockpit_not_deployed），无假课程假数据。供料只走既定链：education 行→总线 gw 供给→会员等级 can_use→用户按等级选择；三槽：教育统计（UNESCO UIS＋P0 补源）、科研文献 8 卡、国家级 EMIS（补到再入不垫数），每槽带来源/新鲜度/geo、gap 具名。会员对应照表三（free headline、entry 选教育 deep、medium/advanced 照 quota/depth）。实物：src/lib/cockpit-knowledge-teaching-core.ts＋test/unit/cockpit-knowledge-teaching-core.test.ts，提交 3520bfe6e，测试 8/8；未部署不开卖，开关保留掌舵人。教育 P0 全球补源（CMD018）设计与覆盖实数见 mesh/design/education-p0-global-coverage-20261228.md（整批交付信带实数，未交付不冒充全球已覆盖）。
+
+### 知识教学融合会员（CMD021，掌舵人定版）
+知识教学栏目融合进现有会员系统，**不单独搞教学会员**：无教学专属档位/开关面，栏目权限随现有四档（free/entry/medium/advanced）走，会员系统判等级、总线只拉线核验 can_use；与上节 CMD017 栏目预留同链（education 行→总线→会员等级→用户选择），不另起售卖单位。判定核 `src/lib/knowledge-teaching-membership-core.ts`（四档全映射、separate_teaching_membership=false、未知档含假想 teaching 档具名拒），测试 `test/unit/knowledge-teaching-membership-core.test.ts` 钉死。硬闸不变：栏目未开通、未部署、未开卖，sellable=0、price=null、purchasable=false、charging=false、supply_ready=false、三锁 0/19、真数 0/118 不翻；开通/价格/首收归掌舵人保留域。

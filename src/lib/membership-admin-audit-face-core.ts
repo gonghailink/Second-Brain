@@ -115,7 +115,7 @@ export async function planAdminAuditFace(
     role: cleanCode(ownData(session, "role"), 32),
   };
   if (snap.role !== "admin" || !snap.userId) {
-    return { ok: false as const, reason: "admin_only", price: null };
+    return { ok: false as const, reason: "admin_only", price: null, sellable: 0, purchasable: false };
   }
   const limit = Math.min(200, Math.max(1, Math.floor(limitRaw ?? 50) || 50));
   const nowMs = Date.now();
@@ -202,6 +202,7 @@ export async function planAdminAuditFace(
       numeric: tier.source,
     },
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

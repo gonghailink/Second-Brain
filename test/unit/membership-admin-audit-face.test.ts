@@ -59,7 +59,7 @@ describe("admin audit face", () => {
   });
   it("member refused by name", async () => {
     const f: any = await planAdminAuditFace(dbOf(null, null) as never, { userId: "u1", role: "member" });
-    expect(f).toEqual({ ok: false, reason: "admin_only", price: null });
+    expect(f).toEqual({ ok: false, reason: "admin_only", price: null, sellable: 0, purchasable: false });
   });
   it("corrupt price config fails its section closed, others serve", async () => {
     const bad = { ...priceCfg(), version: 99 };

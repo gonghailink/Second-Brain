@@ -82,13 +82,13 @@ export async function planDataCenterFace(
   const snap = snapshotSession(session);
   const accountId = storedAccountId(targetUserId || snap.userId);
   if (accountId === null) {
-    return { ok: false as const, reason: "account_id_invalid", price: null };
+    return { ok: false as const, reason: "account_id_invalid", price: null, sellable: 0, purchasable: false };
   }
   if (!Number.isFinite(nowMs) || nowMs <= 0 || nowMs > DATE_MAX_MS) {
     nowMs = Date.now();
   }
   if (snap.role !== "admin" && accountId !== snap.userId) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   // Latest row per data_pack feature, newest first (rowid
   // breaks created_at ties, CASE guards non-JSON payloads —
@@ -202,6 +202,7 @@ export async function planDataCenterFace(
         ? ` · 最近到期 ${new Date(nearest).toISOString().slice(0, 10)}`
         : ""),
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

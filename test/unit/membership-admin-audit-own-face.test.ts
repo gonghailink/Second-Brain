@@ -31,7 +31,7 @@ describe("admin audit own face", () => {
   it("inherited/hidden/accessor admin never impersonates; getter never called", async () => {
     const inherited: any = Object.create({ userId: "owner", role: "admin" });
     expect(await planAdminAuditFace(dbOf([genuine]) as never, inherited))
-      .toEqual({ ok: false, reason: "admin_only", price: null });
+      .toEqual({ ok: false, reason: "admin_only", price: null, sellable: 0, purchasable: false });
     const hidden: any = { userId: "owner" };
     Object.defineProperty(hidden, "role", { value: "admin", enumerable: false });
     expect((await planAdminAuditFace(dbOf([genuine]) as never, hidden) as any).reason)

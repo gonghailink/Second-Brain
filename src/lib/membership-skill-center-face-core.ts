@@ -59,11 +59,11 @@ export async function planSkillCenterFace(
   const target = targetUserId === undefined
     ? null : cleanCode(targetUserId, 128);
   if (targetUserId !== undefined && !target) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   const accountId = target || snap.userId;
   if (!accountId || (snap.role !== "admin" && accountId !== snap.userId)) {
-    return { ok: false as const, reason: "cannot_read_other_user", price: null };
+    return { ok: false as const, reason: "cannot_read_other_user", price: null, sellable: 0, purchasable: false };
   }
   if (!Number.isFinite(nowMs) || nowMs <= 0) nowMs = Date.now();
   const rows = (
@@ -220,6 +220,7 @@ export async function planSkillCenterFace(
       `技能${skills.length}个 · 常用${frequentCount} · 吃灰${skills.length - frequentCount}` +
       (watchCount ? ` · 待留意${watchCount}` : ""),
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

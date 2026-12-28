@@ -556,6 +556,24 @@ function isRecord(v: unknown): v is Record<string, unknown> {
  */
 export function parseStoredConfigBlob(raw: string): Record<string, unknown> | null {
   if (typeof raw !== "string" || raw.length > 64 * 1024) return null;
+  // Brain212: the 64Ki cap bounds size, not nesting -- a corrupt or
+  // hand-edited KV blob could nest an unknown key thousands deep inside
+  // the char budget and hand JSON.parse a depth bomb, though every
+  // admitted value is a flat number or string (producer depth 1).
+  // Scan bracket depth outside strings first; over-deep reads as no
+  // overrides, exactly like an oversized blob.
+  let depth = 0; let inString = false; let escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") { if (++depth > 8) return null; }
+    else if (ch === "}" || ch === "]") depth--;
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);

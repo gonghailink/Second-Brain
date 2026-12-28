@@ -28,11 +28,32 @@ import { buildCommitmentTags, validateT7Capture, type T7CaptureInput, type T7Rep
 import { scoreWrite, type QuarantineChannel, type ScoreResult } from "../quarantine/score";
 import { heldTagsFor, holdDecision, holdStatements, type HeldInfo } from "../quarantine/hold";
 import { countMcpWritesInWindow } from "../quarantine/burst";
+import { parseStoredTags } from "../quarantine/tags";
 
 /** Brain blueprint body119: the 60-char conflict preview was a raw slice —
  * an astral character straddling it left a lone high surrogate in the
  * supersede receipt (UTF-8 encode rewrites it to U+FFFD), and stored lone
  * surrogates passed raw. Strip stored half-characters, cut whole only. */
+
+/**
+ * Brain blueprint body129: the merge/conflict stored face. Target and
+ * conflicting rows' tags/vector_ids were bare JSON.parse casts — a corrupt
+ * column threw the whole capture away, a string-form tags column iterated
+ * as characters so canonical/held protection read as absent, and a
+ * string-form vector_ids column iterated as single characters into stale
+ * vector cleanup. Producer-shape rebuild via parseStoredTags; unverifiable
+ * tags are reported so callers protect the row instead of ruling on it,
+ * and unverifiable vector ids delete nothing.
+ */
+export function storedEntryFace(tagsRaw: unknown, vectorIdsRaw?: unknown): {
+  tags: string[]; vectorIds: string[]; tagsUnverifiable: boolean;
+} {
+  // parseStoredTags itself rejects non-string non-null columns as null.
+  const tags = parseStoredTags(tagsRaw as string | null | undefined);
+  const vectorIds = parseStoredTags(vectorIdsRaw as string | null | undefined);
+  return { tags: tags ?? [], vectorIds: vectorIds ?? [], tagsUnverifiable: tags === null };
+}
+
 export function conflictPreviewOf(content: unknown): string {
   return sliceWholeChars(stripLoneSurrogates(String(content ?? "")), 60);
 }
@@ -302,10 +323,11 @@ export async function captureEntry(
     ).bind(targetId, writeCtx.workspaceId).first() as Record<string, any> | null;
 
     if (targetRow) {
-      const existingTags: string[] = JSON.parse(targetRow.tags ?? "[]");
+      const targetFace = storedEntryFace(targetRow.tags, targetRow.vector_ids);
+      const existingTags = targetFace.tags;
       const existingContent = targetRow.content as string;
       const existingSource = targetRow.source as string;
-      const oldVectorIds: string[] = JSON.parse(targetRow.vector_ids ?? "[]");
+      const oldVectorIds = targetFace.vectorIds;
 
       const targetStatus = getStatus(existingTags);
       // A protected target is left alone and the newcomer is STORED below as a
@@ -314,7 +336,8 @@ export async function captureEntry(
       // that did not exist (#327 review). The third clause is the transcript
       // rule from TRANSCRIPT_SOURCES.
       const protectedTarget =
-        (targetRow.importance_score as number) >= 4
+        targetFace.tagsUnverifiable
+        || (targetRow.importance_score as number) >= 4
         || targetStatus === "canonical"
         || (TRANSCRIPT_SOURCES.has(source) && existingSource !== source)
         // A system job merges only into what a system job wrote.
@@ -491,7 +514,8 @@ export async function captureEntry(
       `SELECT content, tags, source, actor_id, workspace_id, vector_ids, created_at, COALESCE(updated_at, created_at) AS row_version, valid_from, valid_until FROM entries WHERE id = ? AND workspace_id = ?`
     ).bind(contradiction.conflicting_id, writeCtx.workspaceId).first() as Record<string, any> | null;
     conflictSnapshot = conflictRow;
-    const conflictTags: string[] = conflictRow ? JSON.parse(conflictRow.tags ?? "[]") : [];
+    const conflictFace = conflictRow ? storedEntryFace(conflictRow.tags) : null;
+    const conflictTags: string[] = conflictFace?.tags ?? [];
     const conflictStatus = conflictRow ? getStatus(conflictTags) : null;
     const conflictSource = conflictRow ? String(conflictRow.source ?? "") : "";
     if (conflictRow) {
@@ -515,7 +539,8 @@ export async function captureEntry(
       // read): whoever wrote it has decided where it lives, and this write may not rule on it.
       !conflictRow
       || (plan?.action === "close-older" && (
-        conflictStatus === "canonical"
+        conflictFace?.tagsUnverifiable === true
+        || conflictStatus === "canonical"
         || (TRANSCRIPT_SOURCES.has(source) && conflictSource !== source)
         // A system job never rewrites a row it did not write, supersede included.
         || (opts.systemWrite !== undefined && !isSystemRow({ tags: conflictTags, actor_id: conflictRow?.actor_id, source: conflictSource }, opts.systemWrite))
@@ -681,8 +706,9 @@ export async function captureEntry(
     // The supersede close (spec 15 2.6): the CLOSED row just left "current", which is what the
     // cache build's own currentValidityAt filter admits on. Only the closed side's tags matter —
     // the closer (still open) had no eligibility change of its own from this write.
-    const closedTags: string[] = closesOlder ? JSON.parse(snap.tags ?? "[]") : finalTags;
-    if (closedTags.includes(STANDING_TAG)) {
+    const closedFace = closesOlder ? storedEntryFace(snap.tags) : null;
+    const closedTags: string[] = closedFace ? closedFace.tags : finalTags;
+    if (closedTags.includes(STANDING_TAG) || closedFace?.tagsUnverifiable) {
       standingTouched(env, ctx, cfg as StandingCacheConfig, [writeCtx.workspaceId]);
     }
 

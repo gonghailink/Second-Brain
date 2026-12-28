@@ -44,14 +44,53 @@ type Refused = {
 const INPUT_KEYS = ["actor_is_admin", "actor", "at", "reason", "expected_version", "changes"];
 const CHANGE_KEYS = ["field", "value"];
 
-function exactKeys(obj: unknown, keys: readonly string[]): boolean {
-  return !!obj && typeof obj === "object" && !Array.isArray(obj) &&
-    Object.keys(obj as object).length === keys.length &&
-    keys.every((k) => k in (obj as object));
+// Own-enumerable snapshot, read once: `k in obj` let an
+// inherited actor_is_admin:true plus one ghost own key
+// impersonate an admin nobody authenticated, and flipping
+// getters could pass checkInput with one change set and land
+// another in apply/preview. Only own enumerable data
+// descriptors count; accessors are never invoked.
+function snapshotExact(
+  obj: unknown,
+  keys: readonly string[],
+): Record<string, unknown> | null {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+  const own = Object.keys(obj as object);
+  if (own.length !== keys.length) return null;
+  if (Object.getOwnPropertySymbols(obj as object).length) return null;
+  const out: Record<string, unknown> = Object.create(null);
+  for (const k of keys) {
+    const d = Object.getOwnPropertyDescriptor(obj as object, k);
+    if (!d || !d.enumerable || !("value" in d)) return null;
+    out[k] = d.value;
+  }
+  return out;
+}
+
+const CHANGES_MAX = 256;
+
+function snapshotInput(raw: unknown): TierConfigBatchInput | null {
+  const snap = snapshotExact(raw, INPUT_KEYS);
+  if (!snap) return null;
+  const rawChanges = snap.changes;
+  if (!Array.isArray(rawChanges)) return null;
+  if (rawChanges.length > CHANGES_MAX) return null;
+  // Dense own indices only: holes/ghost props refuse, each
+  // element read once into its own exact snapshot.
+  if (Object.keys(rawChanges).length !== rawChanges.length) return null;
+  if (Object.getOwnPropertySymbols(rawChanges).length) return null;
+  const changes: { field: string; value: number | null }[] = [];
+  for (let i = 0; i < rawChanges.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(rawChanges, String(i));
+    if (!d || !d.enumerable || !("value" in d)) return null;
+    const c = snapshotExact(d.value, CHANGE_KEYS);
+    if (!c) return null;
+    changes.push(c as { field: string; value: number | null });
+  }
+  return { ...(snap as unknown as TierConfigBatchInput), changes };
 }
 
 function checkInput(config: TierConfig, input: TierConfigBatchInput): Refused | null {
-  if (!exactKeys(input, INPUT_KEYS)) return { ok: false, reason: "input_invalid" };
   if (input.actor_is_admin !== true) return { ok: false, reason: "admin_only" };
   if (!validateTierConfig(config).ok) return { ok: false, reason: "config_invalid" };
   if (!Number.isInteger(input.expected_version) || input.expected_version !== config.version) {
@@ -63,7 +102,7 @@ function checkInput(config: TierConfig, input: TierConfigBatchInput): Refused | 
   const seen = new Set<string>();
   for (let i = 0; i < input.changes.length; i++) {
     const c = input.changes[i];
-    if (!exactKeys(c, CHANGE_KEYS) || typeof c.field !== "string" || !c.field) {
+    if (typeof c.field !== "string" || !c.field) {
       return {
         ok: false, reason: "input_invalid",
         ...(typeof c?.field === "string" && c.field
@@ -86,8 +125,10 @@ function checkInput(config: TierConfig, input: TierConfigBatchInput): Refused | 
 // ever sees a partial config (atomicity by construction).
 function applyBatch(
   config: TierConfig,
-  input: TierConfigBatchInput,
-): { ok: true; config: TierConfig; applied_order: string[] } | Refused {
+  rawInput: TierConfigBatchInput,
+): { ok: true; config: TierConfig; applied_order: string[]; input: TierConfigBatchInput } | Refused {
+  const input = snapshotInput(rawInput);
+  if (!input) return { ok: false, reason: "input_invalid" };
   const bad = checkInput(config, input);
   if (bad) return bad;
   // Order-independent: a final-valid retune must not refuse
@@ -137,15 +178,16 @@ function applyBatch(
       };
     }
   }
-  return { ok: true, config: next, applied_order };
+  return { ok: true, config: next, applied_order, input };
 }
 
 export function planTierConfigBatchPreview(
   config: TierConfig,
-  input: TierConfigBatchInput,
+  rawInput: TierConfigBatchInput,
 ) {
-  const r = applyBatch(config, input);
+  const r = applyBatch(config, rawInput);
   if (!r.ok) return r;
+  const input = r.input;
   // Preview in the safe applied order (== audit order), not the
   // typed input order: what the admin confirms is what lands.
   const byField = new Map(input.changes.map((c, i) => [c.field, { c, input_position: i + 1 }]));
@@ -204,7 +246,7 @@ export function planTierConfigBatchPreview(
     clear_count ? `清除为未定${clear_count}项` : "",
   ].filter(Boolean).join("、");
   const order_adjusted =
-    r.applied_order.some((f, i) => f !== input.changes[i].field);
+    r.applied_order.some((f, i) => f !== r.input.changes[i].field);
   const moved_count = changes.filter((c) => c.moved).length;
   // Blast radius: which tiers this batch touches (and which it
   // leaves alone), in tier order, so the admin confirms scope
@@ -269,7 +311,9 @@ export function adminSetTierValuesBatch(
   // Echo the safe applied order so the caller can reconcile the
   // landed order against the previewed order (数值配置批量预览顺序).
   return {
-    ...r,
-    order_adjusted: r.applied_order.some((f, i) => f !== input.changes[i].field),
+    ok: true as const,
+    config: r.config,
+    applied_order: r.applied_order,
+    order_adjusted: r.applied_order.some((f, i) => f !== r.input.changes[i].field),
   };
 }

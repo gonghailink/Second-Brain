@@ -6,6 +6,7 @@ import { MAX_CONTENT_BYTES } from "../lib/content-size";
 import { storeEntry, upsertEntryVectors, discardUpload } from "../capture/store";
 import { changedRows } from "../memory/trash";
 import { INDEXABLE_SQL } from "../capture/lifecycle";
+import { hasLoneSurrogate } from "../text/chunk";
 
 /**
  * Deferred rows: vector_ids = '[]' past the grace window, not deprecated. POST /vectorize-pending
@@ -33,10 +34,41 @@ export interface PendingRow {
   id: string; content: string; tags: string; source: string; created_at: number; workspace_id: string; actor_id: string;
 }
 
+/**
+ * Brain152: the re-embed faces (this file's two, and the embedding
+ * migration's) read the stored tags column with a bare JSON.parse cast.
+ * INDEXABLE_SQL only excludes the exact `"quarantine:<reason>"`
+ * substring, so a string-form column (`'" quarantine:held "'`) sailed
+ * past it, parsed to a bare string, and heldReason iterated its
+ * characters — read as not held, and possibly-held content was
+ * embedded. A corrupt/object/number column threw into the nightly
+ * failure count instead. Worse, the shared parseStoredTags filters
+ * oversized elements out, so a hold tag padded past 512 chars would
+ * be dropped and read as not held. This gate is strict producer
+ * shape: bounded raw, a JSON array, and EVERY element a bounded
+ * clean string — anything else is unverifiable (null) and the row
+ * is never embedded on a guess. A null column keeps the migration's
+ * long-standing read as no tags.
+ */
+export function storedTagsForEmbed(raw: unknown): string[] | null {
+  if (raw === null || raw === undefined) return [];
+  if (typeof raw !== "string" || raw.length > 256 * 1024) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return null; }
+  if (!Array.isArray(parsed) || parsed.length > 1024) return null;
+  for (const t of parsed) {
+    if (typeof t !== "string" || t.length > 512 || hasLoneSurrogate(t)) return null;
+  }
+  return parsed as string[];
+}
+
 /** Index one deferred row under its own workspace and author (never the caller's). False when the
- * row's content or workspace changed during the embed: the upload is settled and the row stays pending. */
+ * row's content or workspace changed during the embed: the upload is settled and the row stays pending.
+ * False, with nothing embedded, when the stored tags are unverifiable (brain152). */
 export async function indexPendingRow(env: Env, row: PendingRow, cfg: Readonly<Config>): Promise<boolean> {
-  const stored = await storeEntry(env, row.id, row.content, JSON.parse(row.tags), row.source, row.created_at, cfg,
+  const tags = storedTagsForEmbed(row.tags);
+  if (tags === null) return false;
+  const stored = await storeEntry(env, row.id, row.content, tags, row.source, row.created_at, cfg,
     { workspaceId: row.workspace_id, actorId: row.actor_id }, { expectedVectorIds: "[]" });
   return stored.committed !== false;
 }
@@ -148,7 +180,11 @@ export async function runNightlyVectorizePending(
   const upserted: { row: PendingRow; vectorIds: string[] }[] = [];
   for (const row of rows) {
     try {
-      const stored = await upsertEntryVectors(env, row.id, row.content, JSON.parse(row.tags), row.source, row.created_at, config,
+      // Brain152: unverifiable stored tags fail the night (and demote
+      // after three) rather than embed on a guessed not-held.
+      const tags = storedTagsForEmbed(row.tags);
+      if (tags === null) throw new Error(`pending tags unverifiable for ${row.id}`);
+      const stored = await upsertEntryVectors(env, row.id, row.content, tags, row.source, row.created_at, config,
         { workspaceId: row.workspace_id, actorId: row.actor_id }, { batchEmbeds: true });
       upserted.push({ row, vectorIds: stored.vectorIds });
     } catch (e) {

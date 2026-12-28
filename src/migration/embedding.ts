@@ -41,6 +41,7 @@ import { DEFAULTS, type Config } from "../config";
 import { storeEntry } from "../capture/store";
 import { INDEXABLE_SQL } from "../capture/lifecycle";
 import { chunkText } from "../text/chunk";
+import { storedTagsForEmbed } from "../vectorize/pending";
 import {
   MIGRATION_CHUNK_BUDGET,
   MIGRATION_MAX_ENTRIES_PER_BATCH,
@@ -294,11 +295,16 @@ export async function runBatch(
       // Cron path, no request identity: the context comes from the row being
       // repaired, not the caller, so a re-embed can never relocate an entry
       // between workspaces.
+      // Brain152: unverifiable stored tags fail the batch in front of
+      // the cursor (same stall a corrupt column always caused) rather
+      // than embed possibly-held content on a guessed not-held.
+      const tags = storedTagsForEmbed(row.tags);
+      if (tags === null) throw new Error(`migration tags unverifiable for ${row.id as string}`);
       const stored = await storeEntry(
         env,
         row.id as string,
         content,
-        JSON.parse((row.tags as string) ?? "[]"),
+        tags,
         row.source as string,
         row.created_at as number,
         config,

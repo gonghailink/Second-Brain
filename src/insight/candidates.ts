@@ -114,6 +114,22 @@ export const parseTags = (raw: string): string[] => {
   // shape: bounded raw (tags cap at 64x128 chars, vector_ids are ids —
   // 256KiB is far past either), array only, bounded clean strings.
   if (typeof raw !== "string" || raw.length > 256 * 1024) return [];
+  // Brain213: the byte cap left nesting depth unbounded — a corrupt column
+  // could nest arrays thousands deep inside the 256Ki budget and hand
+  // JSON.parse a depth bomb, though the producer shape is one flat array
+  // of strings (depth 1). Scan bracket depth before parsing (brackets
+  // inside strings/escapes do not count); over 8 reads as no tags, the
+  // same degrade as an oversized column.
+  let depth = 0, inString = false, escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "[" || ch === "{") { if (++depth > 8) return []; }
+    else if (ch === "]" || ch === "}") depth--;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return []; }
   if (!Array.isArray(parsed)) return [];

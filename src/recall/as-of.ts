@@ -15,7 +15,7 @@ import { ensureTenantBootstrap } from "../lib/tenancy";
 import { getStatus, type MemoryStatus } from "../memory/status";
 import { buildChain, workspaceReadable, textHeldAt, wasReleasedContent, type VersionRow } from "../memory/versions";
 import { currentValidityAt, EFFECTIVE_FROM } from "../memory/validity";
-import { NOT_HELD_SQL } from "../quarantine/tags";
+import { NOT_HELD_SQL, parseStoredTagsStrict } from "../quarantine/tags";
 import type { RecallMatch, RetractedBelief } from "./types";
 
 /** Beliefs shown under/after actually-true results: at most this many, newest retraction first (spec 14 5.7 item 7). */
@@ -58,13 +58,12 @@ interface BeliefRow {
   retracted_at: number | null;
 }
 
+// Brain189: producer-shape rebuild, same strict face textHeldAt uses.
+// The lenient parse echoed oversized/lone-surrogate/non-string-padded
+// elements into as-of tags/status; unverifiable reads absent (held
+// redaction is textHeldAt's strict call, unchanged).
 function parseTagsSafe(raw: string): string[] {
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === "string") : [];
-  } catch {
-    return [];
-  }
+  return parseStoredTagsStrict(raw) ?? [];
 }
 
 export interface AtT { content: string; tags: string[]; changedAt: number | null; statusAt: MemoryStatus | null; pruned: boolean; textHidden: boolean; heldAtT: boolean }

@@ -9,7 +9,25 @@
 // pulse the ring via amplitude envelope when sound is on.
 // Pure config core; client draws canvas ring around the
 // hologram brain host. Reduced motion = still ring.
-// price=null, not deployed.
+// price=null, sellable=0, not deployed.
+
+// Own-face snapshot: only own enumerable data descriptors count;
+// inherited/hidden fields read absent (inherited voiceOptIn must
+// never impersonate mic consent), accessors never invoked,
+// ghost/hidden/symbol keys reject the whole input.
+type OwnSnap = { ok: true; fields: Map<string, unknown> } | { ok: false };
+function ownSnapshot(input: unknown, allowed: ReadonlySet<string>): OwnSnap {
+  if (typeof input !== "object" || input === null || Array.isArray(input))
+    return { ok: false };
+  const fields = new Map<string, unknown>();
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k !== "string" || !allowed.has(k)) return { ok: false };
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d || !d.enumerable || !("value" in d)) return { ok: false };
+    fields.set(k, d.value);
+  }
+  return { ok: true, fields };
+}
 export type ReactorRingDensity = "basic" | "luxury";
 export const REACTOR_RING_TARGET_ID = "cockpit-hologram-brain";
 export const REACTOR_RING_HOST_CLASS = "cockpit-body-starmap";
@@ -18,14 +36,23 @@ export function planCockpitReactorRing(opts: {
   density?: ReactorRingDensity; motion?: boolean;
   reducedMotion?: boolean; voiceOptIn?: boolean;
 } = {}) {
-  const density = opts.density ?? "luxury";
+  const snap = ownSnapshot(opts,
+    new Set(["density", "motion", "reducedMotion", "voiceOptIn"]));
+  if (!snap.ok)
+    return { ok: false as const, reason: "invalid_reactor_ring_input", price: null, sellable: 0 as const, purchasable: false as const };
+  const density = snap.fields.get("density") ?? "luxury";
   if (density !== "basic" && density !== "luxury")
-    return { ok: false as const, reason: "unknown_density", price: null };
-  for (const k of ["motion", "reducedMotion", "voiceOptIn"] as const)
-    if (opts[k] !== undefined && typeof opts[k] !== "boolean")
-      return { ok: false as const, reason: `${k}_must_be_boolean`, price: null };
+    return { ok: false as const, reason: "unknown_density", price: null, sellable: 0 as const, purchasable: false as const };
+  for (const k of ["motion", "reducedMotion", "voiceOptIn"] as const) {
+    const v = snap.fields.get(k);
+    if (v !== undefined && typeof v !== "boolean")
+      return { ok: false as const, reason: `${k}_must_be_boolean`, price: null, sellable: 0 as const, purchasable: false as const };
+  }
+  const motion = snap.fields.get("motion") as boolean | undefined;
+  const reducedMotion = snap.fields.get("reducedMotion") as boolean | undefined;
+  const voiceOptIn = snap.fields.get("voiceOptIn") as boolean | undefined;
   const luxury = density === "luxury";
-  const motionEnabled = (opts.motion ?? true) && !(opts.reducedMotion ?? false);
+  const motionEnabled = (motion ?? true) && !(reducedMotion ?? false);
   return {
     ok: true as const, density,
     layer_name: "reactor_ring" as const,
@@ -55,7 +82,7 @@ export function planCockpitReactorRing(opts: {
       // Mic strictly opt-in: default off, explicit user
       // gesture, local analysis only, no record/upload.
       opt_in_default: false,
-      opt_in: opts.voiceOptIn ?? false,
+      opt_in: voiceOptIn ?? false,
       requires_user_gesture: true,
       local_only: true, record: false, upload: false,
       analyser_fft_size: 256,
@@ -76,7 +103,7 @@ export function planCockpitReactorRing(opts: {
     external_assets: [] as string[],
     summary_zh:
       `声驱 · 大脑外虚线大圆已删 · ` +
-      `闲时呼吸 · 声波驱动${opts.voiceOptIn ? "已开" : "默认关用户亲手开"}`,
-    price: null, purchasable: false,
+      `闲时呼吸 · 声波驱动${voiceOptIn ? "已开" : "默认关用户亲手开"}`,
+    price: null, sellable: 0 as const, purchasable: false,
   };
 }

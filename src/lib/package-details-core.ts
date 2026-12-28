@@ -33,6 +33,7 @@ export function planPackageDetails() {
     ],
     copy: { generous_decent: true, cost_exposed: false },
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

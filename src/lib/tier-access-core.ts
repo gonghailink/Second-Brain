@@ -1,6 +1,6 @@
 // Three-tier access (掌舵人 2026-12-23: 普通用户没有数据接口,
 // 中等用户可以万物互联连, 高级用户有数据接口和万物互联).
-// Mechanism only: price=null, purchasable=false until payment
+// Mechanism only: price=null, sellable=0, purchasable=false until payment
 // opens. Tier is derived from entitlements, never self-declared:
 // iot_connect alone = medium; iot_connect + data_interface =
 // advanced; data_interface alone never skips a tier.
@@ -31,7 +31,7 @@ export function planTierAccess(grants: {
   admin?: boolean;
 } = {}) {
   const currentTier = resolveTier(grants);
-  const tiers = TIERS.map((t) => ({ ...t, price: null, purchasable: false }));
+  const tiers = TIERS.map((t) => ({ ...t, price: null, sellable: 0, purchasable: false }));
   return {
     ok: true as const,
     state: "price_pending" as const,
@@ -39,6 +39,7 @@ export function planTierAccess(grants: {
     current_tier: currentTier,
     current: tiers.find((t) => t.tier === currentTier)!,
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

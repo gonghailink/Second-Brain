@@ -40,6 +40,7 @@ export function planTierPricingTable() {
     candidate_anchor_band_usd_monthly: band,
     anchor_is_final_price: false,
     price: null,
+    sellable: 0,
     purchasable: false,
   });
   return {
@@ -67,10 +68,10 @@ export function planTierPricingTable() {
     // annual 面同一来源; 三个月/半年折扣率待定价时一并定,
     // months_paid=null 不自定折扣. 预付档先收未来钱锁人.
     billing_terms: [
-      { term: "monthly", label_zh: "月付", months_paid: 1, months_granted: 1, discount_pending_pricing: false, prepaid_future_money: false, price: null, purchasable: false },
-      { term: "quarterly", label_zh: "三个月付", months_paid: null, months_granted: 3, discount_pending_pricing: true, prepaid_future_money: true, price: null, purchasable: false },
-      { term: "semiannual", label_zh: "半年付", months_paid: null, months_granted: 6, discount_pending_pricing: true, prepaid_future_money: true, price: null, purchasable: false },
-      { term: "annual", label_zh: "年付", months_paid: PRICE_FEEL_ANNUAL.months_paid, months_granted: PRICE_FEEL_ANNUAL.months_granted, discount_pending_pricing: false, prepaid_future_money: true, price: null, purchasable: false },
+      { term: "monthly", label_zh: "月付", months_paid: 1, months_granted: 1, discount_pending_pricing: false, prepaid_future_money: false, price: null, sellable: 0, purchasable: false },
+      { term: "quarterly", label_zh: "三个月付", months_paid: null, months_granted: 3, discount_pending_pricing: true, prepaid_future_money: true, price: null, sellable: 0, purchasable: false },
+      { term: "semiannual", label_zh: "半年付", months_paid: null, months_granted: 6, discount_pending_pricing: true, prepaid_future_money: true, price: null, sellable: 0, purchasable: false },
+      { term: "annual", label_zh: "年付", months_paid: PRICE_FEEL_ANNUAL.months_paid, months_granted: PRICE_FEEL_ANNUAL.months_granted, discount_pending_pricing: false, prepaid_future_money: true, price: null, sellable: 0, purchasable: false },
     ],
     term_strategy: {
       longer_term_better_value: true,
@@ -105,10 +106,11 @@ export function planTierPricingTable() {
     // who may open it — identical notes left users unable to
     // tell the two apart.
     addons: [
-      { sku: "virtual_shop", label_zh: "虚拟世界店铺", switch_kind: "merchant_paid", note_zh: "开店卖商品 · 商家开关单独开通 · 另外收费 · 价格待定", eligibility_zh: "普通用户可买商品，开店须单独开通商家开关", extra_charge: true, included_in_tiers: [] as string[], price: null, purchasable: false },
-      { sku: "virtual_ads", label_zh: "广告位", switch_kind: "merchant_paid", note_zh: "投放广告 · 商家开关单独开通 · 另外收费 · 价格待定", eligibility_zh: "普通用户可买商品，打广告须单独开通商家开关", extra_charge: true, included_in_tiers: [] as string[], price: null, purchasable: false },
+      { sku: "virtual_shop", label_zh: "虚拟世界店铺", switch_kind: "merchant_paid", note_zh: "开店卖商品 · 商家开关单独开通 · 另外收费 · 价格待定", eligibility_zh: "普通用户可买商品，开店须单独开通商家开关", extra_charge: true, included_in_tiers: [] as string[], price: null, sellable: 0, purchasable: false },
+      { sku: "virtual_ads", label_zh: "广告位", switch_kind: "merchant_paid", note_zh: "投放广告 · 商家开关单独开通 · 另外收费 · 价格待定", eligibility_zh: "普通用户可买商品，打广告须单独开通商家开关", extra_charge: true, included_in_tiers: [] as string[], price: null, sellable: 0, purchasable: false },
     ],
     price: null,
+    sellable: 0,
     purchasable: false,
   };
 }

@@ -12,6 +12,18 @@
 // collected cash is future money — survival cash first, earn
 // it month by month. Nothing purchasable until 掌舵人 opens
 // payment and sets price.
+//
+// Own-face: both evaluators read an own-enumerable snapshot,
+// each declared field exactly once. Prototype-inherited period
+// counts used to impersonate subscribers (and cash) nobody
+// declared, ghost keys (sellable/price) were silently
+// swallowed, a throwing getter crashed unnamed, a flipping
+// count getter could book one mix here and another when the
+// survival / same-ledger faces re-read the same counts, and
+// an unbounded integer count (1e308 is an integer) booked
+// Infinity cash. Inherited fields never enter the snapshot;
+// undeclared, non-enumerable or symbol keys and throwing
+// getters throw the named bad-input error.
 import { BILLING_PERIODS } from "./billing-period-ladder-core";
 import { REVENUE_FUEL_CANDIDATE_SHARES } from "./revenue-fuel-core";
 
@@ -36,6 +48,33 @@ function periodOf(key: unknown) {
   const p = BILLING_PERIODS.find((x) => x.period === key);
   if (!p) bad();
   return p!;
+}
+
+// Producer counts are subscriber mixes (planning scale is
+// >100k users; the renewal ledger caps people at 1e8). The
+// same cap per period keeps cash arithmetic exact and finite.
+const MAX_COUNT = 100_000_000;
+
+/** Own-enumerable declared-field snapshot, read once. Inherited
+ * fields are absent, never impersonating a declared mix;
+ * undeclared / non-enumerable / symbol keys, arrays and
+ * throwing getters throw the named bad-input error. */
+function snapshotOwn<T extends object>(input: T, fields: readonly string[]): T {
+  if (!input || typeof input !== "object" || Array.isArray(input)) bad();
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string" || !fields.includes(key)) bad();
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) bad();
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch (e) {
+    if (e instanceof Error && e.message === "bad_prepaid_cashflow_input")
+      throw e;
+    bad();
+  }
+  return out as T;
 }
 
 export function planPrepaidCashflow() {
@@ -67,8 +106,8 @@ export function planPrepaidCashflow() {
   };
 }
 
-export function evaluatePrepaidCashflow(input: { period: PeriodKey; months_elapsed: number }) {
-  if (!input || typeof input !== "object") bad();
+export function evaluatePrepaidCashflow(rawInput: { period: PeriodKey; months_elapsed: number }) {
+  const input = snapshotOwn(rawInput, ["period", "months_elapsed"]);
   const p = periodOf(input.period);
   const elapsed = input.months_elapsed;
   if (typeof elapsed !== "number" || !Number.isFinite(elapsed) || elapsed < 0 || elapsed > p.months_granted) bad();
@@ -92,14 +131,14 @@ export function evaluatePrepaidCashflow(input: { period: PeriodKey; months_elaps
 // Mix aggregate at signup moment (elapsed=0): total cash in hand
 // now vs what is earned in month one; the rest is future money
 // held against deferred liability — never spend it as earned.
-export function aggregatePrepaidCashflow(counts: Partial<Record<PeriodKey, number>>) {
-  if (!counts || typeof counts !== "object" || Array.isArray(counts)) bad();
+export function aggregatePrepaidCashflow(rawCounts: Partial<Record<PeriodKey, number>>) {
+  const counts = snapshotOwn(rawCounts, BILLING_PERIODS.map((p) => p.period));
   let subscribers = 0;
   let cash = 0;
   let perMonth = 0;
   for (const p of BILLING_PERIODS) {
     const n = counts[p.period] ?? 0;
-    if (typeof n !== "number" || !Number.isInteger(n) || n < 0) bad();
+    if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 0 || n > MAX_COUNT) bad();
     subscribers += n;
     cash += n * p.months_paid;
     perMonth += n * (p.months_paid / p.months_granted);

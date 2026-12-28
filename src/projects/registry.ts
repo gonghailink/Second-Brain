@@ -3,6 +3,7 @@
 // Every read takes the caller's readable workspace ids, every write one exact workspace.
 import { CAPSULE_SLOT_TAG_PREFIX, CAPSULE_TAG_PREFIX, PROJECT_SLUG_RE, PROJECT_TAG_PREFIX } from "../tags/system";
 import { T7_TAG_PREFIXES } from "../tags/t7";
+import { hasLoneSurrogate } from "../text/chunk";
 
 export { PROJECT_SLUG_RE };
 
@@ -43,13 +44,40 @@ const SLUG_ERROR = "must match [a-z0-9][a-z0-9_-]{0,63}";
 
 type RawRow = Omit<ProjectRow, "aliases"> & { aliases: string };
 
+/**
+ * Brain156: the stored aliases cell was a bare JSON.parse that kept every
+ * string it found, so a planted cell bypassed cleanAliases entirely —
+ * reserved-prefix aliases (status:/project:/…) claiming Worker-owned tags
+ * through the project filter, quote/backslash aliases the tag LIKE pattern
+ * can never match, and an unbounded count/length feeding filter patterns,
+ * brief slugs and the nightly rollup. Aliases act (they claim tags), so the
+ * read rebuilds to producer shape strictly: bounded cell, at most
+ * MAX_PROJECT_ALIASES entries, every entry exactly what cleanAliases would
+ * have written (trimmed lowercase, bounded, no NUL/quote/backslash, no
+ * reserved prefix, no lone surrogate, deduped). Any deviation makes the
+ * whole cell unverifiable and it reads as no aliases, the same answer a
+ * corrupt cell always gave.
+ */
+export function parseStoredAliases(raw: unknown): string[] {
+  if (typeof raw !== "string" || raw.length > 16 * 1024) return [];
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return []; }
+  if (!Array.isArray(parsed) || parsed.length > MAX_PROJECT_ALIASES) return [];
+  const seen = new Set<string>();
+  for (const alias of parsed) {
+    if (
+      typeof alias !== "string" || !alias || alias.length > MAX_ALIAS_CHARS ||
+      alias !== alias.trim().toLowerCase() || hasLoneSurrogate(alias) ||
+      alias.includes("\0") || alias.includes('"') || alias.includes("\\") ||
+      RESERVED_ALIAS_PREFIXES.some(p => alias.startsWith(p)) || seen.has(alias)
+    ) return [];
+    seen.add(alias);
+  }
+  return parsed as string[];
+}
+
 function toRow(raw: RawRow): ProjectRow {
-  let aliases: string[] = [];
-  try {
-    const parsed = JSON.parse(raw.aliases);
-    if (Array.isArray(parsed)) aliases = parsed.filter((a): a is string => typeof a === "string");
-  } catch { /* a corrupt aliases cell reads as none */ }
-  return { ...raw, aliases };
+  return { ...raw, aliases: parseStoredAliases(raw.aliases) };
 }
 
 const placeholders = (n: number) => Array.from({ length: n }, () => "?").join(", ");

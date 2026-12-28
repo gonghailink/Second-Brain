@@ -19,7 +19,7 @@ describe("cockpit-renew-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentRenewSubscriptionClaim();
     expect(validateRenewSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(renewSubscriptionLayout(c)).toHaveLength(4);
     expect(renewSubscriptionSummary(c)).toContain("无订阅可续");

@@ -21,6 +21,33 @@ export function planUpgradeProration(input: {
 }) {
   const fail = (reason: string) =>
     ({ ok: false as const, reason, price: null, sellable: 0 });
+  // Own-enumerable snapshot, read once (same gate auto-tier /
+  // shop-ads carry): bare input.* reads let prototype-inherited
+  // tiers/cents impersonate a declared upgrade nobody sent,
+  // swallowed ghost sellable/price keys, re-invoked caller
+  // getters on every read (a throwing getter crashed this
+  // fail-closed core, a flipping one could pass the tier gate
+  // as one pair and price as another), and a null/non-object
+  // input threw instead of refusing by name. Producer shape is
+  // plain JSON: own, enumerable, declared keys only.
+  const DECLARED_KEYS = ["current_tier", "target_tier",
+    "current_monthly_cents", "target_monthly_cents",
+    "expires_at", "now"];
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    return fail("unexpected_input_keys");
+  const ownNames = Object.getOwnPropertyNames(input);
+  if (Object.getOwnPropertySymbols(input).length > 0 ||
+      ownNames.some((k) => !DECLARED_KEYS.includes(k) ||
+        !Object.getOwnPropertyDescriptor(input, k)?.enumerable))
+    return fail("unexpected_input_keys");
+  const snap: Record<string, unknown> = Object.create(null);
+  try {
+    for (const k of ownNames)
+      snap[k] = (input as Record<string, unknown>)[k];
+  } catch {
+    return fail("input_unreadable");
+  }
+  input = snap as typeof input;
   const cur = TIERS.indexOf(input.current_tier as ProrationTier);
   const tgt = TIERS.indexOf(input.target_tier as ProrationTier);
   if (cur < 0 || tgt < 0) return fail("unknown_tier");
@@ -31,8 +58,14 @@ export function planUpgradeProration(input: {
   if (!Number.isInteger(cc) || !Number.isInteger(tc) || cc < 0 || tc <= 0 ||
       cc > 99_999_999 || tc > 99_999_999)
     return fail("pricing_config_invalid");
+  // Clock/expiry are producer ISO strings: Date.parse coerces
+  // numbers (Date.parse(0) is year 2000) and arrays, so a
+  // non-string clock silently planned against a fake date.
+  if (typeof input.now !== "string") return fail("invalid_clock");
   const nowMs = Date.parse(input.now);
   if (Number.isNaN(nowMs)) return fail("invalid_clock");
+  if (input.expires_at !== null && typeof input.expires_at !== "string")
+    return fail("invalid_expiry");
   const expMs = input.expires_at === null ? null : Date.parse(input.expires_at);
   if (expMs !== null && Number.isNaN(expMs)) return fail("invalid_expiry");
   if (cur === 0 || expMs === null || expMs <= nowMs) {

@@ -10,7 +10,7 @@ import { evaluateRevenueLedgerAcceptance, planRevenueLedgerAcceptance } from "./
 import { evaluateRevenueFuel, planRevenueFuel } from "./revenue-fuel-core";
 import { evaluateRevenueAllocationTotal, planRevenueAllocationTotal } from "./revenue-allocation-total-core";
 import { evaluateRevenueFinalAcceptance, planRevenueFinalAcceptance } from "./revenue-final-acceptance-core";
-import { evaluateIncomeAllocation, type IncomeAllocationInput } from "./income-allocation-acceptance-core";
+import { evaluateIncomeAllocation, snapshotIncomeAllocationInput, type IncomeAllocationInput } from "./income-allocation-acceptance-core";
 
 const FACES = ["package_revenue_audit","revenue_ledger_acceptance","revenue_fuel","income_allocation_acceptance","revenue_final_acceptance","revenue_allocation_total"] as const;
 const CHECKS = ["identity_shared","ordinary_zero_addon_separate","deferred_refunded_not_allocated","allocation_total_accepted","survival_first_cashout_zero","pending_reserved","six_faces_all_accepted","price_null_not_purchasable"] as const;
@@ -21,7 +21,10 @@ const CHECKS = ["identity_shared","ordinary_zero_addon_separate","deferred_refun
 // static plan fields.
 const SAMPLE_INPUT: IncomeAllocationInput = { recognized_units: 100, deferred_reserved_units: 900, refunded_units: 5, agent_channel_recognized_units: 40, platform_from_agent_units: 26, agent_share_units: 14, running_cost_units: 34.4, development_units: 25.8, survival_reserve_units: 17.2, owner_living_units: 8.6, cashout_units: 0 };
 const LEDGER_SAMPLE = { counts: { annual: 10, monthly: 5 }, monthly_burn_units: 1, addon_rows: [{ source: "shop" as const, cash_units: 4, recognized_units: 4, deferred_units: 0, refunded_units: 0 }] };
-export function evaluateSixRevenueFaces(input: IncomeAllocationInput) {
+export function evaluateSixRevenueFaces(rawInput: IncomeAllocationInput) {
+  // Snapshot once: six faces read the same unit set, so a
+  // flipping getter cannot pass each face against another.
+  const input = snapshotIncomeAllocationInput(rawInput);
   return {
     package_revenue_audit: auditPackageRevenue([
       { source: "medium", cash_units: 10, recognized_units: 1, deferred_units: 9, refunded_units: 0 },
@@ -69,7 +72,8 @@ export function planRevenueTotalAcceptance() {
   };
 }
 
-export function evaluateRevenueTotalAcceptance(input: IncomeAllocationInput) {
+export function evaluateRevenueTotalAcceptance(rawInput: IncomeAllocationInput) {
+  const input = snapshotIncomeAllocationInput(rawInput);
   const alloc = evaluateRevenueAllocationTotal(input);
   const face_verdicts = evaluateSixRevenueFaces(input);
   const p = planRevenueTotalAcceptance();

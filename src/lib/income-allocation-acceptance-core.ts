@@ -11,6 +11,18 @@
 // last), cash-out zero. Candidate shares are mechanism only,
 // not final (price=null, purchasable=false until 掌舵人 opens
 // payment). Relative units, never currency, cost never exposed.
+//
+// Own-face: the evaluator (and the allocation-total / total-
+// acceptance faces above it) read an own-enumerable snapshot,
+// each declared field exactly once. Prototype-inherited units
+// used to impersonate an allocation nobody declared, ghost
+// keys (sellable/price) were silently swallowed, a throwing
+// getter crashed unnamed, a flipping getter could pass one
+// face against one unit set and the next face against
+// another, and unbounded units booked Infinity totals.
+// Inherited fields never enter the snapshot; undeclared,
+// non-enumerable or symbol keys and throwing getters throw
+// the named bad-input error.
 import { REVENUE_FUEL_CANDIDATE_SHARES } from "./revenue-fuel-core";
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
@@ -66,15 +78,53 @@ export interface IncomeAllocationInput {
   cashout_units: number;
 }
 
-export function evaluateIncomeAllocation(input: IncomeAllocationInput) {
-  if (!input || typeof input !== "object") bad();
-  const v = [
-    input.recognized_units, input.deferred_reserved_units, input.refunded_units,
-    input.agent_channel_recognized_units, input.platform_from_agent_units,
-    input.agent_share_units, input.running_cost_units, input.development_units,
-    input.survival_reserve_units, input.owner_living_units, input.cashout_units,
-  ];
-  for (const n of v) if (typeof n !== "number" || !Number.isFinite(n) || n < 0) bad();
+const ALLOCATION_FIELDS = [
+  "recognized_units", "deferred_reserved_units", "refunded_units",
+  "agent_channel_recognized_units", "platform_from_agent_units",
+  "agent_share_units", "running_cost_units", "development_units",
+  "survival_reserve_units", "owner_living_units", "cashout_units",
+] as const;
+
+// Producer units are recognised-revenue aggregates (the package
+// audit caps each source at 1e9, four sources feed the pool);
+// the cap sits far above that while keeping every total and
+// ratio finite. Same bound as the revenue-fuel face.
+const MAX_UNITS = 1_000_000_000_000;
+
+/** Own-enumerable declared-field snapshot, read once. Inherited
+ * fields are absent, never impersonating a declared allocation;
+ * undeclared / non-enumerable / symbol keys, arrays and
+ * throwing getters throw the named bad-input error. Callers
+ * above this face snapshot once and pass the snapshot down, so
+ * every face judges the same unit set. */
+export function snapshotIncomeAllocationInput(
+  input: IncomeAllocationInput,
+): IncomeAllocationInput {
+  if (!input || typeof input !== "object" || Array.isArray(input)) bad();
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string"
+        || !(ALLOCATION_FIELDS as readonly string[]).includes(key)) bad();
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) bad();
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch (e) {
+    if (e instanceof Error && e.message === "bad_income_allocation_input")
+      throw e;
+    bad();
+  }
+  return out as unknown as IncomeAllocationInput;
+}
+
+export function evaluateIncomeAllocation(rawInput: IncomeAllocationInput) {
+  const input = snapshotIncomeAllocationInput(rawInput);
+  const v = ALLOCATION_FIELDS.map((f) => input[f]);
+  for (const n of v) {
+    if (typeof n !== "number" || !Number.isFinite(n) || n < 0
+      || n > MAX_UNITS) bad();
+  }
   if (input.recognized_units <= 0) bad();
   if (input.agent_channel_recognized_units > input.recognized_units) bad();
 

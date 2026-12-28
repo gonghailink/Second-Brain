@@ -6,7 +6,7 @@
 // allocation recognised-only + platform 60-70 + survival
 // buckets = platform net, cashout zero. Drift fails loudly.
 // Relative units, price=null until 掌舵人 opens payment.
-import { evaluateIncomeAllocation, planIncomeAllocationAcceptance, type IncomeAllocationInput } from "./income-allocation-acceptance-core";
+import { evaluateIncomeAllocation, planIncomeAllocationAcceptance, snapshotIncomeAllocationInput, type IncomeAllocationInput } from "./income-allocation-acceptance-core";
 import { planRevenueFuel, REVENUE_FUEL_CANDIDATE_SHARES } from "./revenue-fuel-core";
 import { planRevenueLedgerAcceptance } from "./revenue-ledger-acceptance-core";
 
@@ -54,7 +54,11 @@ export function planRevenueAllocationTotal() {
   };
 }
 
-export function evaluateRevenueAllocationTotal(input: IncomeAllocationInput) {
+export function evaluateRevenueAllocationTotal(rawInput: IncomeAllocationInput) {
+  // Snapshot once: this face re-reads bucket/cashout fields
+  // after the allocation face, so a flipping getter could
+  // otherwise pass each face against a different unit set.
+  const input = snapshotIncomeAllocationInput(rawInput);
   const alloc = evaluateIncomeAllocation(input);
   const plan = planRevenueAllocationTotal();
   const platformNet = input.recognized_units - input.agent_share_units;

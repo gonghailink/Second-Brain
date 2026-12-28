@@ -62,13 +62,18 @@ export async function planCreationCenterFace(
   }
   const events = (
     await db.prepare(
+      // SQL window: future/text-time erp/collab rows topped
+      // ORDER BY created_at DESC, ate the LIMIT 400 window and
+      // hid true creations (JS rebuild below ran too late).
       `SELECT actor_id, event, payload, created_at FROM admin_events
         WHERE (event LIKE 'erp_order_%' OR event = 'collab_channel_created')
+          AND created_at > 0 AND created_at <= ?
+          AND length(payload) <= 16384
           AND (actor_id = ?
                OR CASE WHEN json_valid(payload)
                        THEN json_extract(payload, '$.creator') END = ?)
         ORDER BY created_at DESC, rowid DESC LIMIT 400`,
-    ).bind(accountId, accountId)
+    ).bind(nowMs + 60_000, accountId, accountId)
       .all<{ actor_id: string; event: string; payload: string; created_at: number }>()
   ).results ?? [];
   type Item = {
@@ -108,16 +113,26 @@ export async function planCreationCenterFace(
   const entries = (
     await db.prepare(
       // validity: current: valid_until filter
-      `SELECT e.id, e.content, e.tags, e.source, e.created_at
+      // DISTINCT + window: duplicate membership rows doubled
+      // entries, future entries topped the LIMIT 200 window,
+      // text valid_until sorts above every integer in SQLite
+      // so polluted rows never expired.
+      `SELECT DISTINCT e.id, e.content, e.tags, e.source, e.created_at
          FROM entries e
          JOIN memberships m ON m.workspace_id = e.workspace_id
         WHERE m.user_id = ?
-          AND (e.valid_until IS NULL OR e.valid_until > ?)
+          AND e.created_at > 0 AND e.created_at <= ?
+          AND (e.valid_until IS NULL
+               OR (typeof(e.valid_until) IN ('integer', 'real')
+                   AND e.valid_until > ?))
         ORDER BY e.created_at DESC LIMIT 200`,
-    ).bind(accountId, nowMs)
+    ).bind(accountId, nowMs + 60_000, nowMs)
       .all<{ id: string; content: string; tags: string; source: string; created_at: number }>()
   ).results ?? [];
   for (const e of entries) {
+    if (typeof e.id !== "string" || !e.id || e.id.length > 128 ||
+        hasLoneSurrogate(e.id) || typeof e.content !== "string" ||
+        typeof e.tags !== "string") continue;
     const kind = entryKind(e.tags);
     items.push({
       kind, kind_zh: KIND_ZH[kind], id: e.id,

@@ -1633,7 +1633,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
           .prepare(
             `SELECT id, user_id, feature_key, sku, status, created_at
                FROM membership_orders
-              WHERE status = 'pending' AND created_at <= ?
+              WHERE status = 'pending'
+                AND created_at > 0 AND created_at <= ?
               ORDER BY created_at ASC LIMIT 200`,
           )
           .bind(cutoff)
@@ -1675,16 +1676,20 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         if (session.role !== "admin" && targetUserId !== session.userId) {
           return { ok: false, reason: "cannot_read_other_user", price: null };
         }
+        // SQL window: future/text-time polluted order rows topped
+        // ORDER BY created_at DESC, ate the LIMIT window and hid
+        // true orders (JS rebuild below ran too late).
         const rawRows = (
           await db
             .prepare(
               `SELECT id, user_id, feature_key, sku, status, created_at
                  FROM membership_orders
                 WHERE user_id = ?
+                  AND created_at > 0 AND created_at <= ?
                 ORDER BY created_at DESC
                 LIMIT ?`,
             )
-            .bind(targetUserId, limit)
+            .bind(targetUserId, Date.now() + 60_000, limit)
             .all<{
               id: string; user_id: string; feature_key: string;
               sku: string; status: string; created_at: number;
@@ -1700,7 +1705,8 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const nowMs = Date.now();
         const rows = (rawRows ?? [])
           .map((r) => rebuildStoredOrder(r, nowMs))
-          .filter((r): r is PendingOrder => r !== null);
+          .filter((r): r is PendingOrder =>
+            r !== null && r.user_id === targetUserId);
         let autoExpired = 0;
         const cutoff = nowMs - PENDING_ORDER_TTL_MS;
         for (const o of rows) {
@@ -2988,10 +2994,13 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
         const rows = (await db.prepare(
           `SELECT event, actor_id, payload, created_at FROM admin_events
             WHERE event IN ('content_review_submitted', 'content_review_decided')
+              AND created_at > 0 AND created_at <= ?
+              AND length(payload) <= 16384
               AND CASE WHEN json_valid(payload)
                   THEN json_extract(payload, '$.review_id') END = ?
             ORDER BY created_at ASC, rowid ASC LIMIT 50`,
-        ).bind(reviewId).all<EventRow & { actor_id: string }>()).results ?? [];
+        ).bind(Date.now() + 60_000, reviewId)
+         .all<EventRow & { actor_id: string }>()).results ?? [];
         let submission: { review_id: string; submitter_id: string; status: string } | null = null;
         for (const row of rows) {
           // Stored-row rebuild: unbounded parse, a "null" payload
@@ -3264,23 +3273,31 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
                    ORDER BY created_at DESC, rowid DESC) AS rn
                    FROM admin_events
                   WHERE event LIKE 'erp_order_%' AND json_valid(payload)
+                    AND length(payload) <= 16384
+                    AND created_at > 0 AND created_at <= ?
                     AND (? = 'admin'
                          OR json_extract(payload, '$.creator') = ?
                          OR json_extract(payload, '$.assignee') = ?)
                ) WHERE rn = 1 ORDER BY created_at DESC LIMIT 200`,
-            ).bind(session.role, session.userId, session.userId)
+            ).bind(Date.now() + 60_000, session.role,
+                   session.userId, session.userId)
              .all<{ event: string; payload: string; created_at: number }>(),
             db.prepare(
-              `SELECT COUNT(*) AS n FROM entry_events ev
+              `SELECT COUNT(DISTINCT ev.id) AS n FROM entry_events ev
                  JOIN entries e ON e.id = ev.entry_id
                  JOIN memberships m ON m.workspace_id = e.workspace_id
                 WHERE m.user_id = ? AND ev.actor_id != ?
+                  AND ev.created_at > 0 AND ev.created_at <= ?
                   AND NOT EXISTS (SELECT 1 FROM admin_events ack
                                    WHERE ack.actor_id = ?
                                      AND ack.event = 'notification_ack'
+                                     AND ack.created_at > 0 AND ack.created_at <= ?
+                                     AND length(ack.payload) <= 16384
                                      AND CASE WHEN json_valid(ack.payload)
                                          THEN json_extract(ack.payload, '$.ack_event_id') END = ev.id)`,
-            ).bind(session.userId, session.userId, session.userId)
+            ).bind(session.userId, session.userId,
+                   Date.now() + 60_000, session.userId,
+                   Date.now() + 60_000)
              .first<{ n: number }>(),
           ]);
         const member = await planMemberCenterFace(db, session, target, verdicts);
@@ -4892,6 +4909,12 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
       audit_log: async (...args: unknown[]) => {
         const { session } = ctxOf(args);
         const limit = clamp(args[0], 50, 200);
+        // SQL window + producer-shape rebuild: future/text-time
+        // membership_% rows topped ORDER BY created_at DESC, ate
+        // the LIMIT window and hid true audit history, and raw
+        // rows echoed unbounded ids/events.
+        const nowMs = Date.now();
+        const ceiling = nowMs + 60_000;
         const rows =
           session.role === "admin"
             ? (
@@ -4900,10 +4923,11 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
                     `SELECT id, actor_id, target_user_id, workspace_id, event, payload, created_at
                        FROM admin_events
                       WHERE event LIKE 'membership_%'
-                      ORDER BY created_at DESC
+                        AND created_at > 0 AND created_at <= ?
+                      ORDER BY created_at DESC, rowid DESC
                       LIMIT ?`,
                   )
-                  .bind(limit)
+                  .bind(ceiling, limit)
                   .all<EventRow>()
               ).results
             : (
@@ -4912,15 +4936,23 @@ export function buildCockpitBackendsBatch10(env: Env): UiBackends {
                     `SELECT id, actor_id, target_user_id, workspace_id, event, payload, created_at
                        FROM admin_events
                       WHERE event LIKE 'membership_%'
+                        AND created_at > 0 AND created_at <= ?
                         AND (actor_id = ? OR target_user_id = ?)
-                      ORDER BY created_at DESC
+                      ORDER BY created_at DESC, rowid DESC
                       LIMIT ?`,
                   )
-                  .bind(session.userId, session.userId, limit)
+                  .bind(ceiling, session.userId, session.userId, limit)
                   .all<EventRow>()
               ).results;
         return {
-          events: rows.map((r) => ({
+          events: (rows ?? [])
+            .filter((r) =>
+              validStoredCreatedAt(r.created_at, nowMs) &&
+              /^membership_[a-z_]{1,64}$/.test(r.event) &&
+              !!idStr(r.id, 128) && !!idStr(r.actor_id, 128) &&
+              (r.target_user_id === "" || !!idStr(r.target_user_id, 128)) &&
+              (r.workspace_id === "" || !!idStr(r.workspace_id, 128)))
+            .map((r) => ({
             id: r.id,
             actor_id: r.actor_id,
             target_user_id: r.target_user_id,

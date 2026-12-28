@@ -13,7 +13,7 @@ function backend(rows: unknown[], orders: unknown[] = [], unread = 0) {
           results: sql.includes("content_review_submitted") ? rows
             : sql.includes("erp_order_") ? orders : [],
         }),
-        first: async () => (sql.includes("COUNT(*)") ? { n: unread } : null),
+        first: async () => (sql.includes("COUNT(DISTINCT ev.id)") ? { n: unread } : null),
         run: async () => { written.push(b); return { success: true }; },
       }),
     }),

@@ -10,6 +10,22 @@
 // paid expiry never shrinks below the trial expiry or a live
 // paid expiry (renewal extends from the live expiry).
 // price=null, sellable=0: price gate stays in the caller.
+//
+// Own-face: the verdict input is read as an own-enumerable
+// snapshot, each declared field exactly once. A prototype-
+// inherited tier/configuredMonthlyCents pair used to
+// impersonate a priced conversion nobody declared, ghost
+// keys (sellable/price) were silently swallowed, a null
+// input or throwing getter crashed the money gate, and a
+// flipping cents/now/expires_at getter could pass the gate
+// against one value and grant against another (the existing
+// rows were read twice — extension base, then skip check).
+// Trial/existing payload rows keep the stored-face rule:
+// only own-enumerable action/source/expires_at (trial:
+// expires_at/granted_features) are read, once; inherited
+// fields are absent, a throwing getter makes that row
+// unverifiable — it neither extends, skips, nor floors —
+// and the paid conversion itself still proceeds.
 import { advancedTrialDays } from "./membership-trial-core";
 
 export const TIER_FEATURES: Record<string, readonly string[]> = {
@@ -43,17 +59,76 @@ function addMonths(ms: number, months: number): number {
 const MAX_MONTHLY_CENTS = 100_000_000_00;
 const MAX_PAID_HORIZON_MS = 3660 * 86400000;
 
+const DECLARED = new Set([
+  "tier", "configuredMonthlyCents", "termMonths", "nowMs",
+  "trial", "existing",
+]);
+
+/** Own-enumerable declared-field snapshot, read once; null on
+ * any undeclared / non-enumerable / symbol key, a null or
+ * array input, or a throwing getter. Inherited fields are
+ * absent, never impersonating a declared conversion. */
+function snapshotInput(
+  input: unknown,
+): Record<string, unknown> | null {
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    return null;
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const key of Reflect.ownKeys(input)) {
+      if (typeof key !== "string" || !DECLARED.has(key)) return null;
+      const desc = Object.getOwnPropertyDescriptor(input, key);
+      if (!desc || !desc.enumerable) return null;
+      out[key] = (input as Record<string, unknown>)[key];
+    }
+  } catch {
+    return null;
+  }
+  return out;
+}
+
+/** Own-enumerable fields of a stored payload row, read once.
+ * Inherited fields are absent; a throwing getter or a
+ * non-object row reads unverifiable (null). Extra producer
+ * fields are never read. */
+function snapshotRow(
+  row: unknown,
+  fields: readonly string[],
+): Record<string, unknown> | null {
+  if (!row || typeof row !== "object" || Array.isArray(row))
+    return null;
+  const out: Record<string, unknown> = Object.create(null);
+  try {
+    for (const field of fields) {
+      const desc = Object.getOwnPropertyDescriptor(row, field);
+      if (!desc || !desc.enumerable) continue;
+      out[field] = (row as Record<string, unknown>)[field];
+    }
+  } catch {
+    return null;
+  }
+  return out;
+}
+
 function storedEntry(
-  existing: Record<string, ExistingGrant> | undefined,
+  existing: unknown,
   feature: string,
 ): { source?: unknown; action?: unknown; expires_at?: unknown } | null {
   if (!existing || typeof existing !== "object" ||
-      !Object.hasOwn(existing, feature)) return null;
-  const e = existing[feature];
-  return e && typeof e === "object" && !Array.isArray(e) ? e : null;
+      Array.isArray(existing)) return null;
+  try {
+    const desc = Object.getOwnPropertyDescriptor(existing, feature);
+    if (!desc || !desc.enumerable) return null;
+    return snapshotRow(
+      (existing as Record<string, unknown>)[feature],
+      ["action", "source", "expires_at"],
+    );
+  } catch {
+    return null;
+  }
 }
 
-export function planTrialConversion(input: {
+export function planTrialConversion(rawInput: {
   tier: unknown;
   configuredMonthlyCents: unknown;
   termMonths?: unknown;
@@ -61,6 +136,8 @@ export function planTrialConversion(input: {
   trial?: { expires_at?: unknown; granted_features?: unknown } | null;
   existing?: Record<string, ExistingGrant>;
 }) {
+  const input = snapshotInput(rawInput);
+  if (!input) return { ok: false as const, reason: "input_unreadable" };
   const tier = typeof input.tier === "string" ? input.tier : "";
   // Own keys only: "constructor"/"toString" used to pass the
   // truthiness gate and crash the feature iteration.
@@ -80,8 +157,9 @@ export function planTrialConversion(input: {
   const now = input.nowMs;
   if (typeof now !== "number" || !Number.isFinite(now) || now <= 0)
     return { ok: false as const, reason: "clock_invalid" };
+  const trial = snapshotRow(input.trial, ["expires_at", "granted_features"]);
   const trialRaw =
-    typeof input.trial?.expires_at === "number" ? input.trial.expires_at : null;
+    typeof trial?.expires_at === "number" ? trial.expires_at : null;
   const trialWindowMs = advancedTrialDays() * 86400000 + 60000;
   const trialExpires =
     trialRaw !== null && Number.isFinite(trialRaw) &&
@@ -89,20 +167,31 @@ export function planTrialConversion(input: {
       ? trialRaw
       : null;
   const trialActive = trialExpires !== null && trialExpires > now;
-  const grantedRaw = input.trial?.granted_features;
-  const trialFeatures = new Set(
-    Array.isArray(grantedRaw) && grantedRaw.length <= 64
-      ? grantedRaw.filter(
-          (f): f is string => typeof f === "string" && f.length <= 128,
-        )
-      : [],
+  const grantedRaw = trial?.granted_features;
+  const trialFeatures = new Set<string>();
+  try {
+    if (Array.isArray(grantedRaw) && grantedRaw.length <= 64) {
+      for (let i = 0; i < grantedRaw.length; i++) {
+        const f: unknown = grantedRaw[i];
+        if (typeof f === "string" && f.length <= 128)
+          trialFeatures.add(f);
+      }
+    }
+  } catch {
+    trialFeatures.clear();
+  }
+  // Existing rows snapshot once: the extension-base pass and
+  // the skip pass judge the same values, never two reads of
+  // a flipping getter.
+  const entries = new Map(
+    features.map((f) => [f, storedEntry(input.existing, f)] as const),
   );
   // Renewal extends a live PAID expiry; a trial expiry is a
   // floor (no shrink), never the extension base — converting
   // must not gift trial days on top of the paid term twice.
   let paidBase = now;
   for (const f of features) {
-    const e = storedEntry(input.existing, f);
+    const e = entries.get(f);
     if (e?.action === "grant" && e.source !== "advanced_trial" &&
         typeof e.expires_at === "number" &&
         Number.isFinite(e.expires_at) &&
@@ -119,7 +208,7 @@ export function planTrialConversion(input: {
   const grants: { feature: string; supersedes_trial: boolean }[] = [];
   const skipped_paid_held: string[] = [];
   for (const f of features) {
-    const e = storedEntry(input.existing, f);
+    const e = entries.get(f);
     const live = e?.action === "grant" &&
       (e.expires_at === null || e.expires_at === undefined ||
         (typeof e.expires_at === "number" &&

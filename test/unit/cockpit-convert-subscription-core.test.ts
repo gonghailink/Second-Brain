@@ -19,7 +19,7 @@ describe("cockpit-convert-subscription-core", () => {
   it("current guest claim valid, layout and summary", () => {
     const c = currentConvertSubscriptionClaim();
     expect(validateConvertSubscriptionClaim(c)).toEqual({
-      ok: true, facade_ready: false, defects: [],
+      ok: true, facade_ready: false, sellable: 0, defects: [],
     });
     expect(convertSubscriptionLayout(c)).toHaveLength(4);
     expect(convertSubscriptionSummary(c)).toContain("无试用订阅可转换");

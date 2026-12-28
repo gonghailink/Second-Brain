@@ -64,14 +64,21 @@ export async function planKnowledgeStarmapFace(
  const accountId=targetUserId||session.userId;
  if(session.role!=="admin"&&accountId!==session.userId)
   return{ok:false as const,reason:"cannot_read_other_user",price:null};
+ const now=Number.isFinite(nowMs)&&nowMs>0?nowMs:Date.now();
+ // SQL window (batch5/6/7/8/9/10/11/base same shape): duplicate
+ // membership rows doubled entries into the LIMIT 400 window (JS
+ // dedup ran after), 400 future-dated rows topped ORDER BY and
+ // hid every real star, and a text valid_until sorts above every
+ // integer in SQLite type order so a polluted row never expired.
  const rows=(await db.prepare(
   // validity: current: valid_until filter
-  `SELECT e.id,e.content,e.tags,e.created_at FROM entries e
+  `SELECT DISTINCT e.id,e.content,e.tags,e.created_at FROM entries e
    JOIN memberships m ON m.workspace_id=e.workspace_id
-   WHERE m.user_id=? AND (e.valid_until IS NULL OR e.valid_until>?)
-   ORDER BY e.created_at DESC LIMIT 400`).bind(accountId,nowMs)
+   WHERE m.user_id=? AND e.created_at>0 AND e.created_at<=?
+     AND (e.valid_until IS NULL
+       OR (typeof(e.valid_until) IN ('integer','real') AND e.valid_until>?))
+   ORDER BY e.created_at DESC LIMIT 400`).bind(accountId,now+60_000,now)
   .all<{id:string;content:string;tags:string;created_at:number}>()).results??[];
- const now=Number.isFinite(nowMs)&&nowMs>0?nowMs:Date.now();
  const seenIds=new Set<string>();
  const valid=rows.filter(e=>storedRow(e,now,seenIds));
  const shown=valid.slice(0,KB_STAR_CAP);

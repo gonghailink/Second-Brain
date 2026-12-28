@@ -39,11 +39,13 @@ export interface ChartGridClaim {
   facade_ready: boolean;
   accepted: boolean;
   price: number | null;
+  sellable: 0;
 }
 
 export interface ChartGridVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
 }
 
@@ -63,7 +65,7 @@ function foldKey(k: string): string {
 
 const ALLOWED_KEYS = new Set([
   "enabled", "columns", "rows", "gap_px", "cell_min_px", "template",
-  "concentration", "cells", "facade_ready", "accepted", "price",
+  "concentration", "cells", "facade_ready", "accepted", "price", "sellable",
 ]);
 const CELL_KEYS = new Set(["chart_id", "locked", "span"]);
 const CHART_ID_RE = /^[a-z][a-z0-9_-]*$/;
@@ -90,6 +92,7 @@ export function validateChartGridClaim(input: unknown): ChartGridVerdict {
   const done = (): ChartGridVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
@@ -191,6 +194,7 @@ export function validateChartGridClaim(input: unknown): ChartGridVerdict {
   if (rec.facade_ready !== false) defects.push("facade-ready-not-false");
   if (rec.accepted !== false) defects.push("accepted-not-false");
   if (rec.price !== null) defects.push("price-not-null");
+  if (rec.sellable !== 0) defects.push("sellable-claimed");
   return done();
 }
 
@@ -216,6 +220,7 @@ export function currentChartGridClaim(): ChartGridClaim {
     facade_ready: false,
     accepted: false,
     price: null,
+    sellable: 0,
   };
 }
 
@@ -237,6 +242,7 @@ export function chartGridCss(claim: unknown): string {
 export interface ChartGridPlan {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   reason: string | null;
   css: string;
   unlocked: number;
@@ -250,7 +256,7 @@ const PLAN_KEYS = new Set(["claim", "reducedMotion"]);
  *  非法返回 ok=false+reason, 不施工不冒充. */
 export function planCockpitChartGrid(opts: unknown): ChartGridPlan {
   const fail = (reason: string): ChartGridPlan => ({
-    ok: false, facade_ready: false, reason, css: "", unlocked: 0, locked: 0,
+    ok: false, facade_ready: false, sellable: 0, reason, css: "", unlocked: 0, locked: 0,
   });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("not-object");
@@ -272,6 +278,7 @@ export function planCockpitChartGrid(opts: unknown): ChartGridPlan {
   return {
     ok: true,
     facade_ready: false,
+    sellable: 0,
     reason: null,
     css: chartGridCss(c),
     unlocked: c.cells.length - locked,

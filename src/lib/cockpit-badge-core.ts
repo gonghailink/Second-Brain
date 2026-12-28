@@ -38,7 +38,31 @@ export interface BadgeClaim {
 export interface BadgeVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
+}
+
+// own-face 快照: 只认自有可枚举数据描述符, 单次读值. 继承字段读
+// 缺席 (不能冒充声明), accessor 具名拒且零调用, hidden/symbol 键
+// 整单拒. 校验/文字/可见/plan 共用同一快照, 不再回读原对象.
+function ownSnapshot(input: object): {
+  fields: Map<string, unknown>; defects: string[];
+} {
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k === "symbol") { defects.push("symbol-key"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d) continue;
+    if (!d.enumerable) { defects.push(`hidden-key:${k}`); continue; }
+    if (!("value" in d)) { defects.push(`accessor-key:${k}`); continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, defects };
+}
+function snapshotClaim(claim: unknown): BadgeClaim {
+  return Object.fromEntries(
+    ownSnapshot(claim as object).fields) as unknown as BadgeClaim;
 }
 
 // 同形字折叠: 西里尔/希腊/全角/零宽伪装键名一律规范化后比对.
@@ -86,22 +110,25 @@ export function validateBadgeClaim(input: unknown): BadgeVerdict {
   const done = (): BadgeVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-object");
     return done();
   }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input);
+  defects.push(...snap.defects);
+  const rec = Object.fromEntries(snap.fields) as Record<string, unknown>;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of snap.fields.keys()) {
     const folded = foldKey(k);
     if (k !== folded || !ALLOWED_KEYS.has(k)) defects.push(`bad-key:${k}`);
     if (seen.has(folded)) defects.push(`dup-key:${folded}`);
     seen.add(folded);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing:${k}`);
+    if (!snap.fields.has(k)) defects.push(`missing:${k}`);
   }
   for (const k of ["enabled", "show_zero", "pulse"]) {
     if (k in rec && typeof rec[k] !== "boolean") {
@@ -176,7 +203,7 @@ export function currentBadgeClaim(): BadgeClaim {
  *  count=0 且 show_zero=false 恒空串; 超 display_cap 显示 cap+. */
 export function badgeText(claim: unknown): string {
   if (!validateBadgeClaim(claim).ok) return "";
-  const c = claim as BadgeClaim;
+  const c = snapshotClaim(claim);
   if (!c.enabled || c.shape === "dot") return "";
   if (c.count === 0 && !c.show_zero) return "";
   return c.count > c.display_cap ? `${c.display_cap}+` : `${c.count}`;
@@ -186,7 +213,7 @@ export function badgeText(claim: unknown): string {
  *  非法/disabled/零计数藏零恒不可见, 不假装有提醒. */
 export function badgeVisible(claim: unknown): boolean {
   if (!validateBadgeClaim(claim).ok) return false;
-  const c = claim as BadgeClaim;
+  const c = snapshotClaim(claim);
   if (!c.enabled) return false;
   if (c.shape === "dot") return c.count > 0;
   return badgeText(c) !== "";
@@ -199,12 +226,16 @@ export function planCockpitBadge(opts: {
   count?: number; tone?: string;
 } = {}) {
   const fail = (reason: string) =>
-    ({ ok: false as const, reason, facade_ready: false as const, price: null });
+    ({ ok: false as const, reason, facade_ready: false as const,
+       sellable: 0 as const, price: null });
   if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
     return fail("opts-not-object");
   }
+  const snap = ownSnapshot(opts);
+  if (snap.defects.length) return fail(snap.defects[0]);
+  const o = Object.fromEntries(snap.fields) as typeof opts;
   const allowed = new Set(["count", "tone"]);
-  for (const k of Object.keys(opts)) {
+  for (const k of snap.fields.keys()) {
     // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
     if (k.toLowerCase() !== foldKey(k) || !allowed.has(k)) {
       return fail(`bad-key:${k}`);
@@ -212,8 +243,8 @@ export function planCockpitBadge(opts: {
   }
   const claim: BadgeClaim = {
     ...currentBadgeClaim(),
-    count: opts.count ?? 0,
-    tone: opts.tone ?? "neutral",
+    count: o.count ?? 0,
+    tone: o.tone ?? "neutral",
   };
   const verdict = validateBadgeClaim(claim);
   if (!verdict.ok) return fail(verdict.defects[0]);
@@ -224,6 +255,7 @@ export function planCockpitBadge(opts: {
     visible: badgeVisible(claim),
     facade_ready: false as const,
     accepted: false as const,
+    sellable: 0 as const,
     price: null,
     purchasable: false,
   };

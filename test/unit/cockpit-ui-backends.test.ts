@@ -80,6 +80,39 @@ describe("cockpit UI backends (UI注入三)", () => {
     await expect(b["semantic-column"]!.search("  ", 20, ctx)).rejects.toThrow("empty_query");
   });
 
+  it("semantic search rebuilds polluted stored hits, future/dup/bad rows never ship", async () => {
+    const now = Date.now();
+    const polluted = [
+      { id: "e-future", content: "# 债务 future", source: "manual", created_at: now + 10_000_000_000 },
+      { id: "\ud800x", content: "# 债务 lone", source: "manual", created_at: 3 },
+      { id: "e-num", content: 123, source: "manual", created_at: 3 },
+      { id: "e-strtime", content: "# 债务 t", source: "manual", created_at: "3" },
+      { id: "e-src", content: "# 债务 😀标题", source: "\ud800" + "x".repeat(300), created_at: 4 },
+      { id: "e9", content: "# 债务标题\nbody", source: "manual", created_at: 2 },
+      { id: "e9", content: "# 债务标题\nbody", source: "manual", created_at: 2 },
+    ];
+    const DB = {
+      prepare() {
+        return {
+          bind() { return this; },
+          async first() { return { ok: 1 }; },
+          async all() { return { results: polluted }; },
+        };
+      },
+    };
+    const b = buildCockpitBackends({ DB } as never);
+    const r = (await b["semantic-column"]!.search("债务", 20, ctx)) as {
+      hits: { id: string; title: string; source: string | null; created_at: number }[];
+      count: number;
+    };
+    expect(r.hits.map((h) => h.id)).toEqual(["e-src", "e9"]);
+    expect(r.count).toBe(2);
+    expect(r.hits[0].source).toBeNull();
+    expect(r.hits[0].title).toContain("😀");
+    expect(r.hits[1]).toEqual({ id: "e9", title: "债务标题", source: "manual", created_at: 2 });
+    expect(JSON.stringify(r)).not.toContain("\ufffd");
+  });
+
   it("admin-superset: can_use all columns, missing empty, unknown refused", async () => {
     const { env } = fakeEnv();
     const b = buildCockpitBackends(env);

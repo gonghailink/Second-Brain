@@ -454,35 +454,59 @@ export function buildCockpitBackends(env: Env): UiBackends {
               LIMIT ?`,
           )
           .bind(session.userId, Date.now(), like, limit)
-          .all<{
-            id: string;
-            content: string;
-            source: string | null;
-            created_at: number;
-          }>();
+          .all<Record<string, unknown>>();
+        // Stored hits rebuilt to producer shape (entries id, source
+        // label, created_at = Date.now() ms): title was already
+        // cleaned, but id/source/created_at shipped raw — a polluted
+        // row (old writer / hand-edited DB) put an unbounded or
+        // lone-surrogate id/source on the face (UTF-8 encode rewrites
+        // lone halves to U+FFFD, colliding identities), a future
+        // created_at topped the ORDER BY DESC list forever, duplicate
+        // membership rows shipped the same hit twice, and a
+        // non-string content crashed the whole face on .split.
+        // Unverifiable identity/time rows are skipped, never stripped
+        // into a colliding id; a bad source label falls to null.
+        const now = Date.now();
+        const seenHit = new Set<string>();
+        const hits: Record<string, unknown>[] = [];
+        for (const r of results ?? []) {
+          const id = storedAuditId(r?.id);
+          const createdAt = storedBaseTime(r?.created_at, now);
+          if (!id || createdAt === null || seenHit.has(id)) continue;
+          if (typeof r?.content !== "string") continue;
+          seenHit.add(id);
+          // Title scan bounded to the head: splitting a polluted
+          // giant content whole just to read its first line.
+          const line = sliceWholeChars(r.content, 8192)
+            .split("\n")
+            .map((l) => l.replace(/^#+\s*/, "").trim())
+            .find((l) => l);
+          hits.push({
+            id,
+            // Stored title: drop stored half-characters and cap on
+            // whole characters — a raw slice split an astral pair
+            // at the 120 cut into a lone surrogate (U+FFFD on
+            // encode), and stored lone surrogates rode out raw.
+            title: line
+              ? sliceWholeChars(stripLoneSurrogates(line), 120)
+              : "(untitled)",
+            source:
+              typeof r.source === "string" &&
+              r.source.length > 0 &&
+              r.source.length <= 256 &&
+              r.source.trim() === r.source &&
+              !hasLoneSurrogate(r.source)
+                ? r.source
+                : null,
+            created_at: createdAt,
+          });
+        }
         return {
           query: q,
           degraded: "embedding_degraded_keyword_fallback",
           model_hops: 0,
-          hits: results.map((r) => {
-            const line = (r.content ?? "")
-              .split("\n")
-              .map((l) => l.replace(/^#+\s*/, "").trim())
-              .find((l) => l);
-            return {
-              id: r.id,
-              // Stored title: drop stored half-characters and cap on
-              // whole characters — a raw slice split an astral pair
-              // at the 120 cut into a lone surrogate (U+FFFD on
-              // encode), and stored lone surrogates rode out raw.
-              title: line
-                ? sliceWholeChars(stripLoneSurrogates(line), 120)
-                : "(untitled)",
-              source: r.source,
-              created_at: r.created_at,
-            };
-          }),
-          count: results.length,
+          hits,
+          count: hits.length,
           scope: "session_workspaces",
         };
       },

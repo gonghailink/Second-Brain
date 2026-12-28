@@ -52,19 +52,27 @@ export async function planCockpitLeftColumnStatus(
     return { ok: false as const, reason: "invalid_account_id", price: null };
   }
   const since = nowMs - DAY;
+  // Join/future window: duplicate membership rows must not
+  // multiply node/link/degree counts, and future (or text,
+  // which sorts above every integer) created_at rows must
+  // not fake fresh_24h/latest activity or eat LIMIT windows
+  // hiding real stars — same seal as batch5/6/7/8/9/10/11,
+  // base and starmap faces.
+  const ceiling = Math.floor(nowMs) + 60000;
   const metricRows = (
     await db
       .prepare(
         // validity: any: node/source counts include expired rows by design
-        `SELECT COUNT(*) AS nodes,
-                SUM(CASE WHEN e.created_at >= ? THEN 1 ELSE 0 END) AS fresh_24h,
+        `SELECT COUNT(DISTINCT e.id) AS nodes,
+                COUNT(DISTINCT CASE WHEN e.created_at >= ? THEN e.id END) AS fresh_24h,
                 COUNT(DISTINCT e.source) AS sources,
                 MAX(e.created_at) AS latest_at
            FROM entries e
            JOIN memberships m ON m.workspace_id = e.workspace_id
-          WHERE m.user_id = ?`,
+          WHERE m.user_id = ?
+            AND e.created_at > 0 AND e.created_at <= ?`,
       )
-      .bind(since, accountId)
+      .bind(since, accountId, ceiling)
       .all<{ nodes: number; fresh_24h: number | null; sources: number; latest_at: number | null }>()
   ).results ?? [];
   const rawM = Array.isArray(metricRows) ? metricRows[0] : undefined;
@@ -73,11 +81,12 @@ export async function planCockpitLeftColumnStatus(
   const edgeRows = (
     await db
       .prepare(
-        `SELECT COUNT(*) AS links FROM edges g
+        `SELECT COUNT(DISTINCT g.id) AS links FROM edges g
            JOIN memberships m ON m.workspace_id = g.workspace_id
-          WHERE m.user_id = ?`,
+          WHERE m.user_id = ?
+            AND g.created_at > 0 AND g.created_at <= ?`,
       )
-      .bind(accountId)
+      .bind(accountId, ceiling)
       .all<{ links: number }>()
   ).results ?? [];
   const links = count(Array.isArray(edgeRows) ? edgeRows[0]?.links : 0);
@@ -88,17 +97,19 @@ export async function planCockpitLeftColumnStatus(
         // validity: any: top-degree list, no validity filter by design
         `SELECT e.id AS id, substr(e.content, 1, 60) AS title,
                 e.source AS source, e.created_at AS created_at,
-                COUNT(g.id) AS degree
+                COUNT(DISTINCT g.id) AS degree
            FROM entries e
            JOIN memberships m ON m.workspace_id = e.workspace_id
            LEFT JOIN edges g
              ON (g.source_id = e.id OR g.target_id = e.id) AND g.workspace_id = e.workspace_id
+            AND g.created_at > 0 AND g.created_at <= ?
           WHERE m.user_id = ?
+            AND e.created_at > 0 AND e.created_at <= ?
           GROUP BY e.id
           ORDER BY degree DESC, e.created_at DESC
           LIMIT ${MINI_NODES}`,
       )
-      .bind(accountId)
+      .bind(ceiling, accountId, ceiling)
       .all<{ id: string; title: string; source: string; created_at: number; degree: number }>()
   ).results ?? [];
 
@@ -117,15 +128,16 @@ export async function planCockpitLeftColumnStatus(
     ? (
         await db
           .prepare(
-            `SELECT g.source_id AS from_id, g.target_id AS to_id,
+            `SELECT DISTINCT g.source_id AS from_id, g.target_id AS to_id,
                     g.weight AS weight
                FROM edges g
                JOIN memberships m ON m.workspace_id = g.workspace_id
               WHERE m.user_id = ?
+                AND g.created_at > 0 AND g.created_at <= ?
               ORDER BY g.weight DESC
               LIMIT 200`,
           )
-          .bind(accountId)
+          .bind(accountId, ceiling)
           .all<{ from_id: string; to_id: string; weight: number }>()
       ).results ?? []
     : [];
@@ -171,10 +183,10 @@ export async function planCockpitLeftColumnStatus(
   // value null, never a fabricated zero; a real zero is
   // named empty. 口径明标 in data_state.
   async function ledgerMetric(
-    key: string, label: string, sql: string,
+    key: string, label: string, sql: string, ceilingBind: unknown,
   ): Promise<{ key: string; label_zh: string; value: number | null; data_state: string }> {
     try {
-      const rows = (await db.prepare(sql).bind(accountId).all<{ n: number }>()).results ?? [];
+      const rows = (await db.prepare(sql).bind(accountId, ceilingBind).all<{ n: number }>()).results ?? [];
       const n = count(Array.isArray(rows) ? rows[0]?.n : 0);
       return { key, label_zh: label, value: n, data_state: n > 0 ? "live" : "empty" };
     } catch {
@@ -182,12 +194,20 @@ export async function planCockpitLeftColumnStatus(
     }
   }
   const ledgerMetrics = await Promise.all([
+    // at is a producer ISO timestamp; a future-dated or
+    // non-ISO-shaped row must not count as a ledger event yet.
     ledgerMetric("account_events", "账号账本事件",
-      `SELECT COUNT(*) AS n FROM membership_account_record_events WHERE account_id = ?`),
+      `SELECT COUNT(*) AS n FROM membership_account_record_events
+        WHERE account_id = ? AND length(at) BETWEEN 20 AND 32 AND at <= ?`,
+      new Date(ceiling).toISOString()),
     ledgerMetric("skills_registered", "已登记技能",
-      `SELECT COUNT(*) AS n FROM admin_events WHERE target_user_id = ? AND event = 'user_skill_registered'`),
+      `SELECT COUNT(*) AS n FROM admin_events
+        WHERE target_user_id = ? AND event = 'user_skill_registered'
+          AND created_at > 0 AND created_at <= ?`, ceiling),
     ledgerMetric("erp_open_signals", "工单进行信号",
-      `SELECT COUNT(*) AS n FROM admin_events WHERE target_user_id = ? AND event IN ('erp_order_created','erp_order_assigned')`),
+      `SELECT COUNT(*) AS n FROM admin_events
+        WHERE target_user_id = ? AND event IN ('erp_order_created','erp_order_assigned')
+          AND created_at > 0 AND created_at <= ?`, ceiling),
   ]);
 
   const nodes = count(m.nodes);

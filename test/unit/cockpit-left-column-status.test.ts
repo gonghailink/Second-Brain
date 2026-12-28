@@ -10,13 +10,13 @@ function dbOf(opts: { empty?: boolean } = {}) {
       bind: () => ({
         all: async () => {
           if (opts.empty) {
-            if (sql.includes("COUNT(DISTINCT")) return { results: [{ nodes: 0, fresh_24h: 0, sources: 0, latest_at: null }] };
-            if (sql.includes("COUNT(*) AS links")) return { results: [{ links: 0 }] };
+            if (sql.includes("COUNT(DISTINCT e.id)")) return { results: [{ nodes: 0, fresh_24h: 0, sources: 0, latest_at: null }] };
+            if (sql.includes("AS links")) return { results: [{ links: 0 }] };
             return { results: [] };
           }
-          if (sql.includes("COUNT(DISTINCT"))
+          if (sql.includes("COUNT(DISTINCT e.id)"))
             return { results: [{ nodes: 128, fresh_24h: 9, sources: 4, latest_at: NOW - 3600000 }] };
-          if (sql.includes("COUNT(*) AS links")) return { results: [{ links: 57 }] };
+          if (sql.includes("AS links")) return { results: [{ links: 57 }] };
           if (sql.includes("membership_account_record_events")) return { results: [{ n: 6 }] };
           if (sql.includes("user_skill_registered")) return { results: [{ n: 3 }] };
           if (sql.includes("erp_order_created")) throw new Error("no such table: admin_events");
@@ -96,9 +96,9 @@ describe("cockpit left-column status face", () => {
       prepare: (sql: string) => ({
         bind: () => ({
           all: async () => {
-            if (sql.includes("COUNT(DISTINCT"))
+            if (sql.includes("COUNT(DISTINCT e.id)"))
               return { results: [{ nodes: 5, fresh_24h: 99, sources: -2, latest_at: NOW + 86400000 }] };
-            if (sql.includes("COUNT(*) AS links")) return { results: [{ links: Number.NaN }] };
+            if (sql.includes("AS links")) return { results: [{ links: Number.NaN }] };
             if (sql.includes("membership_account_record_events")) return { results: [{ n: -7 }] };
             if (sql.includes("LEFT JOIN edges"))
               return { results: [

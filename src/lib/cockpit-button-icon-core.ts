@@ -40,7 +40,31 @@ export interface ButtonIconClaim {
 export interface ButtonIconVerdict {
   ok: boolean;
   facade_ready: false;
+  sellable: 0;
   defects: string[];
+}
+
+// own-face 快照: 只认自有可枚举数据描述符, 单次读值. 继承字段读
+// 缺席 (不能冒充声明), accessor 具名拒且零调用, hidden/symbol 键
+// 整单拒. 校验/CSS/plan 共用同一快照, 不再回读原对象.
+function ownSnapshot(input: object): {
+  fields: Map<string, unknown>; defects: string[];
+} {
+  const fields = new Map<string, unknown>();
+  const defects: string[] = [];
+  for (const k of Reflect.ownKeys(input)) {
+    if (typeof k === "symbol") { defects.push("symbol-key"); continue; }
+    const d = Object.getOwnPropertyDescriptor(input, k);
+    if (!d) continue;
+    if (!d.enumerable) { defects.push(`hidden-key:${k}`); continue; }
+    if (!("value" in d)) { defects.push(`accessor-key:${k}`); continue; }
+    fields.set(k, d.value);
+  }
+  return { fields, defects };
+}
+function snapshotClaim(claim: unknown): ButtonIconClaim {
+  return Object.fromEntries(
+    ownSnapshot(claim as object).fields) as unknown as ButtonIconClaim;
 }
 
 // 同形字折叠: 西里尔/希腊/全角/零宽伪装键名一律规范化后比对.
@@ -84,27 +108,25 @@ export function validateButtonIconClaim(input: unknown): ButtonIconVerdict {
   const done = (): ButtonIconVerdict => ({
     ok: defects.length === 0,
     facade_ready: false,
+    sellable: 0,
     defects,
   });
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     defects.push("not-plain-object");
     return done();
   }
-  const proto = Object.getPrototypeOf(input);
-  if (proto !== Object.prototype && proto !== null) {
-    defects.push("not-plain-object");
-    return done();
-  }
-  const rec = input as Record<string, unknown>;
+  const snap = ownSnapshot(input);
+  defects.push(...snap.defects);
+  const rec = Object.fromEntries(snap.fields) as Record<string, unknown>;
   const seen = new Set<string>();
-  for (const k of Object.keys(rec)) {
+  for (const k of snap.fields.keys()) {
     const f = foldKey(k);
     if (seen.has(f)) defects.push(`duplicate-folded-key:${k}`);
     seen.add(f);
     if (!ALLOWED_KEYS.has(k) || f !== k) defects.push(`unknown-key:${k}`);
   }
   for (const k of ALLOWED_KEYS) {
-    if (!(k in rec)) defects.push(`missing-key:${k}`);
+    if (!snap.fields.has(k)) defects.push(`missing-key:${k}`);
   }
   if (typeof rec.enabled !== "boolean") defects.push("enabled-not-boolean");
   if (typeof rec.show_labels !== "boolean") {
@@ -145,12 +167,42 @@ export function validateButtonIconClaim(input: unknown): ButtonIconVerdict {
   if (rec.icon_count === 0 && rec.badge_count !== 0) {
     defects.push("badge-without-icons");
   }
-  if (!Array.isArray(rec.groups) ||
-      rec.groups.length < 1 || rec.groups.length > 6) {
-    defects.push("groups-bad-shape");
+  // groups 元素同样只认自有数据描述符: accessor 零调用具名拒,
+  // 数组多余自有键 (ghost) 整单拒, 不裸迭代原数组.
+  let groups: unknown[] | null = null;
+  if (Array.isArray(rec.groups)) {
+    const lenD = Object.getOwnPropertyDescriptor(rec.groups, "length");
+    const len = lenD && "value" in lenD ? lenD.value : -1;
+    if (typeof len === "number" && len >= 1 && len <= 6) {
+      groups = [];
+      for (const k of Reflect.ownKeys(rec.groups)) {
+        if (k === "length") continue;
+        const idx = typeof k === "string" && /^(0|[1-9]\d*)$/.test(k)
+          ? Number(k) : -1;
+        const d = Object.getOwnPropertyDescriptor(rec.groups, k);
+        if (!d) continue;
+        if (idx < 0 || idx >= len || !d.enumerable) {
+          defects.push(`hidden-key:groups.${String(k)}`);
+          groups = null;
+          break;
+        }
+        if (!("value" in d)) {
+          defects.push(`accessor-key:groups.${String(k)}`);
+          groups = null;
+          break;
+        }
+        groups[idx] = d.value;
+      }
+      if (groups && groups.length !== len) groups = null;
+    }
+  }
+  if (!groups) {
+    if (!defects.some((d) => d.includes(":groups."))) {
+      defects.push("groups-bad-shape");
+    }
   } else {
     const gseen = new Set<string>();
-    for (const g of rec.groups) {
+    for (const g of groups) {
       if (typeof g !== "string" ||
           !(BUTTON_ICON_GROUPS as readonly string[]).includes(g)) {
         defects.push(`group-not-whitelisted:${String(g)}`);
@@ -187,7 +239,7 @@ export function currentButtonIconClaim(): ButtonIconClaim {
 export function buttonIconCss(claim: unknown): string {
   const v = validateButtonIconClaim(claim);
   if (!v.ok) return "";
-  const c = claim as ButtonIconClaim;
+  const c = snapshotClaim(claim);
   if (!c.enabled || c.icon_count === 0) return "";
   return [
     `width:${c.size_px}px`,
@@ -200,6 +252,7 @@ export function buttonIconCss(claim: unknown): string {
 export interface ButtonIconPlan {
   ok: boolean;
   purchasable: false;
+  sellable: 0;
   defects: string[];
   claim: ButtonIconClaim | null;
 }
@@ -215,14 +268,20 @@ export function planCockpitButtonIcon(opts: unknown): ButtonIconPlan {
     if (typeof opts !== "object" || opts === null || Array.isArray(opts)) {
       defects.push("opts-not-plain-object");
     } else {
-      const rec = opts as Record<string, unknown>;
-      for (const k of Object.keys(rec)) {
-        if (!PLAN_KEYS.has(k)) defects.push(`unknown-opt:${k}`);
+      const snap = ownSnapshot(opts);
+      defects.push(...snap.defects);
+      const rec = Object.fromEntries(snap.fields) as Record<string, unknown>;
+      for (const k of snap.fields.keys()) {
+        // camelCase 合法键只比小写折叠形, 同形字/零宽/全角仍被挡
+        if (k.toLowerCase() !== foldKey(k) || !PLAN_KEYS.has(k)) {
+          defects.push(`unknown-opt:${k}`);
+        }
       }
-      if ("reducedMotion" in rec && typeof rec.reducedMotion !== "boolean") {
+      if (snap.fields.has("reducedMotion") &&
+          typeof rec.reducedMotion !== "boolean") {
         defects.push("reducedMotion-not-boolean");
       }
-      if ("iconCount" in rec) {
+      if (snap.fields.has("iconCount")) {
         if (!isIntIn(rec.iconCount, 0, BUTTON_ICON_LIMITS.icon_count_max)) {
           defects.push("iconCount-out-of-range");
         } else {
@@ -236,6 +295,7 @@ export function planCockpitButtonIcon(opts: unknown): ButtonIconPlan {
   return {
     ok: defects.length === 0,
     purchasable: false,
+    sellable: 0,
     defects,
     claim: defects.length === 0 ? claim : null,
   };

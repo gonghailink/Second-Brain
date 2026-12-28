@@ -493,6 +493,24 @@ export function buildChain(
 function parseMetaStored(raw: unknown): Record<string, unknown> | null {
   if (raw === null || raw === undefined || raw === "") return {};
   if (typeof raw !== "string" || raw.length > 64 * 1024) return null;
+  // Brain221: the char cap left nesting depth unbounded -- a corrupt meta
+  // column could nest an unknown field thousands deep inside the 64Ki
+  // budget and hand JSON.parse a depth bomb on every held-state read,
+  // though producer meta is a shallow record (hold flag, release
+  // {of_seq}, event_id; depth 2). Scan bracket depth before parsing
+  // (brackets inside strings/escapes do not count); over 8 reads as
+  // unverifiable meta (null), the same fail-closed answer a corrupt or
+  // oversized column already gave -- held, never a release vouch.
+  let depth = 0, inString = false, escaped = false;
+  for (const ch of raw) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "[" || ch === "{") { if (++depth > 8) return null; }
+    else if (ch === "]" || ch === "}") depth--;
+  }
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return null; }
   return parsed && typeof parsed === "object" && !Array.isArray(parsed)

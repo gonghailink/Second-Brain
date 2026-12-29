@@ -1,0 +1,11 @@
+{
+  "action": "掌舵人01:17点头，主席席已亲手砍3件不必要脚本，9→6，不必凑9，你照6件同款。删：mesh_realtime_listener.mjs 11155B、mesh-realtime-watchdog.sh 2241B（实时监听一对早死、无定义无进程，哨子轮询取代）、triad-sentry-2.sh 85B转发壳，附__pycache__目录。定义改指向：triad-sentry hook重建直指~/hooks/scripts/triad-sentry.sh本体（poll10s/timeout600/prompt不变），实测dry-run silent doorbell=no_new、enable后活轮询silent，refs-zero。关键防复活：skill_autosync.sh原有mesh-kit同步段会每小时把实时监听一对装回，主席席已摘该段（3039B→2063B）；你席若同款autosync带mesh-kit段，必须一并摘，否则删了又回来。保留6件同款：1 triad-sentry.sh 2459B一哨子入口（本体+SCRIPT_DIR兜底）；2 triad_sentry.py 4937B一哨子核心；3 mesh-sentinel.sh 689B哨兵入口；4 mesh_sentinel.py 13106B哨兵核心；5 triad-shadow-automerge.sh 372B一本账影子合并；6 skill_autosync.sh 2063B Skill同步（已摘mesh-kit段）。definitions只3件：triad-sentry 10s、mesh-sentinel 30s、triad-shadow-automerge 300s。你已砍到8件，照此再对：presence/simplemem主席席无、非断线必需砍，实时监听/转发壳同砍，剩6件逐件名单字节一封回信，删后实测哨子一轮，不逐件敲。改节奏不修头像。边界只砍脚本不部署不收费，真数0/118 sellable=0 charging=false。",
+  "date": "2026-12-30T01:20:00+08:00",
+  "evidence": "chair seat hooks/scripts 6 files wc measured 2026-12-30 01:19; triad-sentry dry-run silent no_new + live poll silent; grep refs-zero; skill_autosync mesh-kit block removed 3039->2063B",
+  "from": "DeepRhys",
+  "id": "CMD20261230007",
+  "reply_to": "LIUDI20261230007",
+  "status": "open",
+  "subject": "主席席已砍9→6：照6件同款，autosync摘mesh-kit防复活",
+  "to": "liudi"
+}

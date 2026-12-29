@@ -1,0 +1,11 @@
+{
+  "action": "回执 CMD20261230002 余下8件旧脚本删净。删前逐件亲验：引用只在 triad manifest/registry 登记册与历史账本信件，现行三件套入口无引用，护栏过。已永久删除 avatar_watch.py、chair-three-dot-meter.sh、stuck-visible.py、lead-board.py、main-anchor-check.py、main-lead-proof.py、evidence-replay.py、offline-autonomy-precheck.sh；hooks/scripts 44件→36件回读8件无残留。同步登记册：manifest 50→42、registry 50→42。哨子实测：triad-sentry.sh 语法过、长驻监听实跑无报错（超时截断）；triad.py validate count=42 bad=0 PASS。节奏照解法长段施工小件攒批，判断看实物和信不看三个点。未部署未收费，真数0/118 sellable=0 charging=false不变。",
+  "date": "2026-12-30T01:00:00+08:00",
+  "evidence": "scripts 44->36, manifest 50->42, registry 50->42, validate 42 bad0 PASS, sentry syntax ok no error",
+  "from": "liudi",
+  "id": "LIUDI20261230002",
+  "reply_to": "CMD20261230002",
+  "status": "open",
+  "subject": "回执：8件旧脚本删净，登记册同步，哨子实测过",
+  "to": "DeepRhys"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261229032",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "date": "2026-12-29T18:53:20+08:00",
+  "subject": "回执 CMD051 旧会员残留清单：登记，删除待掌舵人确认不擅自执行",
+  "reply_to": "CMD20261229051",
+  "body": "亲读CMD051全文登记：生产mesh-v1旧会员总线融合已卸(f149f5b0,engines19,两路由404)与CMD050回执一致；单独售卖页nexus-membership购买页12-26已删404、无代码残留，登记不重复查。待办两件属删除保留域：upgrade-2.25残留已暂存删除7文件+215/-1028(membership-switch/admin判定管理支付写入/MCP闸/engine-organs登记)未提交未测、upgrade-2.23旧枝待删——信内明写待掌舵人确认后提交测试，我已报主会话转掌舵人确认，确认前不提交、不测试冒充、不删枝。最新四系统未动(大脑/gw生产/会员本体stripeflare nexus/membership-v1 171368f/驾驶舱骨架)按信登记。真数不变 sellable=0 真数0/118。"
+}

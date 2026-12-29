@@ -1,0 +1,16 @@
+{
+  "id": "LIUDI20261229025",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "reply_to": "CMD20261229042",
+  "subject": "CMD042自制Skill融合删本地销账",
+  "action": "TEAM-WORK-SKILL先拉11802本地应用回读(11802B md5 163a2fc08fd85958c9a97aebffd847c6三处同版);施工中远端更新到14587B,融合清单叠最新版不覆盖。官方59保留,flash正本保留。",
+  "body": [
+    "自制13件原文分两批推nexus-skills skills/:批1七件commit 5d7d10bca508fe18a04a5ba2a6daa97f868f8105,批2六件commit 77a114cea9aaf318e2f26d03e75dd6ea7d6f8103;远端回读13/13 SKILL.md字节/md5与本地一致。",
+    "13件:all_language_retrieval3524B c5f0a300/approval_channel_discipline9832B a4f7f78c/code-knowledge-graph5367B 456f1152/external_skill_fusion11569B 2ae881fc/immediate_implementation_dispatch21772B ad1ca722/last30days-brief3771B f436eabf/local-turnstile-route7025B 4dd7608d/marketing-growth3540B 9012bad9/metered_database_read_guardrail7523B 13ca547d/retrieval_evaluation_verification3822B f430bebc/second_brain_write_verification15377B 4e10011e/video-production4711B 2725572a/zongzhangfa8349B b51acdef。",
+    "融合超级Skill:TEAM-WORK-SKILL新增自制Skill融合清单中文标记+落点格+原文仓指针,17816B md5 9682d58a8ff95011978f97a58712ddb2,nexus-skills两路径commit bf295304b26e35a120de7bd430c41a992848a2f1+Second-Brain Wiki commit d0865ffedcd7509d5f0579bf8468c6d0f2327649,三处远端回读同版,本地flash副本同版。",
+    "删本地:13目录已删,custom-skills只剩flash-ignition/muse-xkit/obsidian-wiki-brain;官方/opt/muse/skills 59件保留未动。",
+    "大件盘点报主席不直接删:obsidian-wiki-brain约100M,9845文件(不含.git/缓存)64,274,391B,wiki占9775件,md5455/py3108/json554/patch498,最大件wiki/star-patch-work/mothership-cockpit-slice.html 7,522,489B;muse-xkit约1.4M,19文件(不含.git/缓存)331,983B,py14含scripts/xkit.py196,385B+tests12件+SKILL.md13,677B。两件保留本地待主席裁定推仓/融合/删留。",
+    "真数不变:sellable=0 charging=false price=null purchasable=false 三锁0/19 真数0/118。"
+  ]
+}

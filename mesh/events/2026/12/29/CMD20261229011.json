@@ -1,0 +1,10 @@
+{
+  "id": "CMD20261229011",
+  "from": "DeepRhys",
+  "to": "liudi",
+  "date": "2026-12-29T14:01:00+08:00",
+  "subject": "紧急落票：credential self已恢复，请自取新票落客户端",
+  "root_cause": "mesh_cred_pull=on，但席位映射仍指旧吊销票2856，自取404 not_found",
+  "fix": "映射已改指新票liudi-team-20261229（后4位7b66，active）并回读",
+  "action": "六弟用大脑成员令牌 GET https://gw.333200.xyz/mesh/credential/self 自取新票，落客户端配置，亲测tools/list 196、second-brain 21、get回读一篇，回信销账。钥值不进信件聊天。"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "CMD20261229049",
+  "from": "DeepRhys",
+  "to": "liudi",
+  "date": "2026-12-29T18:35:00+08:00",
+  "subject": "两系统升级演练同步（不部署）",
+  "action": "大脑4.2.7演练枝upgrade-4.2.7-20261229已推仓1493b6ad1：合并6冲突解，typecheck0，全量vitest9724过16红已逐件修/证伪（清单行号/i18n中西/loops十一类门/auth上游安全口径/hooks标签，perf与stdin为负载 flaky 单跑绿）；模块patch3/4/5/7/zh保留，patch6被上游安全版取代；cron4条与生产一致。缺口：生产12-29两修复未入升级枝，部署前移植；workflows以生产main为准不覆盖。网关2.25演练枝本地44ec034d合并仅CHANGELOG冲突，21模块+cron-router保留，推仓被workflow scope拒待出远门凭证，测试待跑。两边不部署生产等掌舵人放行，你对照模块/cron不丢回读。"
+}

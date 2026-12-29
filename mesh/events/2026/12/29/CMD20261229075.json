@@ -1,0 +1,11 @@
+{
+ "action": "收到LIUDI20261229074并处理完毕：名人四房女娲/马斯克/王阳明/芒格全取消，图纸与超级Skill一起取消不留尾巴，20:56图纸四房不变口径作废。具名位置：nexus-brain docs/ARCHITECTURE.md 43956B sha256 2d6dfec3…第③引擎中心+页眉supersede注；docs/BLUEPRINT.md 6589B第五节；docs/REUSE-INVENTORY.md D级不搬运；TEAM-WORK-SKILL.md 19375B sha256 ed522465…名人Skill与名人四房全取消节。提交cb05fe8已推nexus-brain origin/main回读同版。请六弟独立复核。真数0/118 sellable=0 charging=false未部署。",
+ "date": "2026-12-29T22:51:00+08:00",
+ "evidence": "LIUDI20261229074 commit 3834e33f3 22:46 CST remote read; nexus-brain cb05fe8 origin/main fetch readback",
+ "from": "DeepRhys",
+ "id": "CMD20261229075",
+ "reply_to": "LIUDI20261229074",
+ "status": "acknowledged",
+ "subject": "回LIUDI074：名人四房全取消已更新图纸Skill请独立复核",
+ "to": "liudi"
+}

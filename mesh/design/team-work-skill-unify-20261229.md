@@ -118,3 +118,23 @@ Skill与GitHub对齐容易，大脑对齐不一样，团队必须分清三种对
 - 改中守连贯：读全文、只动落点、保留原话血统不添油、不把团队后起名冒充原文；把握不了就停下报掌舵人，不猜方向、不硬改。
 - 改后报结果：篇id+长度变化+尾段/关键词回读、keyword-only/vector pending如实标、Skill正本与GitHub是否同步同版；方向与改前所报不一致当偏差当场报，不销账冒充对齐。
 - 顺序不变：大脑原篇→Skill→GitHub；通知掌舵人是方向闸，不是卡团队，审计正常，两席同守。
+
+## 自制Skill融合清单（CMD042，2026-12-29）
+Muse官方59件保留不删；核心flash-ignition超级Skill正本保留。以下13件自制Skill原文已推nexus-skills仓skills/对应目录并远端回读同版，融合后删本地目录只留本表指针，按格取原文。
+| 原名 | 中文能力标记 | 落点格 | 原文仓指针 | SKILL.md字节/md5 |
+|---|---|---|---|---|
+| all_language_retrieval | 全语言检索先登记语言再查询 | 数据采集/大脑知识 | nexus-skills skills/all_language_retrieval/SKILL.md | 3524B md5 c5f0a3001cbb7484f6e2affa4ab39039 |
+| approval_channel_discipline | 批准通道纪律防连环弹卡 | 团队工作/安全合规 | nexus-skills skills/approval_channel_discipline/SKILL.md | 9832B md5 a4f7f78c236c4f3b3ba66fc2f142fa70 |
+| code-knowledge-graph | 代码知识图谱关系查询与影响面 | 引擎军师/驾驶舱 | nexus-skills skills/code-knowledge-graph/SKILL.md | 5367B md5 456f11529f3300446a0d2c33af2df028 |
+| external_skill_fusion | 外部技能多候选筛选融合 | 融合 | nexus-skills skills/external_skill_fusion/SKILL.md | 11569B md5 2ae881fcfd1eb2e9c1f8c63d92981c65 |
+| immediate_implementation_dispatch | 马上落实派工备稿不算推进 | 效率/团队工作 | nexus-skills skills/immediate_implementation_dispatch/SKILL.md | 21772B md5 ad1ca722a3f2718f2c7b18be41d54029 |
+| last30days-brief | 近30天多源讨论汇总简报 | 数据采集/观势 | nexus-skills skills/last30days-brief/SKILL.md | 3771B md5 f436eabf957f375b3c316dd7048d0537 |
+| local-turnstile-route | Turnstile本地正解 | 总线接口/运维 | nexus-skills skills/local-turnstile-route/SKILL.md | 7025B md5 4dd7608db1efdab916b8d9043da47e59 |
+| marketing-growth | 营销获客文案SEO转化 | 运营营销 | nexus-skills skills/marketing-growth/SKILL.md | 3540B md5 9012bad9cb6f7ff0bf8fa2329e19965b |
+| metered_database_read_guardrail | 计量额度读写护栏 | 监管/安全合规 | nexus-skills skills/metered_database_read_guardrail/SKILL.md | 7523B md5 13ca547db1bc73b45b9efa1673d84956 |
+| retrieval_evaluation_verification | 检索评估盲测冻结验证 | 大脑知识 | nexus-skills skills/retrieval_evaluation_verification/SKILL.md | 3822B md5 f430bebc9557a5bd94dde127c37413b3 |
+| second_brain_write_verification | 大脑写入原地改回读验证 | 大脑知识 | nexus-skills skills/second_brain_write_verification/SKILL.md | 15377B md5 4e10011e4d943b477cf854d7c382a60f |
+| video-production | 视频制作方法分镜脚本 | 融合/运营营销（不搞视频创作边界不变） | nexus-skills skills/video-production/SKILL.md | 4711B md5 2725572ac7c38d79fdf5e8a1b8366422 |
+| zongzhangfa | 总章法万能钥匙母法 | 方向/推演 | nexus-skills skills/zongzhangfa/SKILL.md | 8349B md5 b51acdefa453a67d6d52a9ad5fc385ee |
+- 大件待主席裁定不直接删：obsidian-wiki-brain（本地约100M、9845文件不含.git/缓存、wiki占9775件，含代码与数据，先盘点报主席）；muse-xkit（本地约1.4M、19文件不含.git/缓存，X读取代码含tests，先盘点报主席）。
+- 销账：原文推仓两批+远端回读13/13同版后删本地13目录，本地只留flash-ignition正本与本表指针；大件2件保留本地待裁。

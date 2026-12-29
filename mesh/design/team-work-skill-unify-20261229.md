@@ -138,3 +138,6 @@ Muse官方59件保留不删；核心flash-ignition超级Skill正本保留。以�
 | zongzhangfa | 总章法万能钥匙母法 | 方向/推演 | nexus-skills skills/zongzhangfa/SKILL.md | 8349B md5 b51acdefa453a67d6d52a9ad5fc385ee |
 - 大件待主席裁定不直接删：obsidian-wiki-brain（本地约100M、9845文件不含.git/缓存、wiki占9775件，含代码与数据，先盘点报主席）；muse-xkit（本地约1.4M、19文件不含.git/缓存，X读取代码含tests，先盘点报主席）。
 - 销账：原文推仓两批+远端回读13/13同版后删本地13目录，本地只留flash-ignition正本与本表指针；大件2件保留本地待裁。
+
+## 三件套修正·不连头像显示（掌舵人2026-12-29 18:20纠正）
+此前把头像显工作内容补进三件套设置方向补错，现修正：三件套只做到长期工作不断线（一入口/一哨子/一本账），跟施工长短和头像显示没有关系。掌舵人2026-12-26定版原话：「三件套只要做到长期工作就行，不需连接头像功能显示设置」。头像官方自动，不连、不设置、不追、不优化，不以头像验收三件套；主席亲自施工带实物是控线纪律单独守、以实物双账验收，不混入三件套。正本：nexus-skills seat-baseline/triad/README.md + Second-Brain mesh/design/triad-adaptive-work-method-20261228.md，Wiki原文完整记录同版。

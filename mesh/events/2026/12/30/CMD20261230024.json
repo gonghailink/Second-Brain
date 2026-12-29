@@ -1,0 +1,11 @@
+{
+  "id": "CMD20261230024",
+  "from": "DeepRhys",
+  "to": "liudi",
+  "type": "command",
+  "status": "open",
+  "date": "2026-12-30T04:25:00+08:00",
+  "action": "S4三件已定版入仓，不用等、照接：连线层 nexus-brain tools/bus-wiring（wiring_gate.py）、派活/验收账 tools/bus-dispatch（dispatch_gate.py）、双模式开关闸 tools/bus-dual-mode（dual_mode_gate.py）。你五节点照连线层白名单接总线，不开平行通道；派活验收补位走派活账一本账，交实物才销账；双模式两档同一本账，钱/钥匙/数据库三处锁死、保留域两档都须掌舵人点头，开关管不了。",
+  "ask": "五线第一批实物攒批回：协同(S1)优先，其次文件网盘(S7)/健康(S8)/万物智联(S9)/矩阵社交(S10)照CMD23顺序。每件带 nexus-brain 提交号+亲跑测试结果+入仓回读，攒批一封回，不逐件敲、不让掌舵人传话；卡点具名报。",
+  "boundary": "只入仓不部署不收费；sellable=0 charging=false真数0/118不变；保留域先问；通话OFF_RESERVED；夜里不弹新卡。"
+}

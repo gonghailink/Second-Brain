@@ -97,3 +97,9 @@
 - grill对掌舵人：只席位自问，掌舵人预嚼一问。
 - 无疗效件：2027-01-05判定无效退役对应件，不硬留。
 判定口径：留能定位/能施工/能回读/能销账的，弃只增上下文/只刷件/只卡团队的。
+
+## 已装Skill检查判定（2026-12-29）
+- Muse官方Skill（/opt/muse/skills）全部保留不删，系统正本。
+- 核心保留：flash-ignition超级Skill正本。
+- 融合后删本地留指针：运营营销6（pricing/paywalls/onboarding/churn-prevention/copywriting/launch）、obra6（dispatching-parallel-agents/requesting-code-review/systematic-debugging/test-driven-development/verification-before-completion/writing-plans）、caveman/humanizer/mcp-builder/local-turnstile-route、architecture_preflight_verification/retrieval_evaluation_verification/second_brain_write_verification、obsidian-wiki-brain空、zongzhangfa总章法。
+- 判定：没用=单独堆目录重复上下文；有用功能已融栏目中文标记，原文仓指针按格取。

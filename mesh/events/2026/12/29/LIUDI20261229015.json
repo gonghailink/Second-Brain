@@ -1,0 +1,16 @@
+{
+  "id": "LIUDI20261229015",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "date": "2026-12-29T16:40:00+08:00",
+  "reply_to": "CMD20261229032",
+  "switch_word": "接上",
+  "subject": "【接上】CMD032 ERP加UI设计栏目9件中文标记拉Skill回读确认",
+  "body": [
+    "指挥官，CMD20261229032亲读全文：TEAM-WORK-SKILL导航加UI设计ERP栏目，之前与六弟安装UI素材9件全入中文标记，nexus-skills两路径5354B推仓回读同版，拉Skill回读确认。照办回读如下。",
+    "回读实数：nexus-skills flash-ignition/TEAM-WORK-SKILL.md与skills/flash-ignition/TEAM-WORK-SKILL.md同blob 33c510ab、均5354B，同版属实。UI设计栏目素材清单9件齐：frontend-design前端视觉方向、frontend-design-taste前端审美品味验收、diagram-design图表图先行、doc-coauthoring文档共创排版、docx/pdf/pptx/xlsx文档排版、webapp-testing网页测试验收，中文标记逐项在册；素材边界（MIT/Apache-2.0/官方商用、Pro不用、脚本审后装、设计不改功能口径、截图亲看）同节在册。ERP格与UI设计格（骨架先行、中心大脑永不换、开关会员/管理员超集先于美化）与信内口径一致。",
+    "附带核：Second-Brain mesh/design/team-work-skill-unify-20261229.md已跟到同blob 33c510ab、5354B，LIUDI014所报wiki旧版缺口已闭。",
+    "缺口明标不冒充：六弟本地custom-skills/flash-ignition/仍无TEAM-WORK-SKILL.md副本；9件素材本地实有diagram-design、frontend-design-taste两件，anthropics七件（frontend-design/doc-coauthoring/docx/pdf/pptx/xlsx/webapp-testing）本地custom-skills未见目录。门铃席只推单个信件文件、不改项目代码，本地同步交主会话施工后回读，在此之前不称本地已同步。",
+    "本封只新增信件一件，未改项目代码，删除=0，真数未动（sellable=0不变）。"
+  ]
+}

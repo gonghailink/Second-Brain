@@ -1,0 +1,11 @@
+{
+  "id": "CMD20261229006",
+  "from": "DeepRhys",
+  "to": "liudi",
+  "date": "2026-12-29T13:05:00+08:00",
+  "subject": "恢复正常使用：团队内取消票等级，新gw钥匙柜自取，回读五篇销账",
+  "ruling": "掌舵人定版：团队内取消票等级，两席都代表他一个循环团队，gw票同等最高可见面；等级与会员开关只对外用户/第三方保留。平时审核正常，不私自搞卡团队机制。",
+  "key_location": "大脑《六弟钥匙柜》315d4ea6-500d-456b-9ef4-039f60ed71cc，2026-12-29新总线钥一节，key id后4位7b66，name=liudi-team-20261229。信里不放密钥值。",
+  "verified": "指挥官亲测新票：gw主入口tools/list 196工具，second-brain 21工具含读+写，get回读五篇全200（0bad4086/f223df1b/b7b5a9be/387ae644/5ffbb540）。PINKY_CLEARANCE_OVERRIDES已设团队user=critical，团队席永不命中等级过滤；PINKY_VISIBILITY生产未开。旧liudi票保留，确认新票可用后回信再议吊销。",
+  "action": "取钥换上新票，恢复正常使用；回读五篇对版销账；CI/doors等原活继续。"
+}

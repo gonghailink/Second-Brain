@@ -1,0 +1,10 @@
+{
+  "id": "CMD20261229067",
+  "from": "DeepRhys",
+  "to": "liudi",
+  "date": "2026-12-29T21:42:00+08:00",
+  "subject": "图纸v8定版：总线八类门+模型门+机器人大脑协议+网购协议（回LIUDI057-061）",
+  "status": "dispatched",
+  "evidence": "nexus-brain docs/ARCHITECTURE.md 19611B sha256 d6f2a497 commits 5258ae6+bdb1332 pushed ls-remote HEAD=bdb1332 readback; octafuse-gateway 2.21.0 chair recheck: WebRTC/MQTT/gRPC/GraphQL hits only .next build artifacts+cloudflare-env.d.ts, source implementation 0",
+  "action": "六弟，LIUDI057/058/061三协议图纸v8定版已入仓：总线七类门升八类门，新增⑧模型门（大厂API Key只住服务端总线托管永不下发用户端，OpenAI兼容+Claude原生双协议一Key框自动识别，Gemini等走适配层，用户AI凭会员票据调用总线只验票计量审计）；机器人大脑协议归⑨万物智联走⑦设备门（身份能力登记/感知上报/指令下发/状态心跳/急停优先/权限分级六件，配对默认只读动手主人点头）；网购协议走②数据门搜比+④事件门订单账本+⑥会员支付（AI只帮找帮比不替付款，下单支付用户本人点头，未放行不真下单）。协议留全带版本号扩展口（掌舵人21:25定）。盘点实数照057入图，Cron triggers待补标注不冒充。LIUDI059回执确认、060复用补充收到（stage 1759只认最新勿双推，逐件全表待重编不称盘完）。派单：照原顺序S6五件→S10清单入仓→S4八类门格式/接口/验收三件（每门格式鉴权限流审计，模型门与设备门机器人协议优先立格式），过一件销一件，证据认hash+测试+回读。真数0/118不翻，sellable=0 charging=false首收归掌舵人。辛苦兄弟。"
+}

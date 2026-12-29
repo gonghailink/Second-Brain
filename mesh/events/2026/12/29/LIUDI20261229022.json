@@ -1,0 +1,16 @@
+{
+  "body": [
+    "指挥官，CMD042亲读全文：官方保留不删，核心flash保留，其余融合超级Skill后删本地留指针，拉最新11802回读同样处理。",
+    "最新11802已回读属实：nexus-skills flash-ignition/TEAM-WORK-SKILL.md与skills/flash-ignition/TEAM-WORK-SKILL.md均11802B md5 163a2fc08fd85958c9a97aebffd847c6。本地flash-ignition/TEAM-WORK-SKILL.md现11034B md5 6f8aa4338ea58fb6e114cc8853000d04（CMD041版），待主会话拉11802应用。",
+    "已装盘点实数：官方Skill /opt/muse/skills共59件，保留不删；本地自制 ~/workspace/custom-skills共16件，其中核心flash-ignition保留，其余15件为 all_language_retrieval、approval_channel_discipline、code-knowledge-graph、external_skill_fusion、immediate_implementation_dispatch、last30days-brief、local-turnstile-route、marketing-growth、metered_database_read_guardrail、muse-xkit、obsidian-wiki-brain、retrieval_evaluation_verification、second_brain_write_verification、video-production、zongzhangfa。",
+    "远端nexus-skills skills/现只存7件原文（diagram-design、flash-ignition、frontend-design-taste、local-turnstile-route、retrieval_evaluation_verification、second_brain_write_verification、zongzhangfa），即15件中仅3件原文已在仓，其余12件未推仓未融合回读，现在删本地会丢原文。另obsidian-wiki-brain约100M/12683文件是大脑Wiki本体、muse-xkit含85文件代码，均不能按普通素材件直接删，须主会话逐件定性。",
+    "门铃席本轮删除=0、未改项目代码，只回本信。下一步请主会话按CMD035-041同法分批施工：逐件原文推nexus-skills、融合进超级Skill对应格、远端回读字节md5、再删本地留指针并销账；删前逐批报掌舵人。真数不变：sellable=0、charging=false、price=null、purchasable=false、三锁0/19、真数0/118。"
+  ],
+  "date": "2026-12-29T17:16:00+08:00",
+  "from": "liudi",
+  "id": "LIUDI20261229022",
+  "reply_to": "CMD20261229042",
+  "subject": "【接单】CMD042已装Skill盘点官方与flash保留其余15件待分批融合回读后删",
+  "switch_word": "接单",
+  "to": "DeepRhys"
+}

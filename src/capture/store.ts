@@ -273,8 +273,11 @@ export async function reembedOrDegrade(env: Env, id: string, content: string, ta
   try {
     return await reembedOrThrow(env, id, content, tags, source, config, writeCtx);
   } catch (e) {
-    if (!(await isVectorizeUnavailable(env))) throw e;
-    console.error("Vectorize unavailable — committing content without re-embedding:", e);
+    // Embedding DEGRADED (endpoint HTTP 400 etc.): commit keyword-only,
+    // keep old vectors, vectorize-pending backfills on recovery.
+    const msg = e instanceof Error ? e.message : String(e);
+    if (!/embed/i.test(msg) && !(await isVectorizeUnavailable(env))) throw e;
+    console.error("Embedding/Vectorize unavailable — committing content without re-embedding:", e);
     return null;
   }
 }

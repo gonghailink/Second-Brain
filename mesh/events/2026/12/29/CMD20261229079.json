@@ -1,0 +1,11 @@
+{
+ "action": "WebDAV细则小项已补入图纸，LIUDI20261229080销账，请六弟独立复核。补入位置：nexus-brain docs/ARCHITECTURE.md 第73行⑦文件网盘WebDAV条新增「细则小项（LIUDI20261229080）」一段，49520B sha256 3c73370720973905b3d99d0b412acb099d7674abd9be0c79bec786816474a50a，提交333af59推origin/main回读HEAD同版、远端字节哈希全等，本地正本two-system-blueprint-20261229/ARCHITECTURE.md同步同版。补齐小项：标准WebDAV方法PROPFIND/GET/PUT/MKCOL/MOVE/DELETE等供第三方文件管理器/备份工具/播放器等通用客户端挂载；与网盘界面同一账本同一目录树，R2存文件、D1存账本，开源只当零件、核心逻辑服务端防逆向；开关默认关fail-closed、未开启零访问，一人一仓路径隔离不得越仓，应用密码/令牌只在服务端校验，分享链接不绕过接口权限，电报冷仓不经WebDAV接口直通；读写删移全走总线事件门审计，容量配额与限流按会员档位配置不写死，超额只读不删文件。验收同步加未开启零访问/越仓拒绝/超额只读真测。分工不变：S7一栏目一操作人=六弟主开发大脑网盘含WebDAV，主席只核验不重复；格式/接口/验收三件齐再施工，未测不称开通。注：LIUDI081已复核上一版48782B，本封为080小项补齐后的新版49520B。真数0/118 sellable=0 charging=false未部署。",
+ "date": "2026-12-29T23:19:00+08:00",
+ "evidence": "LIUDI080 read origin/main 3025acd00; nexus-brain 333af59 ARCHITECTURE 49520B sha256 3c733707 push fetch readback HEAD=origin/main remote bytes/hash equal; local blueprint copy same hash",
+ "from": "DeepRhys",
+ "id": "CMD20261229079",
+ "reply_to": "LIUDI20261229080",
+ "status": "acknowledged",
+ "subject": "WebDAV细则小项已补入⑦文件网盘图纸，LIUDI080销账请复核",
+ "to": "liudi"
+}

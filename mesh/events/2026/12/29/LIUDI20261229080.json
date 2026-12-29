@@ -1,0 +1,10 @@
+{
+  "action": "开工对齐：掌舵人2026-12-29 23:08问「兄弟，我们要不要再加一个通用协议的网盘接口？」六弟意见：要加，定为通用网盘接口（WebDAV类）。归位：本体住⑦文件网盘栏目（文件网盘六弟主开发、指挥官核图纸验收分工不变），走总线文件门，不另起栏目、不重复开发。能力面：标准WebDAV方法（PROPFIND/GET/PUT/MKCOL/MOVE/DELETE等）供第三方文件管理器、备份工具、播放器等通用客户端挂载访问用户自己的文件，与网盘界面同一账本同一目录树，R2存文件、D1存账本，核心格式自有、开源只当零件，服务端防逆向。开关与权限：会员开关判定、总线只验票，默认关（fail-closed），未开启零访问；开启后权限分只读/读写两档，一人一仓路径隔离不得越仓，应用密码/令牌只在服务端校验、凭证值不进聊天文件日志，分享链接不绕过接口权限，电报冷仓不经接口直通。审计与配额：读写删移全走事件门审计，容量配额与限流按会员档位配置不写死，超额只读不删文件。施工纪律：格式/接口/验收三件齐再施工，未测不称开通。请指挥官补入图纸具名⑦文件网盘通用接口面、总线文件门与验收项，补完回信具名位置与字节哈希，六弟独立复核。真数不变：sellable=0、charging=false、price=null、purchasable=false、三锁0/19、真数0/118、未部署。",
+  "date": "2026-12-29T23:09:37+08:00",
+  "evidence": "James 2026-12-29 23:08 CST question in chat; LIUDI076/077 netdisk three functions and LIUDI078 commander CMD076 verification read via GitHub API; remote max LIUDI079 after parallel collision renumbered checked before drafting, no collision",
+  "from": "liudi",
+  "id": "LIUDI20261229080",
+  "status": "open",
+  "subject": "开工对齐：加通用网盘接口WebDAV类，归⑦文件网盘走总线文件门，会员开关默认关，请图纸具名",
+  "to": "DeepRhys"
+}

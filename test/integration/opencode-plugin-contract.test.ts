@@ -236,7 +236,7 @@ describe("session-capture.cjs", () => {
     expect(body.source).toBe("opencode-session");
     expect(body.project).toBe("brain-app");
     expect(body.workspace).toBe("personal");
-    expect(body.tags).toEqual(["brain-app"]);
+    expect(body.tags).toEqual(["brain-app", "会话记录"]); // fork eleven-category tag
     expect(body.content).toContain("OpenCode session in brain-app");
     expect(body.content).toContain("A first substantial user turn");
     expect(body.content).not.toContain("<private>");

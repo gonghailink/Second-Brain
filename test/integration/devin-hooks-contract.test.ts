@@ -213,7 +213,7 @@ describe("UserPromptSubmit then SessionEnd", () => {
     expect(body.content).toContain("User: turn 1: please remember this decision");
     expect(body.content).toContain("User: turn 3: please remember this decision");
     expect(body.content.length).toBeLessThanOrEqual(2000);
-    expect(body.tags).toEqual(["brain-app"]);
+    expect(body.tags).toEqual(["brain-app", "会话记录"]); // fork eleven-category tag
   });
 
   it("secrets are redacted before they ever reach the capture request", async () => {

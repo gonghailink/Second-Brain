@@ -53,10 +53,9 @@ describe("AUTH_TOKEN passthrough after owner token rotation", () => {
     expect(identity!.role).toBe("admin");
   });
 
-  it("still resolves the rotated member token to the owner", async () => {
+  it("rejects the rotated member token for the owner row (upstream 4.2.6: only the current password opens it)", async () => {
     const identity = await resolveIdentityFromToken(ROTATED_MEMBER_TOKEN, env);
-    expect(identity).not.toBeNull();
-    expect(identity!.userId).toBe(ownerUserId);
+    expect(identity).toBeNull();
   });
 
   it("resolves an unknown token to nothing", async () => {

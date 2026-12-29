@@ -28,6 +28,22 @@
 | 分诊 | 新系统客服五问 | TRIAGE_CARD.md |
 | 工作清单 | 现在情况待办进度 | WORK-CHECKLIST.md |
 | 细节参考 | 按需展开 | REFERENCE.md |
+| ERP | 全方位多功能ERP：Skill工作方式+ERP载体合一，五账一屏、半自动三档、2分轮询不冒充真实时、支付法律保留；栏目含Wiki知识、前三Skill三栏目、UI设计 | COCKPIT-BLUEPRINT/骨架ERP面、WORK-CHECKLIST.md |
+| UI设计 | ERP栏目：驾驶舱全息贾维斯骨架先行、中心大脑永不换、简单明了不重复、截图亲看验收；设计不改功能口径，开关会员/管理员超集先于美化 | grids/10a-融合-设计文档.md、COCKPIT-BLUEPRINT/骨架面 |
+
+## UI设计栏目素材清单（之前与六弟安装全入，中文标记）
+| 原名 | 中文能力标记 | 来源/落点 |
+|---|---|---|
+| frontend-design | 前端视觉方向 | anthropics/skills Apache-2.0，custom-skills/frontend-design |
+| frontend-design-taste | 前端审美品味与反过度设计验收 | 六弟自写，catalog登记8028B，custom-skills/frontend-design-taste（六弟席） |
+| diagram-design | 图表图先行表达 | cathrynlavery/diagram-design六弟重写，catalog登记6871B（六弟席） |
+| doc-coauthoring | 文档共创排版 | anthropics/skills Apache-2.0，custom-skills/doc-coauthoring |
+| docx | Word文档排版 | anthropics/skills Apache-2.0，custom-skills/docx |
+| pdf | PDF排版处理 | anthropics/skills Apache-2.0，custom-skills/pdf |
+| pptx | 演示文稿排版 | anthropics/skills Apache-2.0，custom-skills/pptx |
+| xlsx | 表格排版处理 | anthropics/skills Apache-2.0，custom-skills/xlsx |
+| webapp-testing | 网页应用测试验收 | anthropics/skills Apache-2.0，custom-skills/webapp-testing |
+素材边界：只用MIT/Apache-2.0/官方商用，Pro不用，脚本审后装；设计不改功能口径，截图亲看验收。
 
 ## 去重口径
 同功能一格正本，其余只留指针不复制原文；WORK-CHECKLIST 只放现在情况与指针，不堆规矩全文；SKILL.md 只放反射层，细节 REFERENCE/grids；TOP3 只登记标记与原文路径。
@@ -37,3 +53,19 @@
 
 ## 运用
 中文标记定位格 → 只读该格原文 → 施工带实物 → 回读销账 → 疗效判定 2027-01-05 无效退役对应件。
+
+## 弃留判定（主席做主，掌舵人2026-12-29授权）
+### 留
+- 正本：本件一入口、SKILL.md反射层、WORK-CHECKLIST现在情况。
+- 导航：中文标记分类格、NAV-MAP、TOP3-FULL-FUSION 383件标记与原文路径。
+- 原文：前三Skill原文留仓按格取用，原汁原味不改味；grids/REFERENCE细节原文。
+- 账本：决策账、技术债账、健康度10维账本、双账、FUSION/ENGINE/REPO登记册、SCREENING实筛账。
+- ERP：全方位多功能ERP载体，五账一屏半自动三档；UI设计为ERP栏目，骨架先行截图亲看。
+### 弃
+- 重复指针：同功能多处复制全文，只留一格正本其余一指针，重复段删。
+- 刷件：检查/判定/复查刷、件数冒充开发、心跳转报冒充实物。
+- 自动注入：ECC hooks/自动注入/记忆仓整包不装；须可审计可关先报掌舵人。
+- 考试卡团队：团队票等级、最小权限卡团队、考试验收、派单冒充带队、私设闸；审计正常，新机制先报掌舵人。
+- grill对掌舵人：只席位自问，掌舵人预嚼一问。
+- 无疗效件：2027-01-05判定无效退役对应件，不硬留。
+判定口径：留能定位/能施工/能回读/能销账的，弃只增上下文/只刷件/只卡团队的。

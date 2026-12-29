@@ -66,3 +66,8 @@ jobs:
             git commit -qm "brain backup (gpg) $(date -u +%FT%TZ)"
             git push
           }
+
+      - name: sync latest pack to R2 (gw nexuscloud, readback sha256)
+        env:
+          GW_API_KEY: ${{ secrets.GW_API_KEY }}
+        run: python3 scripts/sync_r2.py

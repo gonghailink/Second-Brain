@@ -143,6 +143,18 @@ export async function chatComplete(
   return readStreamText(stream as ReadableStream);
 }
 
+// Brain blueprint body37: body33/36 gated the configured base's path
+// and host, but fetch still followed redirects by default — a 307/308
+// from the configured host (compromised, misrouted, or a trailing-slash
+// canonicalization nobody configured) re-sent the POST body, Bearer
+// header included on same-origin hops, to a route/host that never
+// passed cleanExternalBase, including an http downgrade. The shipped
+// gw /v1 endpoints answer directly; both external faces refuse
+// redirects outright instead of following them out of the gate.
+// Workers runtime rejects redirect:"error" without the
+// fetch_redirect_error compat flag (append died on indexed rows),
+// so use "manual": a 3xx is returned unfollowed and callers fail
+// closed on !response.ok, same refusal, no compat flag needed.
 async function chatExternal(
   env: Env,
   config: Readonly<Config>,
@@ -152,6 +164,7 @@ async function chatExternal(
   if (!key) throw new Error("chatComplete: the external chat provider is configured but neither the CHAT_API_KEY nor the EMBEDDING_API_KEY secret is set");
   const response = await fetch(`${config.CHAT_API_BASE}/chat/completions`, {
     method: "POST",
+    redirect: "manual",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: opts.externalModel,
@@ -239,6 +252,7 @@ async function embedExternalBatch(batch: readonly string[], env: Env, config: Re
   if (!key) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
   const response = await fetch(`${config.EMBEDDING_API_BASE}/embeddings`, {
     method: "POST",
+    redirect: "manual",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model: config.EMBEDDING_MODEL, input: batch, input_type: kind, encoding_format: "float" }),
   });

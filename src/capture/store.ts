@@ -254,8 +254,11 @@ export async function reembedOrDegrade(env: Env, id: string, content: string, ta
   try {
     return await reembedOrThrow(env, id, content, tags, source, config, writeCtx);
   } catch (e) {
-    if (!(await isVectorizeUnavailable(env))) throw e;
-    console.error("Vectorize unavailable — committing content without re-embedding:", e);
+    // Embedding DEGRADED (endpoint HTTP 400 etc.): commit keyword-only,
+    // keep old vectors, vectorize-pending backfills on recovery.
+    const msg = e instanceof Error ? e.message : String(e);
+    if (!/embed/i.test(msg) && !(await isVectorizeUnavailable(env))) throw e;
+    console.error("Embedding/Vectorize unavailable — committing content without re-embedding:", e);
     return null;
   }
 }
@@ -892,7 +895,16 @@ export async function appendToEntry(
     // 5.4 W-c: a held append is never indexed — no chunk embed, no Vectorize insert. Codex
     // review class A (T-0089.4.2): also true for an append that keeps an already-held row held.
     if (!heldTags && !alreadyHeld && !chunk) {
-      const values = await embed(addition, env, config);
+      // Embedding DEGRADED: a failed embed must not lose the append.
+      // Commit keyword-only (indexed=false, no vector id inserted);
+      // vectorize-pending backfills when embedding recovers.
+      let values: number[] | null = null;
+      try { values = await embed(addition, env, config); } catch (e) {
+        console.error("Embedding unavailable — appending keyword-only:", e);
+      }
+      if (values === null) {
+        chunk = { id: mintVectorIds(id, 1)[0], indexed: false, values: [] };
+      } else {
       const [chunkId] = mintVectorIds(id, 1);
       const metadata: Record<string, any> = {
         content: addition, parentId: id, isUpdate: true, tags: rowTags, source, created_at: Date.now(), workspace_id: row.workspace_id ?? "",
@@ -910,6 +922,7 @@ export async function appendToEntry(
         indexed = false;
       }
       chunk = { id: chunkId, indexed, values };
+      }
     }
     const chunkId = chunk?.id ?? "";
     const indexed = chunk?.indexed ?? false;
@@ -984,11 +997,11 @@ export async function appendToEntry(
     }
 
     try {
-      await inferEdgesOnWrite(id, await neighborsFromVectorQuery(values!, env), env);
+      if (values && values.length) await inferEdgesOnWrite(id, await neighborsFromVectorQuery(values, env), env);
     } catch (e) {
       console.error("Append auto-link failed (non-fatal):", e);
     }
-    await touchStandingIfNeeded(env, ctx, config, embedCtx.workspaceId, rowTags, refreshedTags, values ? [{ id, vector: values }] : undefined);
+    await touchStandingIfNeeded(env, ctx, config, embedCtx.workspaceId, rowTags, refreshedTags, values && values.length ? [{ id, vector: values }] : undefined);
     return { indexed, wasCanonical, eventId };
   }
   throw new WriteConflictError();

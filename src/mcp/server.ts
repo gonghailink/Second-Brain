@@ -801,6 +801,9 @@ export function buildMcpServer(
       const client = identity ? await resolveClient(extra) : undefined;
       const result = await captureEntry(content, withVerdict, source ?? "claude", env, ctx, undefined, targetCtx, whenInput,
         { ...(identity ? { channel: "mcp" as const } : {}), t7: t7Input, validity: validity.value });
+      const pendingSuffix = result.vectorPending
+        ? " Embedding unavailable: stored keyword-only, vector pending backfill (POST /vectorize-pending / nightly)."
+        : "";
       // Silent, after the write: a lost registry row never fails the memory.
       if (identity && projectSlug && result.status !== "blocked" && result.status !== "t7_refused") {
         await autoCreateProject(env, ctx, { workspaceId: targetCtx.workspaceId, actorId: identity.userId, slug: projectSlug });
@@ -843,7 +846,7 @@ export function buildMcpServer(
           const text = result.supersede
             ? supersedeReply(result.id, result.resolvedConflict, result.supersede, timezone)
             : `Stored. ID: ${result.id}. It replaces memory ${result.resolvedConflict}.`;
-          return { content: [{ type: "text", text: `${text}${t7Note}${noteSuffix}` }] };
+          return { content: [{ type: "text", text: `${text}${t7Note}${noteSuffix}${pendingSuffix}` }] };
         }
         const disposition = result.entryStatus
           ? `Stored as ${result.entryStatus}`
@@ -866,13 +869,13 @@ export function buildMcpServer(
           const timezone = (await resolveConfig(env)).TIMEZONE;
           return { content: [{ type: "text", text: `${t7ReplyText(result.id, result.t7, { timezone, hasProject: !!projectSlug, commitmentWhenAt: whenInput?.at })}${noteSuffix}` }] };
         }
-        return { content: [{ type: "text", text: `Stored. ID: ${result.id}. A similar memory exists (${(result.score * 100).toFixed(0)}% match, ID: ${result.matchId}), so this one is tagged duplicate-candidate.${noteSuffix}` }] };
+        return { content: [{ type: "text", text: `Stored. ID: ${result.id}. A similar memory exists (${(result.score * 100).toFixed(0)}% match, ID: ${result.matchId}), so this one is tagged duplicate-candidate.${noteSuffix}${pendingSuffix}` }] };
       }
       if (result.t7) {
         const timezone = (await resolveConfig(env)).TIMEZONE;
         return { content: [{ type: "text", text: `${t7ReplyText(result.id, result.t7, { timezone, hasProject: !!projectSlug, commitmentWhenAt: whenInput?.at })}${noteSuffix}` }] };
       }
-      return { content: [{ type: "text", text: `Stored. ID: ${result.id}${noteSuffix}` }] };
+      return { content: [{ type: "text", text: `Stored. ID: ${result.id}${noteSuffix}${pendingSuffix}` }] };
     }
   );
 

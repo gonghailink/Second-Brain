@@ -95,7 +95,7 @@ export type CaptureResult = (
   // A standing/decision/commitment request that failed its own cross-validation
   // (Design 2.1 point 1, 4.1, 5.1). Nothing is written on this path.
   | { status: "t7_refused"; error: string }
-) & { t7?: T7ReplyInfo };
+) & { t7?: T7ReplyInfo; vectorPending?: true };
 
 /**
  * Content and tags exactly as captureEntry stores them: trimmed, hashtags lifted into tags,
@@ -231,7 +231,11 @@ export async function captureEntry(
   }
   /** Attaches this capture's t7 reply info to a result, except across a merge/replace: those tags are
    * not propagated by the merge path (only a standing tag is, separately, in commitPerson below). */
-  const withT7 = (r: CaptureResult): CaptureResult => (t7Reply ? { ...r, t7: t7Reply } : r);
+  const withT7 = (r: CaptureResult): CaptureResult => {
+    const pending = embeddingUnavailable && (r.status === "stored" || r.status === "flagged" || r.status === "contradiction" || r.status === "contradiction_protected")
+      ? { vectorPending: true as const } : {};
+    return { ...r, ...pending, ...(t7Reply ? { t7: t7Reply } : {}) };
+  };
   const standingKnownVector = (vector: number[] | null | undefined, entryId: string) => {
     if (t7Reply?.kind !== "standing" || !t7Reply.applied || !vector) return;
     standingTouched(env, ctx, cfg as StandingCacheConfig, [writeCtx.workspaceId], [{ id: entryId, vector }]);
@@ -262,7 +266,7 @@ export async function captureEntry(
   // This costs an oversized-but-benign write its own automatic merge/contradiction verdict; it
   // lands as a standalone row instead (finding #1 already refuses to commit a merge for one
   // anyway), which is the smaller loss next to sending unscanned text into an AI call.
-  const { duplicate: dup, contradiction, mergeAction, neighbors } = await checkDuplicateAndContradiction(
+  const { duplicate: dup, contradiction, mergeAction, neighbors, embeddingUnavailable } = await checkDuplicateAndContradiction(
     c, env, cfg, writeCtx.workspaceId, ctx, { skipModelCall: decision.hold },
   );
 
@@ -617,14 +621,13 @@ export async function captureEntry(
       }
       // This path draws no edges, so there is nothing to chain onto.
       scheduleClassifyAndTag(id, c, env, ctx, cfg);
-      return {
+      return withT7({
         status: "contradiction_protected",
         id,
         canonicalId: conflictId,
         entryStatus: getStatus(protectedTags),
         reason: contradiction.reason,
-        ...(t7Reply ? { t7: t7Reply } : {}),
-      };
+      });
     };
 
     if (protectConflict) return keepAsDraft();

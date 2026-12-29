@@ -65,9 +65,27 @@ export async function checkDuplicateAndContradiction(
   contradiction: ContradictionResult;
   mergeAction: MergeAction | null;
   neighbors: { id: string; score: number }[];
+  embeddingUnavailable?: true;
 }> {
   const sample = getDuplicateCheckSample(content);
-  const values = await embed(sample, env, config);
+  let values: number[];
+  try {
+    values = await embed(sample, env, config);
+  } catch (e) {
+    // Embedding outage (e.g. external endpoint HTTP 400): duplicate,
+    // contradiction and neighbour checks are advisory, so degrade to
+    // keep-both and let captureEntry INSERT the row keyword-only with
+    // vector_ids='[]'. POST /vectorize-pending and the nightly pass
+    // backfill the vector once embedding recovers. No substitute model.
+    console.error("Embedding unavailable (capturing without duplicate/contradiction checks, vector pending):", e);
+    return {
+      duplicate: { status: "unique" },
+      contradiction: { detected: false },
+      mergeAction: null,
+      neighbors: [],
+      embeddingUnavailable: true,
+    };
+  }
 
   // Duplicate detection, contradiction detection and neighbour edges are all
   // advisory — a capture without them is still correct, just less enriched. This

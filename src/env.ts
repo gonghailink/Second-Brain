@@ -1,8 +1,13 @@
 // Bindings come from the generated Cloudflare.Env (see `wrangler types`);
 // VECTORIZE_GRACE_MS is widened from its generated literal default so tests
 // and per-deploy vars can override it.
-export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS" | "AUTH_RATE_LIMITER"> {
+export interface Env extends Omit<Cloudflare.Env, "VECTORIZE_GRACE_MS" | "AUTH_RATE_LIMITER" | "ASSETS" | "EMBEDDING_API_KEY" | "CHAT_API_KEY" | "MESH_ANNOUNCE_TOKEN" | "CAPABILITY_TICKET_SECRET" | "STRIPE_WEBHOOK_SECRET"> {
   VECTORIZE_GRACE_MS?: string;
+  ASSETS?: Fetcher;
+  CAPABILITY_TICKET_SECRET?: string;
+  GW_ENGINES_BASE?: string;
+  PAYMENT_CHANNELS_ENABLED?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
   // Fork patch #3: bearer key for the external embeddings endpoint named by
   // config EMBEDDING_API_BASE, used only when EMBEDDING_PROVIDER is "external".
   // A Worker secret, never a wrangler var — it stays out of the repo.

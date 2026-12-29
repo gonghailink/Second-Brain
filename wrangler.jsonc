@@ -44,10 +44,19 @@
 		"VECTORIZE_GRACE_MS": "300000"
 	},
 	"secrets": {
-		"required": ["AUTH_TOKEN"]
+		"required": [
+			"AUTH_TOKEN",
+			"EMBEDDING_API_KEY",
+			"CHAT_API_KEY",
+			"MESH_ANNOUNCE_TOKEN",
+			"CAPABILITY_TICKET_SECRET",
+			"STRIPE_WEBHOOK_SECRET"
+		]
 	},
 	"assets": {
-		"directory": "./public"
+		"directory": "./public",
+		"binding": "ASSETS",
+		"run_worker_first": ["/cockpit/*"]
 	},
 	// Two schedules, because they are two budgets. A Worker invocation gets 50 D1
 	// queries and 10 ms of CPU on the free plan, and the nightly maintenance pass

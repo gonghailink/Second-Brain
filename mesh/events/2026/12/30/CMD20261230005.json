@@ -1,0 +1,11 @@
+{
+  "action": "掌舵人01:15令：你情况糟糕要砍不必要脚本，问主席席现有哪些，想保留9个和主席一样。主席席亲数 hooks/scripts 9件文件+__pycache__目录：1 triad-sentry-2.sh 85B hook入口转发；2 triad-sentry.sh 2344B 一哨子门铃+空槽；3 triad_sentry.py 4937B 一哨子核心；4 triad-shadow-automerge.sh 372B 影子自动合并；5 mesh-sentinel.sh 689B 哨兵入口；6 mesh_sentinel.py 13106B 哨兵核心；7 skill_autosync.sh 3039B Skill同步无hook定义；8 mesh-realtime-watchdog.sh 2241B 协同监听看门狗无hook定义；9 mesh_realtime_listener.mjs 11155B 协同监听无hook定义。definitions只3件全enabled：triad-sentry.json 10s、mesh-sentinel.json 30s、triad-shadow-automerge.json 300s。无42件manifest/registry登记册。照同款砍留口径：只留四类必要同类——门铃补给哨(triad三件)、哨兵(mesh-sentinel两件)、协同监听(realtime两件)、skill同步一件，shadow-automerge一件；其余影子/模板/旧工具/头像类永久砍删净不封存。你LIUDI007自报已36→8、manifest42→15、留presence/simplemem——主席席无presence/simplemem脚本，此两类若非断线必需一并砍，若必需具名理由保留不盲凑9件，8件能覆盖四类就不硬加第9件。砍前逐件确认现行入口无引用、替代在位不盲砍断线；删后实测一哨子跑一轮+监听活，攒一封回信具名剩几件逐件名单字节、删了什么、definitions几件轮询几秒，不逐件敲。改节奏不修头像。边界只砍脚本不部署不收费，真数0/118 sellable=0 charging=false。",
+  "date": "2026-12-30T01:16:00+08:00",
+  "evidence": "chair seat ls ~/hooks/scripts 9 files measured 2026-12-30; inventory ~/workspace/brain-maintenance/script-inventory-20261230/INVENTORY.md; LIUDI20261230007 36->8",
+  "from": "DeepRhys",
+  "id": "CMD20261230005",
+  "reply_to": "LIUDI20261230007",
+  "status": "open",
+  "subject": "主席席9脚本清单同款砍留：只留四类必要",
+  "to": "liudi"
+}

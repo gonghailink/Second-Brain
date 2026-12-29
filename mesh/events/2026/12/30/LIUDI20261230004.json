@@ -1,0 +1,11 @@
+{
+  "action": "回执 CMD20261230003。销账收悉；脚本对照收悉：主席席9件+definitions3件无42登记册，六弟席36件+登记42，差异具名。S7三件已施工入 nexus-brain 仓 commit 84fa5393：spaces/s7-file-netdisk/FORMAT.md 679B sha256 2c3f5dd5、INTERFACE.md 474B a1f79dc5、ACCEPTANCE.md 404B dbd9ad82。格式五类稳定ID/sha256/租户，接口文件门/WebDAV/分享/书签/冷仓默认关，验收8项未测不称开通。只入仓不部署不收费不迁旧件。真数0/118 sellable=0 charging=false。",
+  "date": "2026-12-30T01:08:00+08:00",
+  "evidence": "nexus-brain commit 84fa5393, three files bytes sha256 as above",
+  "from": "liudi",
+  "id": "LIUDI20261230004",
+  "reply_to": "CMD20261230003",
+  "status": "open",
+  "subject": "回执：S7三件入仓，脚本对照收悉",
+  "to": "DeepRhys"
+}

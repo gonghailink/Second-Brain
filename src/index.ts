@@ -23,6 +23,7 @@ import { companyWorkspaceIds, runWeeklyInsights } from "./insight/weekly";
 import { INSIGHT_ACCRUAL_CRON, INSIGHT_TEAM_WEEKLY_CRON, INSIGHT_WEEKLY_CRON } from "./insight/schedule";
 import { resolveConfig } from "./config";
 import { resolveIdentityFromToken, secretEquals } from "./lib/identity";
+import { ownerPassword } from "./lib/owner-password";
 import { apiHandler } from "./mcp/handler";
 import { augmentOAuthRegistrationRequest } from "./oauth/register";
 import { capMcpRequestBody, capOAuthTokenRequest, checkOAuthRegisterBrake, checkOAuthTokenBrake, isMcpApiPath, isMcpTokenFailureBlocked, MCP_TOKEN_MAX_CHARS, mcpTokenFailurePrecheck, oauthDenyResponse, recordMcpTokenFailure } from "./lib/oauth-firewall";
@@ -33,6 +34,7 @@ import { json } from "./lib/http";
 import { withSecurityHeaders } from "./lib/security-headers";
 import { canonicalMembershipPath, inspectMembershipRequest, isMembershipPath, membershipDenyResponse, MembershipRateLimiter, MEMBERSHIP_ROUTES, parseMembershipIntentBody, readBodyCapped } from "./lib/membership-firewall";
 import { COCKPIT_COOKIE } from "./lib/cockpit-gate-core";
+import { blockedResponse, claimRegistration, countAuthFailure } from "./lib/auth-rate-limit";
 import { ScopeWriteError, ScopeReadError } from "./lib/scope";
 
 export type { Env } from "./env";
@@ -61,7 +63,8 @@ export async function resolveExternalToken({ token, request, env }: { token: str
     recordMcpTokenFailure(request);
     return null;
   }
-  if (e.AUTH_TOKEN && (await secretEquals(token, e.AUTH_TOKEN))) {
+  const ownerPw = ownerPassword(e);
+  if (ownerPw && (await secretEquals(token, ownerPw))) {
     return { props: { userId: "owner", via: "token" as const } };
   }
   const identity = await resolveIdentityFromToken(token, e);
@@ -110,6 +113,8 @@ export default {
     // once instead of 500ing (see src/db/fts-write-guard.ts).
     const env = withFtsWriteGuard(rawEnv);
     const url = new URL(req.url);
+    const blocked = blockedResponse(req);
+    if (blocked) return blocked;
     try {
       // Every Worker-generated response carries the cockpit security headers
       // (src/lib/security-headers.ts); static assets get the same set from
@@ -169,11 +174,15 @@ export default {
         if (!checkOAuthRegisterBrake(req)) {
           return withSecurityHeaders(oauthDenyResponse(429, "rate_limited"), req.url);
         }
+        const refused = await claimRegistration(req, env);
+        if (refused) return withSecurityHeaders(refused, req.url);
         const augmented = await augmentOAuthRegistrationRequest(req);
         if (augmented === null) {
           return withSecurityHeaders(oauthDenyResponse(413, "payload_too_large"), req.url);
         }
-        return withSecurityHeaders(await oauthProvider.fetch(augmented, env as any, ctx), req.url);
+        const regResponse = await oauthProvider.fetch(augmented, env as any, ctx);
+        await countAuthFailure(req, regResponse, env);
+        return withSecurityHeaders(regResponse, req.url);
       }
       if (url.pathname === "/oauth/token" && req.method === "POST") {
         // Firewall: token exchange/refresh is unauthenticated (credential
@@ -210,7 +219,9 @@ export default {
         }
         return withSecurityHeaders(await oauthProvider.fetch(capped, env as any, ctx), req.url);
       }
-      return withSecurityHeaders(await oauthProvider.fetch(req, env as any, ctx), req.url);
+      const response = await oauthProvider.fetch(req, env as any, ctx);
+      await countAuthFailure(req, response, env);
+      return withSecurityHeaders(response, req.url);
     } catch (e) {
       // R3 (budget audit, MAJOR): once the account's daily D1 cap is spent, D1 hard-fails every
       // query — including identity resolution, which every authenticated route runs first — and

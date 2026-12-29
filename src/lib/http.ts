@@ -1,6 +1,7 @@
 import type { Env } from "../env";
 import type { AuthFailureCode, Identity } from "./identity";
 import { MembershipRateLimiter } from "./membership-firewall";
+import { ownerPassword, PASSWORD_NOT_SET_MESSAGE } from "./owner-password";
 import { readTeamParam } from "./scope";
 
 export const CORS_HEADERS = {
@@ -70,9 +71,10 @@ export function isAuthorized(request: Request, env: Env): boolean {
   // Every other AUTH_TOKEN passthrough (REST identity, MCP static bearer,
   // OAuth authorize) already guards on a non-empty binding; this was the
   // one face that did not.
-  if (!env.AUTH_TOKEN) return false;
+  const password = ownerPassword(env);
+  if (!password) return false;
   const presented = request.headers.get("Authorization") ?? "";
-  const expected = `Bearer ${env.AUTH_TOKEN}`;
+  const expected = `Bearer ${password}`;
   // Constant-time over the longer input: this compares the deployment-wide
   // password, and a short-circuiting === leaks the matching prefix length
   // through response timing to an unbraked guesser.
@@ -103,7 +105,7 @@ export const ADMIN_TOKEN_FAILURE_LIMIT_PER_MINUTE = 10;
 const adminTokenFailureLimiter = new MembershipRateLimiter(ADMIN_TOKEN_FAILURE_LIMIT_PER_MINUTE);
 
 function adminTokenDeny(status: number, error: string): Response {
-  const code: AuthFailureCode = "invalid_token";
+  const code: AuthFailureCode = error === PASSWORD_NOT_SET_MESSAGE ? "password_not_set" : "invalid_token";
   return new Response(JSON.stringify({ ok: false, error, code }), {
     status,
     headers: {
@@ -118,7 +120,7 @@ function adminTokenDeny(status: number, error: string): Response {
 // lets routes early-return with `const authErr = requireAuth(...); if (authErr) return authErr;`
 //
 // Carries the same `code` field requireIdentity's 401s do, so a client can read
-// one shape across every surface. Always "invalid_token": this guard compares
+// one shape across every surface. Never an account state: this guard compares
 // against the AUTH_TOKEN binding and has no users row to classify, so there is
 // no suspension or removal for it to report. The type import is erased at
 // compile time, so naming AuthFailureCode here costs no runtime cycle with
@@ -130,7 +132,8 @@ export function requireAuth(request: Request, env: Env): Response | null {
   }
   if (isAuthorized(request, env)) return null;
   adminTokenFailureLimiter.check(ip);
-  return adminTokenDeny(401, "Unauthorized");
+  const unset = ownerPassword(env) === null;
+  return adminTokenDeny(401, unset ? PASSWORD_NOT_SET_MESSAGE : "Unauthorized");
 }
 
 // Anchored so the whole value has to be an integer. parseInt stops at the first

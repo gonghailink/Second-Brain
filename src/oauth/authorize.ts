@@ -1,5 +1,6 @@
 import type { Env } from "../env";
 import { resolveIdentityFromToken, secretEquals } from "../lib/identity";
+import { ownerPassword, PASSWORD_NOT_SET_MESSAGE } from "../lib/owner-password";
 import { authorizeErrorHint, authorizeErrorHtml, loginHtml } from "./pages";
 import { checkOAuthAuthorizeBrake, checkOAuthAuthorizePageBrake, oauthDenyResponse, parseAuthorizePassword } from "../lib/oauth-firewall";
 
@@ -40,11 +41,12 @@ export async function handleOAuthAuthorize(request: Request, env: Env): Promise<
     // prefix through timing. The non-empty guard matters too —
     // with AUTH_TOKEN unset/empty, an empty password field
     // compared equal and granted owner outright.
-    const isDeploymentToken = Boolean(env.AUTH_TOKEN) && (await secretEquals(password, env.AUTH_TOKEN));
+    const ownerPw = ownerPassword(env);
+    const isDeploymentToken = Boolean(ownerPw) && (await secretEquals(password, ownerPw as string));
     if (!isDeploymentToken) {
       const identity = await resolveIdentityFromToken(password, env);
       if (!identity) {
-        return new Response(loginHtml("Invalid token"), {
+        return new Response(loginHtml(ownerPassword(env) === null ? PASSWORD_NOT_SET_MESSAGE : "Invalid token"), {
           status: 401, headers: { "Content-Type": "text/html" },
         });
       }

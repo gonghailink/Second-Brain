@@ -794,6 +794,12 @@ function lastCaptureTime(namespace, dir) {
 // directory and renamed into place, and a retry deletes only its own file,
 // only after its own upload succeeds. A bad token (401/403) or any other
 // plain 4xx is not spooled: retrying it cannot succeed.
+//
+// Each file also records the brain (Worker URL) it was meant for. A retry is
+// sent only to that same brain: after a person switches brains, captures kept
+// for the old one stay on this computer rather than landing in the new one.
+// A file with no recorded destination (kept by an earlier release) cannot be
+// verified, so it is left alone too.
 const CAPTURE_SPOOL_MAX_ENTRIES = 20;
 const CAPTURE_SPOOL_MAX_BYTES = 5 * 1024 * 1024;
 const CAPTURE_SPOOL_FLUSH_BUDGET_MS = 3000;
@@ -852,11 +858,17 @@ function enforceSpoolCaps(target) {
 }
 
 let spoolSeq = 0;
+/** One comparable spelling of a Worker URL (case and trailing slashes ignored), or ''. */
+function normalizeDestination(url) {
+  return typeof url === 'string' ? stripSlash(url).toLowerCase() : '';
+}
+
 /**
  * Keeps one failed capture for a later retry. Returns true only after the
  * file has been renamed into place; false means it could not be kept.
+ * `destination` is the Worker URL the capture was meant for; a retry only goes there.
  */
-function spoolCapture(namespace, body, dir) {
+function spoolCapture(namespace, body, dir, destination) {
   const target = spoolDir(namespace, dir);
   if (!target) return false;
   const stamp = [
@@ -870,7 +882,7 @@ function spoolCapture(namespace, body, dir) {
   let fd;
   try {
     fd = fs.openSync(tmp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | O_NOFOLLOW, 0o600);
-    fs.writeSync(fd, JSON.stringify({ body, queuedAt: Date.now() }));
+    fs.writeSync(fd, JSON.stringify({ body, queuedAt: Date.now(), destination: normalizeDestination(destination) }));
     fs.fsyncSync(fd);
     fs.closeSync(fd);
     fd = undefined;
@@ -884,7 +896,7 @@ function spoolCapture(namespace, body, dir) {
   return true;
 }
 
-/** Kept captures, oldest first, as `{ file, body, queuedAt }`. Symlinks and unreadable files are skipped. */
+/** Kept captures, oldest first, as `{ file, body, queuedAt, destination }`. Symlinks and unreadable files are skipped. */
 function readCaptureSpool(namespace, dir) {
   const target = spoolDir(namespace, dir);
   if (!target) return [];
@@ -895,7 +907,7 @@ function readCaptureSpool(namespace, dir) {
       fd = fs.openSync(file, fs.constants.O_RDONLY | O_NOFOLLOW);
       if (!fs.fstatSync(fd).isFile()) continue;
       const parsed = JSON.parse(fs.readFileSync(fd, 'utf8'));
-      if (parsed && typeof parsed === 'object' && parsed.body) out.push({ file, body: parsed.body, queuedAt: parsed.queuedAt });
+      if (parsed && typeof parsed === 'object' && parsed.body) out.push({ file, body: parsed.body, queuedAt: parsed.queuedAt, destination: normalizeDestination(parsed.destination) });
     } catch { /* skip it */ } finally {
       if (fd !== undefined) { try { fs.closeSync(fd); } catch { /* closed */ } }
     }
@@ -963,10 +975,13 @@ async function flushCaptureSpool({
   if (!captureEnabled(env, `SECOND_BRAIN_HOOK_CAPTURE_${String(namespace || '').toUpperCase()}`)) return { flushed: 0, remaining: entries.length };
   const creds = loadCredentials(env, configPath);
   if (!creds) return { flushed: 0, remaining: entries.length };
+  const here = normalizeDestination(creds.baseUrl);
   let flushed = 0;
   let sent = 0;
   for (const entry of entries) {
     if (sent >= max) break;
+    // Kept for another brain (or for an unknown one): never send it to this one.
+    if (!entry.destination || entry.destination !== here) continue;
     const timeLeft = end - Date.now();
     if (timeLeft <= 0) break;
     // Claim by atomic rename: only the process that wins it uploads this file.
@@ -1022,22 +1037,32 @@ function captureEnabled(env, perClientVar) {
   return true;
 }
 
-/**
- * Header first ("<hostLabel> session in <project>, <date>"), then up to the
- * last `wantUserTurns` user turns the caller extracted, oldest first. Redacted
- * after assembly (so a longer token or provider key growing under redaction is
- * still caught by the final cap), then hard-capped — this is a much smaller
- * budget than a full transcript, so the cap is a safety net, not the primary
- * fit like it is in claude-code-hooks' formatSession.
- */
+function clipCapture(text, limit) {
+  if (limit <= 0) return '';
+  if (text.length <= limit) return text;
+  return text.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/, '') + '…';
+}
+
+/** Spend the budget newest first, then display the retained turns in conversation order. */
 function buildSessionCaptureBody(userTurns, meta, { maxChars = CAPTURE_MAX_CONTENT_CHARS, wantUserTurns = CAPTURE_WANT_USER_TURNS } = {}) {
   const date = (meta.timestamp || new Date().toISOString()).slice(0, 10);
   const project = meta.projectName ?? meta.project ?? 'an unknown project';
   const header = `${meta.hostLabel} session in ${project}, ${date}`;
-  const kept = userTurns.slice(-wantUserTurns);
-  const rendered = kept.length ? `${header}\n\n${kept.map((t) => `User: ${t}`).join('\n\n')}` : header;
-  let content = redactSecrets(rendered, meta.token);
-  if (content.length > maxChars) content = content.slice(0, maxChars - 1) + '…';
+  const parts = [header, ...userTurns.slice(-wantUserTurns)];
+  // A redaction can span turns. Keep the boundaries distinct from any
+  // pasted chat log, then restore the normal separator after redaction.
+  const separator = '\n\nUser: ';
+  let boundary = separator;
+  while (parts.some((part) => part.includes(boundary))) boundary += '\t'.repeat(boundary.length);
+  const [title, ...turns] = redactSecrets(parts.join(boundary), meta.token).split(boundary);
+  const prefix = clipCapture(title, maxChars);
+  let tail = '';
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const available = maxChars - prefix.length - tail.length - separator.length;
+    if (available <= 0) break;
+    tail = separator + clipCapture(turns[i], available) + tail;
+  }
+  const content = prefix + tail;
   const rawName = meta.projectName ?? meta.project;
   const body = { content, source: meta.source, tags: rawName ? [rawName, "会话记录"] : ["会话记录"], workspace: meta.workspace };
   if (meta.project) body.project = meta.project;
@@ -1051,8 +1076,8 @@ function shouldCaptureSession(userTurns, { minUserTurnChars = CAPTURE_MIN_USER_T
 }
 
 /** "Kept" is reported only when the spool file really landed; otherwise the loss is reported. */
-function keepOrLose(namespace, body, cacheDir, isDailyLimit) {
-  if (spoolCapture(namespace, body, cacheDir)) {
+function keepOrLose(namespace, body, cacheDir, isDailyLimit, destination) {
+  if (spoolCapture(namespace, body, cacheDir, destination)) {
     logSpooledCapture(isDailyLimit);
     return { sent: false, reason: 'spooled' };
   }
@@ -1121,7 +1146,7 @@ async function performCapture({
     }, captureTimeoutMs);
   } catch (e) {
     // Network failure: transient, so keep it for a retry rather than lose it.
-    return keepOrLose(namespace, body, cacheDir, false);
+    return keepOrLose(namespace, body, cacheDir, false, creds.baseUrl);
   }
   if (!res.ok) {
     let errorCode = '';
@@ -1132,7 +1157,7 @@ async function performCapture({
     // just fail again identically on retry, so it keeps the original
     // fail()-reported behavior instead of growing the spool forever.
     if (res.status === 429 || res.status >= 500) {
-      return keepOrLose(namespace, body, cacheDir, res.status === 429 && errorCode === 'daily_limit');
+      return keepOrLose(namespace, body, cacheDir, res.status === 429 && errorCode === 'daily_limit', creds.baseUrl);
     }
     fail(`session capture failed: HTTP ${res.status}${errorCode ? ` ${errorCode}` : ''}${hintFor(res.status)}`);
     return { sent: false, reason: 'http-error' };

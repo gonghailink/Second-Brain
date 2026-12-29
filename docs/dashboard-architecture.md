@@ -16,6 +16,8 @@ The one-shot migration script that performed this split was removed after use; d
 | Membership | `js/membership-package-area.js`, `js/membership-order-history.js`, `js/membership-account-record.js`, `js/membership-data-center.js`, `js/membership-creation-center.js`, `js/membership-works-shelf.js`, `js/membership-member-center.js`, `js/membership-marketing-copy.js`, `js/membership-lightup-moment.js`, `js/membership-business-assistant.js`, `js/membership-health-center.js`, `js/membership-finance-center.js`, `js/membership-content-review.js`, `js/membership-skill-center.js`, `js/membership-doc-template-library.js`, `js/membership-region-pricing.js`, `js/membership-price-feel.js`, `js/membership-price-anchor.js`, `js/membership-tier-pricing-table.js`, `js/membership-tier-config.js`, `js/membership-tier-config-admin-form.js`, `js/membership-flexible-pricing-admin-form.js`, `js/membership-virtual-shop-ads.js`, `js/membership-tier-access.js`, `js/membership-matrix-group-chat.js`, `js/membership-tencent-tier-fusion.js`, `js/membership-sell-function-data-secret.js`, `js/membership-group-quota.js`, `js/membership-price-adjustment.js`, `js/membership-big-factory-price-reference.js`, `js/membership-data-source-tier.js`, `js/membership-vanity-prestige.js`, `js/membership-package-alignment.js`, `js/membership-package-details.js`, `js/membership-package-revenue-audit.js`, `js/membership-income-allocation-acceptance.js`, `js/membership-revenue-allocation-total.js`, `js/membership-revenue-total-acceptance.js`, `js/membership-revenue-true-close.js`, `js/membership-revenue-same-ledger.js`, `js/membership-revenue-renewal-ledger.js`, `js/membership-revenue-ledger-acceptance.js`, `js/membership-revenue-final-acceptance.js`, `js/membership-package-copy-acceptance.js`, `js/membership-package-total-acceptance.js`, `js/membership-package-close.js`, `js/membership-annual-term.js`, `js/membership-billing-period-ladder.js`, `js/membership-renewal-price-lock.js`, `js/membership-prepaid-cashflow.js`, `js/membership-cashflow-survival.js`, `js/membership-revenue-fuel.js`, `js/membership-survival-cashflow-audit.js`, `js/membership-storage.js`, `js/membership-capacity-pool.js`, `js/membership-storage-stickiness.js`, `js/membership-repo-provision.js`, `js/membership-account-cancel.js`, `js/membership-expiry-renewal.js`, `js/membership-term-acceptance.js`, `js/membership-package-final-acceptance.js`, `js/membership-copy-final-audit.js`, `js/membership-close.js`, `js/membership-development-progress.js`, `js/membership-package-record.js`, `js/membership-progress-record-acceptance.js`, `js/membership-old-user-lock-copy.js`, `js/membership-first-come-care-copy-audit.js`, `js/membership-generous-decent-copy-audit.js`, `js/membership-package-page.js`, `js/membership-rooting-stickiness.js`, `js/membership-cockpit-close-check.js`, `js/membership-load-fallback.js` | infra, UI kit |
 | Feature (cont.) | `js/panel-ticket-client.js`, `js/chart-switch-client.js`, `js/five-face-overview.js`, `js/panel-deploy-checklist.js`, `js/deploy-order-check.js`, `js/deploy-rollback-check.js`, `js/deploy-probe-check.js`, `js/static-asset-probe-check.js`, `js/deploy-acceptance-check.js`, `js/deploy-total-acceptance.js`, `js/development-progress-record.js`, `js/progress-record-alignment.js`, `js/progress-alignment-acceptance.js`, `js/mothership-close.js`, `js/mothership-final-acceptance.js`, `js/all-development-close.js`, `js/all-development-acceptance.js`, `js/mothership-acceptance-closeout.js`, `js/mothership-total-acceptance.js` | infra, UI kit, pure |
 | Shell | `js/nav.js`, `js/mobile-topedge-plus.js`, `js/refresh.js`, `js/auth.js`, `js/download-app.js`, `js/app.js` | feature, infra |
+| Feature | `js/clickable-links.js`, `js/recall.js`, `js/recent.js`, `js/remember.js`, `js/undo.js`, `js/history-view.js`, `js/memory-crud.js`, `js/settings.js`, `js/trash.js`, `js/settings-panel.js`, `js/whats-new.js`, `js/update-banner.js`, `js/ai-changes.js`, `js/daily-limit-banner.js`, `js/patterns.js`, `js/stale.js`, `js/loops.js`, `js/pending-due.js`, `js/due.js`, `js/ledger.js`, `js/install-guide.js`, `js/notifications.js`, `js/integrations.js`, `js/team.js`, `js/activity.js`, `js/projects.js`, `js/kanban.js`, `js/graph-canvas.js`, `js/brief.js`, `js/board.js`, `js/chart.js`, `js/home.js` | infra, UI kit, pure |
+| Shell | `js/nav.js`, `js/refresh.js`, `js/auth.js`, `js/download-app.js`, `js/app.js` | feature, infra |
 | Entry | `index.html` | link/script tags only |
 
 Every script `index.html` loads appears above, and the chain below is the page's
@@ -67,6 +69,12 @@ i18n.js → utils.js → credits.js → state.js → toast.js → coach.js
 → team.js → activity.js → projects.js → graph-canvas.js → brief.js → board.js
 → chart.js → home.js → nav.js → mobile-topedge-plus.js → refresh.js → auth.js → download-app.js
 → app.js
+i18n.js → utils.js → clickable-links.js → credits.js → state.js → toast.js → coach.js
+→ confirm-sheet.js → api.js → theme.js → ui-chat.js
+→ recall.js → recent.js → remember.js → undo.js → history-view.js → memory-crud.js
+→ settings.js → trash.js → settings-panel.js → whats-new.js → update-banner.js → ai-changes.js → daily-limit-banner.js → patterns.js → stale.js → loops.js → pending-due.js → due.js → ledger.js → install-guide.js → notifications.js → integrations.js → team.js → activity.js → projects.js → kanban.js
+→ graph-canvas.js → brief.js → board.js → chart.js → home.js
+→ nav.js → refresh.js → auth.js → download-app.js → app.js
 ```
 
 `home.js` is the file that sets `TEAM_MODE`, and it loads BEFORE `nav.js` — the
@@ -111,6 +119,8 @@ against the page rather than maintained by hand.
 | Notifications card (Web Push enable/disable, content-free toggle) | `js/notifications.js` |
 | Integrations sheet | `js/integrations.js` |
 | Team activity feed (`loadTeamActivity`) | `js/activity.js` |
+| Optional clickable http(s) links in memory text | `js/clickable-links.js` |
+| Kanban board for `#task` memories | `js/kanban.js`, `css/kanban.css` |
 | Graph canvas | `js/graph-canvas.js` |
 | Tab nav, tag/time filters | `js/nav.js` |
 | Auth connect / showApp | `js/auth.js` |
@@ -118,6 +128,27 @@ against the page rather than maintained by hand.
 | Escaping, graph layout, vectorize banner | `utils.js` (existing) |
 | About credits | `credits.js` |
 | Self-hosted fonts (Sora, DM Sans) | `public/fonts/` (`@font-face` in `css/main.css`, no `<link>` tag) |
+
+## The Kanban board (`js/kanban.js`, `css/kanban.css`)
+
+The board shows memories tagged `task`, except two groups it leaves out on
+purpose:
+
+- Agent logs: anything also tagged `claude-response`, `codex-response`,
+  `devin-response`, `build-log`, or `resume-playbook`. These record what an
+  agent did or answered rather than work someone still has to do. It is the
+  same list `GET /loops` excludes (`src/memory/loops.ts`).
+- Deprecated memories (`status:deprecated`).
+
+Both stay visible in Memories. To put one of those agent logs on the board,
+remove its agent-log tag.
+
+Moving a card calls `POST /loops/move` with `{ id, stage }`, where `stage` is
+`open`, `in-progress`, `in-review`, `blocked`, or `done`. The Worker reads the
+stored row, swaps only its `task:<stage>` tag, and retries if the row changed
+in between, so a board loaded earlier cannot overwrite newer content or tags.
+Moving to To Do writes `task:open`, because a `status:in-progress` tag already
+on the row would otherwise put the card back in its old column.
 
 ## The home board (`js/board.js`, `js/chart.js`, `css/board.css`)
 

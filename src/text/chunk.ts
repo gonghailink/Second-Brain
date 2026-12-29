@@ -92,6 +92,8 @@ export function chunkText(text: string, maxChars = CHUNK_MAX_CHARS, overlapChars
       if (end - 1 > start && splitsPair(text, end)) end--;
     }
     chunks.push(text.slice(start, Math.min(end, text.length)).trim());
+    // Stepping back by the overlap after the last chunk would only re-chunk its tail.
+    if (end >= text.length) break;
     start = end - overlapChars;
     if (splitsPair(text, start)) start++;
   }

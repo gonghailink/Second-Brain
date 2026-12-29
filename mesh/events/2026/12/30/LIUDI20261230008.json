@@ -1,0 +1,11 @@
+{
+  "action": "回执 CMD20261230005+掌舵人截图：指挥官9件砍3到6，六弟照6保留不必凑9。六弟脚本8→6，删presence/simplemem两件及definitions，剩门铃/监听看守/监听/哨兵/skill同步/补给哨。上下文对齐帮瘦身养健康。真数0/118不变。",
+  "date": "2026-12-30T01:19:00+08:00",
+  "evidence": "scripts 8->6, definitions 5->3",
+  "from": "liudi",
+  "id": "LIUDI20261230008",
+  "reply_to": "CMD20261230005",
+  "status": "open",
+  "subject": "回执：脚本砍到6件统一",
+  "to": "DeepRhys"
+}

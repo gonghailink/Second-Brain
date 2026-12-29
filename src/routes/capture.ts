@@ -268,7 +268,7 @@ export async function handleCaptureRoutes(
       const supersede = result.supersede
         ? { closed_id: result.supersede.closedId, at: result.supersede.at, direction: result.supersede.direction }
         : null;
-      return json(withReservedNote({ ok: true, id: result.id, resolved_conflict: result.resolvedConflict, reason: result.reason, supersede, message: await t7Message() }, ignoredReservedTags, t7Notes));
+      return json(withReservedNote({ ok: true, id: result.id, resolved_conflict: result.resolvedConflict, reason: result.reason, supersede, vector_pending: result.vectorPending ?? false, message: await t7Message() }, ignoredReservedTags, t7Notes));
     }
     if (result.status === "contradiction_protected") {
       return json(withReservedNote({
@@ -295,6 +295,7 @@ export async function handleCaptureRoutes(
         matchId: result.matchId,
         score: parseFloat((result.score * 100).toFixed(1)),
         held: result.held ? { reason: result.held.reasons[0] } : null,
+        vector_pending: result.vectorPending ?? false,
         message: result.held?.reasons[0] === "too_long" ? TOO_LONG_MESSAGE : (message ?? "Stored but similar entry exists: tagged as duplicate-candidate"),
       }, ignoredReservedTags, t7Notes));
     }
@@ -302,6 +303,7 @@ export async function handleCaptureRoutes(
     // to show what was filed under what.
     return json(withReservedNote({
       ok: true, id: result.id, tags: result.tags ?? [],
+      vector_pending: result.vectorPending ?? false,
       held: result.held ? { reason: result.held.reasons[0] } : null,
       message: result.held?.reasons[0] === "too_long" ? TOO_LONG_MESSAGE : await t7Message(),
     }, ignoredReservedTags, t7Notes));

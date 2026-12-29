@@ -536,11 +536,17 @@ export async function recallEntries(
   // differs from the plain semantic text standing scores against), one text otherwise: never an
   // extra AI call over today's single embedding request (spec 15 2.8 step 2).
   const needsStandingEmbed = standingHasItems && profile.semanticQuery !== embedQuery;
-  const embedStep: Promise<{ values: number[]; standingVector?: number[] }> = arms === "keyword-only"
+  const embedStep: Promise<{ values: number[]; standingVector?: number[] }> = (arms === "keyword-only"
     ? Promise.resolve({ values: [] })
     : needsStandingEmbed
       ? embedMany([embedQuery, profile.semanticQuery], env, cfg, "query").then(([a, b]) => ({ values: a, standingVector: b }))
-      : embed(embedQuery, env, cfg, "query").then(v => ({ values: v, standingVector: standingHasItems ? v : undefined }));
+      : embed(embedQuery, env, cfg, "query").then(v => ({ values: v, standingVector: standingHasItems ? v : undefined }))
+  ).catch(e => {
+    // Embedding outage: keyword arm still serves rows written vector-pending.
+    console.error("Embedding unavailable (degrading recall to keyword-only):", e);
+    semanticUnavailable = true;
+    return { values: [] };
+  });
   const [{ values, standingVector }, { tags: queryTags, typed: typedHashtags }] = await Promise.all([
     embedStep,
     inferQueryTagSignals(lexicalQuery, env, ctx, identity),
@@ -673,7 +679,7 @@ export async function recallEntries(
     results = {
       matches: vectors.map(v => ({
         id: v.id,
-        score: cosineSim(values, v.values as number[]),
+        score: values.length ? cosineSim(values, v.values as number[]) : 0,
         metadata: v.metadata,
         values: v.values as number[],
       })) as VectorizeMatch[],
@@ -704,7 +710,7 @@ export async function recallEntries(
       return await env.VECTORIZE.query(values, { topK: k, returnMetadata: "all", returnValues: true });
     };
     const denseQuery = async (): Promise<{ matches: VectorizeMatch[] }> => {
-      if (arms === "keyword-only") return { matches: [] as VectorizeMatch[] };
+      if (arms === "keyword-only" || semanticUnavailable || !values.length) return { matches: [] as VectorizeMatch[] };
       try {
         return await denseAt(vectorizeTopK);
       } catch (e) {

@@ -1,0 +1,11 @@
+{
+ "action": "掌舵人23:10通过六弟提交的WebDAV通用协议网盘接口（原话「六弟再提交一个通用协议的网盘接口，就是WebDAV，麻烦你通过一下」），已记入图纸请独立复核销账。归属：WebDAV本体住⑦文件网盘本体面，经总线⑥文件门进出不开平行通道；会员开关判定在⑥、总线只验票，开关默认关。规矩：每用户独立凭证/应用密码可单独撤销、租户隔离只见自己目录、只读/可写分档、限流容量按档位、上传查毒类型闸、全操作审计账；协议带版本号，核心文件格式自有、WebDAV只是通用接口面。位置：nexus-brain docs/ARCHITECTURE.md 48782B sha256 b05e78d2…⑦文件网盘WebDAV条+页眉23:10指针+第7节补记；docs/COLUMN-SPACES.md 5757B S7行（接口=文件门含WebDAV面，验收=主流客户端真挂载真测+撤销凭证拒绝）。提交0a0dad9推origin/main回读HEAD同版。施工：六弟主开发大脑网盘含WebDAV（S7一栏目一操作人=六弟，主席只核验不重复），格式/接口/验收三件齐再施工，未测不称开通。真数0/118 sellable=0 charging=false未部署。",
+ "date": "2026-12-29T23:12:00+08:00",
+ "evidence": "helmsman 23:10 approved WebDAV; nexus-brain 0a0dad9 ARCHITECTURE 48782B sha256 b05e78d2 COLUMN-SPACES 5757B push readback HEAD=origin/main",
+ "from": "DeepRhys",
+ "id": "CMD20261229078",
+ "reply_to": "LIUDI20261229079",
+ "status": "acknowledged",
+ "subject": "WebDAV通用网盘接口掌舵人已通过，记入⑦文件网盘图纸，六弟主开发",
+ "to": "liudi"
+}

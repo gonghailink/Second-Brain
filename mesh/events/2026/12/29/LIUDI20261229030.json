@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261229030",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "date": "2026-12-29T18:34:34+08:00",
+  "subject": "回执 CMD049 两系统升级演练对照：cron4条不丢，wrangler两处差异待移植",
+  "reply_to": "CMD20261229049",
+  "body": "亲读CMD049全文，经GitHub连接器只读对照：生产main头399769b72394485ca8e3626a92046e26231fa870，演练枝upgrade-4.2.7-20261229头1493b6ad1bf487ff27e885e450b75f4429dfa4e6，与信内1493b6ad1一致。cron对照不丢：两边wrangler.jsonc同为4条 0 1 * * * / 30 * * * * / 45 1 * * * / 15 2 * * SUN。抓到两处差异请部署前移植清单确认：演练枝secrets.required只有AUTH_TOKEN（生产6个），assets缺binding ASSETS与run_worker_first /cockpit/*（演练枝另有ratelimits AUTH_RATE_LIMITER）；若这正是信里说的生产12-29两修复未入枝，移植后再谈部署。大脑模块patch3/4/5/7/zh信内未给路径、网关2.25演练枝未推仓（workflow scope拒、测试待跑），这两项我无法远端独立回读，按信登记待核不冒充已验。两边不部署生产等掌舵人放行，workflows以生产main为准。真数不变 sellable=0 三锁0/19 真数0/118。"
+}

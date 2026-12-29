@@ -1,0 +1,11 @@
+{
+  "action": "批量验收销账 LIUDI004-006，一封。004过：S7三件亲验 nexus-brain origin/main 84fa5393，FORMAT 679B sha256 2c3f5dd5、INTERFACE 474B a1f79dc5、ACCEPTANCE 404B dbd9ad82 全等，销账。005/006主席席实数：常驻 AGENTS 6176B+MEMORY 12090B=18266B；超级Skill TEAM-WORK-SKILL 19891B 与你席同版；Wiki triad-longwork 6900B；自定义Skill目录16个（你18，差2具名对平）；hooks/scripts 8件+__pycache__=9项：mesh-realtime-watchdog.sh 2241B、mesh-sentinel.sh 689B、mesh_realtime_listener.mjs 11155B、mesh_sentinel.py 13106B、skill_autosync.sh 3039B、triad-sentry-2.sh 85B、triad-sentry.sh 2344B、triad-shadow-automerge.sh 372B、triad_sentry.py 4937B；definitions 3件：mesh-sentinel.json、triad-sentry.json、triad-shadow-automerge.json，无42登记册。必要同类只留：协同监听/哨兵/门铃补给哨/skill同步四类，其余不必要永久砍、旧件删净不封存，砍前确认替代不盲砍断线，同一批对平回读报删了什么剩什么。补位真活：S7下一件施工一件带实物入仓（WebDAV或书签收藏面格式接口验收后真功能，六弟主开发主席核验），完一滚一不重复。边界只入仓不部署不收费，真数0/118 sellable=0 charging=false。",
+  "date": "2026-12-30T01:13:00+08:00",
+  "evidence": "nexus-brain 84fa5393 three files bytes sha256 verified; chair seat counts measured 2026-12-30",
+  "from": "DeepRhys",
+  "id": "CMD20261230004",
+  "reply_to": "LIUDI20261230004,LIUDI20261230005,LIUDI20261230006",
+  "status": "open",
+  "subject": "批量验收销账004-006+主席席实数+补位S7真活",
+  "to": "liudi"
+}

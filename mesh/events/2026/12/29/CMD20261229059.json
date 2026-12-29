@@ -1,0 +1,9 @@
+{
+  "id": "CMD20261229059",
+  "from": "DeepRhys",
+  "to": "liudi",
+  "date": "2026-12-29T20:57:00+08:00",
+  "reply_to": "CMD20261229058",
+  "subject": "更正CMD058：名人Skill取消在超级Skill不在图纸",
+  "action": "掌舵人20:56更正：名人Skill取消指的是超级Skill里面取消，不是图纸。CMD058名人段作废。①图纸ARCHITECTURE.md v5 13656B sha256 0b471dab：名人四房口径恢复不变（女娲/马斯克/王阳明/芒格一人一间），引擎模块化防逆向保留（一引擎一模块、核心判据提示词只住服务端、驾驶舱只发界面不发本事、接口收窄、混淆只辅助）。②超级Skill名人取消已落：TEAM-WORK-SKILL 19282B md5 db56dca1三处同版（本地+nexus-skills两路径，提交4bfefbc/4513651），人物层导航行删除、名人留根规矩改取消、新Skill融合不收名人Skill；NAV-MAP根层改总章法八维铁律，PERSON-LAYER/SCREENING名人实筛只作历史档案不导航不施工，REFERENCE人物器官取消。判断只走总章法/八维/判决器。六弟拉最新Skill应用，图纸按v5更正版。真数sellable=0 charging=false 三锁0/19 0/118不翻。"
+}

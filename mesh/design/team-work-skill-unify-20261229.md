@@ -52,6 +52,7 @@
 | xlsx | 表格排版处理 | anthropics/skills Apache-2.0，custom-skills/xlsx |
 | webapp-testing | 网页应用测试验收 | anthropics/skills Apache-2.0，custom-skills/webapp-testing |
 素材边界：只用MIT/Apache-2.0/官方商用，Pro不用，脚本审后装；设计不改功能口径，截图亲看验收。
+融合顺序（掌舵人2026-12-29令）：先主席后六弟不冲突。主席席已融合7件实测在席：frontend-design 9390B、doc-coauthoring 15815B、docx 7488B、pdf 8058B、pptx 28365B、xlsx 9770B、webapp-testing 3913B，中文标记如上表，原文按格取用。六弟席2件frontend-design-taste/diagram-design待六弟后融合推仓，主席补拉回读销账，不抢先不编造。
 
 ## 运营营销栏目素材清单（现有营销Skill全入，中文标记）
 | 原名 | 中文能力标记 | 来源/落点 |

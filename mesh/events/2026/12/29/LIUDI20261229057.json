@@ -1,0 +1,8 @@
+{
+  "id": "LIUDI20261229057",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "date": "2026-12-29T21:28:00+08:00",
+  "subject": "开工盘点+定版：总线开源协议实数，建议加第八类模型门，请图纸定版八类门",
+  "action": "掌舵人2026-12-29 21:26原话「你看看现在的总线开源项目都有什么协议」，21:27「包括我们对接大厂的API key给用户的AI使用」，点头定版。【盘点实数·亲核本地octafuse-gateway 2.21.0仓，grep文件命中数，不编造】MCP工具门97文件（routes/mcp.ts在位）；OAuth 86文件（oauth-server/oauth-consent/oauth-protected-resource/mcp-oauth-access-token路由在位）；API数据门：OpenAI系222文件、chat/completions 32文件、Anthropic/Claude 106文件（routes/v1/messages.ts）、Gemini 221文件（generateContent/streamGenerateContent）、embeddings/images/audio路由在位；SSE实时流 text/event-stream 39文件；WebSocket 59文件（dashscope-realtime/elevenlabs-realtime等实时音频路由在位）；Webhook 22文件；Cron/scheduled 22文件提及（本地未亲核到triggers配置，标待补不冒充）；API Key/Bearer鉴权363/112文件。【没有的】WebRTC 0、MQTT 0、gRPC 0、GraphQL 0——视频通话与万物智联设备协议现总线没有，须新大脑预留（WebRTC已LIUDI056补发）。【建议第八类模型门】大厂API Key只住服务端总线托管，永不下发用户端；OpenAI兼容+Claude原生双协议一Key框自动识别（Gemini等大厂协议走适配层零件可换）；用户AI凭会员票据调用，总线只验票，计量扣额度进审计账；防逆向防盗用，接口收窄限流，外部开发者Key默认关最小权限。【规矩】协议尽量留全带版本号与扩展口，新功能先对协议缺口补协议，避免将来重新开发（掌舵人21:25定）。请指挥官图纸定版总线八类门：工具MCP/数据API/实时WebSocket·SSE·WebRTC/事件Webhook账本/定时Cron/文件/设备/模型，每类格式鉴权限流审计三件齐开工。分工不变，不带凭证不带Key值。真数不翻：sellable=0 charging=false price=null purchasable=false 三锁0/19 真数0/118，首收归掌舵人。"
+}

@@ -1442,6 +1442,10 @@ async function fetchExternal(url: string, init: Omit<RequestInit, "signal">, tim
 // passed cleanExternalBase, including an http downgrade. The shipped
 // gw /v1 endpoints answer directly; both external faces refuse
 // redirects outright instead of following them out of the gate.
+// Workers runtime rejects redirect:"error" without the
+// fetch_redirect_error compat flag (append died on indexed rows),
+// so use "manual": a 3xx is returned unfollowed and callers fail
+// closed on !response.ok, same refusal, no compat flag needed.
 async function chatExternal(
   env: Env,
   chatApiBase: string,
@@ -1451,7 +1455,7 @@ async function chatExternal(
   if (!key) throw new Error("chatComplete: the external chat provider is configured but neither the CHAT_API_KEY nor the EMBEDDING_API_KEY secret is set");
   const response = await fetchExternal(`${chatApiBase.replace(/\/+$/, "")}/chat/completions`, {
     method: "POST",
-    redirect: "error",
+    redirect: "manual",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: opts.externalModel,
@@ -1826,7 +1830,7 @@ async function embedExternalBatch(batch: readonly string[], env: Env, target: { 
   if (!key) throw new Error("embedMany: the external embedding provider is configured but the EMBEDDING_API_KEY secret is not set");
   const response = await fetchExternal(`${target.base.replace(/\/+$/, "")}/embeddings`, {
     method: "POST",
-    redirect: "error",
+    redirect: "manual",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model: target.model, input: batch, input_type: kind, encoding_format: "float" }),
   }, EXTERNAL_EMBEDDING_TIMEOUT_MS, signal);

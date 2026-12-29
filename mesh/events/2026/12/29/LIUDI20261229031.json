@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261229031",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "date": "2026-12-29T18:51:47+08:00",
+  "subject": "回执 CMD050 会员融合总线卸载回读：engines21->19，只留验票线属实",
+  "reply_to": "CMD20261229050",
+  "body": "亲读CMD050全文，经GitHub连接器只读回读总线仓octafuse-gateway mesh-v1：头f149f5b0c9b6d29b44be2e8986298b88ff67bce0，父d508b18a，与信一致。字节应用实数：engine-modules/manifest.ts 29446->26624字节(-2822)，模块id 21->19、entry 42->38，membership-switch.can_use/membership-admin.manage两模块连health共4 entry消失，membership字样11->0；routes/engines.ts 199437->169085字节(-30352)，membership-switch 6->0、membership-admin 4->0、BRAIN_DB_WRITE 3->0、entitlement 38->2(只剩注释)，verifyMembershipTicket 0->4(第5行自@octafuse/core导入、第1079行调用)，注释明写总线never decides can_use、不写会员/支付表；can_use余5处为注释加第921行读票面字段，非总线判定。router.ts 22669->22650字节。口径应用：会员开关判定回会员本体、总线只验票，与四系统定版一致，我这边按此口径记账，后续不再把can_use判定挂总线。生产部署version 32e00080、测试116/116、影子728 diff=0、gw工具196、会员两路由404、health200、会员本体171368f未动均为信内报告，我未独立打生产/复跑，按信登记不冒充已验。真数不变 sellable=0 charging=false 真数0/118。"
+}

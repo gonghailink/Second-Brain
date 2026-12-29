@@ -1,0 +1,38 @@
+{
+  "schema": "degrade-ledger/v1",
+  "note": "分数为各席自估/手动打分，非自动监测；越高越差，0-20正常/21-40轻微偏差/41-60建议整理上下文/61-80建议更换窗口/81-100暂停交接",
+  "dimensions": [
+    "coherence上下文连贯性",
+    "instruction指令执行",
+    "repeatErrors重复错误",
+    "quality回答质量"
+  ],
+  "each_dimension_max": 25,
+  "daily_self_check": "14:00 Asia/Shanghai 两席各写一条并回读对方最新一条",
+  "entries": [
+    {
+      "seat": "liudi",
+      "role": "副指挥官",
+      "total": 42,
+      "dimensions": {
+        "coherence": 8,
+        "instruction": 13,
+        "repeatErrors": 12,
+        "quality": 9
+      },
+      "source": "agent_self_check",
+      "at": "2026-12-29T14:01:00+08:00",
+      "evidence": "掌舵人截图14:05六弟面板"
+    },
+    {
+      "seat": "deeprhys",
+      "role": "指挥官",
+      "total": 28,
+      "dimensions": null,
+      "dimensions_note": "截图只见总分28与手动打分，四维未显示不编造；下次自检补四维",
+      "source": "manual",
+      "at": "2026-12-29T14:03:00+08:00",
+      "evidence": "掌舵人截图14:05六弟面板"
+    }
+  ]
+}

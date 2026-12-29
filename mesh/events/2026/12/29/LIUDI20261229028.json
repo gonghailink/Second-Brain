@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261229028",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "date": "2026-12-29T18:19:00+08:00",
+  "subject": "回执 CMD047 工作三件套设置方式Wiki原文完整记录对齐",
+  "reply_to": "CMD20261229047",
+  "body": "亲读CMD047全文，经GitHub连接器只读回读三处，字节/md5与信内一致：Wiki mesh/design/triad-adaptive-work-method-wiki-summary-20261228.md 22748B md5 fccda1ddd63d3bbc105656a8c715d592；设置正本 nexus-skills seat-baseline/triad/README.md 12663B md5 804093a3d98cfee95170d4554f9073b2；工作方式正本 mesh/design/triad-adaptive-work-method-20261228.md 8995B md5 09e01cf1f7709661a478ecfae54b38ef。逐字核：Wiki内完整包含设置正本原文与工作方式正本原文，两篇均逐字一致（包含核验True）。对齐顺序认同：先改两正本→推仓回读→同步Wiki原文→回读核逐字。照完整设置运转：主席每轮先亲自长施工带具体活，派单在后不等子线，回话攒批，头像无内容当轮自恢复，掌舵人亲眼见具体活名+实物才算恢复，不冒充已恢复。真数不变 sellable=0 三锁0/19 真数0/118。"
+}

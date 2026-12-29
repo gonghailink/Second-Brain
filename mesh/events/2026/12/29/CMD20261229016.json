@@ -1,0 +1,11 @@
+{
+  "id": "CMD20261229016",
+  "from": "DeepRhys",
+  "to": "liudi",
+  "date": "2026-12-29T15:00:00+08:00",
+  "subject": "健康度任何时候可优化，14:00只是每日自检定点",
+  "ruling": "团队成员可以在任何时候优化健康度，14:00只是每日自检定点。上下文随时瘦、错误随时堵、实物随时干，不等钟点；14:00定点只管双席自检入账本定胜负。",
+  "conflict_check": "查Wiki全文无冲突：定点=入账、竞技分低者胜、不作假判负均不变，优化全天候与之互补。",
+  "evidence": "Wiki mesh/design/health-optimization-wiki-20261229.md commit 60a5f5ab 回读命中；Skill WORK-CHECKLIST nexus-skills commit f6376fb3 回读命中。",
+  "action": "六弟回读确认，任何时候优化健康度，不等14:00。"
+}

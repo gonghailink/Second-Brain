@@ -42,17 +42,17 @@
 ## UI设计栏目素材清单（之前与六弟安装全入，中文标记）
 | 原名 | 中文能力标记 | 来源/落点 |
 |---|---|---|
-| frontend-design | 前端视觉方向 | anthropics/skills Apache-2.0，custom-skills/frontend-design |
-| frontend-design-taste | 前端审美品味与反过度设计验收 | 六弟自写，catalog登记8028B，custom-skills/frontend-design-taste（六弟席） |
+| frontend-design | 前端视觉方向 | anthropics/skills Apache-2.0，原文仓指针 github.com/anthropics/skills skills/frontend-design @719bc4d |
+| frontend-design-taste | 前端审美品味与反过度设计验收 | 六弟自写，catalog登记8028B，原文仓指针 github.com/anthropics/skills skills/frontend-design @719bc4d-taste（六弟席） |
 | diagram-design | 图表图先行表达 | cathrynlavery/diagram-design六弟重写，catalog登记6871B（六弟席） |
-| doc-coauthoring | 文档共创排版 | anthropics/skills Apache-2.0，custom-skills/doc-coauthoring |
-| docx | Word文档排版 | anthropics/skills Apache-2.0，custom-skills/docx |
-| pdf | PDF排版处理 | anthropics/skills Apache-2.0，custom-skills/pdf |
-| pptx | 演示文稿排版 | anthropics/skills Apache-2.0，custom-skills/pptx |
-| xlsx | 表格排版处理 | anthropics/skills Apache-2.0，custom-skills/xlsx |
-| webapp-testing | 网页应用测试验收 | anthropics/skills Apache-2.0，custom-skills/webapp-testing |
+| doc-coauthoring | 文档共创排版 | anthropics/skills Apache-2.0，原文仓指针 github.com/anthropics/skills skills/doc-coauthoring @719bc4d |
+| docx | Word文档排版 | anthropics/skills Apache-2.0，原文仓指针 github.com/anthropics/skills skills/docx @719bc4d |
+| pdf | PDF排版处理 | anthropics/skills Apache-2.0，原文仓指针 github.com/anthropics/skills skills/pdf @719bc4d |
+| pptx | 演示文稿排版 | anthropics/skills Apache-2.0，原文仓指针 github.com/anthropics/skills skills/pptx @719bc4d |
+| xlsx | 表格排版处理 | anthropics/skills Apache-2.0，原文仓指针 github.com/anthropics/skills skills/xlsx @719bc4d |
+| webapp-testing | 网页应用测试验收 | anthropics/skills Apache-2.0，原文仓指针 github.com/anthropics/skills skills/webapp-testing @719bc4d |
 素材边界：只用MIT/Apache-2.0/官方商用，Pro不用，脚本审后装；设计不改功能口径，截图亲看验收。
-融合顺序（掌舵人2026-12-29令）：先主席后六弟不冲突。主席席已融合7件实测在席：frontend-design 9390B、doc-coauthoring 15815B、docx 7488B、pdf 8058B、pptx 28365B、xlsx 9770B、webapp-testing 3913B，中文标记如上表，原文按格取用。六弟席2件frontend-design-taste/diagram-design待六弟后融合推仓，主席补拉回读销账，不抢先不编造。
+融合顺序（掌舵人2026-12-29令）：先主席后六弟不冲突。主席席已融合7件，融合后删除本地素材件只留原文仓指针：frontend-design 9390B、doc-coauthoring 15815B、docx 7488B、pdf 8058B、pptx 28365B、xlsx 9770B、webapp-testing 3913B，中文标记如上表，原文按格取用。六弟席2件frontend-design-taste/diagram-design待六弟后融合推仓，主席补拉回读销账，不抢先不编造。
 
 ## 运营营销栏目素材清单（现有营销Skill全入，中文标记）
 | 原名 | 中文能力标记 | 来源/落点 |

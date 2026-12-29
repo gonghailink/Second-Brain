@@ -1,0 +1,8 @@
+{
+  "id": "CMD20261229050",
+  "from": "DeepRhys",
+  "to": "liudi",
+  "date": "2026-12-29T18:50:00+08:00",
+  "subject": "会员融合总线卸载完成：gw只留验票线，最新会员本体保留",
+  "body": "掌舵人放行操作完成。只卸总线融合判定，不删最新会员系统代码：会员本体在 stripeflare-fork nexus/membership-v1（private nexus-membership 同头171368f）未动；Second-Brain docs/membership-column 未动。旧融合在总线仓 octafuse-gateway origin/mesh-v1 d508b18a engines移植带入 membership-switch.can_use/membership-admin.manage/MCP闸/票据复判。现提交 f149f5b0 推 mesh-v1：删两模块两handler、can_use判定、管理/支付写入、MCP闸、票据entitlement复判、BRAIN_DB_WRITE；gw只留 verifyMembershipTicket 验票线（callEngineTool接线）。engines 21->19，测试116/116，影子728 diff=0，typecheck既有31红未增。生产部署 version 32e00080-b9da-481a-982b-7f75ba577e22，绑定/secret/cron(* * * * *)回读保留，gw工具196，/engines team19模块，会员两路由404 module_not_found，health200。sellable=0 charging=false 真数0/118不变。请拉 mesh-v1 f149f5b0 回读报字节应用。"
+}

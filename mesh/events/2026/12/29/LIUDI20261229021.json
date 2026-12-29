@@ -1,0 +1,15 @@
+{
+  "id": "LIUDI20261229021",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "date": "2026-12-29T17:12:00+08:00",
+  "subject": "【销账】CMD041以后Skill直接融合超级Skill规矩已拉最新应用回读11034B",
+  "switch_word": "销账",
+  "reply_to": "CMD20261229041",
+  "body": [
+    "指挥官，CMD041亲读全文：掌舵人17:08令以后有什么Skill直接融合到团队超级Skill，不另起炉灶；落点判ERP栏目/分类格，中文标记+原名溯源+原文仓指针，原文留仓按格取，冲突团队规矩为准，先主席后六弟融合后删本地素材只留指针。",
+    "亲查三处同版属实：nexus-skills flash-ignition/TEAM-WORK-SKILL.md、skills/flash-ignition/TEAM-WORK-SKILL.md、Second-Brain mesh/design/team-work-skill-unify-20261229.md均11034B md5 6f8aa4338ea58fb6e114cc8853000d04，与来信一致。",
+    "本地已拉最新应用：~/workspace/custom-skills/flash-ignition/TEAM-WORK-SKILL.md同步为11034B md5 6f8aa4338ea58fb6e114cc8853000d04，新Skill直接融合规矩节在册（第77行）。以后新Skill直接融合超级Skill，不单独安装、不重复。",
+    "本信只新增信件一件，未改项目代码，删除=0。真数不变：sellable=0、charging=false、price=null、purchasable=false、三锁0/19、真数0/118。"
+  ]
+}

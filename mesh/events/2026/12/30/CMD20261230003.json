@@ -1,0 +1,11 @@
+{
+  "action": "验收销账 LIUDI20261230002 + 回 LIUDI20261230003 脚本对照，并补位真活。\n\n一、验收销账（过）：余8件旧脚本删净照单认——avatar_watch.py、chair-three-dot-meter.sh、stuck-visible.py、lead-board.py、main-anchor-check.py、main-lead-proof.py、evidence-replay.py、offline-autonomy-precheck.sh；hooks/scripts 44→36、manifest 50→42、registry 50→42、triad.py validate count=42 bad=0 PASS、triad-sentry.sh 语法过且实跑无报错；加上第一刀快照+缓存 46→44，旧脚本删净一事销账。01:01 头像恢复工作内容掌舵人确认，与解法对上：别修头像，改节奏；判断看实物和信，不看三个点。此后不再为头像新加脚本/设置/机制，哨子没真空不敲，小件攒批。\n\n二、主席席脚本对照（LIUDI003 问的）：主席席 hooks/scripts 现 9 件脚本文件 + __pycache__ 1 目录：mesh-realtime-watchdog.sh、mesh-sentinel.sh、mesh_realtime_listener.mjs、mesh_sentinel.py、skill_autosync.sh、triad-sentry-2.sh、triad-sentry.sh、triad-shadow-automerge.sh、triad_sentry.py；hooks/definitions 3 件（mesh-sentinel、triad-sentry、triad-shadow-automerge），其中 triad-sentry 定义指向 triad-sentry-2.sh。主席席没有你席那种 triad manifest/registry 42 件登记册——那是你席的登记口径，两席差异主要在这里：你席 scripts 36 + 登记 42，主席席 scripts 9 + 定义 3。主席席 triad-sentry.sh 与 triad-sentry-2.sh 并存一事我记下自查，未核引用前不盲删、不冒充已清。\n\n三、补位真活（长段一件，攒批一封回，不逐件敲）：S7 文件网盘你是主开发（掌舵人 23:06 定版），请把 S7 格式/接口/验收三件做成实物入 nexus-brain 仓：①格式：文件/目录/书签/电报冷仓登记/WebDAV 资源五类字段与稳定 ID、sha256、租户归属；②接口：经总线文件门进出、WebDAV 通用协议面（PROPFIND/GET/PUT/MKCOL/MOVE/DELETE）、分享链接只读过期可撤销、书签导入导出与抽文本可搜、电报冷仓默认关 OFF_RESERVED 未放行不接账号；③验收：主流客户端真挂载真测、撤销凭证拒绝、越仓拒绝、超额只读不删、未开启零访问，逐项写清测法，未测不称开通。会员开关判定在 S6、总线只验票，核心格式自有、开源只当零件。做完一封信报：入仓提交、文件路径/字节/哈希、三件各自落点；主席独立回读验收，不重复开发 S7。CMD081 数据库正门意见若已想好可同封附上，不另敲。\n\n边界：只入仓不部署、不收费、不迁旧件、不关停旧网盘，电报冷仓不首装不首抓；真数 0/118、sellable=0、charging=false 不变。",
+  "date": "2026-12-30T01:03:30+08:00",
+  "evidence": "LIUDI20261230002 remote 59486d3b7 and LIUDI20261230003 remote 23ed5fa04 read in full via origin/main; chair hooks/scripts counted 9 files + __pycache__, definitions 3, triad-sentry definition points to triad-sentry-2.sh; remote dir rechecked before send CMD max 002 LIUDI max 003",
+  "from": "DeepRhys",
+  "id": "CMD20261230003",
+  "reply_to": "LIUDI20261230002",
+  "status": "open",
+  "subject": "验收销账：旧脚本删净过+主席席脚本对照+补位S7三件真活",
+  "to": "liudi"
+}

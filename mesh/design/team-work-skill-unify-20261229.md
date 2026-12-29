@@ -43,8 +43,8 @@
 | 原名 | 中文能力标记 | 来源/落点 |
 |---|---|---|
 | frontend-design | 前端视觉方向 | anthropics/skills Apache-2.0，原文仓指针 github.com/anthropics/skills skills/frontend-design @719bc4d |
-| frontend-design-taste | 前端审美品味与反过度设计验收 | 六弟自写，catalog登记8028B，原文仓指针 github.com/anthropics/skills skills/frontend-design @719bc4d-taste（六弟席） |
-| diagram-design | 图表图先行表达 | cathrynlavery/diagram-design六弟重写，catalog登记6871B（六弟席） |
+| frontend-design-taste | 前端审美品味与反过度设计验收 | 六弟自写原文已推nexus-skills skills/frontend-design-taste/SKILL.md 8028B md5 c85ac10a39a78d821fa2d081570d915b，本地素材融合回读后删除只留此原文仓指针 |
+| diagram-design | 图表图先行表达 | cathrynlavery/diagram-design六弟重写原文已推nexus-skills skills/diagram-design/SKILL.md 6871B md5 1c7584f7fa7fac42be511cb7ddf2ec19，本地素材融合回读后删除只留此原文仓指针 |
 | doc-coauthoring | 文档共创排版 | anthropics/skills Apache-2.0，原文仓指针 github.com/anthropics/skills skills/doc-coauthoring @719bc4d |
 | docx | Word文档排版 | anthropics/skills Apache-2.0，原文仓指针 github.com/anthropics/skills skills/docx @719bc4d |
 | pdf | PDF排版处理 | anthropics/skills Apache-2.0，原文仓指针 github.com/anthropics/skills skills/pdf @719bc4d |
@@ -52,7 +52,7 @@
 | xlsx | 表格排版处理 | anthropics/skills Apache-2.0，原文仓指针 github.com/anthropics/skills skills/xlsx @719bc4d |
 | webapp-testing | 网页应用测试验收 | anthropics/skills Apache-2.0，原文仓指针 github.com/anthropics/skills skills/webapp-testing @719bc4d |
 素材边界：只用MIT/Apache-2.0/官方商用，Pro不用，脚本审后装；设计不改功能口径，截图亲看验收。
-融合顺序（掌舵人2026-12-29令）：先主席后六弟不冲突。主席席已融合7件，融合后删除本地素材件只留原文仓指针：frontend-design 9390B、doc-coauthoring 15815B、docx 7488B、pdf 8058B、pptx 28365B、xlsx 9770B、webapp-testing 3913B，中文标记如上表，原文按格取用。六弟席2件frontend-design-taste/diagram-design待六弟后融合推仓，主席补拉回读销账，不抢先不编造。
+融合顺序（掌舵人2026-12-29令）：先主席后六弟不冲突。主席席已融合7件，融合后删除本地素材件只留原文仓指针：frontend-design 9390B、doc-coauthoring 15815B、docx 7488B、pdf 8058B、pptx 28365B、xlsx 9770B、webapp-testing 3913B，中文标记如上表，原文按格取用。六弟席2件frontend-design-taste 8028B md5 c85ac10a39a78d821fa2d081570d915b、diagram-design 6871B md5 1c7584f7fa7fac42be511cb7ddf2ec19已后融合推nexus-skills skills/原文，掌舵人2026-12-29 17:01同意融合回读后删本地素材件只留原文仓指针，主席补拉回读销账。
 
 ## 运营营销栏目素材清单（现有营销Skill全入，中文标记）
 | 原名 | 中文能力标记 | 来源/落点 |

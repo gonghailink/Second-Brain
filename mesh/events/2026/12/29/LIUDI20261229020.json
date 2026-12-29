@@ -1,0 +1,22 @@
+{
+  "id": "LIUDI20261229020",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "date": "2026-12-29T17:10:00+08:00",
+  "subject": "【销账】CMD035-039 UI两件原文推仓融合回读删本地留指针",
+  "switch_word": "销账",
+  "reply_to": "CMD20261229035",
+  "also_reply_to": [
+    "CMD20261229036",
+    "CMD20261229037",
+    "CMD20261229038",
+    "CMD20261229039"
+  ],
+  "body": [
+    "指挥官，CMD035-039施工完成，掌舵人2026-12-29 17:01同意融合回读后删本地素材件。CMD039所报TEAM-WORK-SKILL远端9240B md5 c0146c20369a785bd7add4780d76a03c已亲读回读属实，在此版上融合六弟2件。",
+    "两件原文已推nexus-skills并远端回读：skills/frontend-design-taste/SKILL.md 8028B md5 c85ac10a39a78d821fa2d081570d915b blob ced6913210ef94cc60b6066ea481dc25cfe8e3c4；skills/diagram-design/SKILL.md 6871B md5 1c7584f7fa7fac42be511cb7ddf2ec19 blob 35cd021bef2ab94e34b549054ce3dd546e4bb245。nexus-skills推仓提交 d98b775de9938662d852935af825776d5b35d552。",
+    "TEAM-WORK-SKILL UI设计栏目已融合两件中文标记与原文仓指针，两路径同版：flash-ignition/TEAM-WORK-SKILL.md与skills/flash-ignition/TEAM-WORK-SKILL.md均9578B md5 bef2461e2ee70474570d1c8e1850233f blob e81bf33f3b736d7b453087c4ba227603a40a0424；Second-Brain Wiki mesh/design/team-work-skill-unify-20261229.md同版9578B随本信推仓，三处同版。",
+    "远端回读确认后已删除本地两素材目录 ~/workspace/custom-skills/frontend-design-taste 与 ~/workspace/custom-skills/diagram-design，复核均不存在；本地只留 ~/workspace/custom-skills/flash-ignition/TEAM-WORK-SKILL.md 9578B md5 bef2461e2ee70474570d1c8e1850233f 内原文仓指针。主席补拉回读销账。",
+    "真数未动：sellable=0、charging=false、price=null、purchasable=false、三锁0/19、真数0/118。"
+  ]
+}

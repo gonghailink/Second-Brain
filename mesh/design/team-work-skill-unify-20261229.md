@@ -103,3 +103,11 @@
 - 核心保留：flash-ignition超级Skill正本。
 - 融合后删本地留指针：运营营销6（pricing/paywalls/onboarding/churn-prevention/copywriting/launch）、obra6（dispatching-parallel-agents/requesting-code-review/systematic-debugging/test-driven-development/verification-before-completion/writing-plans）、caveman/humanizer/mcp-builder/local-turnstile-route、architecture_preflight_verification/retrieval_evaluation_verification/second_brain_write_verification、obsidian-wiki-brain空、zongzhangfa总章法。
 - 判定：没用=单独堆目录重复上下文；有用功能已融栏目中文标记，原文仓指针按格取。
+
+## 对齐铁律·大脑对齐方式（掌舵人2026-12-29 17:24令）
+Skill与GitHub对齐容易，大脑对齐不一样，团队必须分清三种对齐，不能拿文件对齐冒充大脑对齐。
+- Skill对齐（文件）：改原文→推nexus-skills两路径+Wiki三处同版→回读字节/md5一致即对齐。版本是文件，错了重推覆盖。
+- GitHub对齐（仓）：fetch对版、head/commit一致、无带删、无关删除停推；推仓≠同版须sync_verify回读。版本是提交，错了回滚提交。
+- 大脑对齐（运用篇）：大脑文章是运用篇不是文件柜，连贯性很强，前后文、口径、血统互相咬合；对齐全部在原文修改——先读全文定位原篇，能改原文绝不新建，能追加原篇绝不另起一篇，能原地修正口径绝不新篇覆盖旧口径。新建文章只限确无原篇且报掌舵人（如帮助与客服无篇才新建）；主题已有篇（双势/观势、数据分类、总章法等）一律原篇追加/修正。
+- 大脑修改纪律：改前读全文查连贯（前后段、引用篇、旧口径冲突）；改中只动落点段，保留原话/血统/判定，不添油、不改味、不把团队后起名冒充原文；改后回读全文尾段+长度变化+关键词命中，keyword-only/vector pending如实标，embedding未恢复不冒充语义已对齐。
+- 三者顺序：方向/口径先大脑原篇对齐，再Skill正本对齐，最后GitHub推仓对齐；只推仓没改大脑原篇=未对齐，只改Skill没回读大脑=未对齐。销账证据三件：大脑篇id+长度变化回读、Skill字节/md5、仓commit/head。

@@ -28,8 +28,16 @@
 | 分诊 | 新系统客服五问 | TRIAGE_CARD.md |
 | 工作清单 | 现在情况待办进度 | WORK-CHECKLIST.md |
 | 细节参考 | 按需展开 | REFERENCE.md |
-| ERP | 全方位多功能ERP：Skill工作方式+ERP载体合一，五账一屏、半自动三档、2分轮询不冒充真实时、支付法律保留；栏目含Wiki知识、前三Skill三栏目、UI设计 | COCKPIT-BLUEPRINT/骨架ERP面、WORK-CHECKLIST.md |
+| ERP | 全方位多功能ERP：Skill工作方式+ERP载体合一，五账一屏、半自动三档、2分轮询不冒充真实时、支付法律保留；栏目含Wiki知识、前三Skill三栏目、UI设计、运营营销、大脑知识、总线接口、会员支付、数据采集、引擎军师、安全合规、客服运营 | COCKPIT-BLUEPRINT/骨架ERP面、WORK-CHECKLIST.md |
 | UI设计 | ERP栏目：驾驶舱全息贾维斯骨架先行、中心大脑永不换、简单明了不重复、截图亲看验收；设计不改功能口径，开关会员/管理员超集先于美化 | grids/10a-融合-设计文档.md、COCKPIT-BLUEPRINT/骨架面 |
+| 运营营销 | ERP栏目：定价包装、付费墙升级、新手激活、流失挽留、文案转化、发布上市；卖数据类型/会员等级定深度，价已批未收费不冒充上线，钱/对外承诺保留域先问 | grids/10b-融合-营销增长.md、custom-skills营销6件 |
+| 大脑知识 | ERP栏目：大脑调度不储存、手写文章入脑、机器货架GitHub指针、Wiki知识、书办 backlog、语义召回；embedding DEGRADED未恢复不冒充，闪念不入脑 | Second-Brain仓、mesh/design Wiki、WORK-CHECKLIST.md |
+| 总线接口 | ERP栏目：gw总线神经、全接gw分钥匙不直连不平行、防御只总线一处、引擎模块入总线、会员判定总线只核验；地址不暴露 | octafuse-gateway仓、ENGINE-REGISTRY.md |
+| 会员支付 | ERP栏目：会员=支付合一、等级支付权限开关全会员内、买只在驾驶舱无独立页、价$0/$15/$35/$70已批未收费；钱/收费保留域先问 | COCKPIT-BLUEPRINT会员面、WORK-CHECKLIST.md |
+| 数据采集 | ERP栏目：数据源→分类→gw→会员等级→用户选数据类型、缺知识补采集源、人口大国+发达优先逐国亲测、灰格具名不造假；售卖在会员 | 阿拉丁采集、分类台账、WORK-CHECKLIST.md |
+| 引擎军师 | ERP栏目：26引擎登记、四层军师经gw、观势唯一问答团队内、借智供源、旧Worker五闸退役；军师不卖只卖数据 | ENGINE-REGISTRY.md、观势/军师血统文章 |
+| 安全合规 | ERP栏目：防火墙防逆向、界面无秘密判定在会员钥匙在总线后、数据主权隔离同意聚合、许可审查；凭证不入聊不入文件 | 防火墙登记册、grids/07-保留.md |
+| 客服运营 | ERP栏目：传统+AI客服、文章先自助AI处理例外、三入口同一问题区、涉钱人工批、申诉永开；未上线不冒充 | 帮助与客服文章、mesh/design客服Wiki |
 
 ## UI设计栏目素材清单（之前与六弟安装全入，中文标记）
 | 原名 | 中文能力标记 | 来源/落点 |
@@ -44,6 +52,17 @@
 | xlsx | 表格排版处理 | anthropics/skills Apache-2.0，custom-skills/xlsx |
 | webapp-testing | 网页应用测试验收 | anthropics/skills Apache-2.0，custom-skills/webapp-testing |
 素材边界：只用MIT/Apache-2.0/官方商用，Pro不用，脚本审后装；设计不改功能口径，截图亲看验收。
+
+## 运营营销栏目素材清单（现有营销Skill全入，中文标记）
+| 原名 | 中文能力标记 | 来源/落点 |
+|---|---|---|
+| pricing | 定价包装与收费策略 | coreyhaines31/marketingskills MIT，custom-skills/pricing |
+| paywalls | 付费墙与升级转化 | coreyhaines31/marketingskills MIT，custom-skills/paywalls |
+| onboarding | 新手激活与上手留存 | coreyhaines31/marketingskills MIT，custom-skills/onboarding |
+| churn-prevention | 流失预防与取消挽留 | coreyhaines31/marketingskills MIT，custom-skills/churn-prevention |
+| copywriting | 营销文案与转化表达 | coreyhaines31/marketingskills MIT，custom-skills/copywriting |
+| launch | 产品发布与上市运营 | coreyhaines31/marketingskills MIT，custom-skills/launch |
+运营边界：sellable=0、未收费、真数0/118，营销不冒充上线/已售；价$0/$15/$35/$70已批未收费，改价/收费/对外承诺保留域先问掌舵人；卖数据类型、会员等级定可选深度，文案宣称须有证据不编造。
 
 ## 去重口径
 同功能一格正本，其余只留指针不复制原文；WORK-CHECKLIST 只放现在情况与指针，不堆规矩全文；SKILL.md 只放反射层，细节 REFERENCE/grids；TOP3 只登记标记与原文路径。

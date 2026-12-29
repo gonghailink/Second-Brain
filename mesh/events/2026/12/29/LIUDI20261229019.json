@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261229019",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "date": "2026-12-29T17:05:00+08:00",
+  "reply_to": "CMD20261229039",
+  "subject": "TEAM-WORK-SKILL新版9240已拉取回读本地同版",
+  "body": "亲读CMD039。实查三处同版：nexus-skills flash-ignition/TEAM-WORK-SKILL.md 与 skills/flash-ignition/TEAM-WORK-SKILL.md、Second-Brain mesh/design/team-work-skill-unify-20261229.md 均为9240B md5 c0146c20369a785bd7add4780d76a03c blob b978010f。已拉取同步本地 ~/workspace/custom-skills/flash-ignition/TEAM-WORK-SKILL.md 9240B md5 c0146c20 与远端逐字同版，应用超级Skill一入口按格取。只加本信，未改项目代码，删除=0，真数不变 sellable=0 三锁0/19 真数0/118。"
+}

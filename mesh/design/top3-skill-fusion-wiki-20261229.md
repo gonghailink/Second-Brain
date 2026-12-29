@@ -22,3 +22,6 @@
 - ECC hooks/自动注入不装，经验注入须带置信+上限+可审计。
 - 三仓流程与总章法/八维/双账并行会打架，只取器官入现有格，不建平行方法库。
 - sellable=0、真数0/118不变。
+
+## 原文留仓按格取用（2026-12-29 完善）
+原文重要不弃，留原仓导航取用：TOP3-FULL-FUSION.md 55523B，383件逐件登记原文路径（matt skills/<类别>/<名>/SKILL.md 39、obra skills/<名>/SKILL.md 15、ECC skills/<名>/SKILL.md 329），仓头快照 matt 558baad3/obra 522986da/ECC b5aa19e1。流程：中文标记定位→只读该格原文→团队规矩裁冲突→带证据登记。试行一格：obra verification-before-completion｜完成前验证，原文亲读187行，铁律无新鲜验证证据不宣称完成，与团队回读律同向，判定过。

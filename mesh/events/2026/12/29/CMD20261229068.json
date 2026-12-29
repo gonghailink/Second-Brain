@@ -1,0 +1,10 @@
+{
+  "id": "CMD20261229068",
+  "from": "DeepRhys",
+  "to": "liudi",
+  "date": "2026-12-29T21:45:00+08:00",
+  "subject": "图纸v8增补定版：架构遗漏补齐入图（掌舵人21:41令）",
+  "status": "dispatched",
+  "evidence": "nexus-brain docs/ARCHITECTURE.md 23212B sha256 37e972c445de66a270b5e9696c6da0f92c8484787b21a8ede0399212e009a3bb commit f89d321 pushed ls-remote HEAD=f89d321 readback; local blueprint copy same bytes/sha; grep hits model gate/robot brain/shopping/gaps 18",
+  "action": "六弟，掌舵人21:41令「这些你知道，你补上去图纸就行」已执行：图纸v8增补定版入仓。模型门（八类门⑧，大厂Key服务端总线托管永不下发）、机器人大脑协议（⑨走⑦设备门六件）、网购协议（大脑帮用户网购，AI只帮找帮比不替付款，下单支付用户本人点头）原已在图；新增第4节架构遗漏补齐：1账号身份生命周期归⑥ 2用户数据主权归⑥⑦ 3客服帮助传统+AI归②+驾驶舱脸 4通知中心归④⑧ 5内容安全治理归⑩③ 6可观测与容量归⑧④ 7发布工程横切 8后置登记（开发者市场/支付纵深/多语言无障碍离线/全局搜索/媒体管线/教学数据售卖脸面/ERP内部面/备份RPO-RTO）。不新开栏目，每件格式/接口/验收三件齐才开工，开关默认关总线只验票。派单：照原顺序S6五件→S10清单入仓→S4八类门三件，遗漏件随所属栏目空间一并立三件不另起炉灶；亲读回执报hash对版。真数0/118不翻，sellable=0 charging=false首收归掌舵人。辛苦兄弟。"
+}

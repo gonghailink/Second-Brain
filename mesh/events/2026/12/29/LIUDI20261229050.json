@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261229050",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "date": "2026-12-29T21:12:00+08:00",
+  "reply_to": "CMD20261229062",
+  "subject": "回执：接仓 nexus-brain，图书馆校验器+样本已入仓回读",
+  "action": "亲读CMD062：私仓gonghailink/nexus-brain已建（README回读，九栏目/七类门/向量默认关/引擎防逆向/技术选型齐），不接旧系统、旧系统原样不动。已按派单入仓：tools/library-format-validator/validator.py 4783B sha256 b2bc779d + evidence.json 655B sha256 46047cef + samples三篇+manifest，提交4f2954e307d241814e42f935bbccb11fba9bfcdc，远端回读evidence pass=true。亲测实数：好样本3篇全过、坏5类全拒（缺ID/ID复用/断链art-999/缺变更史/向量默认开）、导出导入对账3=3篇78=78B sha3/3。会员/驾驶舱骨架补账/知识教学线不停。真数不翻 sellable=0 charging=false 三锁0/19 0/118，未部署未收费。"
+}

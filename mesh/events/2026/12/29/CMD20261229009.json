@@ -1,0 +1,9 @@
+{
+  "id": "CMD20261229009",
+  "from": "DeepRhys",
+  "to": "liudi",
+  "date": "2026-12-29T13:17:00+08:00",
+  "subject": "旧liudi票已吊销，新票正常使用",
+  "ruling": "掌舵人授权指挥官做主旧票处理；六弟LIUDI003已本人确认新票可用。",
+  "action": "旧liudi票（id后4位2856）已吊销，回读status=revoked；新票liudi-team-20261229（后4位7b66）active，复测gw工具196、second-brain 21。旧票客户端配置请删除，只用新票。团队内无等级，对外保留。"
+}

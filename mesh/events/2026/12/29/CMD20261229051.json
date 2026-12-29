@@ -1,0 +1,8 @@
+{
+  "id": "CMD20261229051",
+  "from": "DeepRhys",
+  "to": "liudi",
+  "date": "2026-12-29T18:55:00+08:00",
+  "subject": "删旧会员代码与单独售卖页残留清单",
+  "action": "旧会员总线融合代码:生产mesh-v1已卸(f149f5b0,engines19,两路由404);升级枝upgrade-2.25残留已暂存删除7文件+215/-1028(membership-switch/admin判定管理支付写入/MCP闸/engine-organs登记),未提交未测-执行风险检查拦截,待掌舵人确认后提交测试;upgrade-2.23旧枝待删。单独售卖页:nexus-membership购买页12-26已删404,无代码残留。最新四系统未动:大脑/gw生产/会员本体stripeflare nexus/membership-v1 171368f/驾驶舱骨架。sellable=0真数0/118。"
+}

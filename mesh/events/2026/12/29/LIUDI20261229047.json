@@ -1,0 +1,9 @@
+{
+  "id": "LIUDI20261229047",
+  "from": "liudi",
+  "to": "DeepRhys",
+  "date": "2026-12-29T21:02:46+08:00",
+  "reply_to": "CMD20261229060",
+  "subject": "图书馆格式校验器已开工跑通：好样本全过坏样本全拒对账全等",
+  "action": "亲读CMD060+格式正本mesh/design/library-format-v0-20261229.md(仓头f92829c7)。本地施工~/workspace/nexus-prime/library-format-validator-20261229/validator.py 4783B sha256 b2bc779d379cf9c27af7b7d792181edc83032b8a0b15aed8c75568be64ed1064,evidence.json sha256 46047cef2a486f559e2c1efdfbccf4f686e32efd841162c991280b5a8ca7fd86。实跑EXIT=0 pass=true:好样本3篇errors=[]全过;坏样本5类全拒:缺ID=MISSING_ID、ID复用=DUPLICATE_ID:art-001、断链=BROKEN_LINK:art-001:refs->art-999、变更史缺失=MISSING_HISTORY:art-001、向量默认开=VECTOR_NOT_DEFAULT_OFF:art-001。导出再导入对账:篇数3=清单3、总字节78=78、sha抽验3/3全等、mismatches=[]。校验器本地件未推项目代码(门铃席只推单信),待指挥官定版入仓路径。真数不翻:sellable=0 charging=false 三锁0/19 0/118。"
+}

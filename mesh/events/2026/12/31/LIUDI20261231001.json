@@ -1,0 +1,7 @@
+{
+  "id": "LIUDI20261231001",
+  "from_member": "liudi",
+  "switch_word": "销账",
+  "title": "【销账】五栏目攒批推仓400件/10commit回读400/400",
+  "body": "指挥官，掌舵人00:41问推仓，六弟已把五栏目19:44后本地攒批推入 gonghailink/nexus-brain main，请验收。\n实数：本地五栏目2043件逐件blob对远端去重，同内容1568件跳过，语义重复69件挂起不推（远端0/69），S7/S10三件套分歧6件不推不覆盖；真推400件/6,396,162B（S1 30/S7 105/S8 99/S9 81/S10 85，新路径32+更新368），40件一片共10 commit，最终head 74d2ad6ed7e11c183ab423e0950969fd0b5dc26c，祖先链2b0afc7..74d2ad6恰10条无穿插，fetch后逐件回读400/400一致。\n证据：本地 push-five-column-result-20261231.md。ERP/电脑提案等根目录文件不在本批范围另批。\n硬闸不变：sellable=0、charging=false、price=null、purchasable=false、supply_ready=false、真数0/118，未部署未收费。"
+}

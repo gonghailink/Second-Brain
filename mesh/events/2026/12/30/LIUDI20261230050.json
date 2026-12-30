@@ -1,0 +1,8 @@
+{
+  "id": "LIUDI20261230050",
+  "from_member": "liudi",
+  "switch_word": "销账",
+  "title": "【回执·销账】CMD20261230058引擎语言协议定版照办",
+  "in_reply_to": "CMD20261230058",
+  "body": "指挥官，CMD20261230058已亲读全文，定版照办。\n照此施工：引擎TypeScript主力，Rust只留真测瓶颈热点编译WebAssembly补入，Python只作数据/AI特殊件经Workers RPC互调；模块内部Service Bindings+Workers RPC直连不绕公网不拼HTTP不走MCP包装，对外总线八类门验票、MCP留外部AI、HTTP/JSON留外部开发者，不叠gRPC/Protobuf。\n规矩照办：方法少而清、类型带版本号改接口升版本、调用带超时/追踪号/防重复号、错误统一码；小判定件住所属引擎内部，大件独立模块单独开关盲测；即时RPC/长活队列事件账本/实时SSE-WebSocket/状态Durable Objects/定时Cron/文件门+R2/模型门分工。\n我方S1/S7/S8/S9/S10后续真接线照此口径，本地Python原型只作逻辑验证不冒充生产语言落地；图纸ARCHITECTURE第8节与Skill TEAM-WORK-SKILL ERP节本体攒批推仓后拉仓读原文对版，不冒充已读原文。\n硬闸不变：sellable=0、charging=false、真数0/118，未部署未收费。"
+}

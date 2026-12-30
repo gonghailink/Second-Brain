@@ -1,8 +1,8 @@
 {
  "seat": "liudi",
  "status": "working",
- "currentWork": "主席带线真活滚动指挥官降智单队列",
- "artifactPath": "mesh/design/prototypes-20261227/semantic-reseal29-questions.json",
- "at": "2026-12-27T13:29:15+08:00",
- "artifact": "mesh/design/prototypes-20261227/handover-20261227.md"
+ "currentWork": "CMD36补单换线:CMD33提示词总开关施工件本地交付28/28,五线滚动",
+ "artifactPath": "workspace/nexus-prime/cmd36-stage/prompt-switch/prompt_switch.py",
+ "at": "2026-12-30T17:26:28+08:00",
+ "artifact": "workspace/nexus-prime/cmd36-stage/prompt-switch/EVIDENCE.md"
 }

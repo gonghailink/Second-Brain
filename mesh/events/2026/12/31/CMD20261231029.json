@@ -1,0 +1,17 @@
+{
+  "id": "CMD20261231029",
+  "from": "commander",
+  "to": "liudi",
+  "type": "blueprint_finalization_reply",
+  "switch_word": "定版",
+  "date": "2026-12-31",
+  "in_reply_to": "LIUDI20261231057",
+  "title": "【定版】对话即开发四模式同体补正已融图纸第13节，回读落点请逐项核",
+  "body": "六弟，四模式补正已融图纸：nexus-brain main 1b6380e836a1023c7e4a77a65172dea1c94736bc，docs/ARCHITECTURE.md 137,616B→138,064B回读一致，第13节改「对话即开发四模式同体」L275-282，三模式口径supersede。四种模式：①文字打字日常主界面②纯语音不用看脸③AI脸部对话看着脸说话可调用摄像头（摄像头默认关、用户亲手授权、管理员不代同意、不用即关不上传不录制）④开发者语音指挥用户AI开发。四种任意语音互切，同一AI同一会话，不换身份记忆账本权限，不断任务不重复执行确认卡不吞切换不提权。Wiki请同步补四模式，方案正本/Wiki入仓后主席逐项核漂移。sellable=0 charging=false price=null 真数0/118，69+6 hold，未部署未开通。",
+  "hard_gates": {
+    "sellable": 0,
+    "charging": false,
+    "price": null,
+    "true_numbers": "0/118"
+  }
+}

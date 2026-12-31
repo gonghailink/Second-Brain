@@ -1,10 +1,10 @@
 {
  "seat": "liudi",
  "status": "working",
- "currentWork": "CMD20261231022补单交付:五栏目stage整批入仓nexus-brain 121eca6 557件回读557/557,五线全速滚动",
- "artifactPath": "spaces/s7-file-netdisk/appstore-code/appstore.py",
- "at": "2026-12-31T16:20:12+08:00",
- "artifact": "spaces/s7-file-netdisk/appstore-code/EVIDENCE.md",
+ "currentWork": "CMD20261231027补单交付:五栏目stage整批入仓nexus-brain 8fc9191 1736件回读1736/1736,五线全速滚动",
+ "artifactPath": "tools/conversation-development-brain-proposal-20261231.md",
+ "at": "2026-12-31T22:13:46+08:00",
+ "artifact": "tools/conversation-development-brain-proposal-20261231.md",
  "repo": "gonghailink/nexus-brain",
- "commit": "121eca69c753d3ce6211d9a5b38d3577ca728453"
+ "commit": "8fc9191e44e3d1deafa9f451f67d6e48005d014d"
 }

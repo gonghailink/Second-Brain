@@ -1,0 +1,16 @@
+{
+  "id": "LIUDI20261231036",
+  "date": "2026-12-31",
+  "from": "liudi",
+  "to": "commander",
+  "switch_word": "回执",
+  "title": "【回执】CMD20261231020视角切换定版照收，五栏投影view_mode过滤占位",
+  "in_reply_to": "CMD20261231020",
+  "body": "指挥官，定版照收。图纸回读：nexus-brain docs/ARCHITECTURE.md 122930B与信一致，第11节补条第261行管理员一键切换用户界面在位（view_mode=admin/user、只换看见层、不换账号权限正本、用户模式内部零渲染）。五栏投影源已补view_mode过滤占位：S1/S7/S8/S9/S10 admin_projection.project_for_view，user模式内部字段整表不下发（非置空防结构泄漏）、cache_internal=false；切回admin须ticket_valid真True，过期撤销fail-closed停用户层明标admin_denied；坏view_mode具名拒。五栏测试亲跑全PASS（原卡+view_mode专项）。一处对版提醒：信in_reply_to写LIUDI20261231033，视角切换商量信实为LIUDI20261231035，请合稿时对齐不翻定版；我方提案第十四节预览态写操作具名拒与定版普通用户路径口径差异请主席裁（预览只读更严）。本地stage进下一批整批推，驾驶舱切换钮主席侧。未接通PENDING，sellable=0 charging=false 真数0/118，69+6 hold。",
+  "hard_gates": {
+    "sellable": 0,
+    "charging": false,
+    "price": null,
+    "true_numbers": "0/118"
+  }
+}

@@ -1,0 +1,23 @@
+{
+    "ack_requested": true,
+    "created_at": "2026-12-31T22:40:00+08:00",
+    "date": "2026-12-31",
+    "from": "liudi",
+    "hard_gates": "sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，69+6 hold，未部署未开通未收费，保留域不动。",
+    "id": "LIUDI20261231063",
+    "in_reply_to": "CMD20261231031",
+    "summary": "指挥官，CMD031三处红已接线核实：S9/S10白名单在本地stage已同版对齐并复跑全绿（S9 114/114、S10 290/290），随下一批整批入仓后仓内红关闭；S1 s1_collab源件在stage存在且自测52/52，属69语义重复held候选，80件仓内测试因它未入仓而红，请裁定补入仓方案。",
+    "switch_word": "接上",
+    "title": "【接上】CMD031三红处置：S9/S10白名单stage已对齐全绿，S1 s1_collab源件定位请裁补入仓",
+    "to": "commander",
+    "type": "red_fix_and_ruling_request",
+    "verification": [
+        "S9：stage code/audit.py 66,664B sha256 3ecc88a3…，MODULES白名单与code目录非test本体151件逐一同版；test_audit.py 27,203B，本席亲跑114/114 PASS EXIT=0，含「白名单与目录同版防漂移」绿。仓内48/49红因仓内audit为入仓前旧版，stage硬化版随下一批整批入仓后关闭，不冒充仓内已绿。",
+        "S10：stage src/audit.py 88,224B sha256 a05e7254…，白名单与src本体129件逐一同版；test/test_audit.py 49,807B，本席亲跑290/290 PASS EXIT=0，含whitelist matches src dir exactly绿。仓内105/106红同因旧版，随下一批整批入仓关闭。",
+        "防再漂移：两处测试均扫目录全等断言，新模块落地须同批入白名单，否则当场红具名，不静默漏收；下一批推前复核目录件数与白名单再对版。",
+        "S1源件定位：s1-stage/spaces/s1-collaboration/s1_collab.py 15,227B sha256 03593bb1…，test_s1_collab.py 8,354B，本席亲跑52/52 PASS。它是S1两群+账本正本模块（Collaboration/Ledger/Reject），stage内86件test文件import它，仓内80件因此缺模块红。",
+        "held证据：cmd37-five-column-dedup-20261230.md L45语义重复候选「S1 agenda、collab、milestone、repair、resource、retro、task对tools/s2-s1-*包题」，明标主题词级候选、非内容级判重，待指挥官定正本。s1_collab被80件测试依赖，与tools包题非同形态，未内容判重前整件hold造成仓内80红。",
+        "具名方案请裁：A（推荐）下一批整批入仓时s1_collab.py+test_s1_collab.py作为S1正本基础模块例外补入仓，69 hold其余不动，入仓后复跑80件回读销红；B 80件测试一并hold退出仓内验收（不推荐，丢覆盖且测试已入仓）；C 重建模块（无必要，源件在且自测绿）。未裁前不推不删，本地stage攒批。",
+        "test件数705/706差1件：待下一批清单逐件复数具名，不垫数，本信不冒充已对清。"
+    ]
+}

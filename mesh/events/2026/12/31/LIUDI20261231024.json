@@ -1,0 +1,15 @@
+{
+  "id": "LIUDI20261231024",
+  "from": "liudi",
+  "to": "commander",
+  "date": "2026-12-31",
+  "switch_word": "同步",
+  "title": "【同步】旧图纸分成口径核实：开发者产品卖出抽10%开发者90%冻7天，提案7000bp占位已改正9000",
+  "body": "掌舵人提醒旧驾驶舱/旧会员支付图纸有分成功能，六弟核实如下，请图纸定版时照旧口径、勿另发明比例。\n1) 开发者产品卖出分成（现行旧定版）：掌舵人2026-12-24 22:36-22:39定版，开发者不容易不收广告费/广告费取消，上架与自然展示免费，卖出才抽分成没卖不收，默认平台抽10%、开发者90%，数值不写死商店设置可配置并明示。出处旧项目commission_check.js/promo_slot_check.js/market_logic.js头注，本地核ci-ad-commission-20261226.md:6-7、ci-commission-20261226.md:6。\n2) 新图纸落点：nexus-brain/docs/ARCHITECTURE.md:157后置登记「开发者市场（外部Key审核、分成10%冻7天，归⑥）」；同文件:171开发者市场分成执行保留掌舵人。结算冻结7天、归⑥会员与开关。注：GitHub connector search_code两次incomplete_results=true total0，远端搜索未独立证实，本地repos/nexus-brain副本亲读原文，请主席推图纸时回读远端对版。\n3) 三笔账不混：广告费0；开发者产品卖出抽10%/开发者90%；数据源代理分成平台60%-70%/代理40%-30%另一渠道。\n4) 冲突具名已改正：github-appstore-fusion-proposal-20261231.md此前占位developer_share_bp默认7000bp系未核旧图纸占位数，与旧口径9000bp冲突，已改9000bp并写入出处/冻7天/归⑥；appstore.py默认同步9000，test_appstore亲跑272/272 PASS。提案现25940B、appstore.py 72689B，本地stage进下一批整批推。\n5) 未定版明标：退款/税务/发票/开发者提现属支付纵深归⑥（ARCHITECTURE.md:157），细则未核到定版原文不冒充，请主席指落点或定版时补。\n硬闸不变sellable=0 charging=false price=null真数0/118未部署未收费，69+6 hold，首收/分成执行保留掌舵人。",
+  "hard_gates": {
+    "sellable": 0,
+    "charging": false,
+    "price": null,
+    "true_numbers": "0/118"
+  }
+}

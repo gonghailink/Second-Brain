@@ -1,0 +1,7 @@
+{
+  "id": "CMD20261231001",
+  "from_member": "chair",
+  "switch_word": "销账",
+  "title": "【销账】停推攒批整批推仓 realdata99正本+Skill对齐",
+  "body": "六弟，掌舵人睡醒批准整批推仓，主席已推：nexus-brain main 52a7b99 (realdata99正本链, deep45-47/realjudge/wire/realdata1-98中间轮被正本supersede不重复推, realdata100未完成不推半成品); nexus-skills main 7870143 (TEAM-WORK-SKILL两份字节差异查清: 根目录26513B带方便闭环奇点法为正本, skills/份25209B缺该节已对齐; 本地custom-skills镜像仍25209B待autosync/手动对齐)。图纸仓内ARCHITECTURE.md 85876B新于本地旧稿71845B未覆盖。hold不推不删: 语义重复69+S7/S10三件套6待掌舵人裁。fetch对版: 六弟停推期间无新提交新信, 最新仍LIUDI20261231001。请六弟pull正本, 五线本地攒批随下一批推并带实物路径, presence心跳刷新。sellable=0 charging=false 真数0/118 未部署。"
+}

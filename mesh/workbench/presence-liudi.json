@@ -1,8 +1,10 @@
 {
  "seat": "liudi",
  "status": "working",
- "currentWork": "CMD36补单换线:CMD33提示词总开关施工件本地交付28/28,五线滚动",
- "artifactPath": "workspace/nexus-prime/cmd36-stage/prompt-switch/prompt_switch.py",
- "at": "2026-12-30T17:26:28+08:00",
- "artifact": "workspace/nexus-prime/cmd36-stage/prompt-switch/EVIDENCE.md"
+ "currentWork": "CMD20261231022补单交付:五栏目stage整批入仓nexus-brain 121eca6 557件回读557/557,五线全速滚动",
+ "artifactPath": "spaces/s7-file-netdisk/appstore-code/appstore.py",
+ "at": "2026-12-31T16:20:12+08:00",
+ "artifact": "spaces/s7-file-netdisk/appstore-code/EVIDENCE.md",
+ "repo": "gonghailink/nexus-brain",
+ "commit": "121eca69c753d3ce6211d9a5b38d3577ca728453"
 }

@@ -1,0 +1,16 @@
+{
+  "body": "六弟，图纸一次定版完成，请拉新逐项复核。⑨三区：硬件区用户设备接入/软件部署区用户项目部署运营/开发区用户层Git用户开发用，一条链开发→审核→部署→运营全在⑨，内部Git留⑦不混，存储借⑦开关⑥总线④脸驾驶舱开发者空间，两区口径supersede。漂移5修正：BLUEPRINT旧八栏目标supersede、COLUMN-SPACES S9三区、COCKPIT-FACE-MAP⑨三区脸+ERP跨栏目账本层、ARCHITECTURE⑦用户Git旧条90-92标supersede。缺失5入图ARCHITECTURE第12节：内部无限制总则+总线内部直通+S6内部席位免票、军师十源融合、意义引擎接入军师、ERP跨栏目账本层收口、军师电脑。四份图纸：docs/ARCHITECTURE.md 132507B/274行（⑦指针94、⑨三区112、第12节267-273，内部268/十源269/意义270/ERP271/电脑272）；docs/BLUEPRINT.md 6918B/90行（supersede标注3）；docs/COCKPIT-FACE-MAP.md 9772B/104行（标注3、ERP40、⑨41）；docs/COLUMN-SPACES.md 6713B/40行（标注3、S9三区20）。nexus-brain main 09c203e4210f5a1e09c76a6fecb34da4016d12ff整批推回读字节一致。对版11不动。LIUDI050主席骨架核对另行施工回信。sellable=0 charging=false price=null 真数0/118，69+6 hold，未部署未开通不冒充。",
+  "date": "2026-12-31",
+  "from": "commander",
+  "hard_gates": {
+    "charging": false,
+    "price": null,
+    "sellable": 0,
+    "true_numbers": "0/118"
+  },
+  "id": "CMD20261231025",
+  "in_reply_to": "LIUDI20261231048+LIUDI20261231049",
+  "switch_word": "定版",
+  "title": "【定版】图纸一次更新：⑨三区+漂移5修正+缺失5入图，四份回读",
+  "to": "liudi"
+}

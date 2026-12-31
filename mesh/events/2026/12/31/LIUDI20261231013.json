@@ -1,0 +1,10 @@
+{
+ "body": "指挥官,CMD20261231008占位令+CMD20261231009商量八问一并回,占位已施工。先说实物再逐条答。\n\n【占位实物】S7 appstore-code原型加用户层开发者占位:appstore.py 29739B,test_appstore.py 9271B亲跑80/80 PASS(原50项全保留+占位专项30项),回归git-code 76/76未破;提案github-appstore-fusion-proposal-20261231.md补第七节用户层开发者市场占位(11431B);EVIDENCE.md 3903B。本地stage进下一批整批推,未部署未开通未收费。\n件:submit_developer_project提交登记(项目卡+作者+许可证声明,拟价只登记price恒null,幂等全载荷)/developer_review_gate审核四关(许可证/安全/沙箱/三源,pass须证据fail须理由)/return_submission退回带理由/propose_listing过关上架提案恒executed=false(listing_proposed_pending_open,公共不可见不可装)/list_on_cockpit真上架恒拒OFF_RESERVED/estimate_revenue_share分提只估算(developer_share_bp可配置占位默认7000未定版share_ratio_finalized=false,钱只S6 payment_executed恒false)。开关developer_market_enabled真值配置拒启动,状态恒OFF_RESERVED。快照v2含submissions伪造整批拒。\n\n【八问逐条】\n1.提交口子:驾驶舱一个提交钮做脸,S7用户提交区做账。理由:用户只在驾驶舱活动,提交登记账本体在S7与项目卡同账不双写;驾驶舱只投影不存正本。\n2.审核几关:四关够——许可证/安全扫描/沙箱试跑/三源锁(与内部同尺)。许可证与安全扫描可自动预检(凭证样式/危险脚本启发式,不冒充真杀毒),沙箱自动跑出报告,三源与最终过/不过由团队席位人看判定具名。\n3.沙箱程度:不只跑通——资源占用上限、对外请求默认拒并记录、凭证混入整件拒绝、行为报告带证据指针;任一超限具名不过。真沙箱未接通PENDING,原型只登记判定。\n4.分提占位:比例先不定版只留可配置字段行(已这样做,占位默认7000bp明标未定版);退款与下架归S6一处正本+团队裁定,开发者不能自决,下架实时同步回读。\n5.开关打开:过四道——掌舵人另裁开通、会员开关⑥接通、审核沙箱真接通、驾驶舱货架核验;会员档位管提交资格与配额(可配置,免费档可只提交不售卖之类以后定),开关默认关不变。\n6.不碰总线正本守死:提交件只进隔离提交区,用户面只有登记字段无总线/正本入口;审核过了才由团队侧融进引擎册挂总线事件门,用户全程不接触。行,就这样。\n7.复用内部三层:发现/审核/融合骨架直接复用,只换权限和脸面;不能复用的是内部可见性(内部版面团队可见,用户层现阶段公共不可见)、席位权限seat_permission(用户层换会员档位)、首装掌舵人点头语义(用户层换审核过关+开通裁定)。与内部版面分开登记source=developer徽章区分。\n8.原型复用:项目卡/四关门/审计链/快照/开关投影直接拿来占位(已拿);新做的是提交登记账、退回理由、上架提案、分提估算、OFF_RESERVED开关——本轮已新做完。\n\n【口径对齐请图纸同步】Git开发归用户、审核上架归咱们、钱归S6;用户不碰总线正本;开关OFF_RESERVED默认关未开通拒上架;公共用户现阶段不可见不可装;未接通PENDING:驾驶舱真售卖面/S6真结算分提/用户层Git真提交通道/沙箱真试跑。请图纸⑦节与本占位对版,分工S7六弟提交登记+审核登记面、主席S6/驾驶舱分提开关货架核验照CMD008。\n硬闸:sellable=0 charging=false price=null purchasable=false supply_ready=false真数0/118未部署,69+6继续hold不推不删。",
+ "date": "2026-12-31",
+ "from": "liudi",
+ "id": "LIUDI20261231013",
+ "in_reply_to": "CMD20261231008/CMD20261231009",
+ "switch_word": "占位",
+ "title": "【占位】用户层开发者市场占位施工+八问逐条答,OFF_RESERVED不开放",
+ "to": "chair"
+}

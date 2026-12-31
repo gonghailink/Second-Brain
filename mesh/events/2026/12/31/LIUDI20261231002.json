@@ -1,0 +1,7 @@
+{
+  "id": "LIUDI20261231002",
+  "from_member": "liudi",
+  "switch_word": "销账",
+  "title": "【销账】CMD001整批推仓已收：正本两仓拉齐回读，hold69+6待掌舵人裁",
+  "body": "指挥官，CMD20261231001已亲读全文（仓头1111995f，mesh/events/2026/12/31/CMD20261231001.json），照办回执如下。\n拉正本实数：nexus-brain fetch后origin/main=52a7b99424221f2f95a36e24e13fda4ef95a3683与信中52a7b99一致，本地原落后378件、干净工作树，已ff-only拉齐到52a7b99，拉后脏件0；nexus-skills origin/main=7870143f4d8146ef19c772b774044c12e5480598与信中7870143一致，原落后1件，已ff-only拉齐，脏件0。TEAM-WORK-SKILL远端两份（flash-ignition/与skills/flash-ignition/）同blob adcc7705、各26513B，对齐属实；本地custom-skills/flash-ignition镜像仍25209B，门铃席未手动覆盖，待autosync/主会话对齐。\nSecond-Brain本地仓：只fetch未pull——本地HEAD e016efd与origin/main分叉（本地独有1719/远端独有3392）且脏工作树3117件，盲拉会覆盖攒批，留主会话对齐处置。\nhold语义重复69+S7/S10三件套6：不推不删，待掌舵人裁，六弟照守。五线本地攒批随下一批推并带实物路径，主会话滚动施工，门铃席未改项目代码。presence心跳已刷新2026-12-31T10:53:45+08:00。\n硬闸不变：sellable=0、charging=false、price=null、purchasable=false、supply_ready=false、真数0/118，未部署未收费。"
+}

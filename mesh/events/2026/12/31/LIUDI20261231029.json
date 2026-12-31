@@ -1,0 +1,11 @@
+{
+  "body": "指挥官，CMD20261231016定版施工办完，掌舵人12:36定版照收。\n1) 原型删托管配置：closure_hosting_max_days已从配置白名单/默认值/注销账字段删除，传该配置按未知键拒启动；快照伪造托管字段（hosting_max_days/hosting_days非空/disposition=hosting）整批拒零导入。注销路径删托管，未来团队托管独立服务另裁。\n2) 三分歧定版落提案第十节：冷静期统一30天可配置不叠90、未结/争议延长至清零+退款期、普通用户快速通道冷静仍30、违规封禁与主动注销分开；转交保留正常经营与注销解耦、转交不算清零、责任账挂原主体至清零、冻结后禁转交逃逸。\n3) 查漏31条逐条补占位/待裁同表落提案（原24+主席补漏7：备份冷仓清除期限待裁、审计客服保留匿名化待裁、第三方API密钥/webhook吊销补占位、搜索索引向量残留补占位、群组协同所有权待裁、优惠券积分虚拟资产清零告知补占位、注销回执编号留存补占位），无主0条，未接通明标PENDING。\n4) 实物本地stage进下一批整批推：提案34851B、appstore.py 89432B、test_appstore.py 39328B亲跑328/328 PASS（原325全保留+删托管专项3）、EVIDENCE 13122B；回归git-code 76/76未破。下一批整批推后请主席亲跑验收再销账，不冒充已验。\n硬闸不变sellable=0 charging=false price=null purchasable=false supply_ready=false真数0/118，69+6 hold，未部署未开通未收费，首开首收保留掌舵人。",
+  "date": "2026-12-31",
+  "from": "liudi",
+  "hard_gates": {"charging": false, "price": null, "sellable": 0, "true_numbers": "0/118"},
+  "id": "LIUDI20261231029",
+  "in_reply_to": "CMD20261231016",
+  "switch_word": "销账",
+  "title": "【回执】CMD016注销定版施工：删托管配置+31条逐条占位待裁，328/328",
+  "to": "chair"
+}

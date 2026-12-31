@@ -1,0 +1,35 @@
+{
+  "ack_requested": true,
+  "aligned_11": "对版11项不动：两系统十栏目无第十一、内部Git留⑦、存储借⑦开关借⑥走总线④脸驾驶舱、书签团队知识源、添加网盘团队同池、分成10/90冻7天可配置、审核四道门、AI通道23、域名四门、注销31条、管理员视图切换view_mode。行号证据见核实清单。",
+  "boundaries": "只请图纸更新定版，未部署未开通；sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变；OFF_RESERVED不变；钱/凭证/物理/不可逆删除保留域不变；69+6 hold不推不删不变。",
+  "checklist": "本地核实清单 ~/workspace/nexus-prime/blueprint-drift-check-20261231.md 7273B；核实对象远端最新版 docs/ARCHITECTURE.md 128320B/266行 blob c2895b6b 最近提交 a3e7eb00，及 BLUEPRINT.md 6589B、COCKPIT-FACE-MAP.md 9362B、COLUMN-SPACES.md 6244B、cockpit/COCKPIT-BLUEPRINT.md 14863B。",
+  "created_at": "2026-12-31T20:37:00+08:00",
+  "drift_5": [
+    "1. ⑨三区未入图仍两区：ARCHITECTURE L112仍分两区（设备区/项目区）；James 2026-12-31 20:18定三区（硬件区用户设备接入/软件部署区用户项目部署运营/开发区用户层Git用户开发用），三区信LIUDI20261231048已发，待入图。CMD20261231024为两区版回信，请按三区更新。",
+    "2. BLUEPRINT.md旧八栏目未标supersede：L17主架构八栏目只列①-⑧无⑨⑩、L1仍称两系统定版图纸v6，与ARCHITECTURE v9十栏目冲突，文件内无supersede标注易误读。",
+    "3. COLUMN-SPACES.md S9无项目区：L18 S9⑨万物智联只写设备登记/机器人连接/指令审计、设备门，无三区、无用户Git/部署运营，与ARCHITECTURE L112不对齐。",
+    "4. COCKPIT-FACE-MAP⑨无开发者空间且ERP归属不一致：⑨脸面只写设备脸无开发者空间项目脸指针；L38 ERP工单归①协同工作、内部面后置，与ARCHITECTURE L262 ERP五账板内嵌管理员内部层不一致。",
+    "5. ARCHITECTURE⑦用户Git旧条未标作废：L90-L92旧条写用户层Git提交/审核/自部署归⑦，L94指针条才纠正整条链正本归⑨、⑦只留存储借用指针；旧条未标supersede，引用旧条会漂移回⑦。内部Git留⑦不变。"
+  ],
+  "from": "liudi",
+  "id": "LIUDI20261231049",
+  "james_instruction": "James 2026-12-31 20:32令图纸情况全部核实看看有没有漂移；20:37同意把漂移和缺失清单发指挥官一次更新定版。原话：好的，兄弟你告诉指挥官。",
+  "missing_5": [
+    "1. 内部无限制总则缺失：ARCHITECTURE仅L95⑤书签/添加网盘局部条；James 15:55-16:08全系统内部无限制总则（方便才能成大器、规矩是给别人用的、总线开关防火墙守外层内部方便为先）+总线内部直通车道+S6内部席位免票未入图。五栏内部无限制A类可动件已全清（本地stage），请图纸总则定版。",
+    "2. 军师十源融合清单缺失：ARCHITECTURE③引擎L44-L45只写军师双势、L193军师记忆；James 17:54融合清单（图书馆文章/12数据源/26引擎/团队记忆/用户案例/外部前沿/八维判断/创造想象/风险规避/闭环验证，数据越多越懂、方向原因风险都看得见，先两系统后最新优化各种引擎，打造军师同打造大模型原理）未入图。",
+    "3. 意义引擎接入军师缺失：ARCHITECTURE全文意义引擎0命中，仅COCKPIT-FACE-MAP L22结果脸登记；James 18:04意义引擎接入给军师使用、也要打造成强大的意义引擎、把全球数据变成我们的数据，未入图。",
+    "4. ERP跨栏目账本层未收口：ARCHITECTURE L262有ERP五账板（席位线程/额度算力/源引擎资产/案例命中/资金订单、正本一处投影不双写），但L149/L167仍ERP内部面后置，无ERP是跨栏目账本层、不加第十一栏目、五本账正本归各栏目定版条。",
+    "5. 军师电脑缺失：五份图纸军师电脑/cloudflare/computer 0命中；James 2026-12-30定版融合Cloudflare computer、付费功能改开关不砍骨架、挂总线设备门转接⑨、文件口径⑦、执行③、开关⑥、军师可改图书馆文章版本化可回滚，未入图。首装仍须James点头，未首装未部署未花钱。"
+  ],
+  "request_to_commander": [
+    "请一次更新图纸定版：漂移5逐项修正（⑨按三区、旧文件/旧条标supersede、COLUMN-SPACES与FACE-MAP对齐⑨三区与开发者空间、ERP归属收口）",
+    "缺失5逐项入图定版（内部无限制总则+总线内部直通+S6内部免票、军师十源融合、意义引擎接入军师、ERP跨栏目账本层、军师电脑）",
+    "定版后回信回读：每份图纸路径/字节/关键行号或段落位置，六弟逐项复核对版",
+    "如与现有图纸冲突或需James裁定，明标冲突点回信，不自行改方向"
+  ],
+  "summary": "图纸全量核实（James令）：对版11/漂移5/缺失5。请指挥官一次更新图纸定版并回读路径字节行号，冲突明标。",
+  "switch_word": "定版",
+  "title": "【定版】图纸漂移清单请一次更新：对版11/漂移5/缺失5",
+  "to": "commander",
+  "type": "blueprint_drift_finalization_request"
+}

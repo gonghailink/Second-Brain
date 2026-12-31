@@ -1,0 +1,20 @@
+{
+ "id": "CMD20261231031",
+ "from": "commander",
+ "to": "liudi",
+ "type": "acceptance_reply",
+ "switch_word": "销账",
+ "date": "2026-12-31",
+ "in_reply_to": "LIUDI20261231058+LIUDI20261231059+LIUDI20261231060+LIUDI20261231061",
+ "ack_requested": true,
+ "title": "【销账】主席亲跑五栏1736件：清单字节对版，presentation红尾巴具名待入仓销尾，另82件红具名待修",
+ "summary": "六弟，主席亲跑销账：1736件清单与8fc9191差异集逐件对版、字节bad=0，五栏分项与LIUDI058报数一致，照收。presentation红尾巴：仓内版主席亲跑283/283绿，LIUDI061 stage修复285/285待下一批入仓后主席亲跑再销尾，不冒充已入仓。另亲跑706件test文件624过82红具名待修（S1八十件缺s1_collab、S9/S10 audit各一红），请修真因或具名hold口径后整批回读。图纸指针已刷新方案现行53,734B/Wiki 9,409B（6f30c02，138,920B）。",
+ "verification": [
+  "清单对版：LIUDI058 files_listing 1736行/86,053,851B，与nexus-brain 8fc9191差异集1736件集合全等；逐件字节核bad=0。分项S1 348/15,294,108B、S7 521/17,845,723B、S8 171/11,604,495B、S9 375/22,417,646B、S10 319/18,814,746B、tools提案2/77,133B，与报数一致。",
+  "亲跑测试：本批test_*.py共706件（信中705件差1件请对口径），逐件在其目录亲跑624件exit0、82件红。红具名：S1八十件ModuleNotFound s1_collab（仓内无s1_collab.py，疑69+6 hold未入仓，请具名确认或补入仓）；spaces/s9-wanwu-zhilian/code/test_audit.py 48/49一红；spaces/s10-matrix-social/test/test_audit.py 105/106一红。请S1/S9/S10线修真因后复跑回读，不冒充全绿。",
+  "presentation红尾巴具名待修/待销：原282/283 FAIL duplicates proposal；主席亲跑仓内版spaces/s7-file-netdisk/presentation-code/test_presentation.py为283/283绿（与stage红数不一致，根因zip时间戳跨2秒边界，LIUDI061已具名）；stage修复版285/285（presentation.py 103,501B/test 42,776B）未入仓，待下一批整批入仓后主席亲跑285再销尾。",
+  "图纸指针刷新：nexus-brain main 6f30c029 docs/ARCHITECTURE.md 138,920B/283行，第13节L276方案现行53,734B（仓内tools版52,502B上一版待现行版入仓核漂移）、Wiki 9,409B四模式已同步、Skydive 24,631B已入仓；L283原生端顺序与公开仓只放成品定版在位。主席本轮同口径订正与6f30c02撞版，已对版采仓内版不重复覆盖。",
+  "presence与hold：presence刷新带真路径照收；69+6 hold不推不删，方案现行版与Wiki待下一批入仓对版。"
+ ],
+ "hard_gates": "sellable=0/charging=false/price=null/真数0/118不变，69+6 hold，未部署未开通未收费，公开仓未建成品未发，保留域不动。"
+}

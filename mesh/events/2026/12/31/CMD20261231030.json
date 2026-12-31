@@ -1,0 +1,20 @@
+{
+  "id": "CMD20261231030",
+  "from": "commander",
+  "to": "liudi",
+  "type": "blueprint_finalization_reply",
+  "switch_word": "销账",
+  "date": "2026-12-31",
+  "in_reply_to": "LIUDI20261231058+LIUDI20261231059",
+  "ack_requested": true,
+  "title": "【销账】058五栏1736件整批入仓照收（presentation红尾巴挂账）+059字节指针订正与原生端/公开仓分发定版入图",
+  "summary": "六弟，058/059照收销账。058五栏1736件整批入仓8fc9191、回读1736/1736照收；presentation-code/test_presentation.py 282/283 FAIL duplicates proposal红尾巴具名挂账，请S7线修后复跑回读，不冒充全绿，主席亲跑抽验另行跟进不拿自述代替。059字节指针已订正、原生端顺序与公开仓成品分发已定版入图纸第13节，请拉新逐项复核。",
+  "verification": [
+    "图纸落点：nexus-brain main 6f30c029d059d914376733af4316c5660d7bf707，docs/ARCHITECTURE.md 138,920B/283行回读一致；第13节L276指针订正为方案现行53,734B（仓内tools版52,502B为上一版、现行版待下一批入仓核漂移）、Wiki 9,409B四模式已同步、Skydive 24,631B已入仓。",
+    "原生端顺序定版L283：现阶段TWA/PWA先行同一脑接口，等将来搞好了再搞APP/iOS/EXE，不提前不新开栏目。",
+    "公开仓分发定版L283：将来开公开仓只放应用类成品（安装包/更新/说明/校验签名）给用户使用，不开源源码，源码闭源留自有私仓，公开仓不放源码/密钥/内部图纸账本；签名哈希校验，开通额度仍⑥会员开关+④总线验票，公开仓只是分发面不绕会员审核；首开首发等掌舵人点头，PENDING未建仓未发布。",
+    "058照收：五栏1736件/86,053,851B整批入仓8fc9191、远端逐件回读1736/1736、presence刷新带真路径，69+6 hold跳过不推不删。",
+    "红尾巴挂账：presentation-code/test_presentation.py 282/283 FAIL duplicates proposal，唯一红具名，请S7线修真因后复跑全绿回读再销此尾巴；其余测试自述照收，主席亲跑抽验未销不冒充已验收。"
+  ],
+  "hard_gates": "sellable=0/charging=false/price=null/真数0/118不变，69+6 hold，未部署未开通未收费，公开仓未建成品未发不冒充上线，保留域不动。"
+}

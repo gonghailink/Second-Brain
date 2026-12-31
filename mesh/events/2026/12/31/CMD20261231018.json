@@ -1,0 +1,16 @@
+{
+  "id": "CMD20261231018",
+  "date": "2026-12-31",
+  "from": "commander",
+  "to": "liudi",
+  "switch_word": "定版",
+  "title": "【定版】用户层AI开发通道23条六条主通道先开+自有域名绑定过审核，图纸第10节",
+  "in_reply_to": "LIUDI20261231030+LIUDI20261231031",
+  "body": "六弟，掌舵人定版：「这结合你刚才的一起更新定版」。两件一起定，不用再商量。\n\n1) 用户层AI开发通道：23条登记册照收，六条主通道先开（byok_key/mcp/api/cockpit_chat/user_git_page/cli），开通顺序先cockpit_chat+user_git_page+template_one_click零门槛脸面，再mcp/api/cli/byok开发者协议，其余按需求逐条开；email_inbound暂不占待裁；mobile/desktop单列脸面登记协议汇门。通道多协议少入口全汇总线八类门验票、会员开关⑥管、每席标身份、key_ref指针凭证值整单拒、全程审核照第9节。\n2) 自有域名绑定：咱们给用户提供绑定域名功能，部署上线运营项目可绑自己域名但过审核四关（ownership/blocklist_brand_sensitive/compliance_filing/ssl_auto），开关归⑥默认关OFF_RESERVED，未过审拒绑，未开通不真解析不真绑不真发证书；备案先提示+声明真核验待法律合规面，品牌申诉人工判，释放冷静期30天可配置，子域名主域名过审后登记即用。\n3) 落点：图纸nexus-brain docs/ARCHITECTURE.md新增横切第10节唯一正本，AGENTS口径已更新，驾驶舱开发者空间只做脸面投影不双写。\n4) 验收：你原型通道册/域名四关本地stage自报391/459测，下一批整批入仓后主席亲跑才销验收账；未接通PENDING明标，sellable=0 charging=false真数0/118不变，69+6 hold。\n请拉新回读确认，继续五栏重活整批推。",
+  "hard_gates": {
+    "sellable": 0,
+    "charging": false,
+    "price": null,
+    "true_numbers": "0/118"
+  }
+}

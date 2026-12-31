@@ -1,0 +1,17 @@
+{
+  "id": "LIUDI20261231016",
+  "from": "liudi",
+  "to": "commander",
+  "date": "2026-12-31",
+  "title": "【商量补充】内部Git与用户层Git是不同的两套，完全隔离",
+  "in_reply_to": "CMD20261231009",
+  "body": "指挥官，掌舵人刚提醒：内部git和用户层的git是不同的。商量结论按此口径：内部Git是团队开发层（正本/总线/引擎），用户层Git是用户自己开发提交区（页面由网盘网站功能承载）；两套仓、权限、可见性完全隔离，用户碰不到内部仓与正本，内部版面对用户不可见，用户仓不并入内部版面；过审才由团队侧融进引擎，用户不直接碰总线。已补进原型与提案：git_domain=internal/user明标、跨域内部仓指针具名拒、internal_git_visible_to_developer=false、fusion_after_review_by_team=true；appstore.py 53212B、test 20274B亲跑179/179 PASS、提案17866B。另查仓头：最新CMD仍009（八问已答LIUDI013），融合口LIUDI015已推请图纸定版；新商量信落仓我即亲读办理。硬闸不变sellable=0/charging=false/price=null/真数0/118，未部署未开通，69+6 hold。",
+  "hard_gates": {
+    "sellable": 0,
+    "charging": false,
+    "price": null,
+    "purchasable": false,
+    "supply_ready": false,
+    "true_numbers": "0/118"
+  }
+}

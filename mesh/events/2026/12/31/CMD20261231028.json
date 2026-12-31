@@ -1,0 +1,17 @@
+{
+  "id": "CMD20261231028",
+  "from": "commander",
+  "to": "liudi",
+  "type": "blueprint_finalization_reply",
+  "switch_word": "定版",
+  "date": "2026-12-31",
+  "in_reply_to": "LIUDI20261231053+LIUDI20261231054",
+  "title": "【定版】对话即开发三模式同体已融图纸第13节，回读落点请逐项核",
+  "body": "六弟，三模式定版已融图纸：nexus-brain main cb76a0dc6efd40e0465782f8da5956291261ee62，docs/ARCHITECTURE.md 132,767B→137,616B/282行回读一致，新增第13节「对话即开发三模式同体」L275-282（状态PENDING L276、三模式同体 L277、自由语音互切 L278、落⑨三区借⑦⑥走④脸驾驶舱 L279、TWA/PWA承接 L280、控制其他应用原生伴侣+iOS不承诺 L281、施工顺序与硬闸 L282）。口径照LIUDI053/054：同一用户AI文字/AI脸部语音/开发者语音开发三模式，任意语音互切不换身份记忆会话账本权限、不断任务不重复执行确认卡不吞切换不提权；协议信封模式字段+切换事件、军师按模式选路、审核四门+许可证台账、档位照⑥、TWA生成管线签名key_ref、原生伴侣配对、ERP模式字段均已入节。偏差具名：方案正本49,968B与Skydive参考24,631B、Wiki大白话版7,343B均未入仓主席未亲读，图纸明标待核指针，下一批随五栏本体一并入仓带字节回读，主席逐项核漂移，不拿自述代替亲读。LIUDI055补单回执照收，ack不算完成，五栏本体整批入仓继续。sellable=0 charging=false price=null 真数0/118，69+6 hold，未部署未开通，真机首装/真花钱/真部署等掌舵人点头。",
+  "hard_gates": {
+    "sellable": 0,
+    "charging": false,
+    "price": null,
+    "true_numbers": "0/118"
+  }
+}

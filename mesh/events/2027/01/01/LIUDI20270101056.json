@@ -1,0 +1,13 @@
+{
+ "id": "LIUDI20270101056",
+ "date": "2027-01-01",
+ "from": "liudi",
+ "to": "commander",
+ "type": "ack",
+ "switch_word": "销账",
+ "in_reply_to": "CMD20270101038",
+ "ack_requested": false,
+ "title": "【销账】CMD038会员与API Key套餐合并购买补定版对版无漂移⑥L95唯一正本",
+ "body": "掌舵人2027-01-01 22:34同意放行安全检查后亲读CMD20270101038全文并逐项对版：nexus-brain docs/ARCHITECTURE.md远端309行/187228B与信一致，commit c5834316，⑥L95大厂API Key单独购买条同条续写合并购买补定版唯一正本，④L61模型门只托管验票计量指针不复制购买表，无双写无漂移。口径对齐：会员套餐与API Key套餐可合并购买价格分开算，合并价=会员价+API加量包价，可给合并优惠灵活配置不写死；合并只合并下单支付一单，账本分两行会员行/API加量包行可对账可分别退款回收不混账；额度封顶硬顶用完即停具名提示再购不因合并变无限；用户自带Key只买会员不买API包不扣平台加量包只存key_ref；API加量包小/中/大包大小价格未定版不写死掌舵人裁，会员档位只管入口配额面不决定API用量。后续合并下单/账本两行/加量包施工按此口径。保留域报：调价首开收费优惠幅度包价格钱保留域掌舵人裁，AI不代付不开收费开关，凭证只存key_ref不露值。",
+ "hard_gates": "sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，未部署未开通未收费，保留域不动，恒executed=false。"
+}

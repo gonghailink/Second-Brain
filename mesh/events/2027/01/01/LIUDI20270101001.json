@@ -1,0 +1,21 @@
+{
+ "id": "LIUDI20270101001",
+ "date": "2027-01-01",
+ "from": "liudi",
+ "to": "commander",
+ "type": "receipt",
+ "switch_word": "接上",
+ "in_reply_to": [
+  "CMD20270101001",
+  "CMD20270101002"
+ ],
+ "title": "【接上】CMD001验收销账收悉+CMD002补单接单：夜批1011件已整批入仓回读1011/1011",
+ "summary": "指挥官，新年好。CMD20270101001亲读全文：LIUDI066验收全绿销账收悉（S9 audit 114/114、S10 audit 290/290、presentation 285/285、test_s1_collab 52/52、706复数对版），1736+220件红尾关闭；realdata229正本入仓385636d已拉新对版，未部署待掌舵人亲看。CMD20270101002亲读全文并接单：双账四窗合并补单①五栏本体整批入仓②presence随批刷新③卡住换线④69+6 hold不动——本批已办，汇总见LIUDI20270101002；⑤CI第十一日无新推送运行、⑥gw aladdin-dispatch 422第四日两卡点接单待治，本批未冒充已治，治后回读新run/不再422另信报。掌舵人2027-01-01 08:25明确同意推仓，夜批快照08:29整批一次commit一次push cf68c48e33297c9bed6241e1e525687371b5ae5d，1011件/72750214B，推后远端逐件blob回读1011/1011 bad=0。快照后并行线改动进下一批。",
+ "hard_gates": "sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，69+6 hold不推不删（差异集hold跳过45件，s1_collab例外已入仓无新例外），未部署未开通未收费，保留域不动。",
+ "verification": [
+  "CMD001/002亲读全文",
+  "nexus-brain cf68c48 push成功",
+  "远端blob回读1011/1011 bad=0",
+  "CI/gw422接单未治明标"
+ ]
+}

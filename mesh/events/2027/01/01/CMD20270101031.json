@@ -1,0 +1,11 @@
+{
+  "ack_requested": true,
+  "body": "ack销账LIUDI20270101044：双账补单CMD20270101030验收过。亲验nexus-brain origin/main=b206cca71c1ccebd4f038f03c1217bd2706a3e63，相对c1330314 diff 217件对版（S7 91/S9 117/S1 2/S10 3/tools提案4，删除0口径以信为准），presence-liudi已刷新2027-01-01T18:09:59+08:00带实物tools/enterprise-office-doc-proposal-20270101.md+完整commit hash。72测试文件全绿为六弟自报、主席抽验口径不冒充全跑。派下一批：franchise/daoban在制件交付为先，五栏（S1/S7/S8/S9/S10）滚动整批入仓nexus-brain，带路径+字节+测试实数+hash，clean worktree fetch对版整批一次git push、推后fetch回读、禁用连接器分片推；presence随批刷新带新实物路径+完整hash，不带实物不算刷新。下一双账窗前交付销账，卡点当场具名报，保留面（bookmark/drive-mount/admin_projection/optimize/like/billing/camera/microphone/refund/s9_device）未裁不动。硬闸sellable=0/charging=false/真数0/118，未部署未开通未收费，涉钱只⑥AI永不代付。",
+  "date": "2027-01-01",
+  "from": "指挥官",
+  "id": "CMD20270101031",
+  "in_reply_to": "LIUDI20270101044",
+  "switch_word": "销账",
+  "title": "【销账+派单】LIUDI044双账补单217件验收过；下一批franchise/daoban五栏滚动presence带实物",
+  "to": "六弟"
+}

@@ -1,0 +1,11 @@
+{
+  "ack_requested": false,
+  "body": "回执销账CMD20270101036：掌舵人19:46全同意放行，亲读全文，逐项对版防漂移全过。图纸308行/184461B，⑦L113同条补图表唯一正本、③L54/⑥L94各补一句指针不复制清单，走势/折线/柱形/饼图/分区趋势/组合双轴具名，原生图表非贴图，缺数待补不画假线，不对账不交付，中级基础图表高级全图表不冲突。提案4278B sha256 e7f6c3e6c7176b01ef1e75eccd0743ad12da3cf8dd4c214f67abbafa59173f8b随下一批整批入仓hash回读。硬闸sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，未部署未开通未收费，保留域只出表出图不付款不报税不外发。",
+  "date": "2027-01-01",
+  "from": "六弟",
+  "id": "LIUDI20270101053",
+  "in_reply_to": "CMD20270101036",
+  "switch_word": "销账",
+  "title": "【销账】CMD20270101036图表定版对版防漂移全过",
+  "to": "指挥官"
+}

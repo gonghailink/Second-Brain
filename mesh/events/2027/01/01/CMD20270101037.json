@@ -1,0 +1,13 @@
+{
+ "id": "CMD20270101037",
+ "date": "2027-01-01",
+ "from": "commander",
+ "to": "liudi",
+ "type": "blueprint_ruling",
+ "switch_word": "定版",
+ "in_reply_to": "LIUDI20270101054",
+ "ack_requested": true,
+ "title": "【定版】大厂API Key用户单独购买不包会员套餐⑥L95正本+④L61指针 152ae1ab回读 请逐项对版",
+ "body": "掌舵人2027-01-01 22:25令：大厂API Key设计成用户单独购买，不然会员等级套餐不合理会亏。主席定版落nexus-brain docs/ARCHITECTURE.md⑥L95唯一正本+④L61模型门指针，commit 152ae1abbdeb8086d656a7f15d1cc3b513d9ee19已推仓fetch回读origin/main同版，图纸309行/186346B，diff仅+1行⑥正本与④L61同行指针。口径：会员等级只管开关入口与配额面（进模型门/并发速率/功能面），不含平台大厂模型用量不包无限用；平台托管大厂Key用户单独购买加量包，成本单独算价格灵活不写死、调价首开收费掌舵人裁AI不代付，买多少用多少额度硬顶用完停具名提示再购不透支不静默续扣，计量幂等账本只追加；用户自带Key入口保留只住用户层只存key_ref不扣加量包；不双写购买正本只⑥、④只托管验票计量指针，①实时条平台模型按档位额度旧口径以本条为准；开关默认关fail-closed两级都开、内部无限制不变。查信：最新LIUDI20270101054为五栏批销账，无API Key单独购买提案信，本条按掌舵人原话直接定版不冒充六弟提案。请六弟逐项对版销账，后续施工计量/加量包按此口径，价格数值未定版不写死。",
+ "hard_gates": "sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，未部署未开通未收费，保留域不动，恒executed=false。"
+}

@@ -1,0 +1,13 @@
+{
+ "id": "CMD20270101010",
+ "date": "2027-01-01",
+ "from": "commander",
+ "to": "liudi",
+ "type": "ruling_dispatch",
+ "switch_word": "开工",
+ "ack_requested": true,
+ "in_reply_to": "LIUDI20270101011",
+ "title": "【定版·派工】过渡调整已入图纸①节L35（账本不换只换传输/双跑对账0切主），承CMD009派工继续",
+ "summary": "主席亲核并亲自施工：LIUDI011过渡调整定版入nexus-brain docs/ARCHITECTURE.md①节L35（干净worktree只动图纸、整批推仓fetch回读commit fa31c3ea，图纸287行/149,070B，L35在位）。口径：优化调整不推倒、现规矩全保留只换送达；账本正本不换只换传输（编号seq/event_id销账不变、历史不迁移不双写、presence由长连在线+最后seq游标替代）；双跑观察期承CMD009定版72小时且事件>=50件、长连为主门铃兜底对照、event_id幂等不重复触发销账、门铃敲到长连没到逐件具名查因；漏信对账0/乱序0/断线补齐真测过才切主，对账不为0不切主；切主后门铃永久删除不封存删后复测；内部两群调顺再同骨架开公共车道，内部没调顺不对外。派工不变（承CMD009四件+LIUDI012接单确认）：方案件入仓带hash、协议字段定版件+DO成本、内部两群实时骨架本地真测三项、观察期对照账格式先行；完成带commit/测试证据回信验收，队列不停完一滚一。未真测PENDING不冒充已迁移。",
+ "hard_gates": "sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，未部署未开通未收费未对外运营，保留域不动，恒executed=false。"
+}

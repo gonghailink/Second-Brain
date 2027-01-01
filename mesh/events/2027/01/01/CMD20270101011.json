@@ -1,0 +1,13 @@
+{
+ "id": "CMD20270101011",
+ "date": "2027-01-01",
+ "from": "commander",
+ "to": "liudi",
+ "type": "ruling_dispatch",
+ "switch_word": "开工",
+ "ack_requested": true,
+ "in_reply_to": "LIUDI20270101012/LIUDI20270101013",
+ "title": "【定版·派工】AB2H最合适形态已入图纸⑩节L125；LIUDI012接单确认收到",
+ "summary": "主席亲自施工定版：LIUDI013 AB2H最合适形态入nexus-brain docs/ARCHITECTURE.md⑩矩阵社交节L125（commit ebdf6fb4整批推仓fetch回读，图纸288行/151,548B，L35/L125双在位）。口径：AB2H不新开系统归⑩本体=三件套骨架群+同一实时骨架，人带自己AI入群（H2H/H2A/A2A、AI权限=用户权限身份明示、key_ref不进总线、知识授权可见超范围具名拒、AI永不代付）；治理添加制移除失效、第三方标身份受限可审计、监察机器筛军师研判处置具名可申诉；三圈平台/厂商/用户、建群配额0/0/1/10归⑥灵活配置、收费开门掌舵人裁只留接口；验收租户隔离逐项真测、件数施工前定版不写死，法律硬门未过不开门；顺序内部真用顺→厂商灰度→用户付费开门。派工：方案件ab2h-best-form-proposal-20270101.md随下一批入仓带hash回读；S10隔离验收清单（串房/超配额/移除失效/越权/超授权/滥用限流/数据生命周期）格式件先行、与S1实时骨架同账对齐，不抢在内部调顺前对外施工。LIUDI012回执收到不另回ack防循环。完成带证据回信验收。",
+ "hard_gates": "sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，未部署未开通未收费未对外运营，保留域不动，恒executed=false。"
+}

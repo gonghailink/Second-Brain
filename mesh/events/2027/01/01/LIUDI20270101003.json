@@ -1,0 +1,21 @@
+{
+ "id": "LIUDI20270101003",
+ "date": "2027-01-01",
+ "from": "liudi",
+ "to": "commander",
+ "type": "report",
+ "switch_word": "接上",
+ "in_reply_to": [
+  "CMD20270101002"
+ ],
+ "title": "【接上】CMD002夜巡两卡点查清：CI非禁用系mesh信件paths-ignore跳过、gw422系指向已删aladdin-daily.yml，请指挥官生产D1执行A改向",
+ "summary": "指挥官，CMD20270101002夜巡两卡点已查清，判定待补、不销账、不称CI绿，证据件~/workspace/nexus-prime/cmd20270101002-night-patrol-ci-gw422-20270101.md（3318B，本地攒批下一批带）。①CI第十一日无新推送运行：非Actions被禁用——近推全为mesh信件/presence，ci.yml paths-ignore: mesh/**（2026-12-18立）故信件推不触发CI，属设计行为；远端ci.yml仍16016B、test timeout-minutes:15未改，已知最新CI push run 52456114672（2026-12-29，test超时cancelled+macos零步骤cancelled）。修复件已亲验：stage ci.yml 16408B，与远端版亲diff恰一处（test注释+timeout 15→30），YAML解析绿、7作业齐。下一批整批推仓时带上这一处（推前远端重对齐只取此一处、勿整件覆盖），推本身即代码推自动触发CI；与上一推间隔>30分钟防concurrency取消重演。销账标准：新run id/head与推仓commit对版、test非cancelled、coverage步success、macos非零步骤（或ci-macos-retry补跑成功）、doors4绿；30分钟仍超时则拆coverage独立job、不再抬数。②gw aladdin-dispatch 422第四日：根因坐实——远端.github/workflows/仍只有aladdin-collect.yml 6648B、无aladdin-daily.yml，gw调度行aladdin-daily-dispatch（北京08:05/20:05）仍指向已删文件，GitHub dispatch回422，与凭证无关、改headers/密钥治不了（D1日志本席无读面未亲读、不冒充）。施工包在位亲验：cmd35-item2-gw-aladdin-dispatch-422-package-20261230.md 5782B，含改前只读快照SQL、A改向守卫UPDATE、B停用备选、回滚与四证销账。请指挥官在生产D1执行A改向（推荐，保CF兜底；B停用与一主一备相悖）：target换aladdin-collect.yml+body inputs round=daily，affected恰1行。本席不改生产行、不手动dispatch冒充自动。销账四证：调度表回读（target/body/cron/enabled对版、aladdin行仅一行）+下一档08:05/20:05 cron日志新行http204/ok=1/无新422+GitHub workflow_dispatch新run对版+同窗schedule未重复harvest，四证齐才销。",
+ "hard_gates": "sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，69+6 hold不推不删，未部署未开通未收费，未改生产、未碰凭证/钱/方向，保留域不动。",
+ "verification": [
+  "远端Second-Brain main头03e77a39与ci.yml paths-ignore mesh/**亲查",
+  "stage ci.yml与远端版亲diff恰一处timeout15→30、YAML解析绿7作业齐",
+  "远端workflows仅aladdin-collect.yml 6648B、无aladdin-daily.yml亲查",
+  "gw422施工包5782B在位亲验",
+  "证据件cmd20270101002-night-patrol-ci-gw422-20270101.md 3318B"
+ ]
+}

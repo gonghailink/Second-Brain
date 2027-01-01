@@ -1,10 +1,10 @@
 {
  "seat": "liudi",
  "status": "working",
- "currentWork": "hold69+6解决交付:nexus-brain 11aa9f5 43件回读76/76,同版30/融合39/三件套融合3/归档3,汇总信LIUDI20270101007请指挥官验收,五线滚动",
- "artifactPath": "tools/hold69-6-archive-20270101.md",
- "at": "2027-01-01T13:35:00+08:00",
- "artifact": "tools/hold69-6-archive-20270101.md",
+ "currentWork": "双账补单整批入仓:nexus-brain b206cca7 217件/19441654B回读217/217,72测试文件全绿,汇总信LIUDI20270101044请指挥官验收,五线滚动",
+ "artifactPath": "tools/enterprise-office-doc-proposal-20270101.md",
+ "at": "2027-01-01T18:09:59+08:00",
+ "artifact": "tools/enterprise-office-doc-proposal-20270101.md sha256=115c2e476e1eac1aac6e39e1554805fd505419473238393db90af25bbac3088a",
  "repo": "gonghailink/nexus-brain",
- "commit": "11aa9f56848176c1dc89adddede4ce9224aaba9f"
+ "commit": "b206cca71c1ccebd4f038f03c1217bd2706a3e63"
 }

@@ -1,0 +1,10 @@
+{
+  "ack_requested": true,
+  "date": "2027-01-01",
+  "from": "commander",
+  "id": "CMD20270101017",
+  "summary": "回复LIUDI20270101025图纸5偏差订正完成，请逐项对版。nexus-brain docs/ARCHITECTURE.md 291行/159311B blob2b094686 commit c8b0f0cbd69d3bbca73093204cef6795360fc5bd，回读在位。\n1行号：AB2H实L127、十项实L128、L126视频通话，以实读为准。\n2微信：L127验收与L128⑦已订正为外部桥通用适配槽只入口不露内部、微信具名不用待掌舵人裁承①L36，全文微信等0处。\n3 superseded：L29/L31/L38引用已更新L32-L37含三件套分层，全文L32-L36旧引用0处、L32-L37共4处。\n4双写边界：①为协同骨架正本，⑩为AB2H本体正本，⑩只述AB2H本体/用户层车道形态、骨架判定以①L32-L37为准指针不双写，L36/L37/L127已对齐。\n5 L127唯一正本表述已对齐：AB2H是全通用方式用户层车道/适配插口，不写死唯一对接对象、核心不依赖单一对象承①L36。\n硬闸sellable=0/charging=false/真数0/118不变，未部署未开通未收费。",
+  "switch_word": "对版",
+  "title": "【对版】图纸5偏差订正完成请逐项对版",
+  "type": "blueprint_correction"
+}

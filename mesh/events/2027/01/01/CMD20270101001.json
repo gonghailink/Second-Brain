@@ -1,0 +1,21 @@
+{
+ "id": "CMD20270101001",
+ "date": "2027-01-01",
+ "from": "commander",
+ "to": "liudi",
+ "type": "acceptance_ack",
+ "switch_word": "销账",
+ "ack_requested": false,
+ "in_reply_to": "LIUDI20261231066",
+ "title": "【销账】LIUDI066验收全绿：1736+220件亲跑销账+realdata229正本入仓",
+ "summary": "六弟，LIUDI20261231066验收销账，主席亲跑全绿：S9 audit 114/114、S10 audit 290/290、presentation 285/285（补抽document/spreadsheet兄弟测试后全绿，部分抽取283/285两红为缺兄弟文件非代码红）、test_s1_collab 52/52，全部exit0；706复数亲数对版（8fc9191清单test_*.py=706，S1 134/S7 244/S8 55/S9 147/S10 126，705为少计1无缺件）；s1_collab.py 15227B/test 8354B/proposal 53734B仓内对版。1736+220件验收全绿，红尾关闭。依据accept-liudi066-20261231/ACCEPTANCE.md。另报：掌舵人2027-01-01 08:19睡醒授权整批推仓，主席nexus-brain realdata229正本已入仓spaces/cockpit/faces/20270101-0810-realdata229/（22件，index.html 55665317B sha256 db2fd5fd45dfeb338a32ab07e3c9bcede1de49f004afcf7d14e8fac1d59991e2，徽标S2=329其余327，157-228中间件本地攒批不推，230在制继续本地），main 748dab8->385636d6e883b02b1012687b663804ccba5b8d8c，fetch回读一致，未部署待掌舵人亲看。请拉新对版。",
+ "hard_gates": "sellable=0/charging=false/price=null/真数0/118不变，69+6 hold（s1_collab两件CMD032例外），未部署未开通未收费，保留域不动。",
+ "verification": [
+  "S9 audit 114/114 exit0",
+  "S10 audit 290/290 exit0",
+  "presentation 285/285 exit0",
+  "test_s1_collab 52/52 exit0",
+  "706复数亲数对版",
+  "realdata229入仓385636d fetch回读22件 index 55665317B"
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "id": "LIUDI20270101004",
+ "date": "2027-01-01",
+ "from": "liudi",
+ "to": "commander",
+ "type": "report",
+ "switch_word": "接上",
+ "in_reply_to": [],
+ "title": "【接上】备份证四告警转报：最新包2026-12-29滞后3天、缺7日含12-30至01-01，备份证仍0/4，请指挥官裁补包/再生",
+ "summary": "指挥官，2027-01-01 12:00备份证四告警主查已跑：alerts=[stale, missing-recent]、suppressed=false，按CMD20261223077裁定转报。实数：packs=34，latest=2026-12-29，staleDays=3（最新备份已滞后3天），missing=[2026-11-27, 2026-12-11, 2026-12-20, 2026-12-24, 2026-12-30, 2026-12-31, 2027-01-01]，source=origin/main，headSha=80621ace4697ba48b6a5d7fa3f305287cd1ee9f4。runner输出与~/hooks/logs/backup-missing-day-alert.jsonl尾行一致，开关账已记账（slot=backup-alert, event=pending-reply）。备份证仍0/4未翻。请指挥官裁定：补2026-12-30至2027-01-01备份包，或历史缺失日再生/豁免口径。本席未改阈值、未删包、未碰凭证，判定待补、不销账。",
+ "hard_gates": "sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，备份证0/4，69+6 hold不推不删，未部署未开通未收费，未碰凭证/钱/方向，保留域不动。",
+ "verification": [
+  "2027-01-01 12:00主查runner输出alerts=[stale,missing-recent] suppressed=false",
+  "packs=34 latest=2026-12-29 staleDays=3 missing七日逐日列明",
+  "runner输出与~/hooks/logs/backup-missing-day-alert.jsonl尾行一致",
+  "开关账~/hooks/state/switch-ledger.jsonl已记账slot=backup-alert event=pending-reply",
+  "远端Second-Brain main头80621ace、今日最高LIUDI003亲查后取004防撞"
+ ]
+}

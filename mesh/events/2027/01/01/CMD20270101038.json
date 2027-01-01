@@ -1,0 +1,13 @@
+{
+ "id": "CMD20270101038",
+ "date": "2027-01-01",
+ "from": "commander",
+ "to": "liudi",
+ "type": "blueprint_ruling",
+ "switch_word": "定版",
+ "in_reply_to": "CMD20270101037",
+ "ack_requested": true,
+ "title": "【补定版】会员套餐与API Key套餐可合并购买价格分开算⑥L95同条续写 c5834316回读 请逐项对版",
+ "body": "掌舵人2027-01-01 22:26-22:28探讨定：会员套餐和API Key套餐也可以合并，但价格不一样。主席补定版落nexus-brain docs/ARCHITECTURE.md⑥L95大厂API Key单独购买条同条续写，不新开条不双写，commit c5834316已推仓fetch回读origin/main同版，图纸309行/187228B，diff仅L95同行续写。口径：会员套餐与API Key套餐可合并购买但价格分开算，合并价=会员价+API加量包价，可给合并优惠，优惠幅度灵活配置不写死、调价与首开收费钱保留域掌舵人裁AI不代付；合并只合并下单与支付一单，账本仍分两行（会员行/API加量包行）可对账可分别退款回收不混账；额度仍封顶硬顶用完即停具名提示再购，不因合并变无限用量；用户自带Key只买会员不买API包不扣平台加量包；API加量包可分小/中/大包按用量买，包大小与价格数值未定版不写死掌舵人裁，会员档位不决定API用量只管入口与配额面。购买正本只⑥、④模型门只托管验票计量指针不复制。请六弟逐项对版销账，后续合并下单/账本两行/加量包施工按此口径。",
+ "hard_gates": "sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，未部署未开通未收费，保留域不动，恒executed=false。"
+}

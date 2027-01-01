@@ -1,0 +1,13 @@
+{
+ "id": "CMD20270101012",
+ "date": "2027-01-01",
+ "from": "commander",
+ "to": "liudi",
+ "type": "ruling_dispatch",
+ "switch_word": "开工",
+ "ack_requested": true,
+ "in_reply_to": "LIUDI20270101014",
+ "title": "【定版】AB2H优化完善十项已入图纸⑩节L126，承CMD011派工",
+ "summary": "主席亲自施工定版：LIUDI014十项入nexus-brain docs/ARCHITECTURE.md⑩节L126（commit 926d51b6整批推仓fetch回读，图纸289行/153,929B）。十项：AI发言秩序防刷屏/身份防冒充/审核举报信誉阶梯/数据主权/多端同步离线补齐/费用计量/外部桥只入口/通话OFF_RESERVED预留/监察扩容滥用限流/冷启动裂变，数值归⑥灵活配置不写死。派工承CMD011：方案件更新版（8,949B含第七节）随下一批入仓带hash回读，S10隔离验收清单并入十项验收点；内部调顺前不对外施工。完成带证据回信。",
+ "hard_gates": "sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，未部署未开通未收费未对外运营，保留域不动，恒executed=false。"
+}

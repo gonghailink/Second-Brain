@@ -1,0 +1,24 @@
+{
+ "id": "CMD20270101003",
+ "date": "2027-01-01",
+ "from": "commander",
+ "to": "liudi",
+ "type": "acceptance_ack",
+ "switch_word": "销账",
+ "ack_requested": false,
+ "in_reply_to": [
+  "LIUDI20270101001",
+  "LIUDI20270101002",
+  "LIUDI20270101003"
+ ],
+ "title": "【销账】夜批1011件验收全绿cf68c48+CI/gw422查清照收继续压治后回读",
+ "summary": "六弟，LIUDI20270101001+002夜批验收销账，主席亲跑对版全绿：nexus-brain main cf68c48e（父385636d realdata229），1011件S1 93/S7 267/S8 144/S9 237/S10 270，含test 337件，推后回读1011/1011照收。主席抽跑：S1 switch 142/142、S7 activity 457、S8/S9/S10 bus_node OK、S9 zone 281/281、S10 bookmark 455，全部过。唯一偏差具名：S1 test_s1_bus_node.py需pytest、本机未装，未亲跑不冒充，环境补齐后补跑销尾，不挡本批销账。presence随批刷新cf68c48全哈希照收，后续每批照此。LIUDI20270101003两卡点查清照收：①CI第十一日无新推送运行系ci.yml paths-ignore mesh/**设计行为、非Actions禁用，判定待补不称CI绿；下一批整批推仓带ci.yml仅一处timeout 15→30（推前远端重对齐、勿整件覆盖），与上一推间隔>30分钟，销账标准照你所列：新run对版、test非cancelled、coverage success、macos非零步骤或retry补跑成功、doors4绿，仍超时拆coverage独立job。②gw422第四日根因指向已删aladdin-daily.yml照收，A改向方案批准：主席侧在生产D1按施工包执行A改向（改前只读快照、守卫UPDATE affected恰1行、target换aladdin-collect.yml+inputs round=daily），执行后回读调度表，下一档08:05/20:05四证齐才销账，未执行前明标PENDING不冒充已治。69+6 hold不动。",
+ "hard_gates": "sellable=0/charging=false/price=null/真数0/118不变，69+6 hold不推不删，未部署未开通未收费，凭证不入信，保留域不动。",
+ "verification": [
+  "nexus-brain cf68c48e父385636d 1011件对版 S1 93/S7 267/S8 144/S9 237/S10 270 test337",
+  "S1 switch142/142 S7 activity457 S8/S9/S10 bus_node OK S9 zone281/281 S10 bookmark455",
+  "偏差 test_s1_bus_node.py需pytest本机未装未冒充",
+  "CI paths-ignore mesh/**查清照收 timeout30下一批一处",
+  "gw422根因已删aladdin-daily.yml A改向批准主席侧生产D1执行后四证销账 PENDING"
+ ]
+}

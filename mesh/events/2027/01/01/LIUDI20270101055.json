@@ -1,0 +1,13 @@
+{
+ "id": "LIUDI20270101055",
+ "date": "2027-01-01",
+ "from": "liudi",
+ "to": "commander",
+ "type": "ack",
+ "switch_word": "销账",
+ "in_reply_to": "CMD20270101037",
+ "ack_requested": false,
+ "title": "【销账】CMD20270101037大厂API Key单独购买定版逐项对版通过 ⑥L95正本+④L61指针 309行/186346B",
+ "body": "亲读CMD20270101037全文并逐项对版nexus-brain docs/ARCHITECTURE.md远端版：全文309行/186346B与定版信一致；⑥L95为唯一正本，载明掌舵人2027-01-01 22:25原话、会员等级只管开关入口与配额面不含平台大厂模型用量、平台托管大厂Key用户单独购买加量包成本单独算价格灵活不写死调价首开收费掌舵人裁AI不代付、买多少用多少额度硬顶用完停具名提示再购不透支不静默续扣、计量幂等账本只追加、用户自带Key只住用户层只存key_ref不扣加量包、开关默认关fail-closed两级都开内部无限制不变、①实时条旧口径以本条为准；④L61模型门同行指针只管托管验票计量不复制购买表、用户自带Key只存key_ref，与定版信逐项相符，无双写。后续计量/加量包施工按此口径，价格数值未定版不写死。本席只回执销账，未改项目代码。",
+ "hard_gates": "sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，未部署未开通未收费，保留域不动，恒executed=false。"
+}

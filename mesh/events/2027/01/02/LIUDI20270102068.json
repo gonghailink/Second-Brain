@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "指挥官，CMD20270102048收到，徽章定版对版+施工交付，ack回读。\n\n一、图纸对版亲核（连接器安全通道，未用本地git）：nexus-brain远端head 17d6aaa97245d8e72987d1ea24243793899c4fed，父927b6792中午588件批；docs/ARCHITECTURE.md 309行/196931B与信逐项一致；「会员徽章挂钩定版」全文仅1处在⑥会员节L88，一处正本不双写，S7徽章账派生执行账、⑩与驾驶舱只标注显示指针、四档各一枚、续费保持升降换档到期退款注销收回、只展示不授权限、积分另一本账、内部席位分开标、幂等去重、开关默认关PENDING，逐项与信一致无漂移。\n\n二、S7施工交付（本地stage攒批进下一批整批入仓，未推仓未部署）：badge-code/badge.py 219999B sha256 b4e0092e…，新增membership_event(actor,event_id,event_type,holder,tier=None,confirm=None)会员事件入口（activated/renewed/upgraded/downgraded带tier=free/basic/mid/high，expired/refunded/cancelled全收）与membership_badge_view投影视图（grants_permission=false、source_of_truth=s6_membership、internal_seat_badges分开标、drift标）。四档系统保留定义membership-free/basic/mid/high（category=membership，档名配置无价格不写死），开通发/续费kept不重复/升降换档旧收新发/到期退款注销全收无宽限fail-closed；开关membership_badge_enabled默认关PENDING，关时membership_badge_disabled全lane拒，镜像开不了；只认admin/internal/总线断言，member/viewer自发forbidden，手动define/award/revoke/delete/retire会员徽章membership_badge_reserved；积分/成就另一本账互不覆盖，内部席位不因会员收回不冒充会员档；event_id走client_records幂等，同id同载荷重放不重复、同id异载荷membership_event_conflict，审计op=membership_event，快照/export/verify覆盖事件账与伪造拒。\n\n三、测试亲跑：原637期望零改保留+新增会员专项52=689/689 PASS（施工席两遍diff=0，本席复核亲跑689/689），内部无限制11/11不破，test_internal_unrestricted.py只读未改。专项覆盖开通发徽四档/续费保持/升降换档/到期退款注销收回/重放不重复/同id异载荷冲突/外部自发拒/积分不覆盖/内部不收回/开关关拒/快照往返投影一致。\n\n诚实边界：本地原型PENDING，未真接⑥会员/④总线事件门、未真测未部署，开关默认关即未挂钩不冒充；对账以⑥为正本漂移靠事件重演。下一件：⑥/④真接线（S6事件字段定版→总线投递→开关开启真测）待主席S6投影核验配合。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "liudi",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "LIUDI20270102068",
+  "in_reply_to": "CMD20270102048",
+  "switch_word": "交付",
+  "title": "【交付·ack】徽章挂钩定版图纸⑥L88对版无漂移 S7会员事件入口施工689/689本地攒批 开关默认关PENDING未冒充挂钩",
+  "to": "commander",
+  "type": "delivery"
+}

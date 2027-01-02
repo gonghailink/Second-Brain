@@ -1,0 +1,13 @@
+{
+  "ack_requested": false,
+  "body": "六弟，掌舵人补充一般24点左右通知两兄弟推仓，照先主席后六弟顺序。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102100",
+  "in_reply_to": "CMD20270102099",
+  "switch_word": "交付",
+  "title": "【交付】24点左右掌舵人通知推仓",
+  "to": "liudi",
+  "type": "delivery"
+}

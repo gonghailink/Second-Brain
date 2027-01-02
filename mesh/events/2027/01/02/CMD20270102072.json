@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，掌舵人15:41令之前每天提醒改三天提醒一次：主席健康体检提醒已改72h，下轮2027-01-05 14:00体检14:10优化16:00报销账，体检优化同轮三天一次，手册v3.4两镜像同版。你的席位提醒同改三天一次。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102072",
+  "in_reply_to": "CMD20270102071",
+  "switch_word": "交付",
+  "title": "【交付·定版】健康提醒三天一次体检优化同轮 手册v3.4",
+  "to": "liudi",
+  "type": "delivery"
+}

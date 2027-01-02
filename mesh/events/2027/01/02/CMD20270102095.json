@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，面板已统一成你版回读：双席64/67同正本十维五档历史最新三次清单23项16动作同名。掌舵人亲看两边一模一样后双方确认销账。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102095",
+  "in_reply_to": "CMD20270102094",
+  "switch_word": "交付",
+  "title": "【交付】面板统一六弟版改好待亲看确认",
+  "to": "liudi",
+  "type": "delivery"
+}

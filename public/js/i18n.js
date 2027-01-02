@@ -2940,35 +2940,46 @@ const SB_LANGUAGE_NATIVE_LABELS = {
 }
 let sbLanguageMenuCloseWired = false
 function closeLanguageMenu() {
+  if (typeof document === 'undefined') return
+  if (typeof document.getElementById !== 'function') return
   const menu = document.getElementById('setting-ui-language-menu')
   if (menu) menu.hidden = true
   const btn = document.getElementById('setting-ui-language')
-  if (btn) btn.setAttribute('aria-expanded', 'false')
+  if (btn && btn.setAttribute) btn.setAttribute('aria-expanded', 'false')
 }
 function applyLocale() {
   if (typeof document === 'undefined') return
   const loc = getLocale()
   document.querySelectorAll('#locale-toggle [data-locale-val]').forEach((b) =>
-    b.classList.toggle('active', b.dataset.localeVal === loc),
+    b.classList &&
+      b.classList.toggle('active', !!(b.dataset && b.dataset.localeVal === loc)),
   )
   // #setting-ui-language is a <button>, not a <select>: writing .value
   // was a no-op and left label/checked state stale. Sync the real face.
-  const btn = document.getElementById('setting-ui-language')
+  const btn =
+    typeof document.getElementById === 'function'
+      ? document.getElementById('setting-ui-language')
+      : null
   if (btn && SB_LANGUAGE_NATIVE_LABELS[loc]) {
     btn.textContent = '🌐 ' + SB_LANGUAGE_NATIVE_LABELS[loc]
-    btn.setAttribute('aria-expanded', 'false')
+    if (btn.setAttribute) btn.setAttribute('aria-expanded', 'false')
   }
   document
     .querySelectorAll('#setting-ui-language-menu [data-lang]')
     .forEach((x) =>
-      x.setAttribute('aria-checked', String(x.dataset.lang === loc)),
+      x.setAttribute &&
+        x.setAttribute(
+          'aria-checked',
+          String(x.dataset && x.dataset.lang === loc),
+        ),
     )
   closeLanguageMenu()
   if (!sbLanguageMenuCloseWired && document.addEventListener) {
     sbLanguageMenuCloseWired = true
     document.addEventListener('click', (e) => {
       const row = document.getElementById('setting-ui-language-row')
-      if (row && e.target && !row.contains(e.target)) closeLanguageMenu()
+      if (row && row.contains && e.target && !row.contains(e.target))
+        closeLanguageMenu()
     })
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeLanguageMenu()

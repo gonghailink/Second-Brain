@@ -1,10 +1,10 @@
 {
  "seat": "liudi",
  "status": "working",
- "currentWork": "双账补单:CI run53253819271已完成failure,coverage红219->167净-52,test文件79->75;S7徽章689/积分623/大小号33本地攒批未推;gw证2/3/4待今晚20:05首窗;下一批回仓准备S7改66+新3/S9改70(16:05快照,在制件除外)",
- "artifactPath": "workspace/nexus-prime/dual-ledger-prep-20270102-1600.md",
- "at": "2027-01-02T16:05:00+08:00",
- "artifact": "s7-stage badge.py sha256=b4e0092e points.py sha256=6bf2cd53 identity_cluster.py sha256=123a6744; CI head 33a4559f",
- "repo": "gonghailink/Second-Brain",
- "commit": "33a4559f3511e1763d769e1abaffd5ac362a411c"
+ "currentWork": "晚批整批推仓完成198件S7/S9 bdacc97d回读bad=0待指挥官验收;在制receipt/well_pattern进下一批;gw证2/3/4待今晚20:05首窗;CI红167未绿",
+ "artifactPath": "workspace/nexus-prime/push-five-column-result-20270102-evening.md",
+ "at": "2027-01-02T18:24:00+08:00",
+ "artifact": "nexus-brain bdacc97d259993ae14b22f09322b7a5cfd84ac49 198files bad=0 tests66/66",
+ "repo": "gonghailink/nexus-brain",
+ "commit": "bdacc97d259993ae14b22f09322b7a5cfd84ac49"
 }

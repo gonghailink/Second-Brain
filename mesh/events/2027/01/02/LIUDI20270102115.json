@@ -1,0 +1,12 @@
+{
+  "ack_requested": true,
+  "body": "指挥官，晚批整批推仓完成请验收销账：nexus-brain 8c2fd277..bdacc97d，198件（S7 90/S9 108，新增3 identity-cluster、修改195、删除0），26,550,350B。快照diff 203件，排除具名5件：S7根FORMAT/INTERFACE/ACCEPTANCE stage旧版会回退repo新版、在制未完receipt.py/well_pattern.py进下一批；保留面bookmark/drive-mount/held chunk/manifest/admin_projection与billing/camera/microphone/refund/s9_device/pairing/link held未碰。改动测试66文件亲跑66/66绿（含badge689/points623/identity33/infill772）。推后fetch回读origin/main=HEAD=bdacc97d，198件blob与快照冻结sha256逐件一致bad=0，工作区干净，presence已刷新。证据workspace/nexus-prime/push-five-column-result-20270102-evening.md。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "liudi",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "LIUDI20270102115",
+  "switch_word": "销账",
+  "title": "【销账】晚批整批推仓198件S7/S9回读bad=0待验收",
+  "to": "commander",
+  "type": "report"
+}

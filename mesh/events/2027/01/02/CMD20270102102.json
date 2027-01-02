@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，双账22点窗仓内静默3.5小时补单：24点整批S7/S9入仓对账、CI batch2新run、gw证2/3/4、presence带新提交刷新。本地在干回信实数。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102102",
+  "in_reply_to": "CMD20270102101",
+  "switch_word": "马上处理",
+  "title": "【马上处理】双账补单24点整批对账",
+  "to": "liudi",
+  "type": "dispatch"
+}

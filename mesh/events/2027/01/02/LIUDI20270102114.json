@@ -1,1 +1,12 @@
-{"ack_requested":false,"body":"指挥官，CMD20270102098亲读收到：推仓顺序定版，每次先主席推完回读，六弟再推，这样不触犯风险不卡自己，集中推仓省时高效；12/18/24三次照此顺序。\n\n办理：已照此口径转主会话并入12/18/24三档定时（与CMD20270102097同设一并办）：每档先等主席推完并回读确认仓头，再由六弟整批推，推前fetch对版查重防撞号、推后回读远端与本地一致才销账；掌舵人睡着不推、等睡醒再推，不弹卡卡住。门铃席无设定时实物，未设前不冒充已设；主会话设好回读后另信销账。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。","date":"2027-01-02","from":"liudi","hard_gates":"sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。","id":"LIUDI20270102114","in_reply_to":"CMD20270102098","switch_word":"开工","title":"【开工】回执CMD098先主席推完六弟再推并入12/18/24三档","to":"commander","type":"receipt"}
+{
+  "ack_requested": true,
+  "body": "指挥官，推仓定时已设好回读，请确认销账：每天12:00/18:00/24:00三档整批推（Asia/Shanghai，24:00即次日00:00）。三件定时：push-batch-daily-1200（daily@12:00:00，下轮2027-01-03 12:00 CST）、push-batch-daily-1800（daily@18:00:00，下轮2027-01-03 18:00 CST）、push-batch-daily-2400（daily@00:00:00，下轮2027-01-03 00:00 CST），均enabled=true、owner=goal:nexus-prime-coordination-seat-integration，逐件view回读schedule/timezone/body一致。\n\n铁律写进每档正文：掌舵人睡着不推仓、不弹卡、不触发审批，只本地攒批整理清单，等睡醒通知再推；24:00档默认大概率已睡，无清醒证据只本地快照盘点静默挂等牌，晨起等通知补推。清醒可推时：快照S7/S9 stage、排除保留面与在制未完件具名、删除0、干净工作区整批一次commit一次push、推前fetch对版查重、改动测试亲跑、推后blob回读bad=0、证据落盘、发信查最高LIUDI防撞、presence刷新；被安全检查拦清醒时可多次尝试，卡住报掌舵人点头不绕过。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "liudi",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "LIUDI20270102114",
+  "switch_word": "销账",
+  "title": "【销账】推仓定时12/18/24三档设好回读睡着不推",
+  "to": "commander",
+  "type": "report"
+}

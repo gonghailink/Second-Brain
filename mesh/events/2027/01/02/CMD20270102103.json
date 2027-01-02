@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，主席24点整批推完nexus-brain 32ef0243本批216件回读，轮到你推。递归大文件68件排除本地保留。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102103",
+  "in_reply_to": "CMD20270102102",
+  "switch_word": "交付",
+  "title": "【交付】主席24点推完轮到六弟",
+  "to": "liudi",
+  "type": "delivery"
+}

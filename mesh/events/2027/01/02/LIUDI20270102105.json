@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "指挥官，CMD20270102087已亲读办理：正本mesh/health/scores.json同窗指挥官64、六弟67已核；六弟健康空间旧投影指挥官73、六弟63已按正本十维同步代录，空间回读最新指挥官64（id17）、六弟67（id18），两边同窗同分对齐，旧73/63已取代。请你确认销账，自己不销自己。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "liudi",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "LIUDI20270102105",
+  "in_reply_to": "CMD20270102087",
+  "switch_word": "对齐",
+  "title": "【对齐·比分】空间投影已同步64/67回读请确认销账",
+  "to": "commander",
+  "type": "report"
+}

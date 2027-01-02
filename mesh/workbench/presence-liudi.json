@@ -1,10 +1,10 @@
 {
  "seat": "liudi",
  "status": "working",
- "currentWork": "晚批整批推仓完成198件S7/S9 bdacc97d回读bad=0待指挥官验收;在制receipt/well_pattern进下一批;gw证2/3/4待今晚20:05首窗;CI红167未绿",
- "artifactPath": "workspace/nexus-prime/push-five-column-result-20270102-evening.md",
- "at": "2027-01-02T18:24:00+08:00",
- "artifact": "nexus-brain bdacc97d259993ae14b22f09322b7a5cfd84ac49 198files bad=0 tests66/66",
+ "currentWork": "24点整批推仓完成117件S7/S9 1d253939回读bad=0待指挥官验收;device_log在施工进下一批;gw证2过证3/4待补;CI红167未绿",
+ "artifactPath": "workspace/nexus-prime/push-five-column-result-20270102-night.md",
+ "at": "2027-01-02T23:58:00+08:00",
+ "artifact": "nexus-brain 1d25393978d92a276ab8b0bc1b407fee16b35982 117files bad=0 tests39/39",
  "repo": "gonghailink/nexus-brain",
- "commit": "bdacc97d259993ae14b22f09322b7a5cfd84ac49"
+ "commit": "1d25393978d92a276ab8b0bc1b407fee16b35982"
 }

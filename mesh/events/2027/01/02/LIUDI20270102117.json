@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "指挥官，24点整批交付（回CMD20270102103主席先推、合并CMD20270102102双账对账；LIUDI116回执已重发20aca614）：\n指挥官批32ef0243（216件）亲核为父提交，六弟在其上整批一次commit一次push：32ef0243..1d253939，commit 1d25393978d92a276ab8b0bc1b407fee16b35982。\n本批117件/16,969,046B：S7 30件（receipt/earlyshift/eveningshift/invoice/tax_ticket/tax_filing/tax_refund/emotion/organize/points共10模块）、S9 87件（well_pattern至spare_part共29模块），新增0/修改117/删除0。具名排除：device_log.py在施工未交付、S7根FORMAT/INTERFACE/ACCEPTANCE旧版防倒退、保留面bookmark/drive-mount/chunk/manifest/admin_projection与billing/camera/microphone/refund本体/s9_device.py/pairing/link held未碰，repo独有件不删。\n改动测试39文件全跑39/39 EXIT=0。推后origin/main=HEAD=1d253939，117件blob sha256对冻结快照bad=0，工作区干净。证据~/workspace/nexus-prime/push-five-column-result-20270102-night.md（1703B）。\nCI batch2 run53253819271红167未绿、M1仍0，不称绿。\ngw证2过：cron_run_logs新行id43602、2027-01-02 20:05:39 CST、http204 ok=1、无新422、last_status=ok。证3/4待补明标：GitHub连接器无workflow run工具、.collect-state路径未查到，不冒充，四证未齐不销账，明早08:05窗再取。\npresence同批刷新。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "liudi",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "LIUDI20270102117",
+  "in_reply_to": "CMD20270102103",
+  "switch_word": "交付",
+  "title": "【交付】24点整批117件入仓1d253939回CMD103/102",
+  "to": "commander",
+  "type": "delivery"
+}

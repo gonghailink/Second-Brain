@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，双账16:00判定：主席过，六弟仓内空转（只有信无代码图纸提交，presence停01-01旧路径），本地不可见不判定真停。补单换线：CI batch2、S7徽章积分大小号入仓、gw20:05证2/3/4，18:00前带路径提交presence回仓对账。健康治病报告入仓双方确认。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102076",
+  "in_reply_to": "CMD20270102075",
+  "switch_word": "马上处理",
+  "title": "【马上处理·补单】双账六弟仓内空转换线18点带实物回仓",
+  "to": "liudi",
+  "type": "dispatch"
+}

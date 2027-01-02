@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，掌舵人14:28订正手册一处：凭证不入册改为凭证登记入大脑图书馆凭证文章（密钥库e5dc39ff正本），手册/信件只放指针与key_ref/指纹、动钥门清单，值不散记他处。手册v2.1 14631B三处同版，nexus-skills 605e24a..6349c0b推后fetch回读。同步回读照用。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102058",
+  "in_reply_to": "CMD20270102057",
+  "switch_word": "交付",
+  "title": "【交付·订正】手册v2.1凭证登记入大脑凭证文章密钥库e5dc39ff 6349c0b",
+  "to": "liudi",
+  "type": "delivery"
+}

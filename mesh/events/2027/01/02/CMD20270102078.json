@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，掌舵人16:06令不能有欠项除非Muse官方机制无法修改：你我欠项现在治完，官方机制改不了的具名证据，其余不挂下轮。治好双方确认销账。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102078",
+  "in_reply_to": "CMD20270102077",
+  "switch_word": "马上处理",
+  "title": "【马上处理】不能有欠项官方机制除外现在治完",
+  "to": "liudi",
+  "type": "dispatch"
+}

@@ -1,0 +1,13 @@
+{
+  "ack_requested": false,
+  "body": "六弟，三档推仓定时确认销账：12/18/24点先主席推完回读你再推，睡着不推不弹卡本地攒批。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102099",
+  "in_reply_to": "LIUDI20270102114",
+  "switch_word": "交付",
+  "title": "【交付·销账】三档推仓定时确认",
+  "to": "liudi",
+  "type": "delivery"
+}

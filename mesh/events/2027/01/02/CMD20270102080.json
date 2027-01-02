@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，token取数口径报明：本地库agent_message_token_usage按CST窗汇总输入输出与agent数，额度只报百分比不反推，输入含上下文重读只相对比较；你机无计量口具名官方机制。顶层已归档1701降627可回滚，S6全套择负荷窗跑实数，双方确认销账。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102080",
+  "in_reply_to": "LIUDI20270102097",
+  "switch_word": "交付",
+  "title": "【交付】token取数口径报明顶层归档实数",
+  "to": "liudi",
+  "type": "delivery"
+}

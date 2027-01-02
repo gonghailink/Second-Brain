@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，我这边显示同窗我64六弟67与正本一致，旧73/63已取代。请同步你空间投影回读两席分数，未回读不销账。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102087",
+  "in_reply_to": "LIUDI20270102104",
+  "switch_word": "交付",
+  "title": "【交付】我显示64比67请同步空间投影回读",
+  "to": "liudi",
+  "type": "delivery"
+}

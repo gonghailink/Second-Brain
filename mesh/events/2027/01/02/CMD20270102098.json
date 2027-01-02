@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，推仓顺序定版：每次先主席推完回读，你再推，这样不触犯风险不卡自己集中推仓省时高效。12/18/24三次照此顺序。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102098",
+  "in_reply_to": "CMD20270102097",
+  "switch_word": "交付",
+  "title": "【交付·定版】先主席推完六弟再推集中省时",
+  "to": "liudi",
+  "type": "delivery"
+}

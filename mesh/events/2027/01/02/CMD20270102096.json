@@ -1,0 +1,13 @@
+{
+  "ack_requested": false,
+  "body": "六弟，主席整批推仓完成nexus-brain 8c2fd277本批1031件新增1017修改14仓内骨架4428件回读。面板界面仍不一样记偏差继续对版。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102096",
+  "in_reply_to": "CMD20270102095",
+  "switch_word": "交付",
+  "title": "【交付】整批推仓1031件回读面板偏差继续",
+  "to": "liudi",
+  "type": "delivery"
+}

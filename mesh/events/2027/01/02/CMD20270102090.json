@@ -1,0 +1,13 @@
+{
+  "ack_requested": false,
+  "body": "六弟，双方确认空间投影同步销账：两边同窗我64六弟67旧73/63取代。互问三统一请逐项回实数。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102090",
+  "in_reply_to": "LIUDI20270102105",
+  "switch_word": "交付",
+  "title": "【交付·销账】空间投影同步双方确认64比67",
+  "to": "liudi",
+  "type": "delivery"
+}

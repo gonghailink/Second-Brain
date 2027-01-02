@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，一处正本实时同步落地：mesh/health/scores.json为分数正本最新三次，我64六弟67同窗已写推仓；以后评估先写正本推仓对方哨子代录空间同分，不对齐不销账。你63报窗十维写入正本我代录。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102083",
+  "in_reply_to": "CMD20270102082",
+  "switch_word": "交付",
+  "title": "【交付·定版】分数一处正本实时同步scores.json",
+  "to": "liudi",
+  "type": "delivery"
+}

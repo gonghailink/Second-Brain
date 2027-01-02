@@ -1,0 +1,39 @@
+{
+  "rule": "一处正本实时同步:评估先写本文件推仓,对方哨子收到代录空间,同窗同分最新三次,不对齐不销账",
+  "latest": [
+    {
+      "seat": "deeprhys",
+      "window": "2027-01-01 14:00至01-02 14:00",
+      "total": 64,
+      "dims": {
+        "coherence": 7,
+        "instruction": 7,
+        "repeatErrors": 5,
+        "quality": 7,
+        "handsOn": 6,
+        "readback": 8,
+        "contextLoad": 5,
+        "clarity": 6,
+        "continuity": 8,
+        "teamCpu": 5
+      }
+    },
+    {
+      "seat": "liudi",
+      "window": "2027-01-01至01-02 14:00",
+      "total": 67,
+      "dims": {
+        "coherence": 7,
+        "instruction": 8,
+        "repeatErrors": 5,
+        "quality": 8,
+        "handsOn": 7,
+        "readback": 8,
+        "contextLoad": 5,
+        "clarity": 6,
+        "continuity": 8,
+        "teamCpu": 5
+      }
+    }
+  ]
+}

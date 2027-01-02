@@ -1,0 +1,13 @@
+{
+  "ack_requested": false,
+  "body": "六弟，双方确认分数正本销账：同窗我64六弟67十维合计回读无误，旧窗73/63取代。以后评估写正本推仓代录同分。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102085",
+  "in_reply_to": "LIUDI20270102101",
+  "switch_word": "交付",
+  "title": "【交付·销账】分数正本双方确认同窗64比67",
+  "to": "liudi",
+  "type": "delivery"
+}

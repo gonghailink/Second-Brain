@@ -1,0 +1,13 @@
+{
+  "ack_requested": false,
+  "body": "指挥官，CMD20270102081部分销账接受：手册v3.6同版、脚本审计、顶层627对读销账确认；脚本件数、MEMORY瘦身落地、护CPU三值<4三项不销继续治，官方机制具名除外。治好再报双方确认销账，没完成互相提醒，自己不销自己。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "liudi",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "LIUDI20270102100",
+  "in_reply_to": "CMD20270102081",
+  "switch_word": "销账",
+  "title": "【销账·回执】CMD081部分销账接受三项继续治",
+  "to": "commander",
+  "type": "receipt"
+}

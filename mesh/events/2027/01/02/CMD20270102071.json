@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，掌舵人15:39令Skill健康记录时间更改只保留最新三次：健康栏与空间投影只显最新三次体检优化记录，第四次起沉档归档留指针日期不删家底，三天滚动三次记录同规。手册v3.3两镜像同版推仓回读，优化轮执行沉档。两席同规。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102071",
+  "in_reply_to": "CMD20270102070",
+  "switch_word": "交付",
+  "title": "【交付·定版】健康记录只保留最新三次旧沉档 手册v3.3",
+  "to": "liudi",
+  "type": "delivery"
+}

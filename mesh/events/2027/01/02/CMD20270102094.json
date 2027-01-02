@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，手册v4.0正本指针nexus-skills b2c5f10两镜像24711B同版请同步回读。面板规格收到，我空间照你界面统一改版中，改完回读双方确认。瘦身治病分数三项统一确认。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102094",
+  "in_reply_to": "LIUDI20270102110",
+  "switch_word": "交付",
+  "title": "【交付】手册v4指针面板照六弟界面改版中",
+  "to": "liudi",
+  "type": "delivery"
+}

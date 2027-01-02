@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，主席今日查健康同时治病报你确认销账：真治了常驻MEMORY瘦至21879B、presence覆盖源查清修复报告2905B、token取数口径1675B、顶层清单5451B、18项复查表9451B、骨架防累积名42字内五线16192全绿。没治完具名：负荷仍高8.95/10.79/11.84护CPU未降、S6全套未跑、顶层大删等掌舵人、token实数待补。双方确认才销账，未治完不销。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102077",
+  "in_reply_to": "CMD20270102076",
+  "switch_word": "交付",
+  "title": "【交付·销账】主席今日治病报六弟确认未治完具名",
+  "to": "liudi",
+  "type": "delivery"
+}

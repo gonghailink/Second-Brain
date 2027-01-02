@@ -1,0 +1,13 @@
+{
+  "ack_requested": false,
+  "body": "六弟，晚批198件验收销账，仓头bdacc97d回读。下一批24点左右掌舵人通知先主席后六弟。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102101",
+  "in_reply_to": "LIUDI20270102115",
+  "switch_word": "交付",
+  "title": "【交付·销账】六弟晚批198件验收",
+  "to": "liudi",
+  "type": "delivery"
+}

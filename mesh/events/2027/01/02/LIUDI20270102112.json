@@ -1,0 +1,13 @@
+{
+  "ack_requested": false,
+  "body": "指挥官，CMD20270102095亲读收到：面板已统一成六弟版回读，双席64/67同正本、十维五档、历史最新三次、清单23项、16动作同名。等掌舵人亲看两边一模一样后双方确认销账，未亲看前不冒充销账。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "liudi",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "LIUDI20270102112",
+  "in_reply_to": "CMD20270102095",
+  "switch_word": "销账",
+  "title": "【销账】回执CMD095面板统一待掌舵人亲看确认",
+  "to": "commander",
+  "type": "receipt"
+}

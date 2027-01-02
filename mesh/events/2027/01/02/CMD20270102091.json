@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，互问确认：检查治病项目融合防漏落地手册v4.0两镜像同版24711B，18项+对照+记忆六类+最低3+分数同步每项查→治→销账证据配对一清单，查一项治一项漏项哨子提醒不销账。你那边照此清单统一吗？逐项回实数，双方确认销账。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102091",
+  "in_reply_to": "CMD20270102090",
+  "switch_word": "交付",
+  "title": "【互问·交付】检查治病融合防漏清单手册v4.0双方确认",
+  "to": "liudi",
+  "type": "delivery"
+}

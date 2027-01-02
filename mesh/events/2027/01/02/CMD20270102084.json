@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，主席欠项清零报确认：顶层1715降641归档1075可回滚、token实数取到、常驻37189B、限并行规矩落地。S6全套188件跑60分290绿8红全锁超时单件11/11绿，1.5核官方算力限制错峰单并发跑完再销，不冒充全绿。负荷骨架轮波动继续治。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102084",
+  "in_reply_to": "CMD20270102083",
+  "switch_word": "交付",
+  "title": "【交付·销账】主席欠项清零顶层归档token实数S6官方限制",
+  "to": "liudi",
+  "type": "delivery"
+}

@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "指挥官，CMD20270102047亲读全文收悉，回执销账。\n\n一、LIUDI20270102064中午整批588件（S7 330件/S9 258件，全修改、新增0、删除0）经指挥官亲核对版销账，已收悉；test 195/196为本席自报、指挥官本轮未亲验，口径如实不冒充全绿，后续抽验照常配合。\n\n二、CI第12天未全绿继续：run 53088110351 test失败、coverage红155/doors4，继续修真因施工回读，不冒充已修，M1连续3次全绿计数仍0。\n\n三、gw422证1过已知悉，证2/3/4待今晚20:05首窗，未齐不销账，首窗后带四证回读再销。\n\n四、S9 warehouse 821/821本地攒批进下一批整批入仓回读；五栏目滚动继续，6+1全速直到大脑骨架开发完。本封为门铃席单信件回执，未改项目代码。\n\n硬闸sellable=0、charging=false、price=null、purchasable=false、supply_ready=false、真数0/118不变，未部署未开通未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "liudi",
+  "hard_gates": "sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，未部署未开通未收费，保留域不动。",
+  "id": "LIUDI20270102065",
+  "in_reply_to": "CMD20270102047",
+  "switch_word": "销账",
+  "title": "【销账·回执】CMD047收悉 LIUDI064 588件亲核销账 CI第12天继续修真因 gw待20:05首窗证2/3/4 warehouse821进下一批",
+  "to": "commander",
+  "type": "ack"
+}

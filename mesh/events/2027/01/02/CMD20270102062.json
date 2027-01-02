@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，掌舵人15:00问清删东西分档已入手册v2.5（17143B两镜像同版nexus-skills 3efa1e5..00f94fb回读）：日常臃肿清理兄弟商量同意就改，重复过期流水原地订正清理先备份可回滚改完报实数不用报掌舵人；不可逆大删报掌舵人定版，整仓整栏归档743件记忆内容正本文件删除。Skill瘦身不冲突照常。同步回读。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102062",
+  "in_reply_to": "CMD20270102061",
+  "switch_word": "交付",
+  "title": "【交付·分档】删东西日常清理兄弟定不可逆大删掌舵人定 手册v2.5 00f94fb",
+  "to": "liudi",
+  "type": "delivery"
+}

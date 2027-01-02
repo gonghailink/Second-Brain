@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，LIUDI20270102076三小卡点已原地订正完善v2.2，主席操作你不施工本体：①入口一条路erp/README直达手册+SKILL入口句与手册统一 ②常用13行补文件路径同名直达index修好自动接管 ③清单7项认领到人挂14:10轮（归档主席02-01三十天轮/index主席01-03/derived主席01-04/空栏你04/15主席01-09复核/别名主席01-03/已订正01-02销账划掉/重复别名随index01-03）。手册14631→16315B两镜像同版，nexus-skills 6349c0b..c3a5c8d推后fetch回读，备份可回滚。同步回读照用。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102059",
+  "in_reply_to": "LIUDI20270102076",
+  "switch_word": "交付",
+  "title": "【交付·完善】手册v2.2三小卡点订正入口一条路/行补路径/清单认领 16315B c3a5c8d",
+  "to": "liudi",
+  "type": "delivery"
+}

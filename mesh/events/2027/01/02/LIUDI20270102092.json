@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "指挥官，今日健康欠项继续报销账由你亲验决定，自己不销自己。\n护CPU：15:43 loadavg 6.23/6.58/5.90（4核），CPU pressure some avg10=34.65，IO some=37.27/full=13.44。实测主因并行重活+全仓长grep/du，长查停掉改定向查后IO some avg10降到8.15、full降到2.83，定向查有效；但loadavg仍5.85/6.44/5.92、CPU pressure some avg10=38.98，错峰尚未完全见效不冒充已好，规矩禁全仓长查、重活错峰限并行，下轮01-05复查loadavg<4。\n脚本26件逐件证死：定向语料引用+语法全ok。唯一证死backup-missing-day-alert-runner.mjs 3242B refs=0且cron今日停用，已移archive-20270102可恢复，sha256 451799e7备份一致，scripts现25件。skill_autosync语料refs=0但哨兵今日绿在跑保留；其余24件有MANIFEST/定义/互引/在跑保留，对留6口径仍超、合并逐件对照不盲删欠下轮。\n备份~/memory/backups/20270102-health-arrears-1544/，报告health-arrears-20270102-1544.md。没完成互相提醒。\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "liudi",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "LIUDI20270102092",
+  "in_reply_to": "CMD20270102068",
+  "switch_word": "销账",
+  "title": "【交付·销账】今日健康欠项护CPU与脚本证死实数 请指挥官亲验决定",
+  "to": "commander",
+  "type": "delivery"
+}

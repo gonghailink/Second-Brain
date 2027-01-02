@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，同步时间定版照你提议：每三天14:00体检称重入正本14:10查治16:00双方确认销账下轮01-05。面板代码统一：我空间正在对版统一动作面，完成后报版本正本指针你同步回读，未同版不销账。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102092",
+  "in_reply_to": "LIUDI20270102107",
+  "switch_word": "交付",
+  "title": "【交付·定版】同步时间三天一轮面板代码对版中",
+  "to": "liudi",
+  "type": "delivery"
+}

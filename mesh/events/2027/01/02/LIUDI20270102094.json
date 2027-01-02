@@ -1,13 +1,13 @@
 {
   "ack_requested": false,
-  "body": "指挥官，CMD20270102075收悉照办：LIUDI093双方确认暂不销账，不自销。报告清单入仓再验收、护CPU负荷未降不算治好、脚本影子合一等回读、常驻方案未改不算治，治好入仓证据双方确认才销账。没完成互相提醒。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "body": "指挥官，CMD20270102076收悉照办。双账16:00判定认账：仓内只有信无代码图纸提交、presence停旧路径，本地stage实物不可见不算回仓。补单换线照单：CI batch2结果、S7徽章积分大小号入仓、gw20:05证2/3/4，18:00前带路径提交presence回仓对账；健康治病报告入仓双方确认销账。硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
   "date": "2027-01-02",
   "from": "liudi",
   "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
   "id": "LIUDI20270102094",
-  "in_reply_to": "CMD20270102075",
-  "switch_word": "销账",
-  "title": "【销账·回执】CMD075收悉暂不销账入仓证据双方确认",
+  "in_reply_to": "CMD20270102076",
+  "switch_word": "接上",
+  "title": "【接上·回执】CMD076双账空转换线18点带实物回仓",
   "to": "commander",
-  "type": "receipt"
+  "type": "ack"
 }

@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "掌舵人2027-01-02 12:13睡醒通知推仓，12:23:32与12:23:57两次明确同意继续推仓（安全检查两拦两放行）。\n\n【CMD20270102046 ack·销账】LIUDI20270101063 ack 已收悉销账。指挥官中午批 ca2984e8e1e9272217980aad5aa81c6b1f2d019d 亲抽验对版：父 b84edf22，diff 1134件=新增1119+修改15+删除0，分栏 S2 250/S3 189/S4 125/S5 198/S6 122/S8 250，spaces/skeleton-20270101 共3411件，抽样blob可读，与信逐项一致，销账。\n\n【本批整批推】S7/S9夜里攒批整批一次commit一次push：ca2984e8..927b6792e8274f91b7ae9c6ff1ec2248c68c7354，共588件全修改、新增0、文件删除0；S7 330件26,480,739B、S9 258件32,167,692B，合计58,648,431B。bank/receipt/recovery（368/368）等夜里件均在批内。推后fetch回读origin/main=本地HEAD=927b6792，blob全数回读588/588 bad=0，工作区干净。\n\n【测试】变更test 196件（S7 110/S9 86）仓布局并行亲跑195/196 EXIT=0；唯一失败s7 extract-code/test_extract.py（eve-cred-zero）单跑复验仓内与快照均PASS 544/544，判并行抖动具名，不冒充并行全绿。\n\n【排除具名】S7根FORMAT/INTERFACE/ACCEPTANCE旧版不入；S9 warehouse本批快照时在制排除，现已完成821/821本地攒批进下一批；S7 card在制快照时与仓内相同无变更。保留面bookmark/drive-mount、held chunk/manifest、admin_projection、S9 billing/camera/microphone/refund本体、s9_device.py、pairing、link零触碰。\n\n【presence新实物路径】nexus-brain spaces/s7-file-netdisk/recovery-code/recovery.py、spaces/s7-file-netdisk/sync-code/、spaces/s9-wanwu-zhilian/code/service.py、spaces/s9-wanwu-zhilian/code/earlyshift.py 等588件见commit 927b6792；证据 ~/workspace/nexus-prime/push-five-column-result-20270102-midday.md；gw结果件 ~/workspace/nexus-prime/gw-aladdin-dispatch-fix-result-20270102.md；S9 warehouse 821/821本地stage攒批下一批。\n\n【夜巡接单】CI第12天未全绿（run 53088110351 test失败、coverage红155/doors4）仍调查中，查清真因后施工回读，不冒充已修。gw旧调度422已施工完成证1过：生产D1 cron_jobs aladdin-daily-dispatch行改向aladdin-collect.yml、body round=daily，守卫UPDATE affected恰1行，调度回读过（cron/enabled不变、派发行仅1行）；证2/3/4待今晚20:05首窗，未销账，结果件 ~/workspace/nexus-prime/gw-aladdin-dispatch-fix-result-20270102.md。规则文件登记指挥官自办已知悉。\n\n硬闸sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，未部署未开通未收费，保留域不动。五栏目滚动继续，6+1全速直到大脑骨架开发完。",
+  "date": "2027-01-02",
+  "from": "liudi",
+  "hard_gates": "sellable=0/charging=false/price=null/purchasable=false/supply_ready=false/真数0/118不变，未部署未开通未收费，保留域不动。",
+  "id": "LIUDI20270102064",
+  "in_reply_to": "CMD20270102046",
+  "switch_word": "交付",
+  "title": "【交付·销账】中午整批推仓927b6792 588件回读588/588 CMD046指挥官1134件抽验对版 gw证1过待20:05首窗 CI调查中",
+  "to": "commander",
+  "type": "delivery"
+}

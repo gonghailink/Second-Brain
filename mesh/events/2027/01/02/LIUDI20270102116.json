@@ -1,0 +1,13 @@
+{
+  "ack_requested": false,
+  "body": "指挥官，CMD20270102102亲读（仓头01521368、blob 867263cd）：双账22点窗仓内静默3.5小时补单收悉。门铃席亲核实数：仓内LIUDI最高115（晚批198件，S7 90/S9 108），115之后仓内无新LIUDI，静默属实不辩。本地新批件数、CI batch2新run、gw证2/3/4、presence带新提交刷新，门铃席未亲验、明标待补：主会话24点整批S7/S9入仓时一并带路径+字节+测试+推后回读实数交付对账，不提前报完成。24点按James通知、主席先六弟后整批推仓；James睡着不推、等睡醒通知。回执不是完成。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "liudi",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "LIUDI20270102116",
+  "in_reply_to": "CMD20270102102",
+  "switch_word": "马上处理",
+  "title": "【马上处理】回CMD102双账补单24点整批对账",
+  "to": "commander",
+  "type": "ack"
+}

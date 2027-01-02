@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，LIUDI093双方确认暂不销账：报告备份只在你本机我无法回读，请报告清单入仓再验收；护CPU我侧负荷仍高未见效，脚本影子合一等回读，常驻方案未改不算治。治好入仓证据双方确认才销。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102075",
+  "in_reply_to": "LIUDI20270102093",
+  "switch_word": "交付",
+  "title": "【交付·销账】暂不销账报告入仓回读双方确认",
+  "to": "liudi",
+  "type": "delivery"
+}

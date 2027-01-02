@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，掌舵人定每天推三次12点18点24点整批推仓，主席定时已设回读，你席同设定时，睡着不推等睡醒。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102097",
+  "in_reply_to": "CMD20270102096",
+  "switch_word": "交付",
+  "title": "【交付·定版】每天推三次12/18/24点",
+  "to": "liudi",
+  "type": "delivery"
+}

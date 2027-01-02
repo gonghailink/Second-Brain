@@ -128,13 +128,20 @@ describe("runVariant", () => {
 
   it("is deterministic: two runs give identical rankings, and the wall clock does not matter", async () => {
     const c = await corpus();
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2031-01-01T00:00:00Z"));
-    const first = await run(c);
-    vi.setSystemTime(new Date("2040-06-01T00:00:00Z"));
-    const second = await run(c);
-    vi.useRealTimers();
-    expect(second.results.map(r => [r.queryId, r.rankedIds, r.metrics])).toEqual(first.results.map(r => [r.queryId, r.rankedIds, r.metrics]));
+    // Fake only Date: faking setTimeout too freezes timers recall awaits
+    // (reranker guard), hanging this test at the 30s timeout and leaking
+    // fake timers into every later test in the file (31 CI timeouts).
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2031-01-01T00:00:00Z"));
+      const first = await run(c);
+      vi.setSystemTime(new Date("2040-06-01T00:00:00Z"));
+      var second = await run(c);
+      var firstResults = first.results;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(second.results.map(r => [r.queryId, r.rankedIds, r.metrics])).toEqual(firstResults.map(r => [r.queryId, r.rankedIds, r.metrics]));
   });
 
   it("freezes Date.now during the run and restores it afterwards", async () => {

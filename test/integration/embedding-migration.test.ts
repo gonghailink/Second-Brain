@@ -53,7 +53,7 @@ function makeAI(opts: { failFrom?: number; error?: string } = {}) {
         if (opts.failFrom !== undefined && n >= opts.failFrom) {
           throw new Error(opts.error ?? "boom");
         }
-        return { data: [[0.1, 0.2, 0.3]] };
+        return { data: [Array(DEFAULTS.EMBEDDING_DIM).fill(0.1)] };
       }),
     },
   };

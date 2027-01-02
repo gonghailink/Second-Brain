@@ -16,7 +16,7 @@ import { VECTORIZE_UPSERT_BATCH, WRITE_PATH_TOPK } from "../../src/constants";
 import { deleteEntryVectors } from "../../src/vectorize/batch";
 import type { Env } from "../../src/env";
 
-const DIMS = 256;
+const DIMS = DEFAULTS.EMBEDDING_DIM;
 
 /** A hashed bag-of-words embedding: near-identical text scores high, a start/middle/end sample of it scores lower. */
 function bow(text: string): number[] {

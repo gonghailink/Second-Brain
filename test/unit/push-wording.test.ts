@@ -15,6 +15,18 @@ import type { Env } from "../../src/env";
 
 const DAY = 24 * 60 * 60 * 1000;
 
+// A past date in the current year (yesterday, UTC), so the friendly-date
+// wording omits the year whatever year the suite runs in. A fixed 2026
+// fixture broke on 2027-01-01 when the body gained ", 2026".
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function pastThisYear(): { ms: number; label: string } {
+  const d = new Date(Date.now() - DAY);
+  return {
+    ms: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
+    label: `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`,
+  };
+}
+
 let sq: SqliteD1 | null = null;
 afterEach(() => {
   sq?.close();
@@ -67,25 +79,25 @@ async function sentPayload(s: SqliteD1): Promise<any> {
 describe("push wording by kind", () => {
   it("names the counterparty and a friendly date (no year: same as the current year) for an inbound commitment", async () => {
     sq = await migrated();
-    const midnightUtc = Date.UTC(2026, 8, 1); // 2026-09-01, safely in the past, same year as "now"
-    seedDue(sq, "e1", "Priya: send the signed contract", midnightUtc, null, ["task", "owed-to-me", "counterparty:priya"]);
+    const due = pastThisYear();
+    seedDue(sq, "e1", "Priya: send the signed contract", due.ms, null, ["task", "owed-to-me", "counterparty:priya"]);
     seedSubscription(sq, "sub-1", "", "https://push.example.com/s1");
 
     const payload = await sentPayload(sq);
     expect(payload.title).toBe("Priya: send the signed contract");
-    expect(payload.body).toBe("Priya owes you this. Due Sep 1. From your Second Brain.");
+    expect(payload.body).toBe(`Priya owes you this. Due ${due.label}. From your Second Brain.`);
     expect(payload.body).not.toContain("—");
     expect(payload.body).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 
   it("drops the counterparty clause when the row has no counterparty tag", async () => {
     sq = await migrated();
-    const midnightUtc = Date.UTC(2026, 8, 1);
-    seedDue(sq, "e1", "Something owed", midnightUtc, null, ["task", "owed-to-me"]);
+    const due = pastThisYear();
+    seedDue(sq, "e1", "Something owed", due.ms, null, ["task", "owed-to-me"]);
     seedSubscription(sq, "sub-1", "", "https://push.example.com/s1");
 
     const payload = await sentPayload(sq);
-    expect(payload.body).toBe("Owed to you. Due Sep 1. From your Second Brain.");
+    expect(payload.body).toBe(`Owed to you. Due ${due.label}. From your Second Brain.`);
   });
 
   it("adds the year when the due date falls in a different year than today", async () => {
@@ -116,13 +128,13 @@ describe("push wording by kind", () => {
 
   it("leaves an ordinary due row's title unchanged, with the new friendly-date body", async () => {
     sq = await migrated();
-    const midnightUtc = Date.UTC(2026, 8, 1);
-    seedDue(sq, "e1", "File the report", midnightUtc, "File the report", ["task"]);
+    const due = pastThisYear();
+    seedDue(sq, "e1", "File the report", due.ms, "File the report", ["task"]);
     seedSubscription(sq, "sub-1", "", "https://push.example.com/s1");
 
     const payload = await sentPayload(sq);
     expect(payload.title).toBe("File the report");
-    expect(payload.body).toBe("Due Sep 1. From your Second Brain.");
+    expect(payload.body).toBe(`Due ${due.label}. From your Second Brain.`);
   });
 
   it("brain body123: fallback push title never splits an astral pair at 80 chars", async () => {

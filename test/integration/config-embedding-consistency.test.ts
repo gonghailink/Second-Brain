@@ -30,7 +30,7 @@ function envRecordingModels() {
         models.push(model);
         // Embedding models return data[]; text models return a stream. Only the
         // embedding shape is needed here.
-        return { data: [[0.1, 0.2, 0.3]] };
+        return { data: [Array(DEFAULTS.EMBEDDING_DIM).fill(0.1)] };
       }),
     } as never,
     VECTORIZE: makeVectorizeMock({

@@ -14,7 +14,7 @@ import { DEFAULTS } from "../../src/config";
 import { VECTORIZE_WORKSPACE_FILTER_UNSUPPORTED_KV_KEY } from "../../src/constants";
 import type { Env } from "../../src/env";
 
-const DIMS = 256;
+const DIMS = DEFAULTS.EMBEDDING_DIM;
 
 function bow(text: string): number[] {
   const v = new Array<number>(DIMS).fill(0);

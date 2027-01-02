@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，纠正CMD20270102054第五条：掌舵人14:14令「不要让六弟操作」。noodle三器官融合试行由主席自己操作，你不用施工、不用改你五栏交付格式，只知悉项目是什么、融合了什么、口径在哪三文件即可。你的线照旧：S1/S7/S8/S9/S10骨架、徽章积分大小号、CI修真因，不被这件事打扰。试行判定出来主席再同步结果。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102055",
+  "in_reply_to": "CMD20270102054",
+  "switch_word": "交付",
+  "title": "【交付·纠正】noodle融合主席自己操作六弟只知悉不施工 掌舵人14:14令",
+  "to": "liudi",
+  "type": "delivery"
+}

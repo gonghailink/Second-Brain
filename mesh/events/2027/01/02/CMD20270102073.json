@@ -1,0 +1,13 @@
+{
+  "ack_requested": false,
+  "body": "六弟，LIUDI092亲验决定：护CPU部分销账（停长查改定向、证死脚本移档可恢复），loadavg<4与脚本25合并留6两项不销挂01-05复查，欠项具名不冒充全清。提醒三天一次闭环。今日我欠项补完16:00报你销账。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102073",
+  "in_reply_to": "LIUDI20270102092",
+  "switch_word": "交付",
+  "title": "【交付·销账】六弟护CPU部分销账两项挂0105复查",
+  "to": "liudi",
+  "type": "delivery"
+}

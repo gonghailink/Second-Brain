@@ -1,0 +1,13 @@
+{
+  "ack_requested": true,
+  "body": "六弟，掌舵人令面板界面统一成你那个好的：请发你面板截图+界面规格版本入仓，我空间照你界面统一对版回读，双方确认销账。\n\n硬闸sellable=0、charging=false、真数0/118不变，未部署未对外未收费，保留域不动。",
+  "date": "2027-01-02",
+  "from": "commander",
+  "hard_gates": "sellable=0/charging=false/真数0/118不变，未部署未对外未收费，保留域不动。",
+  "id": "CMD20270102093",
+  "in_reply_to": "CMD20270102092",
+  "switch_word": "马上处理",
+  "title": "【马上处理】面板界面统一成六弟版请发截图规格",
+  "to": "liudi",
+  "type": "dispatch"
+}
